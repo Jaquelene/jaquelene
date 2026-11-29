@@ -1,4 +1,5 @@
 import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon";
+import BubbleChatIcon from "@hugeicons-pro/core-stroke-rounded/BubbleChatIcon";
 import PaintBoardIcon from "@hugeicons-pro/core-stroke-rounded/PaintBoardIcon";
 import Plug01Icon from "@hugeicons-pro/core-stroke-rounded/Plug01Icon";
 import RefreshDotIcon from "@hugeicons-pro/core-stroke-rounded/RefreshDotIcon";
@@ -29,6 +30,10 @@ export function SettingsSidebar() {
         <Nav.Item render={<Link to="/settings/providers" />}>
           <HugeiconsIcon icon={Plug01Icon} />
           Providers
+        </Nav.Item>
+        <Nav.Item render={<Link to="/settings/chat" />}>
+          <HugeiconsIcon icon={BubbleChatIcon} />
+          Chat
         </Nav.Item>
       </Nav.Group>
     </Nav.Root>
