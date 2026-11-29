@@ -13,15 +13,10 @@ app.on("window-all-closed", () => {
 });
 
 const backend = ManagedRuntime.make(layerBackend);
-let backendStopped = false;
 
 app.on("will-quit", (event) => {
-  if (backendStopped) return;
   event.preventDefault();
-  void backend.dispose().finally(() => {
-    backendStopped = true;
-    setImmediate(() => app.quit());
-  });
+  void backend.dispose().finally(() => app.exit());
 });
 
 void app.whenReady().then(async () => {
