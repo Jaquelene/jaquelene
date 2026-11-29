@@ -32,6 +32,10 @@ export async function createWindow() {
   nativeTheme.on("updated", syncBackgroundColor);
   window.once("closed", () => nativeTheme.off("updated", syncBackgroundColor));
   window.once("ready-to-show", () => window.show());
+  window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  window.webContents.on("will-navigate", (event) => {
+    if (event.url !== window.webContents.getURL()) event.preventDefault();
+  });
 
   if (devServerUrl) {
     await window.loadURL(devServerUrl);
