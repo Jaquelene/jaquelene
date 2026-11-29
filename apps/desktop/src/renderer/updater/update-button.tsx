@@ -5,12 +5,13 @@ import { Popover } from "@jaquelene/ui/popover";
 import { ProgressRing } from "@jaquelene/ui/progress-ring";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { UpdateStatus } from "#bridge/updater.ts";
 import { useStore } from "#renderer/store.ts";
 import { describeStatus } from "#renderer/updater/describe-status.ts";
 import { UpdateAction } from "#renderer/updater/update-action.tsx";
 import { updater } from "#renderer/updater/updater.ts";
-import { useReleaseNotes } from "#renderer/updater/use-release-notes.ts";
+import { useReleaseNotes } from "#renderer/updater/release-notes.ts";
 import { WhatsNew } from "#renderer/updater/whats-new.tsx";
 
 const featureLimit = 5;
@@ -30,12 +31,13 @@ interface UpdatePopoverProps {
 }
 
 function UpdatePopover({ installedVersion, status }: UpdatePopoverProps) {
+  const [open, setOpen] = useState(false);
   const notes = useReleaseNotes(installedVersion, status.version);
   const { label } = describeStatus(status);
   const failed = hasFailed(status);
 
   return (
-    <Popover.Root>
+    <Popover.Root open={open} onOpenChange={setOpen}>
       <div className="relative">
         <Tooltip.Root>
           <Tooltip.Trigger
@@ -79,13 +81,13 @@ function UpdatePopover({ installedVersion, status }: UpdatePopoverProps) {
               notes={notes}
               featureLimit={featureLimit}
               seeAll={
-                <Popover.Close
-                  nativeButton={false}
-                  render={<Link to="/settings/updates" />}
+                <Link
+                  to="/settings/updates"
+                  onClick={() => setOpen(false)}
                   className="w-fit text-accent hover:underline"
                 >
                   See all
-                </Popover.Close>
+                </Link>
               }
             />
           </div>

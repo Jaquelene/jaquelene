@@ -4,21 +4,21 @@ import { useEffect } from "react";
 import { createPreference } from "#renderer/preferences/preference.ts";
 import { useStore } from "#renderer/store.ts";
 import { updater } from "#renderer/updater/updater.ts";
-import { getReleaseNotes } from "#renderer/updater/use-release-notes.ts";
+import { getReleaseNotes } from "#renderer/updater/release-notes.ts";
 
-const lastVersion = createPreference<string>("updater.lastVersion", "");
+const currentVersion = createPreference<string>("updater.currentVersion", "");
 export const previousVersion = createPreference<string>("updater.previousVersion", "");
 
-export function useAnnounceUpdate() {
+export function UpdateAnnouncement() {
   const navigate = useNavigate();
   const state = useStore(updater);
   const installed = state?.status._tag === "Disabled" ? undefined : state?.installedVersion;
 
   useEffect(() => {
-    const previous = lastVersion.get();
+    const previous = currentVersion.get();
     if (!installed || installed === previous) return;
     previousVersion.set(previous);
-    lastVersion.set(installed);
+    currentVersion.set(installed);
     if (!previous) return;
 
     void getReleaseNotes(previous, installed).then((notes) => {
@@ -35,4 +35,6 @@ export function useAnnounceUpdate() {
       });
     });
   }, [installed, navigate]);
+
+  return null;
 }

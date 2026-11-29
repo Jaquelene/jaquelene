@@ -1,17 +1,17 @@
 import { Cache, Context, Effect, Exit, Layer, Schedule } from "effect";
 import { HttpClient } from "effect/http";
-import type { ReleaseNotes as Notes } from "#bridge/release-notes.ts";
+import type { ReleaseNotes } from "#bridge/release-notes.ts";
 import { logFailure } from "#main/log.ts";
-import { parseChangelog } from "#main/release-notes/parse-changelog.ts";
+import { parseChangelog } from "#main/changelog/parse-changelog.ts";
 
 const changelogsUrl = "https://raw.githubusercontent.com/Jaquelene/jaquelene";
 const cachedChangelogs = 2;
 
-export class ReleaseNotes extends Context.Service<
-  ReleaseNotes,
-  { readonly get: (from: string, to: string) => Effect.Effect<Notes | null> }
->()("@jaquelene/desktop/ReleaseNotes") {
-  static readonly layer = Layer.effect(ReleaseNotes)(
+export class Changelog extends Context.Service<
+  Changelog,
+  { readonly getReleaseNotes: (from: string, to: string) => Effect.Effect<ReleaseNotes | null> }
+>()("@jaquelene/desktop/Changelog") {
+  static readonly layer = Layer.effect(Changelog)(
     Effect.gen(function* () {
       const http = HttpClient.filterStatusOk(yield* HttpClient.HttpClient);
 
@@ -28,8 +28,8 @@ export class ReleaseNotes extends Context.Service<
         },
       );
 
-      return ReleaseNotes.of({
-        get: (from, to) =>
+      return Changelog.of({
+        getReleaseNotes: (from, to) =>
           Cache.get(changelogs, to).pipe(
             Effect.map((changelog) => {
               const changes = parseChangelog(changelog, from);

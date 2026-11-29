@@ -11,12 +11,11 @@ import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
 import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
 import { SettingsLink } from "#renderer/settings/settings-link.tsx";
-import { useAnnounceUpdate } from "#renderer/updater/installed-update.ts";
+import { UpdateAnnouncement } from "#renderer/updater/update-announcement.ts";
 import { UpdateButton } from "#renderer/updater/update-button.tsx";
 
 export function AppShell() {
   useApplyPointerCursors();
-  useAnnounceUpdate();
   const sidebar = useSidebar();
   const title = useMatches({ select: (matches) => matches.at(-1)?.staticData.title });
   const section = useMatches({
@@ -66,6 +65,7 @@ export function AppShell() {
           </Shell.PanelContent>
         </Shell.Panel>
       </Shell.Root>
+      <UpdateAnnouncement />
       <Toaster closeIcon={<HugeiconsIcon icon={Cancel01Icon} />} />
     </Tooltip.Provider>
   );

@@ -2,10 +2,10 @@ import { Item } from "@jaquelene/ui/item";
 import { StatusPill } from "@jaquelene/ui/status-pill";
 import { usePreference } from "#renderer/preferences/preference.ts";
 import { describeStatus } from "#renderer/updater/describe-status.ts";
-import { previousVersion } from "#renderer/updater/installed-update.ts";
+import { previousVersion } from "#renderer/updater/update-announcement.ts";
 import { UpdateAction } from "#renderer/updater/update-action.tsx";
 import { updater } from "#renderer/updater/updater.ts";
-import { useReleaseNotes } from "#renderer/updater/use-release-notes.ts";
+import { useReleaseNotes } from "#renderer/updater/release-notes.ts";
 import { WhatsNew } from "#renderer/updater/whats-new.tsx";
 import { useStore } from "#renderer/store.ts";
 

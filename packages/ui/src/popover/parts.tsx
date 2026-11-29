@@ -5,7 +5,6 @@ import { popupMotion } from "#ui/popup-motion.ts";
 
 export const Root = Popover.Root;
 export const Trigger = Popover.Trigger;
-export const Close = Popover.Close;
 
 type ContentProps = WithClassName<Popover.Popup.Props> &
   Pick<Popover.Positioner.Props, "side" | "align">;

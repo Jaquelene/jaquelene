@@ -4,40 +4,58 @@ import { Button } from "@jaquelene/ui/button";
 import { UpdateStatus } from "#bridge/updater.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 
+const isCheckable = UpdateStatus.isAnyOf(["UpToDate", "Checking", "CheckFailed"]);
+
 const check = () => callBackend((backend) => backend.CheckForUpdates());
 const download = () => callBackend((backend) => backend.DownloadUpdate());
 const install = () => callBackend((backend) => backend.InstallUpdate());
 
-function CheckButton({ checking = false }: { checking?: boolean }) {
-  return (
-    <Button disabled={checking} focusableWhenDisabled onClick={check}>
-      <HugeiconsIcon icon={RefreshDotIcon} className={checking ? "animate-spin" : undefined} />
-      Check for updates
-    </Button>
-  );
+interface Action {
+  label: string;
+  run?: () => Promise<void>;
 }
 
-function PendingButton({ label }: { label: string }) {
-  return (
-    <Button disabled focusableWhenDisabled className="tabular-nums">
-      {label}
-    </Button>
-  );
+function getAction(status: UpdateStatus): Action | undefined {
+  switch (status._tag) {
+    case "Disabled":
+      return undefined;
+    case "UpToDate":
+    case "CheckFailed":
+      return { label: "Check for updates", run: check };
+    case "Checking":
+      return { label: "Check for updates" };
+    case "Available":
+      return { label: "Download update", run: download };
+    case "Downloading":
+      return { label: `Downloading… ${Math.round(status.progress * 100)}%` };
+    case "Preparing":
+      return { label: "Preparing…" };
+    case "Ready":
+      return { label: "Restart to update", run: install };
+    case "DownloadFailed":
+    case "InstallFailed":
+      return { label: "Try again", run: download };
+  }
 }
 
 export function UpdateAction({ status }: { status: UpdateStatus }) {
-  return UpdateStatus.match(status, {
-    Disabled: () => null,
-    UpToDate: () => <CheckButton />,
-    Checking: () => <CheckButton checking />,
-    CheckFailed: () => <CheckButton />,
-    Available: () => <Button onClick={download}>Download update</Button>,
-    Downloading: ({ progress }) => (
-      <PendingButton label={`Downloading… ${Math.round(progress * 100)}%`} />
-    ),
-    DownloadFailed: () => <Button onClick={download}>Try again</Button>,
-    Preparing: () => <PendingButton label="Preparing…" />,
-    Ready: () => <Button onClick={install}>Restart to update</Button>,
-    InstallFailed: () => <Button onClick={download}>Try again</Button>,
-  });
+  const action = getAction(status);
+  if (!action) return null;
+
+  return (
+    <Button
+      disabled={!action.run}
+      focusableWhenDisabled
+      onClick={action.run}
+      className="tabular-nums"
+    >
+      {isCheckable(status) && (
+        <HugeiconsIcon
+          icon={RefreshDotIcon}
+          className={status._tag === "Checking" ? "animate-spin" : undefined}
+        />
+      )}
+      {action.label}
+    </Button>
+  );
 }
