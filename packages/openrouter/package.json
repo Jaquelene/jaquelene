@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./account": "./src/account.ts",
     "./chat": "./src/chat.ts",
     "./key": "./src/key.ts",
     "./models": "./src/models.ts"

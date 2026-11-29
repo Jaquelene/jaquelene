@@ -11,7 +11,7 @@ export function Trigger({ className, ...props }: WithClassName<Combobox.Trigger.
     <Combobox.Trigger
       {...props}
       className={cn(
-        "flex h-7 min-w-0 items-center gap-1.5 rounded-full px-2.5 text-xs text-muted hover:bg-hover hover:text-foreground data-disabled:pointer-events-none data-popup-open:bg-hover [&_svg]:size-3.5 [&_svg]:shrink-0",
+        "flex h-7 min-w-0 items-center gap-1.5 rounded-full px-2.5 text-xs text-muted hover:bg-hover hover:text-foreground data-popup-open:bg-hover [&_svg]:size-3.5 [&_svg]:shrink-0",
         className,
       )}
     />

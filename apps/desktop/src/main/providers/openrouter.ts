@@ -1,3 +1,4 @@
+import type { Account } from "@jaquelene/openrouter/account";
 import { checkKey } from "@jaquelene/openrouter/key";
 import {
   Context,
@@ -46,16 +47,11 @@ const readZeroDataRetention = Effect.gen(function* () {
   Effect.orElseSucceed(() => true),
 );
 
-export interface OpenRouterCredentials {
-  readonly key: Redacted.Redacted;
-  readonly zeroDataRetention: boolean;
-}
-
 export class OpenRouter extends Context.Service<
   OpenRouter,
   {
     readonly changes: Stream.Stream<OpenRouterState>;
-    readonly credentials: Effect.Effect<OpenRouterCredentials | null, OpenRouterError>;
+    readonly account: Effect.Effect<Account | null, OpenRouterError>;
     readonly check: Effect.Effect<void>;
     readonly connect: (key: Redacted.Redacted) => Effect.Effect<void, OpenRouterError>;
     readonly disconnect: Effect.Effect<void>;
@@ -104,7 +100,7 @@ export class OpenRouter extends Context.Service<
             Effect.as(SubscriptionRef.changes(state)),
           ),
         ),
-        credentials: Effect.gen(function* () {
+        account: Effect.gen(function* () {
           const key = yield* readKey;
           const { zeroDataRetention } = yield* SubscriptionRef.get(state);
           return key && { key, zeroDataRetention };

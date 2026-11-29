@@ -3,9 +3,7 @@ import StopIcon from "@hugeicons-pro/core-stroke-rounded/StopIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { IconButton } from "@jaquelene/ui/icon-button";
 import { Tooltip } from "@jaquelene/ui/tooltip";
-import { Link } from "@tanstack/react-router";
 import { type KeyboardEvent, type SubmitEvent, useState } from "react";
-import type { ModelsState } from "#bridge/models.ts";
 import { ModelPicker } from "#renderer/models/model-picker.tsx";
 import { useModelChoice } from "#renderer/models/use-model-choice.ts";
 
@@ -13,7 +11,7 @@ interface Props {
   placeholder: string;
   chatModelId?: string;
   onSend: (message: { text: string; model: string }) => Promise<unknown>;
-  onStop?: (() => void) | undefined;
+  onStop?: () => void;
 }
 
 export function Composer({ placeholder, chatModelId, onSend, onStop }: Props) {
@@ -68,19 +66,16 @@ export function Composer({ placeholder, chatModelId, onSend, onStop }: Props) {
           onKeyDown={handleKeyDown}
         />
         <div className="flex items-center justify-end gap-1">
-          {state?._tag === "Ready" ? (
-            <ModelPicker models={state.models} model={model} onChoose={choose} />
-          ) : (
-            <ModelsStatus state={state} />
-          )}
+          <ModelPicker state={state} model={model} onChoose={choose} />
           <Tooltip.Root>
             <Tooltip.Trigger
               render={
-                onStop ? (
-                  <IconButton key="stop" type="button" aria-label="Stop" onClick={onStop} />
-                ) : (
-                  <IconButton key="send" type="submit" aria-label="Send" disabled={!canSend} />
-                )
+                <IconButton
+                  type={onStop ? "button" : "submit"}
+                  aria-label={onStop ? "Stop" : "Send"}
+                  disabled={!onStop && !canSend}
+                  onClick={onStop}
+                />
               }
             >
               <HugeiconsIcon icon={onStop ? StopIcon : ArrowUp02Icon} />
@@ -98,16 +93,5 @@ export function Composer({ placeholder, chatModelId, onSend, onStop }: Props) {
         </p>
       )}
     </div>
-  );
-}
-
-function ModelsStatus({ state }: { state: ModelsState | undefined }) {
-  if (!state || state._tag === "Loading" || state._tag === "Ready") {
-    return <span className="px-2.5 text-xs text-muted">Loading models…</span>;
-  }
-  return (
-    <Link className="px-2.5 text-xs text-muted underline" to="/settings/providers">
-      {state._tag === "Disconnected" ? "Connect OpenRouter to chat" : "Couldn’t load models"}
-    </Link>
   );
 }

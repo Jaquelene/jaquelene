@@ -7,7 +7,6 @@ import type { WithClassName } from "#ui/class-name.ts";
 import { popupMotion } from "#ui/popup-motion.ts";
 
 export const Root = Dialog.Root;
-export const Trigger = Dialog.Trigger;
 export const Close = Dialog.Close;
 
 const timing = "duration-200 ease-out data-ending-style:duration-150 data-ending-style:ease-in";

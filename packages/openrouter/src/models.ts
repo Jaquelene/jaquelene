@@ -1,5 +1,6 @@
 import { Effect, Option, type Redacted, Schema } from "effect";
 import { HttpClientRequest, HttpClientResponse } from "effect/http";
+import type { Account } from "./account.ts";
 import { send } from "./request.ts";
 
 const chatEndpoint = "/api/v1/chat/completions";
@@ -36,15 +37,7 @@ const fetchModels = Effect.fnUntraced(function* (
   return data.flatMap((model) => Option.toArray(decodeModel(model)));
 });
 
-interface ListModelsOptions {
-  key: Redacted.Redacted;
-  zeroDataRetention: boolean;
-}
-
-export const listModels = Effect.fnUntraced(function* ({
-  key,
-  zeroDataRetention,
-}: ListModelsOptions) {
+export const listModels = Effect.fnUntraced(function* ({ key, zeroDataRetention }: Account) {
   const [available, withoutRetention] = yield* Effect.all(
     [
       fetchModels("/models/user", { sort: "most-popular" }, key),

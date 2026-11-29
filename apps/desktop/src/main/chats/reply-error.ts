@@ -1,4 +1,4 @@
-import type { ChatErrorReason } from "@jaquelene/openrouter/chat";
+import type { ChatError, ChatErrorReason } from "@jaquelene/openrouter/chat";
 import { Data } from "effect";
 
 const messages: Record<ChatErrorReason, string> = {
@@ -9,7 +9,7 @@ const messages: Record<ChatErrorReason, string> = {
   Unavailable: "This model is unavailable right now. Try again or choose another one.",
   TooLong: "This chat is too long for this model. Choose one with a larger context size.",
   Blocked: "This message or reply was blocked.",
-  Interrupted: "The connection was lost before the reply finished.",
+  ConnectionFailed: "The connection to OpenRouter failed.",
   Failed: "OpenRouter couldn’t finish this reply.",
 };
 
@@ -21,8 +21,10 @@ const reasonsWithDetail: ReadonlySet<ChatErrorReason> = new Set([
 
 export class ReplyError extends Data.TaggedError("ReplyError")<{ readonly message: string }> {}
 
-export function describeChatError(reason: ChatErrorReason, detail: string | undefined) {
-  return detail && reasonsWithDetail.has(reason)
-    ? `${messages[reason]} OpenRouter says: ${detail}`
-    : messages[reason];
+export function toReplyError({ reason, detail }: ChatError) {
+  const message = messages[reason];
+  return new ReplyError({
+    message:
+      detail && reasonsWithDetail.has(reason) ? `${message} OpenRouter says: ${detail}` : message,
+  });
 }

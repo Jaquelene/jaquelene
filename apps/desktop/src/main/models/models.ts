@@ -1,19 +1,11 @@
 import { listModels } from "@jaquelene/openrouter/models";
-import { Context, Effect, Layer, Stream } from "effect";
+import { Context, Effect, FiberHandle, Layer, Schedule, Stream, SubscriptionRef } from "effect";
 import { HttpClient } from "effect/http";
 import type { ModelsState } from "#bridge/models.ts";
-import type { OpenRouterState } from "#bridge/openrouter.ts";
+import type { OpenRouterConnection } from "#bridge/openrouter.ts";
 import { OpenRouter } from "#main/providers/openrouter.ts";
 
-function haveSameModels(previous: OpenRouterState, next: OpenRouterState) {
-  return (
-    previous.zeroDataRetention === next.zeroDataRetention &&
-    previous.connection._tag === next.connection._tag &&
-    (previous.connection._tag !== "Connected" ||
-      next.connection._tag !== "Connected" ||
-      previous.connection.keyLabel === next.connection.keyLabel)
-  );
-}
+const retryInterval = "10 seconds";
 
 export class Models extends Context.Service<
   Models,
@@ -23,41 +15,44 @@ export class Models extends Context.Service<
     Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient;
       const openRouter = yield* OpenRouter;
+      const updating = yield* FiberHandle.make();
+      const state = yield* SubscriptionRef.make<ModelsState>({ _tag: "Loading" });
 
       const load = Effect.gen(function* () {
-        const credentials = yield* openRouter.credentials;
-        if (!credentials) return { _tag: "Disconnected" } as const;
-        return { _tag: "Ready", models: yield* listModels(credentials) } as const;
+        const account = yield* openRouter.account;
+        if (!account) return { _tag: "Disconnected" } as const;
+        return { _tag: "Ready", models: yield* listModels(account) } as const;
       }).pipe(
         Effect.provideService(HttpClient.HttpClient, http),
         Effect.tapError((error) => Effect.logError("Models could not be loaded", error._tag)),
         Effect.orElseSucceed(() => ({ _tag: "Failed" }) as const),
+        Effect.tap((loaded) => SubscriptionRef.set(state, loaded)),
       );
 
-      const loadUntilReady: Stream.Stream<ModelsState> = Stream.fromEffect(load).pipe(
-        Stream.flatMap((state) =>
-          state._tag === "Failed"
-            ? Stream.concat(
-                Stream.succeed(state),
-                Stream.unwrap(Effect.as(Effect.sleep("10 seconds"), loadUntilReady)),
-              )
-            : Stream.succeed(state),
-        ),
+      const update = Effect.fnUntraced(function* ({ _tag }: OpenRouterConnection) {
+        if (_tag === "Disconnected" || _tag === "Failed") {
+          return yield* SubscriptionRef.set(state, { _tag });
+        }
+        yield* SubscriptionRef.set(state, { _tag: "Loading" });
+        if (_tag === "Connected") {
+          yield* Effect.repeat(load, {
+            schedule: Schedule.spaced(retryInterval),
+            while: (loaded) => loaded._tag === "Failed",
+          });
+        }
+      });
+
+      const keepUpdated = openRouter.changes.pipe(
+        Stream.changes,
+        Stream.switchMap(({ connection }) => Stream.fromEffectDrain(update(connection))),
+        Stream.runDrain,
       );
 
       return Models.of({
-        changes: openRouter.changes.pipe(
-          Stream.changesWith(haveSameModels),
-          Stream.switchMap(({ connection }): Stream.Stream<ModelsState> => {
-            switch (connection._tag) {
-              case "Checking":
-                return Stream.succeed({ _tag: "Loading" });
-              case "Connected":
-                return Stream.concat(Stream.succeed({ _tag: "Loading" }), loadUntilReady);
-              default:
-                return Stream.succeed({ _tag: connection._tag });
-            }
-          }),
+        changes: Stream.unwrap(
+          FiberHandle.run(updating, keepUpdated, { onlyIfMissing: true }).pipe(
+            Effect.as(SubscriptionRef.changes(state)),
+          ),
         ),
       });
     }),

@@ -1,6 +1,7 @@
-import { Data, Effect, Option, type Redacted, Schema, Stream } from "effect";
+import { Data, Effect, Option, Schema, Stream } from "effect";
 import { Sse } from "effect/encoding";
 import { HttpClientRequest, HttpClientResponse } from "effect/http";
+import type { Account } from "./account.ts";
 import { send } from "./request.ts";
 
 export type ChatErrorReason =
@@ -11,7 +12,7 @@ export type ChatErrorReason =
   | "Unavailable"
   | "TooLong"
   | "Blocked"
-  | "Interrupted"
+  | "ConnectionFailed"
   | "Failed";
 
 export class ChatError extends Data.TaggedError("ChatError")<{
@@ -90,12 +91,10 @@ const failWithResponse = Effect.fnUntraced(function* (
   });
 });
 
-export interface ChatRequest {
-  key: Redacted.Redacted;
-  model: string;
-  messages: ReadonlyArray<{ role: "user" | "assistant"; content: string }>;
-  sessionId: string;
-  zeroDataRetention: boolean;
+export interface ChatRequest extends Account {
+  readonly model: string;
+  readonly messages: ReadonlyArray<{ role: "user" | "assistant"; content: string }>;
+  readonly sessionId: string;
 }
 
 const openStream = Effect.fnUntraced(function* (request: ChatRequest) {
@@ -142,7 +141,7 @@ export function streamChat(request: ChatRequest) {
   return Stream.suspend(() => {
     let finished = false;
     const requireFinish = Effect.suspend(() =>
-      finished ? Effect.void : new ChatError({ reason: "Interrupted" }),
+      finished ? Effect.void : new ChatError({ reason: "ConnectionFailed" }),
     );
 
     return Stream.unwrap(openStream(request)).pipe(
@@ -156,9 +155,12 @@ export function streamChat(request: ChatRequest) {
         }),
       ),
       Stream.concat(Stream.fromEffectDrain(requireFinish)),
-      Stream.mapError((error) =>
-        error._tag === "ChatError" ? error : new ChatError({ reason: "Interrupted" }),
-      ),
+      Stream.mapError((error) => {
+        if (error._tag === "ChatError") return error;
+        return new ChatError({
+          reason: error._tag === "HttpClientError" ? "ConnectionFailed" : "Failed",
+        });
+      }),
     );
   });
 }

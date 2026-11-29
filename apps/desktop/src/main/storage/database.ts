@@ -31,8 +31,6 @@ const migrations = Migrator.fromRecord({
         created_at INTEGER NOT NULL
       )
     `;
-    yield* sql`CREATE INDEX messages_by_chat ON messages (chat_id)`;
-    yield* sql`CREATE INDEX messages_by_parent ON messages (parent_id)`;
   }),
 });
 

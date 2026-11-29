@@ -22,7 +22,7 @@ import {
   ChatNotFound,
 } from "#bridge/chats.ts";
 import { ChatStore, type StoredMessage, type Turn } from "#main/chats/chat-store.ts";
-import { describeChatError, ReplyError } from "#main/chats/reply-error.ts";
+import { ReplyError, toReplyError } from "#main/chats/reply-error.ts";
 import { OpenRouter } from "#main/providers/openrouter.ts";
 
 const titleLength = 80;
@@ -136,10 +136,10 @@ export class Chats extends Context.Service<
       };
 
       const generate = Effect.fnUntraced(function* (chatId: string, model: string) {
-        const credentials = yield* openRouter.credentials.pipe(
+        const account = yield* openRouter.account.pipe(
           Effect.mapError(() => new ReplyError({ message: "Couldn’t read your OpenRouter key." })),
         );
-        if (!credentials) {
+        if (!account) {
           return yield* new ReplyError({
             message: "Connect OpenRouter in Settings › Providers to chat.",
           });
@@ -147,7 +147,7 @@ export class Chats extends Context.Service<
 
         const history = yield* store.messages(chatId);
         yield* streamChat({
-          ...credentials,
+          ...account,
           model,
           sessionId: chatId,
           messages: history
@@ -157,9 +157,7 @@ export class Chats extends Context.Service<
           Stream.groupedWithin(maxChunksPerUpdate, updateInterval),
           Stream.runForEach((chunks) => updateReply(chatId, chunks)),
           Effect.provideService(HttpClient.HttpClient, http),
-          Effect.mapError(
-            ({ reason, detail }) => new ReplyError({ message: describeChatError(reason, detail) }),
-          ),
+          Effect.mapError(toReplyError),
         );
         if (!replies.get(chatId)?.text) {
           return yield* new ReplyError({ message: "The model didn’t write a reply." });
@@ -245,11 +243,7 @@ export class Chats extends Context.Service<
           Effect.uninterruptible,
           Semaphore.withPermit(lock),
         ),
-        stop: (chatId) =>
-          FiberMap.remove(running, chatId).pipe(
-            Effect.andThen(finishReply(chatId, Exit.interrupt())),
-            Semaphore.withPermit(lock),
-          ),
+        stop: (chatId) => FiberMap.remove(running, chatId).pipe(Semaphore.withPermit(lock)),
       });
     }),
   );

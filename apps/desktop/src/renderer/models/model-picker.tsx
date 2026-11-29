@@ -2,7 +2,8 @@ import ArrowDown01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowDown01Icon"
 import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Combobox } from "@jaquelene/ui/combobox";
-import type { Model } from "#bridge/models.ts";
+import { Link } from "@tanstack/react-router";
+import type { Model, ModelsState } from "#bridge/models.ts";
 
 const shownModels = 100;
 
@@ -27,13 +28,36 @@ function matches({ name, id }: Model, query: string) {
     .every((word) => text.includes(word));
 }
 
-interface Props {
-  models: readonly Model[];
+interface ChoiceProps {
   model: Model | undefined;
   onChoose: (model: Model) => void;
 }
 
-export function ModelPicker({ models, model, onChoose }: Props) {
+export function ModelPicker({
+  state,
+  ...choice
+}: ChoiceProps & { state: ModelsState | undefined }) {
+  switch (state?._tag) {
+    case "Ready":
+      return <ModelCombobox models={state.models} {...choice} />;
+    case "Disconnected":
+      return <ProvidersLink>Connect OpenRouter to chat</ProvidersLink>;
+    case "Failed":
+      return <ProvidersLink>Couldn’t load models</ProvidersLink>;
+    default:
+      return <span className="px-2.5 text-xs text-muted">Loading models…</span>;
+  }
+}
+
+function ProvidersLink({ children }: { children: string }) {
+  return (
+    <Link className="px-2.5 text-xs text-muted underline" to="/settings/providers">
+      {children}
+    </Link>
+  );
+}
+
+function ModelCombobox({ models, model, onChoose }: ChoiceProps & { models: readonly Model[] }) {
   return (
     <Combobox.Root
       items={models}
