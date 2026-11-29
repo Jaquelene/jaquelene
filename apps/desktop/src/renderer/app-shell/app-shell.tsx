@@ -7,7 +7,6 @@ import { Toaster } from "@jaquelene/ui/toast";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Outlet, useMatches } from "@tanstack/react-router";
 import { HistoryControls } from "#renderer/app-shell/history-controls.tsx";
-import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
 import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
 import { useApplyTheme } from "#renderer/preferences/theme.ts";
@@ -62,7 +61,7 @@ export function AppShell() {
             <HistoryControls />
             <h1 className="truncate font-medium">{title}</h1>
           </Shell.PanelHeader>
-          <Shell.PanelContent data-scroll-restoration-id={pageScrollId}>
+          <Shell.PanelContent>
             <Outlet />
           </Shell.PanelContent>
         </Shell.Panel>

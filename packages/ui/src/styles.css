@@ -33,30 +33,37 @@
   --color-track: var(--theme-track);
   --color-accent: var(--theme-accent);
   --color-on-accent: var(--theme-on-accent);
+  --color-favorite: var(--theme-favorite);
   --color-success: var(--theme-success);
   --color-danger: var(--theme-danger);
 }
 
 @custom-variant engaged {
-  &:is([data-highlighted], [aria-haspopup][aria-expanded="true"]) {
+  &[aria-haspopup][aria-expanded="true"] {
     @slot;
   }
 
   @media (hover: hover) {
-    &:hover:not([role="option"], [role^="menuitem"]) {
+    &:hover {
       @slot;
     }
   }
 }
 
-@custom-variant selected (&:is([aria-current="page"], [aria-pressed="true"]));
+@utility wash {
+  background-image: linear-gradient(var(--theme-hover), var(--theme-hover));
+}
 
 @utility interactive {
-  @apply selected:bg-selected;
+  @apply engaged:wash;
+}
 
-  @variant engaged {
-    background-image: linear-gradient(var(--theme-hover), var(--theme-hover));
-  }
+@utility interactive-quiet {
+  @apply interactive text-muted engaged:text-foreground;
+}
+
+@utility list-option {
+  @apply text-muted data-highlighted:wash data-highlighted:text-foreground data-selected:text-foreground;
 }
 
 @utility surface-panel {
@@ -73,6 +80,45 @@
 
 @utility surface-overlay {
   @apply bg-overlay shadow-overlay;
+}
+
+@utility scroll-fade-y {
+  --scroll-fade: 2rem;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black min(var(--scroll-fade), var(--scroll-area-overflow-y-start, 0px)),
+    black calc(100% - min(var(--scroll-fade), var(--scroll-area-overflow-y-end, 0px))),
+    transparent
+  );
+}
+
+@utility shimmer-text {
+  background-image: linear-gradient(
+    90deg,
+    var(--theme-muted) 35%,
+    var(--theme-foreground) 50%,
+    var(--theme-muted) 65%
+  );
+  background-size: 300% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 2s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    background-image: none;
+    color: var(--theme-muted);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0 0;
+  }
 }
 
 @utility window-drag {
@@ -110,13 +156,13 @@
   }
 
   :is(
+    a,
     button,
     label,
     select,
     summary,
     [role="button"],
     [role="checkbox"],
-    [role="combobox"],
     [role^="menuitem"],
     [role="option"],
     [role="radio"],

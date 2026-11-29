@@ -18,6 +18,7 @@
   --theme-accent: oklch(0.84 0.065 12);
   --theme-on-accent: oklch(0.22 0.035 5);
   --theme-sheen: oklch(0.9 0.03 270 / 7%);
+  --theme-favorite: oklch(0.82 0.16 85);
   --theme-success: oklch(0.82 0.09 172);
   --theme-danger: oklch(0.69 0.18 25);
 }

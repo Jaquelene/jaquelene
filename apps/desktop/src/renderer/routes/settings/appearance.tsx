@@ -19,9 +19,7 @@ function Appearance() {
       <Item.Root>
         <Item.Content>
           <Item.Label>Use pointer cursors</Item.Label>
-          <Item.Description>
-            Show a hand cursor over anything you can click, not just links
-          </Item.Description>
+          <Item.Description>Show a hand cursor over anything you can click</Item.Description>
         </Item.Content>
         <Item.Control>
           <Switch checked={enabled} onCheckedChange={setEnabled} />

@@ -7,7 +7,6 @@ import type { WithClassName } from "#ui/class-name.ts";
 import { popupMotion } from "#ui/popup.ts";
 
 export const Root = Dialog.Root;
-export const Trigger = Dialog.Trigger;
 export const Close = Dialog.Close;
 
 const timing = "duration-200 ease-out data-ending-style:duration-150 data-ending-style:ease-in";
@@ -76,7 +75,7 @@ export function Action({ render, className, ...props }: useRender.ComponentProps
     props: {
       ...props,
       className: cn(
-        "interactive flex h-11 w-full cursor-(--control-cursor) items-center gap-3 rounded-lg px-3 text-left -outline-offset-2 select-none disabled:pointer-events-none disabled:text-muted [&_svg]:size-4 [&_svg]:shrink-0",
+        "interactive flex h-11 w-full items-center gap-3 rounded-lg px-3 text-left -outline-offset-2 select-none disabled:pointer-events-none disabled:text-muted [&_svg]:size-4 [&_svg]:shrink-0",
         className,
       ),
     },

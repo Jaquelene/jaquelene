@@ -98,6 +98,7 @@ export default defineConfig({
         files: ["apps/desktop/src/renderer/**", "packages/ui/src/**"],
         plugins: ["react"],
         rules: {
+          "react/incompatible-library": "off",
           "react/rules-of-hooks": "error",
         },
       },

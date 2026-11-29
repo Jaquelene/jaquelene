@@ -1,7 +1,7 @@
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
 import { createContext, use, useId, type ComponentProps } from "react";
-import { iconControl, quietControl } from "#ui/control.ts";
+import { iconControl } from "#ui/icon-control.ts";
 
 const GroupLabelContext = createContext<string | undefined>(undefined);
 
@@ -42,7 +42,11 @@ function useLink({ render, className, ...props }: LinkProps, baseClassName: stri
     render,
     props: {
       ...props,
-      className: cn(baseClassName, "cursor-(--control-cursor)", className),
+      className: cn(
+        baseClassName,
+        "aria-[current=page]:bg-selected aria-[current=page]:text-foreground",
+        className,
+      ),
     },
   });
 }
@@ -50,10 +54,7 @@ function useLink({ render, className, ...props }: LinkProps, baseClassName: stri
 export function Item(props: LinkProps) {
   return useLink(
     props,
-    cn(
-      quietControl,
-      "flex h-7 items-center gap-2 rounded-md px-2 font-medium [&_svg]:size-4 [&_svg]:shrink-0",
-    ),
+    "interactive-quiet flex h-7 items-center gap-2 rounded-md px-2 font-medium [&_svg]:size-4 [&_svg]:shrink-0",
   );
 }
 

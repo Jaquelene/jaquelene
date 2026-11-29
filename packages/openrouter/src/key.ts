@@ -1,7 +1,7 @@
 import { Data, Effect, Redacted, Schema } from "effect";
-import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
+import { HttpClientRequest, HttpClientResponse } from "effect/http";
+import { send } from "./request.ts";
 
-const keyUrl = "https://openrouter.ai/api/v1/key";
 const visibleAscii = /^[\x21-\x7e]+$/;
 
 const KeyResponse = Schema.Struct({
@@ -20,9 +20,7 @@ export const checkKey = Effect.fnUntraced(
     if (!visibleAscii.test(Redacted.value(key))) {
       return yield* new KeyError({ reason: "InvalidKey" });
     }
-    const response = yield* HttpClient.execute(
-      HttpClientRequest.get(keyUrl).pipe(HttpClientRequest.bearerToken(key)),
-    );
+    const response = yield* send(HttpClientRequest.get("/key"), key);
     if (response.status === 401) return yield* new KeyError({ reason: "InvalidKey" });
 
     const { data } = yield* HttpClientResponse.filterStatusOk(response).pipe(
@@ -31,7 +29,6 @@ export const checkKey = Effect.fnUntraced(
     if (data.is_management_key) return yield* new KeyError({ reason: "ManagementKey" });
     return { label: data.label };
   },
-  Effect.provideService(HttpClient.TracerPropagationEnabled, false),
   Effect.timeout("10 seconds"),
   Effect.mapError((error) =>
     error._tag === "KeyError" ? error : new KeyError({ reason: "CheckFailed" }),

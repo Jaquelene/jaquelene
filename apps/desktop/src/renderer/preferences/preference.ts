@@ -1,20 +1,14 @@
+import { Option, Schema } from "effect";
 import { createStore, type Store, useStore } from "#renderer/store.ts";
 
-function readStored(key: string): unknown {
-  try {
-    return JSON.parse(localStorage.getItem(key) ?? "null");
-  } catch {
-    return null;
-  }
-}
-
-export function createPreference<Value extends boolean | number | string>(
+export function createPreference<Value>(
   key: string,
+  schema: Schema.Codec<Value>,
   defaultValue: Value,
-  isValid = (value: unknown): value is Value => typeof value === typeof defaultValue,
 ): Store<Value> {
-  const stored = readStored(key);
-  const store = createStore(isValid(stored) ? stored : defaultValue);
+  const decode = Schema.decodeUnknownOption(Schema.fromJsonString(schema));
+  const stored = decode(localStorage.getItem(key));
+  const store = createStore(Option.getOrElse(stored, () => defaultValue));
 
   return {
     ...store,

@@ -3,6 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { IconButton } from "@jaquelene/ui/icon-button";
 import { Popover } from "@jaquelene/ui/popover";
 import { ProgressRing } from "@jaquelene/ui/progress-ring";
+import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { UpdateStatus } from "#bridge/updater.ts";
 import { useStore } from "#renderer/store.ts";
@@ -63,15 +64,13 @@ function UpdatePopover({ installedVersion, status }: UpdatePopoverProps) {
         )}
       </div>
       <Popover.Content
-        side="top"
-        align="end"
         aria-label={`Jaquelene ${status.version}`}
         className="max-h-[min(28rem,var(--available-height))] w-80 grid-rows-[minmax(0,1fr)_auto]"
       >
         {notes && (
-          <div className="-mx-3 overflow-y-auto px-3">
+          <ScrollArea className="-mx-3" contentClassName="px-3">
             <WhatsNew notes={notes} />
-          </div>
+          </ScrollArea>
         )}
         <div className="flex items-center justify-between gap-3">
           <p className={failed ? "text-danger" : "text-muted"}>{(failed || !notes) && label}</p>
