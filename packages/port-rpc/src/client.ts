@@ -30,7 +30,7 @@ export function layerClientProtocol(connect: (port: MessagePort) => void) {
         );
 
         port.addEventListener("message", ({ data }) => {
-          Queue.offerUnsafe(inbox, data as FromServerEncoded);
+          Queue.offerUnsafe(inbox, data);
         });
         port.addEventListener("close", () => {
           open = false;

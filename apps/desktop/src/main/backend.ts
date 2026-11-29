@@ -15,11 +15,11 @@ function listen(accept: (port: ServerPort) => void) {
   );
 }
 
-const HandlersLive = BackendRpcs.toLayer({
+const layerHandlers = BackendRpcs.toLayer({
   Greet: () => Effect.succeed("Hello world"),
 });
 
-export const BackendLive = RpcServer.layer(BackendRpcs).pipe(
-  Layer.provide(HandlersLive),
+export const layerBackend = RpcServer.layer(BackendRpcs).pipe(
+  Layer.provide(layerHandlers),
   Layer.provide(layerServerProtocol(listen)),
 );

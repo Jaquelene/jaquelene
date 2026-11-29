@@ -1,7 +1,7 @@
 import path from "node:path";
 import { ManagedRuntime } from "effect";
 import { app, BrowserWindow } from "electron";
-import { BackendLive } from "#main/backend.ts";
+import { layerBackend } from "#main/backend.ts";
 import { createWindow } from "#main/window.ts";
 
 if (!app.isPackaged && !app.commandLine.hasSwitch("user-data-dir")) {
@@ -12,7 +12,7 @@ app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
 });
 
-const backend = ManagedRuntime.make(BackendLive);
+const backend = ManagedRuntime.make(layerBackend);
 let backendStopped = false;
 
 app.on("will-quit", (event) => {
