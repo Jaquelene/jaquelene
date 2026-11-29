@@ -21,7 +21,7 @@ export default defineConfig({
   server: { host, port: 6173 },
   plugins: lazyPlugins(() => [
     tanstackRouter(),
-    react(),
+    react({ compiler: true }),
     tailwindcss(),
     electron({
       main: {

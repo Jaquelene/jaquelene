@@ -1,4 +1,4 @@
-import type { Bridge } from "#shared/bridge.ts";
+import type { Bridge } from "#bridge/contract.ts";
 
 declare global {
   interface Window {

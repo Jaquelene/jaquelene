@@ -1,15 +1,22 @@
 import { defineConfig } from "vite-plus";
 import type { OxlintOverride } from "vite-plus/lint";
 
-const parentImports = {
-  regex: "^\\.\\./",
-  message: "Use a path alias.",
-};
+const restrictedImports = [
+  { regex: "^\\.\\./", message: "Use a path alias." },
+  { regex: "^@hugeicons-pro/[^/]+$", message: "Import each icon from its own path." },
+];
 
-function forbidImports(modules: string[], message: string): OxlintOverride["rules"] {
+function forbidImports(
+  modules: string[],
+  message: string,
+  ...patterns: { group: string[]; message: string }[]
+): OxlintOverride["rules"] {
   const regex = `^(${modules.join("|")})([/:]|$)`;
   return {
-    "no-restricted-imports": ["error", { patterns: [parentImports, { regex, message }] }],
+    "no-restricted-imports": [
+      "error",
+      { patterns: [...restrictedImports, { regex, message }, ...patterns] },
+    ],
   };
 }
 
@@ -22,7 +29,7 @@ export default defineConfig({
     plugins: ["typescript", "oxc"],
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: {
-      "no-restricted-imports": ["error", { patterns: [parentImports] }],
+      "no-restricted-imports": ["error", { patterns: restrictedImports }],
       "vite-plus/prefer-vite-plus-imports": "error",
     },
     options: {
@@ -41,11 +48,11 @@ export default defineConfig({
         files: ["apps/desktop/src/preload/**"],
         rules: forbidImports(
           ["#main", "#renderer", "@jaquelene", "effect", "react", "react-dom"],
-          "Preload only bridges shared contracts.",
+          "Preload only exposes bridge contracts.",
         ),
       },
       {
-        files: ["apps/desktop/src/shared/**"],
+        files: ["apps/desktop/src/bridge/**"],
         rules: forbidImports(
           [
             "#main",
@@ -57,19 +64,23 @@ export default defineConfig({
             "react",
             "react-dom",
           ],
-          "Shared contracts cannot depend on a process or backend.",
+          "Bridge contracts cannot depend on a process or package.",
         ),
       },
       {
         files: ["apps/desktop/src/renderer/**"],
         rules: forbidImports(
-          ["#main", "#preload", "@jaquelene/core", "electron", "node"],
+          ["#main", "#preload", "electron", "node"],
           "The renderer reaches the backend through the bridge.",
+          {
+            group: ["@jaquelene/**", "!@jaquelene/ui", "!@jaquelene/ui/**"],
+            message: "The renderer can only depend on the ui package.",
+          },
         ),
       },
       {
         files: ["apps/desktop/src/renderer/**", "packages/ui/src/**"],
-        plugins: ["typescript", "oxc", "react"],
+        plugins: ["react"],
         rules: {
           "react/rules-of-hooks": "error",
         },
