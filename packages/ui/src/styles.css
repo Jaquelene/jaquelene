@@ -1,5 +1,6 @@
 @import "@fontsource-variable/inter/opsz.css";
 @import "@fontsource-variable/inter/opsz-italic.css";
+@import "./themes/index.css";
 
 @source "./";
 
@@ -10,28 +11,74 @@
   --text-base: 0.9375rem;
   --text-base--line-height: 1.375rem;
 
-  --color-canvas: light-dark(oklch(0.965 0.002 265), oklch(0.165 0.004 265));
-  --color-surface: light-dark(oklch(1 0 0), oklch(0.195 0.004 265));
-  --color-raised: light-dark(oklch(1 0 0), oklch(0.235 0.005 265));
-  --color-control: light-dark(oklch(1 0 0), oklch(0.275 0.006 265));
-  --color-control-hover: light-dark(oklch(0.965 0.002 265), oklch(0.31 0.006 265));
-  --color-overlay: light-dark(oklch(1 0 0), oklch(0.26 0.006 265));
-  --color-blanket: light-dark(oklch(0.66 0.02 265 / 50%), oklch(0 0 0 / 60%));
-  --color-edge: light-dark(oklch(0 0 0 / 12%), oklch(1 0 0 / 10%));
-  --color-line: light-dark(oklch(0.91 0.003 265), oklch(0.275 0.006 265));
-  --color-hover: light-dark(oklch(0.2 0.01 265 / 5%), oklch(1 0 0 / 5%));
-  --color-selected: light-dark(oklch(0.2 0.01 265 / 8%), oklch(1 0 0 / 9%));
-  --color-foreground: light-dark(oklch(0.23 0.006 265), oklch(0.93 0.003 265));
-  --color-muted: light-dark(oklch(0.5 0.008 265), oklch(0.68 0.008 265));
-  --color-track: light-dark(oklch(0.64 0.008 265), oklch(0.56 0.008 265));
-  --color-accent: light-dark(oklch(0.58 0.14 250), oklch(0.65 0.14 250));
-  --color-favorite: light-dark(oklch(0.72 0.17 75), oklch(0.82 0.16 85));
-  --color-success: light-dark(oklch(0.49 0.103 165), oklch(0.72 0.13 158));
-  --color-danger: light-dark(oklch(0.55 0.19 25), oklch(0.72 0.16 25));
-
   --shadow-overlay:
-    0 0 0 1px var(--color-edge), 0 4px 12px -2px light-dark(rgb(0 0 0 / 5%), rgb(0 0 0 / 30%)),
-    0 16px 40px -8px light-dark(rgb(0 0 0 / 15%), rgb(0 0 0 / 60%));
+    0 0 0 1px var(--theme-edge), 0 4px 12px -2px light-dark(oklch(0 0 0 / 5%), oklch(0 0 0 / 30%)),
+    0 16px 40px -8px light-dark(oklch(0 0 0 / 15%), oklch(0 0 0 / 60%));
+}
+
+@theme inline {
+  --color-canvas: var(--theme-canvas);
+  --color-surface: var(--theme-surface);
+  --color-raised: var(--theme-raised);
+  --color-control: var(--theme-control);
+  --color-overlay: var(--theme-overlay);
+  --color-blanket: var(--theme-blanket);
+  --color-edge: var(--theme-edge);
+  --color-line: var(--theme-line);
+  --color-fill: var(--theme-fill);
+  --color-selected: var(--theme-selected);
+  --color-foreground: var(--theme-foreground);
+  --color-muted: var(--theme-muted);
+  --color-track: var(--theme-track);
+  --color-accent: var(--theme-accent);
+  --color-on-accent: var(--theme-on-accent);
+  --color-favorite: var(--theme-favorite);
+  --color-success: var(--theme-success);
+  --color-danger: var(--theme-danger);
+}
+
+@custom-variant engaged {
+  &[aria-haspopup][aria-expanded="true"] {
+    @slot;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
+@utility wash {
+  background-image: linear-gradient(var(--theme-hover), var(--theme-hover));
+}
+
+@utility interactive {
+  @apply engaged:wash;
+}
+
+@utility interactive-quiet {
+  @apply interactive text-muted engaged:text-foreground;
+}
+
+@utility list-option {
+  @apply text-muted data-highlighted:wash data-highlighted:text-foreground data-selected:text-foreground;
+}
+
+@utility surface-panel {
+  @apply border border-line bg-surface shadow-xs;
+}
+
+@utility surface-raised {
+  @apply border border-line bg-raised shadow-xs;
+}
+
+@utility surface-control {
+  @apply border border-edge bg-control shadow-xs;
+}
+
+@utility surface-overlay {
+  @apply bg-overlay shadow-overlay;
 }
 
 @utility scroll-fade-y {
@@ -48,9 +95,9 @@
 @utility shimmer-text {
   background-image: linear-gradient(
     90deg,
-    var(--color-muted) 35%,
-    var(--color-foreground) 50%,
-    var(--color-muted) 65%
+    var(--theme-muted) 35%,
+    var(--theme-foreground) 50%,
+    var(--theme-muted) 65%
   );
   background-size: 300% 100%;
   background-clip: text;
@@ -59,7 +106,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     background-image: none;
-    color: var(--color-muted);
+    color: var(--theme-muted);
   }
 }
 
@@ -87,7 +134,6 @@
 
 @layer base {
   :root {
-    color-scheme: light dark;
     --control-cursor: default;
   }
 

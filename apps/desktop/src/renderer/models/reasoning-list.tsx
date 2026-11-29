@@ -21,7 +21,7 @@ export function ReasoningList({ selected: { model, choice }, onChoose }: Props) 
             key={effort}
             type="button"
             aria-pressed={choice.effort === effort}
-            className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-muted -outline-offset-2 hover:bg-hover hover:text-foreground aria-pressed:text-foreground"
+            className="interactive-quiet flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left -outline-offset-2 aria-pressed:text-foreground"
             onClick={() => onChoose({ ...choice, effort })}
           >
             <SelectionTick isSelected={choice.effort === effort} />

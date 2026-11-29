@@ -2,7 +2,7 @@ import { Tooltip } from "@base-ui/react/tooltip";
 import { cn } from "cn";
 import type { ComponentProps } from "react";
 import type { WithClassName } from "#ui/class-name.ts";
-import { popupMotion } from "#ui/popup-motion.ts";
+import { popupSurface } from "#ui/popup.ts";
 
 export const Provider = Tooltip.Provider;
 export const Root = Tooltip.Root;
@@ -17,8 +17,8 @@ export function Content({ side, className, ...props }: ContentProps) {
         <Tooltip.Popup
           {...props}
           className={cn(
-            popupMotion,
-            "flex origin-(--transform-origin) items-center gap-2 rounded-md border border-line bg-raised px-2 py-1 text-xs font-medium shadow-md duration-100 ease-out data-instant:transition-none",
+            popupSurface,
+            "flex items-center gap-2 rounded-md px-2 py-1 text-xs font-medium ease-out data-instant:transition-none",
             className,
           )}
         />
@@ -32,7 +32,7 @@ export function Shortcut({ className, ...props }: ComponentProps<"kbd">) {
     <kbd
       {...props}
       className={cn(
-        "grid h-4 min-w-4 place-items-center rounded-sm bg-selected px-1 font-sans text-muted",
+        "grid h-4 min-w-4 place-items-center rounded-sm bg-fill px-1 font-sans text-muted",
         className,
       )}
     />

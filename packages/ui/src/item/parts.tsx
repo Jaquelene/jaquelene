@@ -15,10 +15,7 @@ export function Group({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       {...props}
-      className={cn(
-        "divide-y divide-line rounded-xl border border-line bg-raised px-4 shadow-xs",
-        className,
-      )}
+      className={cn("surface-raised divide-y divide-line rounded-xl px-4", className)}
     />
   );
 }

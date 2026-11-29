@@ -42,9 +42,7 @@ function UpdatePopover({ installedVersion, status }: UpdatePopoverProps) {
                 render={
                   <IconButton
                     aria-label={label}
-                    className={
-                      failed ? "text-danger hover:text-danger" : "text-accent hover:text-accent"
-                    }
+                    className={failed ? "text-danger engaged:text-danger" : undefined}
                   />
                 }
               />
@@ -58,7 +56,7 @@ function UpdatePopover({ installedVersion, status }: UpdatePopoverProps) {
           <ProgressRing
             aria-label={label}
             value={status.progress}
-            className="pointer-events-none absolute inset-0 size-full text-accent"
+            className="pointer-events-none absolute inset-0 size-full"
           />
         )}
         {status._tag === "Ready" && (

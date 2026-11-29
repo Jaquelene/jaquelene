@@ -14,7 +14,7 @@ export function Switch({
         className,
       )}
     >
-      <BaseSwitch.Thumb className="size-4 rounded-full bg-white shadow-xs transition-transform data-checked:translate-x-3" />
+      <BaseSwitch.Thumb className="size-4 rounded-full bg-white shadow-xs transition-[translate,background-color] data-checked:translate-x-3 data-checked:bg-on-accent" />
     </BaseSwitch.Root>
   );
 }

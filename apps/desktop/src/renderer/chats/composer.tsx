@@ -55,10 +55,7 @@ export function Composer({ placeholder, chatChoice, onSend, onStop }: Props) {
 
   return (
     <div className="mx-auto grid w-full max-w-2xl gap-2 px-6 pb-6">
-      <form
-        className="grid gap-2 rounded-2xl border border-edge bg-raised p-3 shadow-xs"
-        onSubmit={submit}
-      >
+      <form className="surface-raised grid gap-2 rounded-2xl p-3" onSubmit={submit}>
         <ScrollArea tabIndex={-1} className="max-h-[35dvh]">
           <textarea
             ref={textarea}
