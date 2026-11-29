@@ -1,0 +1,40 @@
+import { type SyntaxNode, type Tree, TreeFragment } from "@lezer/common";
+import { Autolink, parser as commonMark, Strikethrough, Table } from "@lezer/markdown";
+
+const parser = commonMark.configure([
+  Autolink,
+  Strikethrough,
+  Table,
+  { remove: ["HTMLBlock", "IndentedCode", "LinkReference", "SetextHeading"] },
+]);
+
+export type Parse = (text: string) => Tree;
+
+export function createParser(): Parse {
+  let parsedText = "";
+  let tree = parser.parse(parsedText);
+  let fragments = TreeFragment.addTree(tree);
+
+  return (text) => {
+    if (text === parsedText) return tree;
+
+    let start = 0;
+    while (start < text.length && text[start] === parsedText[start]) start += 1;
+    const change = { fromA: start, toA: parsedText.length, fromB: start, toB: text.length };
+
+    parsedText = text;
+    tree = parser.parse(text, TreeFragment.applyChanges(fragments, [change]));
+    fragments = TreeFragment.addTree(tree);
+    return tree;
+  };
+}
+
+export function isHeading({ name }: SyntaxNode) {
+  return name.startsWith("ATXHeading");
+}
+
+export function getChildren(parent: SyntaxNode) {
+  const children: SyntaxNode[] = [];
+  for (let child = parent.firstChild; child; child = child.nextSibling) children.push(child);
+  return children;
+}
