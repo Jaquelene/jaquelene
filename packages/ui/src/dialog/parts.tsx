@@ -37,16 +37,31 @@ export function Content({ className, ...props }: WithClassName<Dialog.Popup.Prop
   );
 }
 
-export function Header({ className, ...props }: ComponentProps<"header">) {
-  return <header {...props} className={cn("grid gap-0.5 px-5 py-4", className)} />;
+export function Title({ className, ...props }: WithClassName<Dialog.Title.Props>) {
+  return (
+    <Dialog.Title
+      {...props}
+      className={cn("flex min-h-14 items-center px-5 font-medium", className)}
+    />
+  );
 }
 
-export function Title({ className, ...props }: WithClassName<Dialog.Title.Props>) {
-  return <Dialog.Title {...props} className={cn("font-medium", className)} />;
+export function Subject({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      {...props}
+      className={cn(
+        "mx-5 mt-4 w-fit max-w-56 truncate rounded-full bg-fill px-2 py-0.5",
+        className,
+      )}
+    />
+  );
 }
 
 export function Description({ className, ...props }: WithClassName<Dialog.Description.Props>) {
-  return <Dialog.Description {...props} className={cn("text-muted", className)} />;
+  return (
+    <Dialog.Description {...props} className={cn("flex min-h-14 items-center px-5", className)} />
+  );
 }
 
 export function Field({ className, ...props }: WithClassName<BaseField.Root.Props>) {

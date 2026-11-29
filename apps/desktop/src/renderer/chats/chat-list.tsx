@@ -10,7 +10,6 @@ import type { Chat } from "#bridge/chats.ts";
 import { chatMenu, ChatRow, findChatId } from "#renderer/chats/chat-row.tsx";
 import { chats } from "#renderer/chats/chats.ts";
 import { DeleteChatsDialog } from "#renderer/chats/delete-chats-dialog.tsx";
-import { getDeleteLabel } from "#renderer/chats/get-delete-label.ts";
 import { useChatSelection } from "#renderer/chats/use-chat-selection.ts";
 import { useStore } from "#renderer/store.ts";
 
@@ -78,7 +77,7 @@ export function ChatList() {
       </Menu.Item>
       <Menu.Item onClick={() => confirmDelete(menuTarget.chats)}>
         <HugeiconsIcon icon={Delete02Icon} />
-        {getDeleteLabel(menuTarget.chats.length)}
+        {menuTarget.chats.length === 1 ? "Delete chat" : `Delete ${menuTarget.chats.length} chats`}
       </Menu.Item>
     </>
   );
