@@ -7,15 +7,15 @@ import { Toaster } from "@jaquelene/ui/toast";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Outlet, useMatches } from "@tanstack/react-router";
 import { HistoryControls } from "#renderer/app-shell/history-controls.tsx";
+import { useAnnounceReady } from "#renderer/app-shell/use-announce-ready.ts";
 import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
 import { SettingsLink } from "#renderer/settings/settings-link.tsx";
-import { useApplyTheme } from "#renderer/theme/theme.ts";
 import { UpdateAnnouncement } from "#renderer/updater/update-announcement.ts";
 import { UpdateButton } from "#renderer/updater/update-button.tsx";
 
 export function AppShell() {
-  useApplyTheme();
+  useAnnounceReady();
   useApplyPointerCursors();
   const sidebar = useSidebar();
   const title = useMatches({ select: (matches) => matches.at(-1)?.staticData.title });
