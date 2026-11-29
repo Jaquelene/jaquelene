@@ -1,3 +1,4 @@
+import AiCloud01Icon from "@hugeicons-pro/core-stroke-rounded/AiCloud01Icon";
 import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon";
 import PaintBoardIcon from "@hugeicons-pro/core-stroke-rounded/PaintBoardIcon";
 import RefreshDotIcon from "@hugeicons-pro/core-stroke-rounded/RefreshDotIcon";
@@ -21,6 +22,13 @@ export function SettingsSidebar() {
         <Nav.Item render={<Link to="/settings/updates" />}>
           <HugeiconsIcon icon={RefreshDotIcon} />
           Updates
+        </Nav.Item>
+      </Nav.Group>
+      <Nav.Group>
+        <Nav.GroupLabel>AI</Nav.GroupLabel>
+        <Nav.Item render={<Link to="/settings/providers" />}>
+          <HugeiconsIcon icon={AiCloud01Icon} />
+          Providers
         </Nav.Item>
       </Nav.Group>
     </Nav.Root>

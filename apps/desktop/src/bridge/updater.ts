@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { Rpc, RpcGroup } from "effect/rpc";
 
 const release = { version: Schema.String };
 
@@ -21,3 +22,10 @@ export const UpdaterState = Schema.Struct({
   status: UpdateStatus,
 });
 export type UpdaterState = typeof UpdaterState.Type;
+
+export class UpdaterRpcs extends RpcGroup.make(
+  Rpc.make("WatchUpdater", { success: UpdaterState, stream: true }),
+  Rpc.make("CheckForUpdates"),
+  Rpc.make("DownloadUpdate"),
+  Rpc.make("InstallUpdate"),
+) {}
