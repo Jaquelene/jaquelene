@@ -44,7 +44,10 @@ export function PreferenceSelectItem<Value extends string>({
         <Item.Description>{description}</Item.Description>
       </Item.Content>
       <Item.Control>
-        <Select.Root value={selected} onValueChange={(value) => value && setSelected(value)}>
+        <Select.Root
+          value={selected}
+          onValueChange={(value) => value !== null && setSelected(value)}
+        >
           <Select.Trigger className={renderPreview && "pl-1"}>
             <Select.Value>{renderOption(selected)}</Select.Value>
             <Select.Icon>

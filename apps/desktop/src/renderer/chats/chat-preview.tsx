@@ -2,17 +2,17 @@ import type { ChatMessage } from "#bridge/chats.ts";
 import { ComposerForm } from "#renderer/chats/composer-form.tsx";
 import { Message } from "#renderer/chats/message.tsx";
 
+const completed = { status: "complete", thinking: "", error: null } as const;
+
 const prompt: ChatMessage = {
+  ...completed,
   id: "prompt",
   role: "user",
-  status: "complete",
-  thinking: "",
   text: "How do I check the size of a folder?",
-  error: null,
 };
 
 const reply: ChatMessage = {
-  ...prompt,
+  ...completed,
   id: "reply",
   role: "assistant",
   text: `Open Terminal and use \`du\`:
