@@ -55,7 +55,7 @@ function sumKnown(values: readonly (number | null)[]) {
 }
 
 function Summary({ summary: { range, periods, models } }: { summary: UsageSummary }) {
-  if (models.length === 0) return <Message>No usage yet</Message>;
+  if (models.length === 0) return <Message>No usage in this time range</Message>;
 
   const replies = sum(models.map(({ requests }) => requests));
   const incompleteReplies = sum(models.map(({ incompleteRequests }) => incompleteRequests));

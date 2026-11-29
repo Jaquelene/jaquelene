@@ -7,7 +7,7 @@ export type UsageRange = typeof UsageRange.Type;
 
 export const UsagePeriod = Schema.Struct({
   start: Schema.Number,
-  cost: Schema.Number,
+  cost: Schema.NullOr(Schema.Number),
 });
 export type UsagePeriod = typeof UsagePeriod.Type;
 

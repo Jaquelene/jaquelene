@@ -50,7 +50,7 @@ export class UsageStore extends Context.Service<
             SELECT value AS start, LEAD(value, 1, ${Number.MAX_SAFE_INTEGER}) OVER (ORDER BY value) AS next_start
             FROM json_each(${starts})
           )
-          SELECT start, TOTAL(cost) AS cost
+          SELECT start, IIF(COUNT(id) = 0, 0, SUM(cost)) AS cost
           FROM periods
           LEFT JOIN usage ON created_at >= start AND created_at < next_start
           GROUP BY start

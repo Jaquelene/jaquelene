@@ -23,7 +23,7 @@ interface Props {
 }
 
 export function CostChart({ range, periods }: Props) {
-  const highestCost = Math.max(...periods.map(({ cost }) => cost));
+  const highestCost = Math.max(...periods.map(({ cost }) => cost ?? 0));
   if (highestCost === 0) return null;
 
   const limit = roundUp(highestCost);
@@ -34,7 +34,7 @@ export function CostChart({ range, periods }: Props) {
     start,
     cost: formatCost(cost),
     date: format.format(start),
-    height: cost > 0 ? `max(2px, ${(cost / limit) * 100}%)` : 0,
+    height: cost ? `max(2px, ${(cost / limit) * 100}%)` : 0,
     showsDate: (periods.length - 1 - index) % labelInterval === 0,
   }));
 
