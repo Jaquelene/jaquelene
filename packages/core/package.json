@@ -1,0 +1,17 @@
+{
+  "name": "@jaquelene/core",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#core/*": "./src/*"
+  },
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:"
+  }
+}
