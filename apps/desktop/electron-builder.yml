@@ -1,0 +1,21 @@
+appId: app.jaquelene.desktop
+directories:
+  output: release
+files:
+  - dist/**
+  - dist-electron/**
+extraResources:
+  - from: ../../packages/ui/licenses
+    to: licenses
+mac:
+  category: public.app-category.productivity
+  hardenedRuntime: false
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+publish:
+  provider: github
+  owner: Jaquelene
+  repo: jaquelene

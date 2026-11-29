@@ -1,6 +1,7 @@
 node_modules
 dist
 dist-electron
+apps/desktop/release
 routeTree.gen.ts
 .user-data
 .claude/worktrees

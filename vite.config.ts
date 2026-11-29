@@ -22,7 +22,7 @@ function forbidImports(
 
 export default defineConfig({
   fmt: {
-    ignorePatterns: ["AGENTS.md"],
+    ignorePatterns: ["AGENTS.md", "CHANGELOG.md"],
   },
   lint: {
     ignorePatterns: ["**/routeTree.gen.ts"],
