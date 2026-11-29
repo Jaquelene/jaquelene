@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { Effect, Layer, Logger } from "effect";
+import { Effect, Logger } from "effect";
 import { app } from "electron";
 
 const maxBytes = 1024 * 1024;
@@ -20,4 +20,4 @@ const makeFileLogger = Effect.sync(() => {
   });
 });
 
-export const layerLog = Layer.suspend(() => Logger.layer([Logger.defaultLogger, makeFileLogger]));
+export const layerLog = Logger.layer([Logger.defaultLogger, makeFileLogger]);

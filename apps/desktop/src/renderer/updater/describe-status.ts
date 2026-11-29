@@ -1,4 +1,4 @@
-import { UpdateStatus } from "#bridge/updates.ts";
+import { UpdateStatus } from "#bridge/updater.ts";
 
 export function describeStatus(status: UpdateStatus) {
   return UpdateStatus.match(status, {

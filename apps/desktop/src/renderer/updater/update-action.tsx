@@ -1,5 +1,5 @@
 import { Button } from "@jaquelene/ui/button";
-import { UpdateStatus } from "#bridge/updates.ts";
+import { UpdateStatus } from "#bridge/updater.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 
 interface Action {

@@ -1,40 +1,29 @@
-import type { EventEmitter } from "node:events";
 import { Context, Effect, Layer, Queue, Stream, SubscriptionRef } from "effect";
 import { app, autoUpdater as nativeUpdater } from "electron";
 import electronUpdater, { type ProgressInfo } from "electron-updater";
-import { UpdateStatus, type Updates } from "#bridge/updates.ts";
+import { UpdateStatus, type UpdaterState } from "#bridge/updater.ts";
+import { listen } from "#main/listen.ts";
 
 const checkInterval = "15 minutes";
 const minCheckGap = "5 minutes";
 
+const isChecking = UpdateStatus.isAnyOf(["Checking"]);
+const isDownloading = UpdateStatus.isAnyOf(["Downloading"]);
 const isUpdating = UpdateStatus.isAnyOf(["Downloading", "Ready"]);
 const isDownloadable = UpdateStatus.isAnyOf(["Available", "DownloadFailed", "InstallFailed"]);
 
 interface UpdaterService {
-  readonly updates: Stream.Stream<typeof Updates.Type>;
+  readonly state: Stream.Stream<UpdaterState>;
   readonly check: Effect.Effect<void>;
   readonly download: Effect.Effect<void>;
   readonly install: Effect.Effect<void>;
-}
-
-function fromEvent<A = void>(emitter: Pick<EventEmitter, "on" | "off">, event: string) {
-  return Stream.callback<A>((queue) =>
-    Effect.acquireRelease(
-      Effect.sync(() => {
-        const listener = (value: A) => Queue.offerUnsafe(queue, value);
-        emitter.on(event, listener);
-        return listener;
-      }),
-      (listener) => Effect.sync(() => emitter.off(event, listener)),
-    ),
-  );
 }
 
 function logFailure(message: string, error: unknown) {
   return Effect.logError(`${message}: ${String(error).split("\n", 1)[0]}`);
 }
 
-function withInstalledVersion(status: UpdateStatus) {
+function toState(status: UpdateStatus): UpdaterState {
   return { installedVersion: app.getVersion(), status };
 }
 
@@ -44,22 +33,25 @@ const makeUpdater = Effect.gen(function* () {
   autoUpdater.logger = null;
 
   const scope = yield* Effect.scope;
+  const runFork = Effect.runForkWith(yield* Effect.context());
   const status = yield* SubscriptionRef.make<UpdateStatus>({ _tag: "UpToDate" });
   let latestVersion: string | undefined;
 
-  const requestUpdate = Effect.tryPromise({
-    try: () => autoUpdater.checkForUpdates(),
-    catch: (error) => error,
-  }).pipe(
-    Effect.map((result) => (result?.isUpdateAvailable ? result.updateInfo.version : undefined)),
-  );
+  const transition = <From extends UpdateStatus>(
+    isFrom: (current: UpdateStatus) => current is From,
+    to: (current: From) => UpdateStatus,
+  ) =>
+    SubscriptionRef.modify(status, (current): [boolean, UpdateStatus] =>
+      isFrom(current) ? [true, to(current)] : [false, current],
+    );
 
   const check = Effect.gen(function* () {
     const previous = yield* SubscriptionRef.get(status);
-    if (previous._tag === "Checking" || isUpdating(previous)) return;
+    if (isChecking(previous) || isUpdating(previous)) return;
     if (!isDownloadable(previous)) yield* SubscriptionRef.set(status, { _tag: "Checking" });
 
-    const version = yield* requestUpdate;
+    const result = yield* Effect.tryPromise(() => autoUpdater.checkForUpdates());
+    const version = result?.isUpdateAvailable ? result.updateInfo.version : undefined;
     latestVersion = version ?? latestVersion;
     yield* SubscriptionRef.update(status, (current): UpdateStatus => {
       if (isUpdating(current)) return current;
@@ -68,12 +60,10 @@ const makeUpdater = Effect.gen(function* () {
       return { _tag: "Available", version };
     });
   }).pipe(
-    Effect.catch((error) =>
+    Effect.catch(({ cause }) =>
       Effect.andThen(
-        logFailure("Couldn't check for updates", error),
-        SubscriptionRef.update(status, (current): UpdateStatus =>
-          current._tag === "Checking" ? { _tag: "CheckFailed" } : current,
-        ),
+        transition(isChecking, () => ({ _tag: "CheckFailed" })),
+        logFailure("Couldn't check for updates", cause),
       ),
     ),
   );
@@ -85,17 +75,15 @@ const makeUpdater = Effect.gen(function* () {
       version: latestVersion,
       progress: 0,
     });
-    yield* Effect.tryPromise({
-      try: () => autoUpdater.downloadUpdate(),
-      catch: (error) => error,
-    });
+    yield* Effect.tryPromise(() => autoUpdater.downloadUpdate());
   }).pipe(
-    Effect.catch((error) =>
+    Effect.catch(({ cause }) =>
       Effect.gen(function* () {
-        const current = yield* SubscriptionRef.get(status);
-        if (current._tag !== "Downloading") return;
-        yield* SubscriptionRef.set(status, { _tag: "DownloadFailed", version: current.version });
-        yield* logFailure("Couldn't download the update", error);
+        const failed = yield* transition(isDownloading, ({ version }) => ({
+          _tag: "DownloadFailed",
+          version,
+        }));
+        if (failed) yield* logFailure("Couldn't download the update", cause);
       }),
     ),
   );
@@ -105,49 +93,32 @@ const makeUpdater = Effect.gen(function* () {
     if (_tag === "Ready") autoUpdater.quitAndInstall();
   });
 
-  yield* Stream.mergeAll(
-    [
-      fromEvent<ProgressInfo>(autoUpdater, "download-progress").pipe(
-        Stream.mapEffect(({ percent }) =>
-          SubscriptionRef.update(status, (current) =>
-            current._tag === "Downloading" ? { ...current, progress: percent / 100 } : current,
-          ),
-        ),
+  yield* listen(autoUpdater, "download-progress", ({ percent }: ProgressInfo) => {
+    runFork(transition(isDownloading, (current) => ({ ...current, progress: percent / 100 })));
+  });
+  yield* listen(nativeUpdater, "update-downloaded", () => {
+    runFork(transition(isDownloading, ({ version }) => ({ _tag: "Ready", version })));
+  });
+  yield* listen(nativeUpdater, "error", (error: Error) => {
+    runFork(
+      Effect.andThen(
+        transition(isUpdating, ({ version }) => ({ _tag: "InstallFailed", version })),
+        logFailure("Couldn't install the update", error),
       ),
-      fromEvent(nativeUpdater, "update-downloaded").pipe(
-        Stream.mapEffect(() =>
-          SubscriptionRef.update(status, (current): UpdateStatus =>
-            current._tag === "Downloading" ? { _tag: "Ready", version: current.version } : current,
-          ),
-        ),
-      ),
-      fromEvent<Error>(nativeUpdater, "error").pipe(
-        Stream.mapEffect((error) =>
-          Effect.andThen(
-            logFailure("Couldn't install the update", error),
-            SubscriptionRef.update(status, (current): UpdateStatus =>
-              isUpdating(current) ? { _tag: "InstallFailed", version: current.version } : current,
-            ),
-          ),
-        ),
-      ),
-    ],
-    { concurrency: "unbounded" },
-  ).pipe(Stream.runDrain, Effect.forkScoped);
+    );
+  });
 
-  yield* Stream.merge(Stream.tick(checkInterval), fromEvent(app, "browser-window-focus")).pipe(
-    Stream.throttle({
-      cost: () => 1,
-      units: 1,
-      duration: minCheckGap,
-      strategy: "enforce",
-    }),
+  const focus = Stream.callback<void>((queue) =>
+    listen(app, "browser-window-focus", () => Queue.offerUnsafe(queue, undefined)),
+  );
+  yield* Stream.merge(Stream.tick(checkInterval), focus).pipe(
+    Stream.throttle({ cost: () => 1, units: 1, duration: minCheckGap, strategy: "enforce" }),
     Stream.runForEach(() => check),
     Effect.forkScoped,
   );
 
   return {
-    updates: Stream.map(SubscriptionRef.changes(status), withInstalledVersion),
+    state: Stream.map(SubscriptionRef.changes(status), toState),
     check: Effect.asVoid(Effect.forkIn(check, scope)),
     download: Effect.asVoid(Effect.forkIn(download, scope)),
     install,
@@ -155,7 +126,7 @@ const makeUpdater = Effect.gen(function* () {
 });
 
 const disabledUpdater: UpdaterService = {
-  updates: Stream.sync(() => withInstalledVersion({ _tag: "Disabled" })),
+  state: Stream.sync(() => toState({ _tag: "Disabled" })),
   check: Effect.void,
   download: Effect.void,
   install: Effect.void,

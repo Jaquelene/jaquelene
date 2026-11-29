@@ -1,8 +1,9 @@
 import { Item } from "@jaquelene/ui/item";
 import { createFileRoute } from "@tanstack/react-router";
-import { describeStatus } from "#renderer/updates/describe-status.ts";
-import { UpdateAction } from "#renderer/updates/update-action.tsx";
-import { useUpdates } from "#renderer/updates/use-updates.ts";
+import { useLiveValue } from "#renderer/backend/live-value.ts";
+import { describeStatus } from "#renderer/updater/describe-status.ts";
+import { UpdateAction } from "#renderer/updater/update-action.tsx";
+import { updater } from "#renderer/updater/updater.ts";
 
 export const Route = createFileRoute("/settings/updates")({
   staticData: { title: "Updates" },
@@ -10,18 +11,16 @@ export const Route = createFileRoute("/settings/updates")({
 });
 
 function Updates() {
-  const updates = useUpdates();
-  if (!updates) return null;
+  const state = useLiveValue(updater);
+  if (!state) return null;
 
-  const { installedVersion, status } = updates;
+  const { installedVersion, status } = state;
 
   return (
     <Item.Group>
       <Item.Root>
         <Item.Content>
-          <Item.Label nativeLabel={false} render={<h2 />}>
-            Jaquelene {status._tag !== "Disabled" && installedVersion}
-          </Item.Label>
+          <div>Jaquelene {status._tag !== "Disabled" && installedVersion}</div>
           <Item.Description className="tabular-nums">{describeStatus(status)}</Item.Description>
         </Item.Content>
         <Item.Control>

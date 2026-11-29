@@ -15,7 +15,8 @@ export const UpdateStatus = Schema.TaggedUnion({
 });
 export type UpdateStatus = typeof UpdateStatus.Type;
 
-export const Updates = Schema.Struct({
+export const UpdaterState = Schema.Struct({
   installedVersion: Schema.String,
   status: UpdateStatus,
 });
+export type UpdaterState = typeof UpdaterState.Type;

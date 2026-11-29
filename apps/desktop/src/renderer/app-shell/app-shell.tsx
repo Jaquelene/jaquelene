@@ -9,7 +9,7 @@ import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
 import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
 import { SettingsLink } from "#renderer/settings/settings-link.tsx";
-import { UpdateButton } from "#renderer/updates/update-button.tsx";
+import { UpdateButton } from "#renderer/updater/update-button.tsx";
 
 export function AppShell() {
   useApplyPointerCursors();
