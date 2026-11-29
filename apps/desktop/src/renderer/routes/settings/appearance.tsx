@@ -1,4 +1,4 @@
-import { Field } from "@jaquelene/ui/field";
+import { Item } from "@jaquelene/ui/item";
 import { Switch } from "@jaquelene/ui/switch";
 import { createFileRoute } from "@tanstack/react-router";
 import { pointerCursors } from "#renderer/preferences/pointer-cursors.ts";
@@ -14,17 +14,19 @@ function Appearance() {
 
   return (
     <div className="mx-auto max-w-2xl p-6">
-      <Field.Group>
-        <Field.Root>
-          <Field.Content>
-            <Field.Label>Use pointer cursors</Field.Label>
-            <Field.Description>
+      <Item.Group>
+        <Item.Root>
+          <Item.Content>
+            <Item.Label>Use pointer cursors</Item.Label>
+            <Item.Description>
               Show a hand cursor over anything you can click, not just links
-            </Field.Description>
-          </Field.Content>
-          <Switch checked={enabled} onCheckedChange={(checked) => setEnabled(checked)} />
-        </Field.Root>
-      </Field.Group>
+            </Item.Description>
+          </Item.Content>
+          <Item.Control>
+            <Switch checked={enabled} onCheckedChange={(checked) => setEnabled(checked)} />
+          </Item.Control>
+        </Item.Root>
+      </Item.Group>
     </div>
   );
 }

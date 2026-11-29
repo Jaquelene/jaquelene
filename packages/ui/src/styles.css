@@ -34,29 +34,32 @@
 @layer base {
   :root {
     color-scheme: light dark;
+    --control-cursor: default;
   }
 
   :focus-visible {
     @apply outline-2 outline-accent;
   }
 
-  :root[data-pointer-cursors]
-    :is(
-      a,
-      button,
-      label,
-      select,
-      summary,
-      [role="button"],
-      [role="checkbox"],
-      [role="combobox"],
-      [role^="menuitem"],
-      [role="option"],
-      [role="radio"],
-      [role="switch"],
-      [role="tab"]
-    ):not(:disabled, [data-disabled], [aria-disabled="true"]) {
-    cursor: pointer;
+  :root[data-pointer-cursors] {
+    --control-cursor: pointer;
+  }
+
+  :is(
+    button,
+    label,
+    select,
+    summary,
+    [role="button"],
+    [role="checkbox"],
+    [role="combobox"],
+    [role^="menuitem"],
+    [role="option"],
+    [role="radio"],
+    [role="switch"],
+    [role="tab"]
+  ):not(:disabled, [data-disabled], [aria-disabled="true"]) {
+    cursor: var(--control-cursor);
   }
 
   body {

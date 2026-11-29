@@ -1,9 +1,7 @@
-import { Button } from "@base-ui/react/button";
 import { cn } from "cn";
 import { useId, useRef, type ComponentProps, type CSSProperties } from "react";
-import type { WithClassName } from "#ui/class-name.ts";
+import { IconButton, type IconButtonProps } from "#ui/icon-button/icon-button.tsx";
 import { ShellContext, useShell, type SidebarState } from "#ui/shell/context.ts";
-import { iconControl } from "#ui/icon-control.ts";
 import { ResizeHandle } from "#ui/shell/resize-handle.tsx";
 import { clampSidebarWidth, sidebarWidthProperty } from "#ui/shell/sidebar-width.ts";
 
@@ -84,20 +82,20 @@ export function SidebarFooter({ className, ...props }: ComponentProps<"div">) {
   return <div {...props} className={cn("shrink-0 p-2", className)} />;
 }
 
-export function SidebarToggle({
-  className,
-  ...props
-}: WithClassName<Omit<Button.Props, "onClick" | "aria-controls" | "aria-expanded">>) {
+type SidebarToggleProps = Omit<IconButtonProps, "aria-controls" | "aria-expanded">;
+
+export function SidebarToggle({ onClick, ...props }: SidebarToggleProps) {
   const { collapsed, onCollapsedChange, sidebarId } = useShell();
 
   return (
-    <Button
-      aria-label="Toggle sidebar"
+    <IconButton
       {...props}
       aria-controls={sidebarId}
       aria-expanded={!collapsed}
-      onClick={() => onCollapsedChange(!collapsed)}
-      className={cn(iconControl, className)}
+      onClick={(event) => {
+        onClick?.(event);
+        onCollapsedChange(!collapsed);
+      }}
     />
   );
 }

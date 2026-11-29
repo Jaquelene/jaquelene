@@ -2,6 +2,8 @@ import { Shell } from "@jaquelene/ui/shell";
 import { useEffect, useEffectEvent } from "react";
 import { createPreference, usePreference } from "#renderer/preferences/preference.ts";
 
+export const toggleShortcut = "[";
+
 const collapsedPreference = createPreference<boolean>("sidebar.collapsed", false);
 const widthPreference = createPreference<number>("sidebar.width", Shell.defaultSidebarWidth);
 const shortcutExclusions = "input, textarea, select, [contenteditable], [role=dialog]";
@@ -11,7 +13,7 @@ export function useSidebar() {
   const [width, onWidthChange] = usePreference(widthPreference);
 
   const handleShortcut = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key !== "[" || event.metaKey || event.ctrlKey || event.repeat) return;
+    if (event.key !== toggleShortcut || event.metaKey || event.ctrlKey || event.repeat) return;
     if (event.target instanceof Element && event.target.closest(shortcutExclusions)) return;
     onCollapsedChange(!collapsed);
   });

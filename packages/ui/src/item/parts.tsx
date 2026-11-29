@@ -32,3 +32,7 @@ export function Label({ className, ...props }: WithClassName<Field.Label.Props>)
 export function Description({ className, ...props }: WithClassName<Field.Description.Props>) {
   return <Field.Description {...props} className={cn("text-xs text-muted", className)} />;
 }
+
+export function Control({ className, ...props }: ComponentProps<"div">) {
+  return <div {...props} className={cn("flex shrink-0 items-center", className)} />;
+}
