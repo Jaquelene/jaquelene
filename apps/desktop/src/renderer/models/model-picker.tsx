@@ -62,8 +62,6 @@ function NoModel({ providers }: { providers: readonly Provider[] }) {
     providers.some(({ models }) => models._tag === status);
 
   if (hasStatus("Ready")) return "Choose a model";
-  if (providers.length === 0 || hasStatus("Loading")) {
-    return <span className="shimmer-text">Loading models…</span>;
-  }
+  if (hasStatus("Loading")) return <span className="shimmer-text">Loading models…</span>;
   return hasStatus("Failed") ? "Couldn’t load models" : "Connect a provider";
 }

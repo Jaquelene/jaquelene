@@ -3,10 +3,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ChatTextStyleSettings } from "#renderer/chats/text-style-settings.tsx";
 import { pointerCursors } from "#renderer/preferences/pointer-cursors.ts";
 import { PreferenceSwitchItem } from "#renderer/preferences/preference-switch-item.tsx";
+import { providers } from "#renderer/providers/providers.ts";
 import { ThemeItem } from "#renderer/theme/theme-item.tsx";
 
 export const Route = createFileRoute("/settings/appearance")({
   staticData: { title: "Appearance" },
+  preload: false,
+  loader: providers.load,
   component: Appearance,
 });
 

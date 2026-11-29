@@ -1,9 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { callBackend } from "#renderer/backend/client.ts";
 import { ChatComposer } from "#renderer/chats/chat-composer.tsx";
+import { providers } from "#renderer/providers/providers.ts";
 
 export const Route = createFileRoute("/")({
   staticData: { title: "New chat" },
+  preload: false,
+  loader: providers.load,
   component: NewChat,
 });
 
