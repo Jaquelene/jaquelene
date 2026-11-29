@@ -1,3 +1,4 @@
+import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import type { ModelChoice } from "#bridge/providers.ts";
 import { effortLabels } from "#renderer/models/format-model.ts";
 import type { ModelOption } from "#renderer/models/model-choice.ts";
@@ -14,7 +15,7 @@ export function ReasoningList({ selected: { model, choice }, onChoose }: Props) 
       <h3 className="flex h-10 shrink-0 items-center border-b border-edge px-3.5 text-muted">
         Reasoning
       </h3>
-      <div className="min-h-0 overflow-y-auto p-1.5">
+      <ScrollArea contentClassName="p-1.5">
         {[null, ...model.efforts].map((effort) => (
           <button
             key={effort}
@@ -27,7 +28,7 @@ export function ReasoningList({ selected: { model, choice }, onChoose }: Props) 
             {effort ? effortLabels[effort] : "Default"}
           </button>
         ))}
-      </div>
+      </ScrollArea>
     </section>
   );
 }

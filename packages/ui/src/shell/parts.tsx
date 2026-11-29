@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { useId, useRef, type ComponentProps, type CSSProperties } from "react";
 import { IconButton, type IconButtonProps } from "#ui/icon-button/icon-button.tsx";
 import { ShellContext, useShell, type SidebarState } from "#ui/shell/context.ts";
+import { ScrollArea } from "#ui/scroll-area/scroll-area.tsx";
 import { ResizeHandle } from "#ui/shell/resize-handle.tsx";
 import { clampSidebarWidth, sidebarWidthProperty } from "#ui/shell/sidebar-width.ts";
 
@@ -62,8 +63,10 @@ export function Sidebar({
   );
 }
 
-export function SidebarContent({ className, ...props }: ComponentProps<"div">) {
-  return <div {...props} className={cn("min-h-0 flex-1 overflow-y-auto px-2 pb-2", className)} />;
+export function SidebarContent(
+  props: Omit<ComponentProps<typeof ScrollArea>, "className" | "contentClassName">,
+) {
+  return <ScrollArea {...props} className="flex-1" contentClassName="px-2 pb-2" />;
 }
 
 export function SidebarFooter({ className, ...props }: ComponentProps<"div">) {
@@ -117,5 +120,5 @@ export function PanelHeader({ className, ...props }: ComponentProps<"header">) {
 }
 
 export function PanelContent({ className, ...props }: ComponentProps<"div">) {
-  return <div {...props} className={cn("min-h-0 flex-1 overflow-auto", className)} />;
+  return <div {...props} className={cn("min-h-0 flex-1", className)} />;
 }

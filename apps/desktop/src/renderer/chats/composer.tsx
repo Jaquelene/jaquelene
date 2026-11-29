@@ -2,6 +2,7 @@ import ArrowUp02Icon from "@hugeicons-pro/core-stroke-rounded/ArrowUp02Icon";
 import StopIcon from "@hugeicons-pro/core-stroke-rounded/StopIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { IconButton } from "@jaquelene/ui/icon-button";
+import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { type KeyboardEvent, type SubmitEvent, useRef, useState } from "react";
 import type { ModelChoice } from "#bridge/providers.ts";
@@ -58,16 +59,18 @@ export function Composer({ placeholder, chatChoice, onSend, onStop }: Props) {
         className="grid gap-2 rounded-2xl border border-edge bg-raised p-3 shadow-xs"
         onSubmit={submit}
       >
-        <textarea
-          ref={textarea}
-          autoFocus
-          aria-label="Message"
-          className="field-sizing-content max-h-[35dvh] min-h-12 resize-none bg-transparent px-1 text-base outline-none placeholder:text-muted"
-          placeholder={placeholder}
-          value={text}
-          onChange={(event) => setText(event.currentTarget.value)}
-          onKeyDown={handleKeyDown}
-        />
+        <ScrollArea tabIndex={-1} className="max-h-[35dvh]">
+          <textarea
+            ref={textarea}
+            autoFocus
+            aria-label="Message"
+            className="block field-sizing-content min-h-12 w-full resize-none overflow-hidden bg-transparent px-1 text-base outline-none placeholder:text-muted"
+            placeholder={placeholder}
+            value={text}
+            onChange={(event) => setText(event.currentTarget.value)}
+            onKeyDown={handleKeyDown}
+          />
+        </ScrollArea>
         <div className="flex items-center justify-end gap-1">
           <ModelPicker
             providers={providers}

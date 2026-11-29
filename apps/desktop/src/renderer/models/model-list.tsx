@@ -1,3 +1,4 @@
+import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { type KeyboardEvent, type RefObject, useEffect, useId, useRef, useState } from "react";
 import type { Model, ModelChoice } from "#bridge/providers.ts";
@@ -106,7 +107,7 @@ export function ModelList({
         value={search}
         onChange={(event) => changeSearch(event.currentTarget.value)}
       />
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <ScrollArea ref={scroller} tabIndex={-1} className="flex-1">
         {results.length === 0 && (
           <p className="px-3.5 py-3 text-muted">{search ? "No models found" : emptyMessage}</p>
         )}
@@ -145,7 +146,7 @@ export function ModelList({
             );
           })}
         </div>
-      </div>
+      </ScrollArea>
       {highlightedOption && <ModelDetails model={highlightedOption.model} />}
     </div>
   );

@@ -8,13 +8,13 @@ import { useIsQuiet } from "#renderer/chats/use-is-quiet.ts";
 import { useRevealedText } from "#renderer/chats/use-revealed-text.ts";
 
 export function Reply({ message }: { message: ChatMessage }) {
-  const { status, thinking, text, error } = message;
+  const { id, status, thinking, text, error } = message;
   const isStreaming = status === "streaming";
   const isThinking = isStreaming && thinking !== "" && text === "";
 
   return (
     <div className="flex flex-col gap-2 text-base">
-      {thinking && <Thinking text={thinking} isActive={isThinking} />}
+      {thinking && <Thinking id={id} text={thinking} isActive={isThinking} />}
       {text && <RevealedText text={text} />}
       {isStreaming && !isThinking && <Pause text={text} />}
       {status === "stopped" && <p className="text-xs text-muted">Stopped</p>}
@@ -23,11 +23,25 @@ export function Reply({ message }: { message: ChatMessage }) {
   );
 }
 
-function Thinking({ text, isActive }: { text: string; isActive: boolean }) {
+const openThinkingIds = new Set<string>();
+
+interface ThinkingProps {
+  id: string;
+  text: string;
+  isActive: boolean;
+}
+
+function Thinking({ id, text, isActive }: ThinkingProps) {
   const holdTranscript = use(HoldTranscriptContext);
 
+  function changeOpen(isOpen: boolean) {
+    holdTranscript();
+    if (isOpen) openThinkingIds.add(id);
+    else openThinkingIds.delete(id);
+  }
+
   return (
-    <Collapsible.Root onOpenChange={holdTranscript}>
+    <Collapsible.Root defaultOpen={openThinkingIds.has(id)} onOpenChange={changeOpen}>
       <Collapsible.Trigger className="-ml-1.5 text-muted">
         {isActive ? <ThinkingLabel /> : "Thought"}
         <HugeiconsIcon icon={ArrowRight01Icon} />
