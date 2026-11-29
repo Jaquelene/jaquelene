@@ -4,12 +4,12 @@
   line-height: calc(1em * var(--text-base--line-height) / var(--text-base));
 }
 
-:root[data-chat-font="sans"] {
-  --chat-font: var(--font-sans);
-}
-
 :root[data-chat-font="serif"] {
   --chat-font: var(--font-serif);
+}
+
+:root[data-chat-font="sans"] {
+  --chat-font: var(--font-sans);
 }
 
 :root[data-chat-font="mono"] {

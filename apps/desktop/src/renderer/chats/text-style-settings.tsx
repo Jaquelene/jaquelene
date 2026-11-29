@@ -4,8 +4,8 @@ import { ChatFont, chatFont, ChatTextSize, chatTextSize } from "#renderer/chats/
 import { PreferenceSelectItem } from "#renderer/preferences/preference-select-item.tsx";
 
 const fontLabels: Record<ChatFont, string> = {
-  sans: "Sans",
   serif: "Serif",
+  sans: "Sans",
   mono: "Mono",
 };
 
