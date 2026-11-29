@@ -9,6 +9,7 @@ import { Outlet, useMatches } from "@tanstack/react-router";
 import { HistoryControls } from "#renderer/app-shell/history-controls.tsx";
 import { useAnnounceReady } from "#renderer/app-shell/use-announce-ready.ts";
 import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
+import { useApplyChatTextStyle } from "#renderer/chats/text-style.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
 import { SettingsLink } from "#renderer/settings/settings-link.tsx";
 import { UpdateAnnouncement } from "#renderer/updater/update-announcement.ts";
@@ -17,6 +18,7 @@ import { UpdateButton } from "#renderer/updater/update-button.tsx";
 export function AppShell() {
   useAnnounceReady();
   useApplyPointerCursors();
+  useApplyChatTextStyle();
   const sidebar = useSidebar();
   const title = useMatches({ select: (matches) => matches.at(-1)?.staticData.title });
   const section = useMatches({
