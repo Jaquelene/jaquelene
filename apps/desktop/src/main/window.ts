@@ -1,11 +1,8 @@
 import path from "node:path";
-import { app, BrowserWindow, nativeTheme, shell } from "electron";
+import { app, BrowserWindow, shell } from "electron";
+import { getBackgroundColor } from "#main/theme.ts";
 
 const devServerUrl = app.isPackaged ? undefined : process.env.VITE_DEV_SERVER_URL;
-
-function backgroundColor() {
-  return nativeTheme.shouldUseDarkColors ? "#0d0e10" : "#f3f3f5";
-}
 
 export async function createWindow() {
   const window = new BrowserWindow({
@@ -14,7 +11,7 @@ export async function createWindow() {
     minWidth: 720,
     minHeight: 480,
     show: false,
-    backgroundColor: backgroundColor(),
+    backgroundColor: getBackgroundColor(),
     ...(process.platform === "darwin" && {
       titleBarStyle: "hidden",
       titleBarOverlay: true,
@@ -28,9 +25,6 @@ export async function createWindow() {
     },
   });
 
-  const syncBackgroundColor = () => window.setBackgroundColor(backgroundColor());
-  nativeTheme.on("updated", syncBackgroundColor);
-  window.once("closed", () => nativeTheme.off("updated", syncBackgroundColor));
   window.once("ready-to-show", () => window.show());
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("https://")) void shell.openExternal(url);

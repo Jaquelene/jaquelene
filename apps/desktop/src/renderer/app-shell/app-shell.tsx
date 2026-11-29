@@ -10,10 +10,12 @@ import { HistoryControls } from "#renderer/app-shell/history-controls.tsx";
 import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
 import { SettingsLink } from "#renderer/settings/settings-link.tsx";
+import { useApplyTheme } from "#renderer/theme/theme.ts";
 import { UpdateAnnouncement } from "#renderer/updater/update-announcement.ts";
 import { UpdateButton } from "#renderer/updater/update-button.tsx";
 
 export function AppShell() {
+  useApplyTheme();
   useApplyPointerCursors();
   const sidebar = useSidebar();
   const title = useMatches({ select: (matches) => matches.at(-1)?.staticData.title });

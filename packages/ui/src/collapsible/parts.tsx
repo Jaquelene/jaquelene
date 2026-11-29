@@ -9,7 +9,7 @@ export function Trigger({ className, ...props }: WithClassName<Collapsible.Trigg
     <Collapsible.Trigger
       {...props}
       className={cn(
-        "flex h-7 items-center gap-1 rounded-lg px-1.5 hover:bg-hover [&_svg]:size-4 [&_svg]:text-muted [&_svg]:transition-transform [&_svg]:duration-200 data-panel-open:[&_svg]:rotate-90",
+        "interactive flex h-7 items-center gap-1 rounded-lg px-1.5 [&_svg]:size-4 [&_svg]:text-muted [&_svg]:transition-transform [&_svg]:duration-200 data-panel-open:[&_svg]:rotate-90",
         className,
       )}
     />

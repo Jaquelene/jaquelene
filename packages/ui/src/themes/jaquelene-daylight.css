@@ -1,0 +1,26 @@
+@utility theme-jaquelene-daylight {
+  color-scheme: light;
+
+  --theme-canvas: oklch(0.962 0.009 264);
+  --theme-surface: oklch(0.992 0.003 264);
+  --theme-raised: oklch(1 0 0);
+  --theme-control: oklch(1 0 0);
+  --theme-overlay: oklch(1 0 0);
+  --theme-blanket: oklch(0.6 0.04 266 / 45%);
+  --theme-edge: oklch(0.3 0.05 268 / 14%);
+  --theme-line: oklch(0.3 0.05 268 / 10%);
+  --theme-fill: oklch(0.3 0.05 268 / 7%);
+  --theme-hover: oklch(0.3 0.05 268 / 5%);
+  --theme-selected: oklch(0.3 0.05 268 / 9%);
+  --theme-foreground: oklch(0.25 0.03 268);
+  --theme-muted: oklch(0.5 0.035 275);
+  --theme-track: oklch(0.62 0.032 268);
+  --theme-accent: oklch(0.59 0.12 8);
+  --theme-on-accent: oklch(1 0 0);
+  --theme-favorite: oklch(0.72 0.17 75);
+  --theme-success: oklch(0.49 0.09 172);
+  --theme-danger: oklch(0.52 0.2 28);
+  --theme-series-1: #257de0;
+  --theme-series-2: #f47230;
+  --theme-series-3: #00b894;
+}

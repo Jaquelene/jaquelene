@@ -15,6 +15,7 @@ import { ChatProviders } from "#main/providers/chat-provider.ts";
 import { OpenRouter } from "#main/providers/openrouter/openrouter.ts";
 import { layerChatProviders, watchProviders } from "#main/providers/providers.ts";
 import { layerDatabase } from "#main/storage/database.ts";
+import { setTheme } from "#main/theme.ts";
 import { Updater } from "#main/updater.ts";
 
 function listenForPorts(accept: (port: ServerPort) => void) {
@@ -44,6 +45,7 @@ const layerHandlers = BackendRpcs.toLayer(
       StopReply: ({ chatId }) => chats.stop(chatId),
       WatchDiskTraces: () => diskTraces,
       GetReleaseNotes: ({ from, to }) => changelog.getReleaseNotes(from, to),
+      SetTheme: ({ theme }) => Effect.sync(() => setTheme(theme)),
       WatchUpdater: () => updater.state,
       CheckForUpdates: () => updater.check,
       DownloadUpdate: () => updater.download,

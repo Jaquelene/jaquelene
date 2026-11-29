@@ -37,7 +37,7 @@ export function ModelRow({
       role="presentation"
       data-highlighted={isHighlighted || undefined}
       data-selected={isSelected || undefined}
-      className="group/row flex h-full items-center rounded-lg pr-2 text-muted data-highlighted:bg-hover data-highlighted:text-foreground data-selected:text-foreground"
+      className="group/row list-option flex h-full items-center rounded-lg pr-2"
       onPointerMove={({ movementX, movementY }) => {
         if (movementX !== 0 || movementY !== 0) onHighlight();
       }}
