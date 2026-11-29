@@ -1,10 +1,10 @@
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 import { messageGap } from "#renderer/chats/message-gap.ts";
-import { Message } from "#renderer/chats/message.tsx";
+import { keepRendered } from "#renderer/keep-rendered.ts";
 
 const estimatedMessageHeight = 120;
 const edgeSpace = 32;
@@ -13,14 +13,16 @@ const endThreshold = 48;
 interface Props {
   messages: readonly ChatMessage[];
   isReplying: boolean;
-  latestActions: ReactNode;
+  editingId: string | undefined;
+  renderMessage: (message: ChatMessage) => ReactNode;
 }
 
-export function Transcript({ messages, isReplying, latestActions }: Props) {
+export function Transcript({ messages, isReplying, editingId, renderMessage }: Props) {
   const viewport = useRef<HTMLDivElement>(null);
   const [scrollId] = useState(() => crypto.randomUUID());
   const lastId = messages.at(-1)?.id;
   const lastPromptId = messages.findLast(({ role }) => role === "user")?.id;
+  const editingIndex = messages.findIndex(({ id }) => id === editingId);
   const [heldAtId, setHeldAtId] = useState<string>();
 
   const virtualizer = useVirtualizer({
@@ -32,6 +34,7 @@ export function Transcript({ messages, isReplying, latestActions }: Props) {
     paddingStart: edgeSpace,
     paddingEnd: edgeSpace,
     overscan: 4,
+    rangeExtractor: editingIndex === -1 ? defaultRangeExtractor : keepRendered(editingIndex),
     anchorTo: heldAtId === lastId ? "start" : "end",
     followOnAppend: true,
     scrollEndThreshold: endThreshold,
@@ -63,8 +66,7 @@ export function Transcript({ messages, isReplying, latestActions }: Props) {
                   className="group/message absolute inset-x-0 top-0"
                   style={{ transform: `translateY(${start}px)` }}
                 >
-                  <Message key={message.id} message={message} />
-                  {index === messages.length - 1 && latestActions}
+                  {renderMessage(message)}
                 </div>
               )
             );
