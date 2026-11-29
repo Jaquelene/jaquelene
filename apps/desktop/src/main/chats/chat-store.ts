@@ -18,6 +18,9 @@ const StoredMessage = Schema.Struct({
 });
 export type StoredMessage = typeof StoredMessage.Type;
 
+const dieWithoutContent = <A>(effect: Effect.Effect<A, { readonly _tag: string }>) =>
+  Effect.catch(effect, ({ _tag }) => Effect.die(new Error(`Chat storage failed: ${_tag}`)));
+
 export interface Turn {
   readonly prompt: StoredMessage;
   readonly reply: StoredMessage;
@@ -95,9 +98,9 @@ export class ChatStore extends Context.Service<
       return ChatStore.of({
         list: findChats(undefined).pipe(
           Effect.map((rows) => rows.map(({ id, title, ...choice }) => ({ id, title, choice }))),
-          Effect.orDie,
+          dieWithoutContent,
         ),
-        messages: (chatId) => findMessages(chatId).pipe(Effect.orDie),
+        messages: (chatId) => findMessages(chatId).pipe(dieWithoutContent),
         create: ({ id, title, choice }, turn) =>
           Effect.gen(function* () {
             const now = Date.now();
@@ -109,7 +112,7 @@ export class ChatStore extends Context.Service<
               )
             `;
             yield* insertTurn(id, null, turn, now);
-          }).pipe(sql.withTransaction, Effect.orDie),
+          }).pipe(sql.withTransaction, dieWithoutContent),
         append: (chatId, turn) =>
           Effect.gen(function* () {
             const now = Date.now();
@@ -124,18 +127,18 @@ export class ChatStore extends Context.Service<
                 effort = ${turn.reply.effort}, last_message_id = ${turn.reply.id}, updated_at = ${now}
               WHERE id = ${chatId}
             `;
-          }).pipe(sql.withTransaction, Effect.orDie),
+          }).pipe(sql.withTransaction, dieWithoutContent),
         saveReply: ({ id, status, thinking, text, error, upstreamProvider, generationId, cost }) =>
           sql`
             UPDATE messages
             SET status = ${status}, thinking = ${thinking}, text = ${text}, error = ${error},
               upstream_provider = ${upstreamProvider}, generation_id = ${generationId}, cost = ${cost}
             WHERE id = ${id}
-          `.pipe(Effect.asVoid, Effect.orDie),
+          `.pipe(Effect.asVoid, dieWithoutContent),
         stopUnfinishedReplies:
           sql`UPDATE messages SET status = 'stopped' WHERE status = 'streaming'`.pipe(
             Effect.asVoid,
-            Effect.orDie,
+            dieWithoutContent,
           ),
       });
     }),

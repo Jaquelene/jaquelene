@@ -28,7 +28,7 @@ function Thinking({ text, isActive }: { text: string; isActive: boolean }) {
 
   return (
     <Collapsible.Root onOpenChange={holdTranscript}>
-      <Collapsible.Trigger className="text-muted">
+      <Collapsible.Trigger className="-ml-1.5 text-muted">
         {isActive ? <ThinkingLabel /> : "Thought"}
         <HugeiconsIcon icon={ArrowRight01Icon} />
       </Collapsible.Trigger>

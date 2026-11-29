@@ -1,7 +1,9 @@
+import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import PanelLeftIcon from "@hugeicons-pro/core-stroke-rounded/PanelLeftIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
 import { Shell } from "@jaquelene/ui/shell";
+import { Toaster } from "@jaquelene/ui/toast";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Outlet, useMatches } from "@tanstack/react-router";
 import { HistoryControls } from "#renderer/app-shell/history-controls.tsx";
@@ -9,6 +11,8 @@ import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
 import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
 import { SettingsLink } from "#renderer/settings/settings-link.tsx";
+import { UpdateAnnouncement } from "#renderer/updater/update-announcement.ts";
+import { UpdateButton } from "#renderer/updater/update-button.tsx";
 
 export function AppShell() {
   useApplyPointerCursors();
@@ -32,6 +36,7 @@ export function AppShell() {
             <Nav.Root aria-label="App">
               <SettingsLink />
             </Nav.Root>
+            <UpdateButton />
           </Shell.SidebarFooter>
         </Shell.Sidebar>
         <Shell.Panel>
@@ -60,6 +65,8 @@ export function AppShell() {
           </Shell.PanelContent>
         </Shell.Panel>
       </Shell.Root>
+      <UpdateAnnouncement />
+      <Toaster closeIcon={<HugeiconsIcon icon={Cancel01Icon} />} />
     </Tooltip.Provider>
   );
 }

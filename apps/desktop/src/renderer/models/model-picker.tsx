@@ -55,7 +55,7 @@ export function ModelPicker({ providers, selected, onChoose, finalFocus }: Props
         aria-label="Models"
         initialFocus={search}
         finalFocus={finalFocus}
-        className="h-96 w-176"
+        className="flex h-96 max-h-(--available-height) w-176 max-w-(--available-width) gap-0 overflow-hidden p-0"
       >
         <ModelBrowser
           providers={providers}

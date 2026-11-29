@@ -23,7 +23,7 @@ export function Content({ side, align, className, ...props }: ContentProps) {
           {...props}
           className={cn(
             popupMotion,
-            "flex max-h-(--available-height) max-w-(--available-width) origin-(--transform-origin) overflow-hidden rounded-xl bg-overlay shadow-overlay duration-100 outline-none",
+            "grid origin-(--transform-origin) gap-3 rounded-xl bg-overlay p-3 shadow-overlay duration-100 outline-none",
             className,
           )}
         />
