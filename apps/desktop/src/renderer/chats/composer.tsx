@@ -6,15 +6,17 @@ import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { type KeyboardEvent, type SubmitEvent, useRef, useState } from "react";
 import type { ModelChoice } from "#bridge/providers.ts";
+import { useStop } from "#renderer/chats/use-stop.ts";
 import type { ModelSelection } from "#renderer/models/model-choice.ts";
 import { ModelPicker } from "#renderer/models/model-picker.tsx";
+import { useWindowKeyDown } from "#renderer/use-window-key-down.ts";
 
 export interface ComposerProps {
   modelSelection: ModelSelection;
   placeholder?: string;
   autoFocus?: boolean;
   onSend?: (message: { text: string; choice: ModelChoice }) => Promise<unknown>;
-  onStop?: () => void;
+  onStop?: () => Promise<unknown>;
 }
 
 export function Composer({
@@ -26,6 +28,7 @@ export function Composer({
 }: ComposerProps) {
   const { selected } = modelSelection;
   const textarea = useRef<HTMLTextAreaElement>(null);
+  const { status: stopStatus, stop } = useStop(onStop);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -54,12 +57,20 @@ export function Composer({
   }
 
   function handleKeyDown(event: KeyboardEvent) {
-    if (event.nativeEvent.isComposing) return;
-    if (event.key === "Escape") onStop?.();
-    if (event.key !== "Enter" || event.shiftKey) return;
+    if (event.nativeEvent.isComposing || event.key !== "Enter" || event.shiftKey) return;
     event.preventDefault();
     void send();
   }
+
+  function stopAndFocus() {
+    textarea.current?.focus();
+    void stop();
+  }
+
+  useWindowKeyDown((event) => {
+    if (!onStop || event.key !== "Escape" || event.isComposing || event.repeat) return;
+    stopAndFocus();
+  });
 
   return (
     <div className="grid gap-2">
@@ -81,15 +92,23 @@ export function Composer({
           <Tooltip.Root>
             <Tooltip.Trigger
               render={
-                <IconButton
-                  type={onStop ? "button" : "submit"}
-                  aria-label={onStop ? "Stop" : "Send"}
-                  disabled={!onStop && !canSend}
-                  onClick={onStop}
-                />
+                onStop ? (
+                  <IconButton
+                    aria-label={stopStatus === "stopping" ? "Stopping…" : "Stop"}
+                    disabled={stopStatus === "stopping"}
+                    className="bg-danger/15 text-danger engaged:text-danger"
+                    onClick={stopAndFocus}
+                  />
+                ) : (
+                  <IconButton type="submit" aria-label="Send" disabled={!canSend} />
+                )
               }
             >
-              <HugeiconsIcon icon={onStop ? StopIcon : ArrowUp02Icon} />
+              {onStop ? (
+                <HugeiconsIcon icon={StopIcon} className="fill-current" />
+              ) : (
+                <HugeiconsIcon icon={ArrowUp02Icon} />
+              )}
             </Tooltip.Trigger>
             <Tooltip.Content>
               {onStop ? "Stop" : "Send"}
@@ -98,11 +117,18 @@ export function Composer({
           </Tooltip.Root>
         </div>
       </form>
-      {failed && (
-        <p role="alert" className="text-danger">
-          Couldn’t send your message. Try again.
-        </p>
+      {failed && <ComposerError>Couldn’t send your message. Try again.</ComposerError>}
+      {stopStatus === "failed" && (
+        <ComposerError>Couldn’t stop the reply. Try again.</ComposerError>
       )}
     </div>
+  );
+}
+
+function ComposerError({ children }: { children: string }) {
+  return (
+    <p role="alert" className="text-danger">
+      {children}
+    </p>
   );
 }
