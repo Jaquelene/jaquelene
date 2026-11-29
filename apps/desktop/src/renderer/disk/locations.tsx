@@ -28,6 +28,20 @@ function mergeByPath(traces: readonly DiskTrace[]) {
   return [...locations.values()].sort((a, b) => b.bytes - a.bytes);
 }
 
+function LocationPath({ path }: { path: string }) {
+  const nameStart = path.lastIndexOf("/");
+
+  return (
+    <Tooltip.Root>
+      <Tooltip.Trigger render={<Item.Description className="flex min-w-0" />}>
+        <span className="truncate">{path.slice(0, nameStart)}</span>
+        <span className="max-w-full shrink-0 truncate">{path.slice(nameStart)}</span>
+      </Tooltip.Trigger>
+      <Tooltip.Content className="max-w-(--available-width) wrap-anywhere">{path}</Tooltip.Content>
+    </Tooltip.Root>
+  );
+}
+
 export function DiskLocations({ traces }: { traces: readonly DiskTrace[] }) {
   return (
     <Item.Section>
@@ -37,9 +51,7 @@ export function DiskLocations({ traces }: { traces: readonly DiskTrace[] }) {
           <Item.Root key={path}>
             <Item.Content>
               <div>{placeLabels[place]}</div>
-              <Item.Description className="wrap-anywhere select-text">
-                {displayPath}
-              </Item.Description>
+              <LocationPath path={displayPath} />
             </Item.Content>
             <Item.Control>
               <Size bytes={bytes} />
