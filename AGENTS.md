@@ -27,7 +27,7 @@ Body follows this structure, in lean language, nothing more:
 <the technical pitch, two sentences at most>
 
 ## Why it matters
-<the value, to someone who doesn't read code, two sentences at most>
+<the value in plain english, two sentences at most>
 
 ## Before vs after
 <plain English; a table when comparing more than one thing>
