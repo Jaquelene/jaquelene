@@ -6,16 +6,10 @@ const parentImports = {
   message: "Use a path alias.",
 };
 
-interface ImportPattern {
-  group?: string[];
-  regex?: string;
-  message: string;
-}
-
 function forbidImports(
   modules: string[],
   message: string,
-  ...patterns: ImportPattern[]
+  ...patterns: { group: string[]; message: string }[]
 ): OxlintOverride["rules"] {
   const regex = `^(${modules.join("|")})([/:]|$)`;
   return {
@@ -86,7 +80,7 @@ export default defineConfig({
       },
       {
         files: ["apps/desktop/src/renderer/**", "packages/ui/src/**"],
-        plugins: ["typescript", "oxc", "react"],
+        plugins: ["react"],
         rules: {
           "react/rules-of-hooks": "error",
         },

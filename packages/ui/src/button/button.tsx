@@ -1,11 +1,8 @@
 import { Button as BaseButton } from "@base-ui/react/button";
 import { cn } from "cn";
+import type { WithClassName } from "#ui/class-name.ts";
 
-interface ButtonProps extends Omit<BaseButton.Props, "className"> {
-  className?: string;
-}
-
-export function Button({ className, ...props }: ButtonProps) {
+export function Button({ className, ...props }: WithClassName<BaseButton.Props>) {
   return (
     <BaseButton
       {...props}

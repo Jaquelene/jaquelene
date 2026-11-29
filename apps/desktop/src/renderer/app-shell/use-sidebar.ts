@@ -11,13 +11,20 @@ export function useSidebar() {
     () => Number(localStorage.getItem(widthKey)) || Shell.defaultSidebarWidth,
   );
 
-  useEffect(() => localStorage.setItem(collapsedKey, String(collapsed)), [collapsed]);
-  useEffect(() => localStorage.setItem(widthKey, String(width)), [width]);
+  function onCollapsedChange(nextCollapsed: boolean) {
+    setCollapsed(nextCollapsed);
+    localStorage.setItem(collapsedKey, String(nextCollapsed));
+  }
+
+  function onWidthChange(nextWidth: number) {
+    setWidth(nextWidth);
+    localStorage.setItem(widthKey, String(nextWidth));
+  }
 
   const handleShortcut = useEffectEvent((event: KeyboardEvent) => {
     if (event.key !== "[" || event.metaKey || event.ctrlKey || event.repeat) return;
     if (event.target instanceof Element && event.target.closest(shortcutExclusions)) return;
-    setCollapsed(!collapsed);
+    onCollapsedChange(!collapsed);
   });
 
   useEffect(() => {
@@ -26,5 +33,5 @@ export function useSidebar() {
     return () => window.removeEventListener("keydown", listener);
   }, []);
 
-  return { collapsed, onCollapsedChange: setCollapsed, width, onWidthChange: setWidth };
+  return { collapsed, onCollapsedChange, width, onWidthChange };
 }

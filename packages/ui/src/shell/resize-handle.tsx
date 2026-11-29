@@ -12,17 +12,19 @@ const keyboardStep = 16;
 
 export function ResizeHandle() {
   const { width, onWidthChange, rootRef } = useShell();
+  const grabOffset = useRef(0);
   const draggedWidth = useRef<number>(null);
 
   function startDrag(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
+    grabOffset.current = event.clientX - width;
     event.currentTarget.setPointerCapture(event.pointerId);
     rootRef.current?.setAttribute("data-resizing", "");
   }
 
   function drag(event: PointerEvent<HTMLDivElement>) {
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-    const nextWidth = clampSidebarWidth(event.clientX);
+    const nextWidth = clampSidebarWidth(event.clientX - grabOffset.current);
     draggedWidth.current = nextWidth;
     rootRef.current?.style.setProperty(sidebarWidthProperty, `${nextWidth}px`);
   }

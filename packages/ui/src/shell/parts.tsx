@@ -1,40 +1,32 @@
 import { Button } from "@base-ui/react/button";
 import { cn } from "cn";
-import { useRef, type ComponentProps, type CSSProperties } from "react";
-import { ShellContext, useShell } from "#ui/shell/context.ts";
+import { useId, useRef, type ComponentProps, type CSSProperties } from "react";
+import type { WithClassName } from "#ui/class-name.ts";
+import { ShellContext, useShell, type SidebarState } from "#ui/shell/context.ts";
 import { ResizeHandle } from "#ui/shell/resize-handle.tsx";
 import { clampSidebarWidth, sidebarWidthProperty } from "#ui/shell/sidebar-width.ts";
 
 export { defaultSidebarWidth } from "#ui/shell/sidebar-width.ts";
 
 interface RootProps extends Omit<ComponentProps<"div">, "ref" | "style"> {
-  collapsed: boolean;
-  onCollapsedChange: (collapsed: boolean) => void;
-  width: number;
-  onWidthChange: (width: number) => void;
+  sidebar: SidebarState;
 }
 
-export function Root({
-  collapsed,
-  onCollapsedChange,
-  width: requestedWidth,
-  onWidthChange,
-  className,
-  ...props
-}: RootProps) {
+export function Root({ sidebar, className, ...props }: RootProps) {
+  const sidebarId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
-  const width = clampSidebarWidth(requestedWidth);
+  const width = clampSidebarWidth(sidebar.width);
   const style: CSSProperties & Record<typeof sidebarWidthProperty, string> = {
     [sidebarWidthProperty]: `${width}px`,
   };
 
   return (
-    <ShellContext value={{ collapsed, onCollapsedChange, width, onWidthChange, rootRef }}>
+    <ShellContext value={{ ...sidebar, width, sidebarId, rootRef }}>
       <div
         {...props}
         ref={rootRef}
         style={style}
-        data-collapsed={collapsed ? "" : undefined}
+        data-collapsed={sidebar.collapsed ? "" : undefined}
         className={cn(
           "group/shell flex h-dvh overflow-hidden bg-canvas data-resizing:cursor-col-resize data-resizing:select-none",
           className,
@@ -44,13 +36,17 @@ export function Root({
   );
 }
 
-export function Sidebar({ className, children, ...props }: ComponentProps<"aside">) {
-  const { collapsed } = useShell();
+export function Sidebar({
+  className,
+  children,
+  ...props
+}: Omit<ComponentProps<"aside">, "id" | "inert">) {
+  const { collapsed, sidebarId } = useShell();
 
   return (
     <aside
       {...props}
-      id="shell-sidebar"
+      id={sidebarId}
       inert={collapsed}
       className={cn(
         "relative flex w-(--shell-sidebar-width) shrink-0 flex-col transition-[margin] duration-200 ease-out select-none group-data-collapsed/shell:-ml-(--shell-sidebar-width) group-data-resizing/shell:transition-none motion-reduce:transition-none",
@@ -68,7 +64,7 @@ export function SidebarHeader({ className, ...props }: ComponentProps<"div">) {
     <div
       {...props}
       className={cn(
-        "window-drag flex h-13.25 shrink-0 items-center pt-2.25 pr-3 pl-[max(1rem,env(titlebar-area-x,0px))] font-medium",
+        "window-drag box-content flex h-11 shrink-0 items-center border-t border-transparent pt-2 pr-3 pl-[max(1rem,env(titlebar-area-x,0px))] font-medium",
         className,
       )}
     />
@@ -82,14 +78,14 @@ export function SidebarContent({ className, ...props }: ComponentProps<"div">) {
 export function SidebarToggle({
   className,
   ...props
-}: Omit<Button.Props, "className"> & { className?: string }) {
-  const { collapsed, onCollapsedChange } = useShell();
+}: WithClassName<Omit<Button.Props, "onClick" | "aria-controls" | "aria-expanded">>) {
+  const { collapsed, onCollapsedChange, sidebarId } = useShell();
 
   return (
     <Button
       aria-label="Toggle sidebar"
       {...props}
-      aria-controls="shell-sidebar"
+      aria-controls={sidebarId}
       aria-expanded={!collapsed}
       onClick={() => onCollapsedChange(!collapsed)}
       className={cn(

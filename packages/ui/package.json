@@ -15,9 +15,7 @@
     "cn": "0.5.2"
   },
   "devDependencies": {
-    "@types/react": "catalog:",
-    "react": "catalog:",
-    "react-dom": "catalog:"
+    "@types/react": "catalog:"
   },
   "peerDependencies": {
     "react": "catalog:",

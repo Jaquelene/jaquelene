@@ -16,7 +16,7 @@
       "dependencies": {
         "@jaquelene/ui": "workspace:*",
         "@tanstack/react-router": "1.170.46",
-        "effect": "catalog:",
+        "effect": "4.1.7",
         "lucide-react": "1.83.0",
         "react": "catalog:",
         "react-dom": "catalog:",
@@ -46,8 +46,6 @@
       },
       "devDependencies": {
         "@types/react": "catalog:",
-        "react": "catalog:",
-        "react-dom": "catalog:",
       },
       "peerDependencies": {
         "react": "catalog:",
@@ -61,7 +59,6 @@
   "catalog": {
     "@types/node": "24.19.4",
     "@types/react": "19.3.3",
-    "effect": "4.1.7",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",

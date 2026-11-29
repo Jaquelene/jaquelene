@@ -19,7 +19,7 @@
   "dependencies": {
     "@jaquelene/ui": "workspace:*",
     "@tanstack/react-router": "1.170.46",
-    "effect": "catalog:",
+    "effect": "4.1.7",
     "lucide-react": "1.83.0",
     "react": "catalog:",
     "react-dom": "catalog:"
