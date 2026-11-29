@@ -99,7 +99,7 @@ export function Panel({ className, ...props }: ComponentProps<"main">) {
       {...props}
       className={cn(
         layoutTransition,
-        "surface-panel my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg group-data-collapsed/shell:ml-2",
+        "surface-panel my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl group-data-collapsed/shell:ml-2",
         className,
       )}
     />

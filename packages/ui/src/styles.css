@@ -10,6 +10,9 @@
   --text-base: 0.9375rem;
   --text-base--line-height: 1.375rem;
 
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+
   --shadow-overlay:
     0 0 0 1px var(--theme-edge), 0 4px 12px -2px light-dark(oklch(0 0 0 / 5%), oklch(0 0 0 / 30%)),
     0 16px 40px -8px light-dark(oklch(0 0 0 / 15%), oklch(0 0 0 / 60%));
@@ -78,6 +81,15 @@
 
 @utility surface-overlay {
   @apply bg-overlay shadow-overlay;
+}
+
+@utility outer-rounded-* {
+  --outer-radius: --value(--radius-*);
+  border-radius: var(--outer-radius);
+}
+
+@utility inner-rounded-* {
+  border-radius: calc(var(--outer-radius) - --spacing(--value(number)));
 }
 
 @utility scroll-fade-y {
