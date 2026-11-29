@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { callBackend } from "#renderer/backend/client.ts";
-import { Composer } from "#renderer/chats/composer.tsx";
+import { ChatComposer } from "#renderer/chats/chat-composer.tsx";
 import { providers } from "#renderer/providers/providers.ts";
 
 export const Route = createFileRoute("/")({
@@ -15,7 +15,7 @@ function NewChat() {
 
   return (
     <div className="flex h-full flex-col justify-end">
-      <Composer
+      <ChatComposer
         placeholder="Start a chat…"
         onSend={async (message) => {
           const chat = await callBackend((backend) => backend.StartChat(message));

@@ -6,24 +6,32 @@ import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { type KeyboardEvent, type SubmitEvent, useRef, useState } from "react";
 import type { ModelChoice } from "#bridge/providers.ts";
-import { useModelChoice } from "#renderer/models/model-choice.ts";
+import type { ModelSelection } from "#renderer/models/model-choice.ts";
 import { ModelPicker } from "#renderer/models/model-picker.tsx";
 
-interface Props {
-  placeholder: string;
-  chatChoice?: ModelChoice;
-  onSend: (message: { text: string; choice: ModelChoice }) => Promise<unknown>;
+export interface ComposerProps {
+  modelSelection: ModelSelection;
+  placeholder?: string;
+  autoFocus?: boolean;
+  onSend?: (message: { text: string; choice: ModelChoice }) => Promise<unknown>;
   onStop?: () => void;
 }
 
-export function Composer({ placeholder, chatChoice, onSend, onStop }: Props) {
-  const { providers, selected, choose } = useModelChoice(chatChoice);
+export function Composer({
+  modelSelection,
+  placeholder = "Reply…",
+  autoFocus,
+  onSend,
+  onStop,
+}: ComposerProps) {
+  const { selected } = modelSelection;
   const textarea = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
   const message = text.trim();
-  const canSend = message !== "" && selected !== undefined && !sending && !onStop;
+  const canSend =
+    message !== "" && selected !== undefined && onSend !== undefined && !sending && !onStop;
 
   async function send() {
     if (!canSend) return;
@@ -54,14 +62,14 @@ export function Composer({ placeholder, chatChoice, onSend, onStop }: Props) {
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-2xl gap-2 px-6 pb-6">
+    <div className="grid gap-2">
       <form className="surface-raised grid gap-2 rounded-2xl p-3" onSubmit={submit}>
         <ScrollArea tabIndex={-1} className="max-h-[35dvh]">
           <textarea
             ref={textarea}
-            autoFocus
+            autoFocus={autoFocus}
             aria-label="Message"
-            className="block field-sizing-content min-h-12 w-full resize-none overflow-hidden bg-transparent px-1 text-base outline-none placeholder:text-muted"
+            className="block field-sizing-content min-h-12 w-full resize-none overflow-hidden bg-transparent px-1 chat-text outline-none placeholder:text-muted"
             placeholder={placeholder}
             value={text}
             onChange={(event) => setText(event.currentTarget.value)}
@@ -69,12 +77,7 @@ export function Composer({ placeholder, chatChoice, onSend, onStop }: Props) {
           />
         </ScrollArea>
         <div className="flex items-center justify-end gap-1">
-          <ModelPicker
-            providers={providers}
-            selected={selected}
-            onChoose={choose}
-            finalFocus={textarea}
-          />
+          <ModelPicker modelSelection={modelSelection} finalFocus={textarea} />
           <Tooltip.Root>
             <Tooltip.Trigger
               render={

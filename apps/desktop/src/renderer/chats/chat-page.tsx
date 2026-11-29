@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { callBackend } from "#renderer/backend/client.ts";
+import { ChatComposer } from "#renderer/chats/chat-composer.tsx";
 import { createOpenChat, type OpenChat } from "#renderer/chats/chats.ts";
-import { Composer } from "#renderer/chats/composer.tsx";
 import { Transcript } from "#renderer/chats/transcript.tsx";
 import { useStore } from "#renderer/store.ts";
 
@@ -14,8 +14,7 @@ export function ChatPage({ loadedChat }: { loadedChat: OpenChat }) {
   return (
     <div className="flex h-full flex-col">
       <Transcript messages={messages} isReplying={isReplying} />
-      <Composer
-        placeholder="Reply…"
+      <ChatComposer
         chatChoice={chat.choice}
         onSend={(message) => callBackend((backend) => backend.SendMessage({ chatId, ...message }))}
         onStop={
