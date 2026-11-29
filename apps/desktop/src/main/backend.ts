@@ -19,7 +19,7 @@ const layerHandlers = BackendRpcs.toLayer({
   Greet: () => Effect.succeed("Hello world"),
 });
 
-export const layerBackend = RpcServer.layer(BackendRpcs).pipe(
+export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: true }).pipe(
   Layer.provide(layerHandlers),
   Layer.provide(layerServerProtocol(listen)),
 );
