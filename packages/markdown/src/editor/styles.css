@@ -1,0 +1,33 @@
+.markdown-editor {
+  display: flex;
+  flex-direction: column;
+
+  & .cm-editor,
+  & .cm-editor .cm-scroller {
+    flex: 1;
+  }
+
+  & .cm-editor.cm-focused {
+    outline: none;
+  }
+
+  & .cm-editor .cm-scroller {
+    overflow: visible;
+    font: inherit;
+  }
+
+  & .cm-editor .cm-content {
+    @apply caret-foreground select-text;
+    align-self: stretch;
+    min-width: 0;
+    padding: 0;
+  }
+
+  & .cm-editor .cm-line {
+    padding: 0;
+  }
+
+  & .cm-editor .cm-placeholder {
+    @apply text-muted;
+  }
+}

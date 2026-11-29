@@ -1,0 +1,20 @@
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { NotePage } from "#renderer/notes/note-page.tsx";
+import { loadNote } from "#renderer/notes/notes.ts";
+
+export const Route = createFileRoute("/library/notes/$noteId")({
+  staticData: { title: "Note" },
+  preload: false,
+  gcTime: 0,
+  loader: async ({ params: { noteId }, abortController: { signal } }) => {
+    const note = await loadNote(noteId, signal);
+    if (!note) throw redirect({ to: "/library/notes", replace: true });
+    return note;
+  },
+  component: Note,
+});
+
+function Note() {
+  const loadedNote = Route.useLoaderData();
+  return <NotePage key={loadedNote.get().id} loadedNote={loadedNote} />;
+}

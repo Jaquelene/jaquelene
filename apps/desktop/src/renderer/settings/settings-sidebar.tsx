@@ -1,4 +1,3 @@
-import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon";
 import BubbleChatIcon from "@hugeicons-pro/core-stroke-rounded/BubbleChatIcon";
 import DashboardSpeed02Icon from "@hugeicons-pro/core-stroke-rounded/DashboardSpeed02Icon";
 import HardDriveIcon from "@hugeicons-pro/core-stroke-rounded/HardDriveIcon";
@@ -8,14 +7,12 @@ import RefreshDotIcon from "@hugeicons-pro/core-stroke-rounded/RefreshDotIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
 import { Link } from "@tanstack/react-router";
+import { BackToApp } from "#renderer/app-shell/back-to-app.tsx";
 
 export function SettingsSidebar() {
   return (
     <Nav.Root aria-label="Settings">
-      <Nav.Item render={<Link to="/" activeOptions={{ exact: true }} />}>
-        <HugeiconsIcon icon={ArrowLeft01Icon} />
-        Back to app
-      </Nav.Item>
+      <BackToApp />
       <Nav.Group>
         <Nav.GroupLabel>General</Nav.GroupLabel>
         <Nav.Item render={<Link to="/settings/appearance" />}>

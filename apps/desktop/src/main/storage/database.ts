@@ -80,6 +80,17 @@ const migrations = Migrator.fromRecord({
     yield* sql`ALTER TABLE messages DROP COLUMN generation_id`;
     yield* sql`ALTER TABLE messages DROP COLUMN cost`;
   }),
+  "0004_notes": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE notes (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        text TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    `;
+  }),
 });
 
 export const layerDatabase = Layer.unwrap(

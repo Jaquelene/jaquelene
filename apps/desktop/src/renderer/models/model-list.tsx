@@ -6,6 +6,7 @@ import { useFavoriteModels } from "#renderer/models/favorite-models.ts";
 import { formatModelDetails } from "#renderer/models/format-model.ts";
 import { isSameModel, type ModelOption } from "#renderer/models/model-choice.ts";
 import { ModelRow } from "#renderer/models/model-row.tsx";
+import { createSearch } from "#renderer/search.ts";
 
 const rowHeight = 32;
 const listPadding = 6;
@@ -19,11 +20,6 @@ interface Props {
   searchRef: RefObject<HTMLInputElement | null>;
   getShortcut?: (choice: ModelChoice) => string | undefined;
   onChoose: (choice: ModelChoice) => void;
-}
-
-function matches({ model }: ModelOption, words: readonly string[]) {
-  const text = `${model.maker.name} ${model.name} ${model.id}`.toLowerCase();
-  return words.every((word) => text.includes(word));
 }
 
 export function ModelList({
@@ -42,8 +38,10 @@ export function ModelList({
   const [search, setSearch] = useState("");
   const [highlighted, setHighlighted] = useState(selected?.choice);
 
-  const words = search.toLowerCase().split(/\s+/);
-  const results = options.filter((option) => matches(option, words));
+  const matches = createSearch(search);
+  const results = options.filter(({ model }) =>
+    matches(`${model.maker.name} ${model.name} ${model.id}`),
+  );
   const highlightedIndex = Math.max(
     0,
     results.findIndex(({ choice }) => highlighted && isSameModel(choice, highlighted)),
