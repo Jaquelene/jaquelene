@@ -29,5 +29,5 @@ export const ThemeSetting = Schema.Literals(["system", ...Struct.keys(themes)]);
 export type ThemeSetting = typeof ThemeSetting.Type;
 
 export class ThemeRpcs extends RpcGroup.make(
-  Rpc.make("SetTheme", { payload: { theme: ThemeSetting } }),
+  Rpc.make("SetTheme", { payload: { setting: ThemeSetting } }),
 ) {}
