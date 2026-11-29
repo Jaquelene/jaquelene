@@ -1,4 +1,5 @@
 import type { Effort, Model } from "#bridge/providers.ts";
+import { formatTokens } from "#renderer/format-tokens.ts";
 
 export const effortLabels: Record<Effort, string> = {
   none: "Off",
@@ -10,7 +11,6 @@ export const effortLabels: Record<Effort, string> = {
   max: "Max",
 };
 
-const contextFormat = new Intl.NumberFormat("en", { notation: "compact" });
 const priceFormat = new Intl.NumberFormat("en", {
   style: "currency",
   currency: "USD",
@@ -18,7 +18,7 @@ const priceFormat = new Intl.NumberFormat("en", {
 });
 
 export function formatModelDetails(model: Model) {
-  const context = `${contextFormat.format(model.contextLength)} context`;
+  const context = `${formatTokens(model.contextLength)} context`;
   if (model.promptPrice === 0 && model.completionPrice === 0) return `${context} · Free`;
 
   const promptPrice = priceFormat.format(model.promptPrice);

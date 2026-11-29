@@ -1,0 +1,60 @@
+import { Item } from "@jaquelene/ui/item";
+import { Tabs } from "@jaquelene/ui/tabs";
+import { useState } from "react";
+import { UsageRange, type UsageSummary } from "#bridge/usage.ts";
+import { usePreference } from "#renderer/preferences/preference.ts";
+import { useStore } from "#renderer/store.ts";
+import { CostCard } from "#renderer/usage/cost-card.tsx";
+import { ModelTable } from "#renderer/usage/model-table.tsx";
+import { TokensCard } from "#renderer/usage/tokens-card.tsx";
+import { usageByRange, usageRange } from "#renderer/usage/usage.ts";
+
+const rangeLabels: Record<UsageRange, string> = {
+  sevenDays: "7 days",
+  thirtyDays: "30 days",
+  allTime: "All time",
+};
+
+export function UsageSettings() {
+  const [range, setRange] = usePreference(usageRange);
+  const current = useStore(usageByRange[range]);
+  const [shown, setShown] = useState(current);
+  if (current !== undefined && current !== shown) setShown(current);
+
+  return (
+    <Tabs.Root value={range} onValueChange={setRange} className="grid gap-6">
+      <Tabs.List aria-label="Time range">
+        {UsageRange.literals.map((option) => (
+          <Tabs.Tab key={option} value={option}>
+            {rangeLabels[option]}
+          </Tabs.Tab>
+        ))}
+        <Tabs.Indicator />
+      </Tabs.List>
+      <Tabs.Panel value={range} tabIndex={-1} className="grid gap-6 outline-none">
+        {shown === null && <Message isError>Couldn’t load your usage.</Message>}
+        {shown && <Summary {...shown} />}
+      </Tabs.Panel>
+    </Tabs.Root>
+  );
+}
+
+function Message({ isError, children }: { isError?: boolean; children: string }) {
+  return (
+    <Item.Group>
+      <Item.Root className={isError ? "text-danger" : "text-muted"}>{children}</Item.Root>
+    </Item.Group>
+  );
+}
+
+function Summary(summary: UsageSummary) {
+  if (summary.models.length === 0) return <Message>No usage in this time range</Message>;
+
+  return (
+    <>
+      <CostCard {...summary} />
+      <TokensCard {...summary} />
+      <ModelTable models={summary.models} />
+    </>
+  );
+}

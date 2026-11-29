@@ -18,10 +18,14 @@ export const layerChatProviders = Layer.effect(ChatProviders)(
 export function watchProviders(
   chatProviders: ChatProviders["Service"],
 ): Stream.Stream<ReadonlyArray<Provider>> {
+  const ids = ProviderId.literals;
   return Stream.zipLatestAll(
-    ...ProviderId.literals.map((id) => {
-      const { name, models } = chatProviders[id];
-      return Stream.map(models, (state): Provider => ({ id, name, models: state }));
-    }),
+    ...ids.map((id) =>
+      Stream.map(chatProviders[id].models, (models) => ({
+        id,
+        name: chatProviders[id].name,
+        models,
+      })),
+    ),
   );
 }
