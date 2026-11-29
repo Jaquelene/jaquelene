@@ -36,23 +36,14 @@ interface VersionSwitcherProps {
 function VersionSwitcher({ reply: { id, versionIds }, onSelect }: VersionSwitcherProps) {
   const index = versionIds.indexOf(id);
 
-  function renderButton(label: string, icon: IconSvgElement, targetIndex: number) {
-    const targetId = versionIds[targetIndex];
-    return (
-      <TooltipButton
-        label={label}
-        disabled={!targetId}
-        focusableWhenDisabled
-        onClick={targetId ? () => onSelect(targetId) : undefined}
-      >
-        <HugeiconsIcon icon={icon} />
-      </TooltipButton>
-    );
-  }
-
   return (
     <div role="group" aria-label="Reply versions" className="flex items-center">
-      {renderButton("Previous version", ArrowLeft01Icon, index - 1)}
+      <VersionButton
+        label="Previous version"
+        icon={ArrowLeft01Icon}
+        versionId={versionIds[index - 1]}
+        onSelect={onSelect}
+      />
       <span role="status" className="px-1 tabular-nums">
         <span className="sr-only">Version </span>
         {index + 1}
@@ -60,7 +51,32 @@ function VersionSwitcher({ reply: { id, versionIds }, onSelect }: VersionSwitche
         <span className="sr-only"> of </span>
         {versionIds.length}
       </span>
-      {renderButton("Next version", ArrowRight01Icon, index + 1)}
+      <VersionButton
+        label="Next version"
+        icon={ArrowRight01Icon}
+        versionId={versionIds[index + 1]}
+        onSelect={onSelect}
+      />
     </div>
+  );
+}
+
+interface VersionButtonProps {
+  label: string;
+  icon: IconSvgElement;
+  versionId: string | undefined;
+  onSelect: (messageId: string) => void;
+}
+
+function VersionButton({ label, icon, versionId, onSelect }: VersionButtonProps) {
+  return (
+    <TooltipButton
+      label={label}
+      disabled={!versionId}
+      focusableWhenDisabled
+      onClick={versionId ? () => onSelect(versionId) : undefined}
+    >
+      <HugeiconsIcon icon={icon} />
+    </TooltipButton>
   );
 }

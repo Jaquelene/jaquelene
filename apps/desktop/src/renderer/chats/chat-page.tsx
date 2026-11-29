@@ -18,7 +18,7 @@ export function ChatPage({ loadedChat }: { loadedChat: OpenChat }) {
   const composer = useRef<ComposerHandle>(null);
   const latest = messages.at(-1);
   const isReplying = latest?.status === "streaming";
-  const choice = modelSelection.selected?.choice;
+  const { selected } = modelSelection;
 
   function retry(choice: ModelChoice) {
     composer.current?.focus();
@@ -42,7 +42,7 @@ export function ChatPage({ loadedChat }: { loadedChat: OpenChat }) {
           latest && (
             <ReplyActions
               reply={latest}
-              onRetry={choice && (() => retry(choice))}
+              onRetry={selected && (() => retry(selected.choice))}
               onSelectVersion={selectVersion}
             />
           )
