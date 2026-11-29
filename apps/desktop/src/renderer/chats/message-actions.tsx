@@ -11,29 +11,30 @@ import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 interface Props {
   message: ChatMessage;
   isLatest: boolean;
-  onEdit: (messageId: string) => void;
+  onEdit: (message: ChatMessage) => void;
   onRegenerate: (() => void) | undefined;
   onSelectVersion: (messageId: string) => void;
 }
 
 export const MessageActions = memo(function MessageActions({
-  message: { id, role, text, versionIds },
+  message,
   isLatest,
   onEdit,
   onRegenerate,
   onSelectVersion,
 }: Props) {
+  const { id, role, text, versionIds } = message;
   const holdTranscript = use(HoldTranscriptContext);
   const isLatestReply = isLatest && role === "assistant";
 
   function edit() {
     holdTranscript();
-    onEdit(id);
+    onEdit(message);
   }
 
   return (
     <div
-      className={`absolute top-full flex h-6 items-center gap-1 text-muted opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100 ${role === "user" ? "right-0" : "-left-1"}`}
+      className={`absolute top-full right-0 flex items-center gap-1 pt-2 text-muted opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100 ${role === "user" ? "left-0 justify-end" : "-left-1"}`}
     >
       {text !== "" && <ActionButton label="Edit" icon={Edit03Icon} onClick={edit} />}
       {isLatestReply && (

@@ -2,10 +2,6 @@
   @apply mx-auto w-full max-w-2xl px-6;
 }
 
-@utility chat-input {
-  @apply block field-sizing-content w-full resize-none overflow-hidden bg-transparent px-1 chat-text outline-none;
-}
-
 @utility chat-text {
   font-family: var(--chat-font);
   font-size: var(--chat-text-size);

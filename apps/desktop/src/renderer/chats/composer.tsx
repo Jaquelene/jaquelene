@@ -17,12 +17,8 @@ import type { ModelSelection } from "#renderer/models/model-choice.ts";
 import { ModelPicker } from "#renderer/models/model-picker.tsx";
 import { useWindowKeyDown } from "#renderer/use-window-key-down.ts";
 
-export interface ComposerHandle {
-  focus: () => void;
-}
-
 export interface ComposerProps {
-  ref?: Ref<ComposerHandle>;
+  ref?: Ref<HTMLTextAreaElement | null>;
   modelSelection: ModelSelection;
   placeholder?: string;
   autoFocus?: boolean;
@@ -49,7 +45,11 @@ export function Composer({
   const canSend =
     message !== "" && selected !== undefined && onSend !== undefined && !sending && !onStop;
 
-  useImperativeHandle(ref, () => ({ focus: () => textarea.current?.focus() }), []);
+  useImperativeHandle<HTMLTextAreaElement | null, HTMLTextAreaElement | null>(
+    ref,
+    () => textarea.current,
+    [],
+  );
 
   async function send() {
     if (!canSend) return;
@@ -96,7 +96,7 @@ export function Composer({
             ref={textarea}
             autoFocus={autoFocus}
             aria-label="Message"
-            className="chat-input min-h-12 placeholder:text-muted"
+            className="block field-sizing-content min-h-12 w-full resize-none overflow-hidden bg-transparent px-1 chat-text outline-none placeholder:text-muted"
             placeholder={placeholder}
             value={text}
             onChange={(event) => setText(event.currentTarget.value)}

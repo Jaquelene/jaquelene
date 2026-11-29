@@ -1,45 +1,60 @@
-import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
+import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon";
 import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { TooltipButton } from "@jaquelene/ui/tooltip-button";
-import { type KeyboardEvent, type SubmitEvent, use, useEffect, useRef, useState } from "react";
-import { ChatBusy } from "#bridge/chats.ts";
-import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
+import { MarkdownEditor } from "@jaquelene/markdown/editor";
+import { Dialog } from "@jaquelene/ui/dialog";
+import { ScrollArea } from "@jaquelene/ui/scroll-area";
+import { type KeyboardEvent, type RefObject, type SubmitEvent, useState } from "react";
+import { ChatBusy, type ChatMessage } from "#bridge/chats.ts";
+import { editMessage } from "#renderer/chats/edit-message.ts";
 
 interface Props {
+  handle: Dialog.Handle<ChatMessage>;
+  chatId: string;
+  finalFocus: RefObject<HTMLElement | null>;
+}
+
+export function MessageEditor({ handle, chatId, finalFocus }: Props) {
+  return (
+    <Dialog.Root handle={handle} disablePointerDismissal>
+      {({ payload: message }) =>
+        message && (
+          <Dialog.Content className="w-160" initialFocus={false} finalFocus={finalFocus}>
+            <Dialog.Title className="sr-only">Edit message</Dialog.Title>
+            <MessageForm
+              initialText={message.text}
+              onSave={(text) => editMessage(chatId, message, text)}
+              onClose={() => handle.close()}
+            />
+          </Dialog.Content>
+        )
+      }
+    </Dialog.Root>
+  );
+}
+
+interface FormProps {
   initialText: string;
   onSave: (text: string) => Promise<void>;
   onClose: () => void;
 }
 
-export function MessageEditor({ initialText, onSave, onClose }: Props) {
-  const holdTranscript = use(HoldTranscriptContext);
-  const textarea = useRef<HTMLTextAreaElement>(null);
+function MessageForm({ initialText, onSave, onClose }: FormProps) {
   const [text, setText] = useState(initialText);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string>();
   const newText = text.trim();
   const canSave = newText !== "" && !isSaving;
 
-  useEffect(() => {
-    textarea.current?.focus({ preventScroll: true });
-    textarea.current?.setSelectionRange(-1, -1);
-  }, []);
-
-  function close() {
-    holdTranscript();
-    onClose();
-  }
-
   async function save() {
     if (!canSave) return;
-    if (text === initialText) return close();
+    if (text === initialText) return onClose();
 
     setIsSaving(true);
     setError(undefined);
     try {
       await onSave(newText);
-      close();
+      onClose();
     } catch (cause) {
       setIsSaving(false);
       setError(
@@ -56,42 +71,41 @@ export function MessageEditor({ initialText, onSave, onClose }: Props) {
   }
 
   function handleKeyDown(event: KeyboardEvent) {
-    if (event.nativeEvent.isComposing) return;
-    if (event.key === "Escape") {
-      event.stopPropagation();
-      close();
-    } else if (event.key === "Enter" && event.metaKey) {
-      event.preventDefault();
-      void save();
-    }
+    if (event.key !== "Enter" || !event.metaKey || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    void save();
   }
 
   return (
-    <form
-      className="surface-raised grid gap-2 rounded-2xl p-3"
-      onSubmit={submit}
-      onKeyDown={handleKeyDown}
-    >
-      <textarea
-        ref={textarea}
-        aria-label="Edit message"
-        className="chat-input"
-        value={text}
-        onChange={(event) => setText(event.currentTarget.value)}
-      />
-      <div className="flex items-center justify-end gap-1">
-        {error && (
-          <p role="alert" className="mr-auto px-1 text-danger">
-            {error}
-          </p>
-        )}
-        <TooltipButton label="Cancel" shortcut="Esc" onClick={close}>
-          <HugeiconsIcon icon={Cancel01Icon} />
-        </TooltipButton>
-        <TooltipButton type="submit" label="Save" shortcut="⌘↵" disabled={!canSave}>
+    <form onSubmit={submit} onKeyDownCapture={handleKeyDown}>
+      <ScrollArea tabIndex={-1} className="max-h-[60dvh]">
+        <MarkdownEditor
+          className="min-h-32 chat-text [--markdown-editor-padding:--spacing(5)]"
+          label="Message"
+          placeholder="Write a message…"
+          defaultValue={initialText}
+          autoFocus
+          onChange={setText}
+        />
+      </ScrollArea>
+      {error && (
+        <p role="alert" className="px-5 pb-3 text-danger">
+          {error}
+        </p>
+      )}
+      <Dialog.Actions>
+        <Dialog.Action type="submit" aria-keyshortcuts="Meta+Enter" disabled={!canSave}>
           <HugeiconsIcon icon={Tick02Icon} />
-        </TooltipButton>
-      </div>
+          Save
+          <span aria-hidden className="ml-auto text-muted">
+            ⌘↵
+          </span>
+        </Dialog.Action>
+        <Dialog.Close render={<Dialog.Action />}>
+          <HugeiconsIcon icon={ArrowLeft01Icon} />
+          Cancel
+        </Dialog.Close>
+      </Dialog.Actions>
     </form>
   );
 }

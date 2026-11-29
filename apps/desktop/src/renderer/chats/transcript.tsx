@@ -1,28 +1,25 @@
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
-import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 import { messageGap } from "#renderer/chats/message-gap.ts";
-import { keepRendered } from "#renderer/keep-rendered.ts";
 
 const estimatedMessageHeight = 120;
-const edgeSpace = 32;
+const startSpace = 32;
 const endThreshold = 48;
 
 interface Props {
   messages: readonly ChatMessage[];
   isReplying: boolean;
-  editingId: string | undefined;
   renderMessage: (message: ChatMessage) => ReactNode;
 }
 
-export function Transcript({ messages, isReplying, editingId, renderMessage }: Props) {
+export function Transcript({ messages, isReplying, renderMessage }: Props) {
   const viewport = useRef<HTMLDivElement>(null);
   const [scrollId] = useState(() => crypto.randomUUID());
   const lastId = messages.at(-1)?.id;
   const lastPromptId = messages.findLast(({ role }) => role === "user")?.id;
-  const editingIndex = messages.findIndex(({ id }) => id === editingId);
   const [heldAtId, setHeldAtId] = useState<string>();
 
   const virtualizer = useVirtualizer({
@@ -31,10 +28,9 @@ export function Transcript({ messages, isReplying, editingId, renderMessage }: P
     getItemKey: (index) => messages[index]?.versionIds[0] ?? index,
     estimateSize: () => estimatedMessageHeight,
     gap: messageGap,
-    paddingStart: edgeSpace,
-    paddingEnd: edgeSpace,
+    paddingStart: startSpace,
+    paddingEnd: messageGap,
     overscan: 4,
-    rangeExtractor: editingIndex === -1 ? defaultRangeExtractor : keepRendered(editingIndex),
     anchorTo: heldAtId === lastId ? "start" : "end",
     followOnAppend: true,
     scrollEndThreshold: endThreshold,
