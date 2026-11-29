@@ -17,10 +17,11 @@
     "generate": "tsr generate"
   },
   "dependencies": {
+    "@hugeicons-pro/core-stroke-rounded": "4.4.0",
+    "@hugeicons/react": "1.1.10",
     "@jaquelene/ui": "workspace:*",
     "@tanstack/react-router": "1.170.46",
     "effect": "4.1.7",
-    "lucide-react": "1.83.0",
     "react": "catalog:",
     "react-dom": "catalog:"
   },

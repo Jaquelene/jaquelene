@@ -1,7 +1,9 @@
+import Home01Icon from "@hugeicons-pro/core-stroke-rounded/Home01Icon";
+import SidebarLeftIcon from "@hugeicons-pro/core-stroke-rounded/SidebarLeftIcon";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
 import { Shell } from "@jaquelene/ui/shell";
 import { Link, Outlet, useMatches } from "@tanstack/react-router";
-import { House, PanelLeft } from "lucide-react";
 import { useSidebar } from "#renderer/app-shell/use-sidebar.ts";
 
 export function AppShell() {
@@ -15,7 +17,7 @@ export function AppShell() {
         <Shell.SidebarContent>
           <Nav.Root aria-label="Main">
             <Nav.Item render={<Link to="/" />}>
-              <House />
+              <HugeiconsIcon icon={Home01Icon} />
               Home
             </Nav.Item>
           </Nav.Root>
@@ -24,7 +26,7 @@ export function AppShell() {
       <Shell.Panel>
         <Shell.PanelHeader>
           <Shell.SidebarToggle title="Toggle sidebar ([)">
-            <PanelLeft />
+            <HugeiconsIcon icon={SidebarLeftIcon} />
           </Shell.SidebarToggle>
           <h1 className="truncate font-medium">{title}</h1>
         </Shell.PanelHeader>

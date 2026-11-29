@@ -1,10 +1,10 @@
 import { defineConfig } from "vite-plus";
 import type { OxlintOverride } from "vite-plus/lint";
 
-const parentImports = {
-  regex: "^\\.\\./",
-  message: "Use a path alias.",
-};
+const restrictedImports = [
+  { regex: "^\\.\\./", message: "Use a path alias." },
+  { regex: "^@hugeicons-pro/[^/]+$", message: "Import each icon from its own path." },
+];
 
 function forbidImports(
   modules: string[],
@@ -15,7 +15,7 @@ function forbidImports(
   return {
     "no-restricted-imports": [
       "error",
-      { patterns: [parentImports, { regex, message }, ...patterns] },
+      { patterns: [...restrictedImports, { regex, message }, ...patterns] },
     ],
   };
 }
@@ -29,7 +29,7 @@ export default defineConfig({
     plugins: ["typescript", "oxc"],
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: {
-      "no-restricted-imports": ["error", { patterns: [parentImports] }],
+      "no-restricted-imports": ["error", { patterns: restrictedImports }],
       "vite-plus/prefer-vite-plus-imports": "error",
     },
     options: {
