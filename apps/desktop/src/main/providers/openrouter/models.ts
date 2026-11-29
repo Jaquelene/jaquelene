@@ -32,25 +32,22 @@ export const makeOpenRouterModels = Effect.gen(function* () {
   let saved = yield* readSavedModels;
   let keyLabel: string | undefined;
 
-  const save = (models: SavedModels) =>
+  const setSaved = (models: SavedModels | null) =>
     Effect.suspend(() => {
       saved = models;
-      return writeDataFile(modelsFile, JSON.stringify(models));
+      return models
+        ? writeDataFile(modelsFile, JSON.stringify(models))
+        : removeDataFile(modelsFile);
     }).pipe(
-      Effect.catch(({ cause }) => logFailure("Couldn't save the models", cause)),
+      Effect.catch(({ cause }) => logFailure("Couldn't update the saved models", cause)),
       Effect.uninterruptible,
     );
-
-  const forget = Effect.suspend(() => {
-    saved = null;
-    return removeDataFile(modelsFile);
-  }).pipe(Effect.catch(({ cause }) => logFailure("Couldn't remove the saved models", cause)));
 
   const load = Effect.gen(function* () {
     const account = yield* openRouter.account;
     if (!account) return { _tag: "Disconnected" } as const;
     const models = yield* listModels(account);
-    yield* save({ zeroDataRetention: account.zeroDataRetention, models });
+    yield* setSaved({ zeroDataRetention: account.zeroDataRetention, models });
     return { _tag: "Ready", models } as const;
   }).pipe(
     Effect.provideService(HttpClient.HttpClient, http),
@@ -61,14 +58,14 @@ export const makeOpenRouterModels = Effect.gen(function* () {
   const update = Effect.fnUntraced(function* ({ connection, zeroDataRetention }: OpenRouterState) {
     if (connection._tag === "Disconnected") {
       yield* SubscriptionRef.set(state, { _tag: "Disconnected" });
-      return yield* forget;
+      return yield* setSaved(null);
     }
     if (connection._tag === "Failed" && connection.problem !== "CheckFailed") {
       yield* SubscriptionRef.set(state, { _tag: "Failed" });
-      return yield* forget;
+      return yield* setSaved(null);
     }
     if (connection._tag === "Connected") {
-      if (keyLabel !== undefined && keyLabel !== connection.keyLabel) yield* forget;
+      if (keyLabel !== undefined && keyLabel !== connection.keyLabel) yield* setSaved(null);
       keyLabel = connection.keyLabel;
     }
     const known = saved?.zeroDataRetention === zeroDataRetention ? saved : null;

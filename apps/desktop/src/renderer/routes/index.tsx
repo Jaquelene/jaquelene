@@ -5,6 +5,7 @@ import { providers } from "#renderer/providers/providers.ts";
 
 export const Route = createFileRoute("/")({
   staticData: { title: "New chat" },
+  preload: false,
   loader: providers.load,
   component: NewChat,
 });
