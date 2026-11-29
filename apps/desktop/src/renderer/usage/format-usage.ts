@@ -1,3 +1,5 @@
+import { formatTokens } from "#renderer/format-tokens.ts";
+
 const oneCent = 0.01;
 
 const currency = { style: "currency", currency: "USD" } as const;
@@ -11,6 +13,14 @@ export function formatCost(cost: number | null) {
   return format.format(cost);
 }
 
+export function formatTokenCount(tokens: number | null) {
+  return tokens === null ? "Unknown" : formatTokens(tokens);
+}
+
+export function formatCount(count: number) {
+  return countFormat.format(count);
+}
+
 export function formatReplies(count: number) {
-  return `${countFormat.format(count)} ${count === 1 ? "reply" : "replies"}`;
+  return `${formatCount(count)} ${count === 1 ? "reply" : "replies"}`;
 }

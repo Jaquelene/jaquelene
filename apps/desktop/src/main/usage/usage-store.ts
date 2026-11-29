@@ -50,7 +50,11 @@ export class UsageStore extends Context.Service<
             SELECT value AS start, LEAD(value, 1, ${Number.MAX_SAFE_INTEGER}) OVER (ORDER BY value) AS next_start
             FROM json_each(${starts})
           )
-          SELECT start, IIF(COUNT(id) = 0, 0, SUM(cost)) AS cost
+          SELECT
+            start,
+            IIF(COUNT(id) = 0, 0, SUM(input_tokens)) AS input_tokens,
+            IIF(COUNT(id) = 0, 0, SUM(output_tokens)) AS output_tokens,
+            IIF(COUNT(id) = 0, 0, SUM(cost)) AS cost
           FROM periods
           LEFT JOIN usage ON created_at >= start AND created_at < next_start
           GROUP BY start
@@ -65,9 +69,13 @@ export class UsageStore extends Context.Service<
           SELECT
             provider, model, COUNT(*) AS requests,
             COUNT(*) FILTER (
-              WHERE input_tokens IS NULL OR output_tokens IS NULL OR cost IS NULL
-            ) AS incomplete_requests,
-            SUM(input_tokens) AS input_tokens, SUM(output_tokens) AS output_tokens,
+              WHERE input_tokens IS NULL OR output_tokens IS NULL
+            ) AS unknown_tokens,
+            COUNT(*) - COUNT(cost) AS unknown_costs,
+            SUM(input_tokens) AS input_tokens,
+            SUM(cached_input_tokens) AS cached_input_tokens,
+            SUM(output_tokens) AS output_tokens,
+            SUM(reasoning_tokens) AS reasoning_tokens,
             SUM(cost) AS cost
           FROM usage
           WHERE created_at >= ${start}

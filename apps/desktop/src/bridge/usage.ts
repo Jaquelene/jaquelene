@@ -7,6 +7,8 @@ export type UsageRange = typeof UsageRange.Type;
 
 export const UsagePeriod = Schema.Struct({
   start: Schema.Number,
+  inputTokens: Schema.NullOr(Schema.Number),
+  outputTokens: Schema.NullOr(Schema.Number),
   cost: Schema.NullOr(Schema.Number),
 });
 export type UsagePeriod = typeof UsagePeriod.Type;
@@ -15,9 +17,12 @@ export const ModelUsage = Schema.Struct({
   provider: ModelChoice.fields.provider,
   model: ModelChoice.fields.model,
   requests: Schema.Number,
-  incompleteRequests: Schema.Number,
+  unknownTokens: Schema.Number,
+  unknownCosts: Schema.Number,
   inputTokens: Schema.NullOr(Schema.Number),
+  cachedInputTokens: Schema.NullOr(Schema.Number),
   outputTokens: Schema.NullOr(Schema.Number),
+  reasoningTokens: Schema.NullOr(Schema.Number),
   cost: Schema.NullOr(Schema.Number),
 });
 export type ModelUsage = typeof ModelUsage.Type;
