@@ -15,7 +15,7 @@ import { ChatProviders } from "#main/providers/chat-provider.ts";
 import { OpenRouter } from "#main/providers/openrouter/openrouter.ts";
 import { layerChatProviders, watchProviders } from "#main/providers/providers.ts";
 import { layerDatabase } from "#main/storage/database.ts";
-import { setTheme } from "#main/theme.ts";
+import { Theme } from "#main/theme.ts";
 import { Updater } from "#main/updater.ts";
 import { UsageStore } from "#main/usage/usage-store.ts";
 
@@ -31,6 +31,7 @@ const layerHandlers = BackendRpcs.toLayer(
     const openRouter = yield* OpenRouter;
     const chatProviders = yield* ChatProviders;
     const chats = yield* Chats;
+    const theme = yield* Theme;
     const updater = yield* Updater;
     return BackendRpcs.of({
       WatchOpenRouter: () => openRouter.changes,
@@ -47,7 +48,7 @@ const layerHandlers = BackendRpcs.toLayer(
       WatchDiskTraces: () => diskTraces,
       ShowDiskTrace: ({ path }) => showDiskTrace(path),
       GetReleaseNotes: ({ from, to }) => changelog.getReleaseNotes(from, to),
-      SetTheme: ({ theme }) => Effect.sync(() => setTheme(theme)),
+      SetTheme: ({ setting }) => theme.set(setting),
       WatchUpdater: () => updater.state,
       CheckForUpdates: () => updater.check,
       DownloadUpdate: () => updater.download,
@@ -58,7 +59,7 @@ const layerHandlers = BackendRpcs.toLayer(
 
 export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: true }).pipe(
   Layer.provide(layerHandlers),
-  Layer.provide([Chats.layer, Changelog.layer, Updater.layer]),
+  Layer.provide([Chats.layer, Changelog.layer, Theme.layer, Updater.layer]),
   Layer.provide([ChatStore.layer, layerChatProviders]),
   Layer.provide([OpenRouter.layer, UsageStore.layer]),
   Layer.provide(layerDatabase),
