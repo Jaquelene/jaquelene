@@ -4,7 +4,7 @@ import { messageGap } from "#renderer/chats/message-gap.ts";
 import { Message } from "#renderer/chats/message.tsx";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
 
-const completed = { status: "complete", thinking: "", error: null } as const;
+const completed = { versionIds: [], status: "complete", thinking: "", error: null } as const;
 
 const prompt: ChatMessage = {
   ...completed,

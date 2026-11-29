@@ -1,6 +1,6 @@
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 import { messageGap } from "#renderer/chats/message-gap.ts";
@@ -13,9 +13,10 @@ const endThreshold = 48;
 interface Props {
   messages: readonly ChatMessage[];
   isReplying: boolean;
+  latestActions: ReactNode;
 }
 
-export function Transcript({ messages, isReplying }: Props) {
+export function Transcript({ messages, isReplying, latestActions }: Props) {
   const viewport = useRef<HTMLDivElement>(null);
   const [scrollId] = useState(() => crypto.randomUUID());
   const lastId = messages.at(-1)?.id;
@@ -25,7 +26,7 @@ export function Transcript({ messages, isReplying }: Props) {
   const virtualizer = useVirtualizer({
     count: messages.length,
     getScrollElement: () => viewport.current,
-    getItemKey: (index) => messages[index]?.id ?? index,
+    getItemKey: (index) => messages[index]?.versionIds[0] ?? index,
     estimateSize: () => estimatedMessageHeight,
     gap: messageGap,
     paddingStart: edgeSpace,
@@ -59,10 +60,11 @@ export function Transcript({ messages, isReplying }: Props) {
                   key={key}
                   ref={virtualizer.measureElement}
                   data-index={index}
-                  className="absolute inset-x-0 top-0"
+                  className="group/message absolute inset-x-0 top-0"
                   style={{ transform: `translateY(${start}px)` }}
                 >
-                  <Message message={message} />
+                  <Message key={message.id} message={message} />
+                  {index === messages.length - 1 && latestActions}
                 </div>
               )
             );
