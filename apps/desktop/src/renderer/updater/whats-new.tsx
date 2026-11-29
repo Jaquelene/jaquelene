@@ -1,7 +1,6 @@
 import ArrowRight01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowRight01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Collapsible } from "@jaquelene/ui/collapsible";
-import type { ReactNode } from "react";
 import type { ReleaseNotes } from "#bridge/release-notes.ts";
 
 function ChangeList({ changes }: { changes: readonly string[] }) {
@@ -17,16 +16,9 @@ function ChangeList({ changes }: { changes: readonly string[] }) {
 interface Props {
   notes: ReleaseNotes;
   installed?: boolean;
-  featureLimit?: number;
-  seeAll?: ReactNode;
 }
 
-export function WhatsNew({
-  notes: { from, to, features, fixes },
-  installed = false,
-  featureLimit = Infinity,
-  seeAll,
-}: Props) {
+export function WhatsNew({ notes: { from, to, features, fixes }, installed = false }: Props) {
   return (
     <section className="grid gap-3">
       <header className="grid gap-0.5">
@@ -37,8 +29,7 @@ export function WhatsNew({
       </header>
       {features.length > 0 ? (
         <>
-          <ChangeList changes={features.slice(0, featureLimit)} />
-          {features.length > featureLimit && seeAll}
+          <ChangeList changes={features} />
           {fixes.length > 0 && (
             <Collapsible.Root>
               <Collapsible.Trigger className="-ml-1.5">

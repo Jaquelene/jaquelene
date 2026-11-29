@@ -4,8 +4,6 @@ import { IconButton } from "@jaquelene/ui/icon-button";
 import { Popover } from "@jaquelene/ui/popover";
 import { ProgressRing } from "@jaquelene/ui/progress-ring";
 import { Tooltip } from "@jaquelene/ui/tooltip";
-import { Link } from "@tanstack/react-router";
-import { useState } from "react";
 import { UpdateStatus } from "#bridge/updater.ts";
 import { useStore } from "#renderer/store.ts";
 import { describeStatus } from "#renderer/updater/describe-status.ts";
@@ -13,8 +11,6 @@ import { UpdateAction } from "#renderer/updater/update-action.tsx";
 import { updater } from "#renderer/updater/updater.ts";
 import { useReleaseNotes } from "#renderer/updater/release-notes.ts";
 import { WhatsNew } from "#renderer/updater/whats-new.tsx";
-
-const featureLimit = 5;
 
 const hasFailed = UpdateStatus.isAnyOf(["DownloadFailed", "InstallFailed"]);
 
@@ -31,13 +27,12 @@ interface UpdatePopoverProps {
 }
 
 function UpdatePopover({ installedVersion, status }: UpdatePopoverProps) {
-  const [open, setOpen] = useState(false);
   const notes = useReleaseNotes(installedVersion, status.version);
   const { label } = describeStatus(status);
   const failed = hasFailed(status);
 
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Root>
       <div className="relative">
         <Tooltip.Root>
           <Tooltip.Trigger
@@ -77,19 +72,7 @@ function UpdatePopover({ installedVersion, status }: UpdatePopoverProps) {
       >
         {notes && (
           <div className="-mx-3 overflow-y-auto px-3">
-            <WhatsNew
-              notes={notes}
-              featureLimit={featureLimit}
-              seeAll={
-                <Link
-                  to="/settings/updates"
-                  onClick={() => setOpen(false)}
-                  className="w-fit text-accent hover:underline"
-                >
-                  See all
-                </Link>
-              }
-            />
+            <WhatsNew notes={notes} />
           </div>
         )}
         <div className="flex items-center justify-between gap-3">
