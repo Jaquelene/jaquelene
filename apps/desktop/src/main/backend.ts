@@ -2,7 +2,7 @@ import { layerServerProtocol, type ServerPort } from "@jaquelene/port-rpc/server
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { RpcServer } from "effect/rpc";
-import { ipcMain, type IpcMainEvent } from "electron";
+import { ipcMain, type IpcMainEvent, shell } from "electron";
 import { connectChannel } from "#bridge/channel.ts";
 import { BackendRpcs } from "#bridge/rpc.ts";
 import { Changelog } from "#main/changelog/changelog.ts";
@@ -44,6 +44,7 @@ const layerHandlers = BackendRpcs.toLayer(
       SendMessage: ({ chatId, ...message }) => chats.send(chatId, message),
       StopReply: ({ chatId }) => chats.stop(chatId),
       WatchDiskTraces: () => diskTraces,
+      ShowInFinder: ({ path }) => Effect.sync(() => shell.showItemInFolder(path)),
       GetReleaseNotes: ({ from, to }) => changelog.getReleaseNotes(from, to),
       SetTheme: ({ theme }) => Effect.sync(() => setTheme(theme)),
       WatchUpdater: () => updater.state,

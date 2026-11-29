@@ -36,7 +36,6 @@
   --color-danger: var(--theme-danger);
   --color-series-1: var(--theme-series-1);
   --color-series-2: var(--theme-series-2);
-  --color-series-3: var(--theme-series-3);
 }
 
 @custom-variant engaged {
