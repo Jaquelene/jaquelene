@@ -3,6 +3,7 @@ import { Dialog } from "@jaquelene/ui/dialog";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/")({
+  staticData: { title: "Home" },
   loader: () => window.jaquelene.greet(),
   component: Home,
 });
@@ -11,8 +12,7 @@ function Home() {
   const greeting = Route.useLoaderData();
 
   return (
-    <main className="grid min-h-dvh place-content-center justify-items-center gap-4">
-      <h1 className="text-3xl font-semibold">Jaquelene</h1>
+    <div className="grid h-full place-items-center">
       <Dialog.Root>
         <Dialog.Trigger render={<Button />}>Say hello</Dialog.Trigger>
         <Dialog.Content>
@@ -20,6 +20,6 @@ function Home() {
           <Dialog.Close render={<Button />}>Close</Dialog.Close>
         </Dialog.Content>
       </Dialog.Root>
-    </main>
+    </div>
   );
 }

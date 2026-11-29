@@ -10,7 +10,7 @@ export function Button({ className, ...props }: ButtonProps) {
     <BaseButton
       {...props}
       className={cn(
-        "rounded-md bg-neutral-900 px-4 py-2 text-white hover:bg-neutral-700",
+        "inline-flex h-8 items-center justify-center rounded-md bg-foreground px-3 text-sm font-medium text-surface outline-offset-2 outline-focus hover:opacity-90 focus-visible:outline-2",
         className,
       )}
     />

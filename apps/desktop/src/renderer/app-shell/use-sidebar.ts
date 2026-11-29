@@ -1,0 +1,30 @@
+import { Shell } from "@jaquelene/ui/shell";
+import { useEffect, useEffectEvent, useState } from "react";
+
+const collapsedKey = "sidebar.collapsed";
+const widthKey = "sidebar.width";
+const shortcutExclusions = "input, textarea, select, [contenteditable], [role=dialog]";
+
+export function useSidebar() {
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(collapsedKey) === "true");
+  const [width, setWidth] = useState(
+    () => Number(localStorage.getItem(widthKey)) || Shell.defaultSidebarWidth,
+  );
+
+  useEffect(() => localStorage.setItem(collapsedKey, String(collapsed)), [collapsed]);
+  useEffect(() => localStorage.setItem(widthKey, String(width)), [width]);
+
+  const handleShortcut = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== "[" || event.metaKey || event.ctrlKey || event.repeat) return;
+    if (event.target instanceof Element && event.target.closest(shortcutExclusions)) return;
+    setCollapsed(!collapsed);
+  });
+
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => handleShortcut(event);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, []);
+
+  return { collapsed, onCollapsedChange: setCollapsed, width, onWidthChange: setWidth };
+}
