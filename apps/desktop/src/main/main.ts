@@ -1,6 +1,7 @@
 import path from "node:path";
+import { ManagedRuntime } from "effect";
 import { app, BrowserWindow } from "electron";
-import { registerIpc } from "#main/ipc.ts";
+import { layerBackend } from "#main/backend.ts";
 import { createWindow } from "#main/window.ts";
 
 if (!app.isPackaged && !app.commandLine.hasSwitch("user-data-dir")) {
@@ -11,9 +12,15 @@ app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
 });
 
-registerIpc();
+const backend = ManagedRuntime.make(layerBackend);
 
-void app.whenReady().then(() => {
+app.on("will-quit", (event) => {
+  event.preventDefault();
+  void backend.dispose().finally(() => app.exit());
+});
+
+void app.whenReady().then(async () => {
+  await backend.context();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) void createWindow();
   });
