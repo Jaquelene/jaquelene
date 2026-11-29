@@ -19,20 +19,13 @@ export function watchProviders(
   chatProviders: ChatProviders["Service"],
 ): Stream.Stream<ReadonlyArray<Provider>> {
   const ids = ProviderId.literals;
-  const changes = ids.map((id) =>
-    Stream.map(chatProviders[id].models, (models) => ({ id, models })),
-  );
-  const initial = ids.map((id): Provider => ({
-    id,
-    name: chatProviders[id].name,
-    models: { _tag: "Loading" },
-  }));
-
-  return Stream.mergeAll(changes, { concurrency: "unbounded" }).pipe(
-    Stream.scan(
-      () => initial,
-      (providers, { id, models }) =>
-        providers.map((provider) => (provider.id === id ? { ...provider, models } : provider)),
+  return Stream.zipLatestAll(
+    ...ids.map((id) =>
+      Stream.map(chatProviders[id].models, (models) => ({
+        id,
+        name: chatProviders[id].name,
+        models,
+      })),
     ),
   );
 }

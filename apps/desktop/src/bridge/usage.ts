@@ -1,0 +1,38 @@
+import { Schema } from "effect";
+import { Rpc, RpcGroup } from "effect/rpc";
+import { ModelChoice } from "#bridge/providers.ts";
+
+export const UsageRange = Schema.Literals(["sevenDays", "thirtyDays", "allTime"]);
+export type UsageRange = typeof UsageRange.Type;
+
+export const UsagePeriod = Schema.Struct({
+  start: Schema.Number,
+  cost: Schema.Number,
+});
+export type UsagePeriod = typeof UsagePeriod.Type;
+
+export const ModelUsage = Schema.Struct({
+  provider: ModelChoice.fields.provider,
+  model: ModelChoice.fields.model,
+  requests: Schema.Number,
+  incompleteRequests: Schema.Number,
+  inputTokens: Schema.NullOr(Schema.Number),
+  outputTokens: Schema.NullOr(Schema.Number),
+  cost: Schema.NullOr(Schema.Number),
+});
+export type ModelUsage = typeof ModelUsage.Type;
+
+export const UsageSummary = Schema.Struct({
+  range: UsageRange,
+  periods: Schema.Array(UsagePeriod),
+  models: Schema.Array(ModelUsage),
+});
+export type UsageSummary = typeof UsageSummary.Type;
+
+export class UsageRpcs extends RpcGroup.make(
+  Rpc.make("WatchUsage", {
+    payload: { range: UsageRange },
+    success: Schema.NullOr(UsageSummary),
+    stream: true,
+  }),
+) {}

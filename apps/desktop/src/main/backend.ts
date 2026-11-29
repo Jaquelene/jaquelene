@@ -33,6 +33,7 @@ const layerHandlers = BackendRpcs.toLayer(
     const chats = yield* Chats;
     const theme = yield* Theme;
     const updater = yield* Updater;
+    const usageStore = yield* UsageStore;
     return BackendRpcs.of({
       WatchOpenRouter: () => openRouter.changes,
       CheckOpenRouter: () => openRouter.check,
@@ -53,6 +54,7 @@ const layerHandlers = BackendRpcs.toLayer(
       CheckForUpdates: () => updater.check,
       DownloadUpdate: () => updater.download,
       InstallUpdate: () => updater.install,
+      WatchUsage: ({ range }) => usageStore.watch(range),
     });
   }),
 );
