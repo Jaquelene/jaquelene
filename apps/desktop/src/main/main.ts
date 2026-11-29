@@ -25,8 +25,7 @@ app.on("will-quit", (event) => {
 void app.whenReady().then(async () => {
   try {
     await backend.context();
-  } catch (error) {
-    console.error(error);
+  } catch {
     dialog.showErrorBox("Jaquelene couldn’t open", "Your saved data couldn’t be loaded.");
     app.quit();
     return;

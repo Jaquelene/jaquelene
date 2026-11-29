@@ -59,5 +59,6 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
   Layer.provide(OpenRouter.layer),
   Layer.provide(FetchHttpClient.layer),
   Layer.provide(layerServerProtocol(listenForPorts)),
+  Layer.tapCause((cause) => Effect.logError("The backend couldn't start", cause)),
   Layer.provide(layerLog),
 );
