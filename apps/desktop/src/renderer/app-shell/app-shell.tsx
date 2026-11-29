@@ -1,27 +1,24 @@
-import Home01Icon from "@hugeicons-pro/core-stroke-rounded/Home01Icon";
 import SidebarLeftIcon from "@hugeicons-pro/core-stroke-rounded/SidebarLeftIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Nav } from "@jaquelene/ui/nav";
 import { Shell } from "@jaquelene/ui/shell";
-import { Link, Outlet, useMatches } from "@tanstack/react-router";
+import { Outlet, useMatches } from "@tanstack/react-router";
+import { MainSidebar } from "#renderer/app-shell/main-sidebar.tsx";
 import { useSidebar } from "#renderer/app-shell/use-sidebar.ts";
+import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
 
 export function AppShell() {
+  useApplyPointerCursors();
   const sidebar = useSidebar();
   const title = useMatches({ select: (matches) => matches.at(-1)?.staticData.title });
+  const sectionSidebar = useMatches({
+    select: (matches) => matches.findLast((match) => match.staticData.sidebar)?.staticData.sidebar,
+  });
 
   return (
     <Shell.Root sidebar={sidebar}>
       <Shell.Sidebar>
         <Shell.SidebarHeader>Jaquelene</Shell.SidebarHeader>
-        <Shell.SidebarContent>
-          <Nav.Root aria-label="Main">
-            <Nav.Item render={<Link to="/" />}>
-              <HugeiconsIcon icon={Home01Icon} />
-              Home
-            </Nav.Item>
-          </Nav.Root>
-        </Shell.SidebarContent>
+        {sectionSidebar ?? <MainSidebar />}
       </Shell.Sidebar>
       <Shell.Panel>
         <Shell.PanelHeader>

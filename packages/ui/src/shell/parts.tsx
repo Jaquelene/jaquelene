@@ -3,6 +3,7 @@ import { cn } from "cn";
 import { useId, useRef, type ComponentProps, type CSSProperties } from "react";
 import type { WithClassName } from "#ui/class-name.ts";
 import { ShellContext, useShell, type SidebarState } from "#ui/shell/context.ts";
+import { iconControl } from "#ui/icon-control.ts";
 import { ResizeHandle } from "#ui/shell/resize-handle.tsx";
 import { clampSidebarWidth, sidebarWidthProperty } from "#ui/shell/sidebar-width.ts";
 
@@ -79,6 +80,10 @@ export function SidebarContent({ className, ...props }: ComponentProps<"div">) {
   return <div {...props} className={cn("min-h-0 flex-1 overflow-y-auto px-2 pb-2", className)} />;
 }
 
+export function SidebarFooter({ className, ...props }: ComponentProps<"div">) {
+  return <div {...props} className={cn("shrink-0 p-2", className)} />;
+}
+
 export function SidebarToggle({
   className,
   ...props
@@ -92,10 +97,7 @@ export function SidebarToggle({
       aria-controls={sidebarId}
       aria-expanded={!collapsed}
       onClick={() => onCollapsedChange(!collapsed)}
-      className={cn(
-        "grid size-7 shrink-0 place-items-center rounded-md text-muted hover:bg-hover hover:text-foreground [&_svg]:size-4",
-        className,
-      )}
+      className={cn(iconControl, className)}
     />
   );
 }
