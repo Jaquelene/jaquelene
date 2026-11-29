@@ -1,3 +1,4 @@
+import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Dialog } from "@base-ui/react/dialog";
 import { Field as BaseField } from "@base-ui/react/field";
 import { useRender } from "@base-ui/react/use-render";
@@ -7,6 +8,7 @@ import type { WithClassName } from "#ui/class-name.ts";
 import { popupMotion } from "#ui/popup.ts";
 
 export const Root = Dialog.Root;
+export const AlertRoot = AlertDialog.Root;
 export const Close = Dialog.Close;
 
 const timing = "duration-200 ease-out data-ending-style:duration-150 data-ending-style:ease-in";
@@ -35,13 +37,16 @@ export function Content({ className, ...props }: WithClassName<Dialog.Popup.Prop
   );
 }
 
+export function Header({ className, ...props }: ComponentProps<"header">) {
+  return <header {...props} className={cn("grid gap-0.5 px-5 py-4", className)} />;
+}
+
 export function Title({ className, ...props }: WithClassName<Dialog.Title.Props>) {
-  return (
-    <Dialog.Title
-      {...props}
-      className={cn("flex min-h-14 items-center px-5 font-medium", className)}
-    />
-  );
+  return <Dialog.Title {...props} className={cn("font-medium", className)} />;
+}
+
+export function Description({ className, ...props }: WithClassName<Dialog.Description.Props>) {
+  return <Dialog.Description {...props} className={cn("text-muted", className)} />;
 }
 
 export function Field({ className, ...props }: WithClassName<BaseField.Root.Props>) {

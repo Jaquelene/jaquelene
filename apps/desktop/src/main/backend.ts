@@ -46,6 +46,7 @@ const layerHandlers = BackendRpcs.toLayer(
       StartChat: (message) => chats.start(message),
       SendMessage: ({ chatId, ...message }) => chats.send(chatId, message),
       StopReply: ({ chatId }) => chats.stop(chatId),
+      DeleteChats: ({ chatIds }) => chats.delete(chatIds),
       WatchDiskTraces: () => diskTraces,
       ShowDiskTrace: ({ path }) => showDiskTrace(path),
       GetReleaseNotes: ({ from, to }) => changelog.getReleaseNotes(from, to),

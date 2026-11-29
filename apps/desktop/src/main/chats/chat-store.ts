@@ -2,6 +2,7 @@ import { Context, Effect, Layer, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { type Chat, ChatMessage } from "#bridge/chats.ts";
 import { ModelChoice } from "#bridge/providers.ts";
+import { emptyWriteAheadLog } from "#main/storage/database.ts";
 
 const ChatRow = Schema.Struct({
   id: Schema.String,
@@ -31,6 +32,7 @@ export class ChatStore extends Context.Service<
     readonly create: (chat: Chat, turn: Turn) => Effect.Effect<void>;
     readonly append: (chatId: string, turn: Turn) => Effect.Effect<void>;
     readonly saveReply: (reply: StoredMessage) => Effect.Effect<void>;
+    readonly delete: (chatIds: ReadonlyArray<string>) => Effect.Effect<void>;
     readonly stopUnfinishedReplies: Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/ChatStore") {
@@ -117,6 +119,12 @@ export class ChatStore extends Context.Service<
             SET status = ${status}, thinking = ${thinking}, text = ${text}, error = ${error}
             WHERE id = ${id}
           `.pipe(Effect.asVoid, dieWithoutContent),
+        delete: (chatIds) =>
+          sql`DELETE FROM chats WHERE ${sql.in("id", chatIds)}`.pipe(
+            Effect.andThen(emptyWriteAheadLog),
+            Effect.provideService(SqlClient.SqlClient, sql),
+            dieWithoutContent,
+          ),
         stopUnfinishedReplies:
           sql`UPDATE messages SET status = 'stopped' WHERE status = 'streaming'`.pipe(
             Effect.asVoid,
