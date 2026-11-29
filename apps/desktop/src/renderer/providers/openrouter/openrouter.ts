@@ -34,5 +34,5 @@ export function useOpenRouterAction(failureMessage: string) {
     }
   }
 
-  return { pending, error, run, clearError: () => setError(undefined) };
+  return { pending, error, run };
 }

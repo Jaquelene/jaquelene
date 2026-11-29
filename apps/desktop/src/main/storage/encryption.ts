@@ -1,6 +1,6 @@
 import { Effect, Redacted } from "effect";
 import { safeStorage } from "electron";
-import { readDataFile, StorageError, tryStorage, writeDataFile } from "#main/storage/data-file.ts";
+import { StorageError, tryStorage } from "#main/storage/storage-error.ts";
 
 const requireEncryption = Effect.gen(function* () {
   const available = yield* tryStorage(() => safeStorage.isAsyncEncryptionAvailable());
@@ -11,18 +11,12 @@ const requireEncryption = Effect.gen(function* () {
   }
 });
 
-export const writeSecretFile = Effect.fnUntraced(function* (
-  name: string,
-  secret: Redacted.Redacted,
-) {
+export const encrypt = Effect.fnUntraced(function* (secret: Redacted.Redacted) {
   yield* requireEncryption;
-  const encrypted = yield* tryStorage(() => safeStorage.encryptStringAsync(Redacted.value(secret)));
-  yield* writeDataFile(name, encrypted);
+  return yield* tryStorage(() => safeStorage.encryptStringAsync(Redacted.value(secret)));
 });
 
-export const readSecretFile = Effect.fnUntraced(function* (name: string) {
-  const encrypted = yield* readDataFile(name);
-  if (!encrypted) return null;
+export const decrypt = Effect.fnUntraced(function* (encrypted: Buffer) {
   yield* requireEncryption;
   const { result } = yield* tryStorage(() => safeStorage.decryptStringAsync(encrypted));
   return Redacted.make(result);

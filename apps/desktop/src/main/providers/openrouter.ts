@@ -16,13 +16,9 @@ import {
   OpenRouterError,
   type OpenRouterState,
 } from "#bridge/openrouter.ts";
-import {
-  readDataFile,
-  removeDataFile,
-  type StorageError,
-  writeDataFile,
-} from "#main/storage/data-file.ts";
-import { readSecretFile, writeSecretFile } from "#main/storage/secret-file.ts";
+import { readDataFile, removeDataFile, writeDataFile } from "#main/storage/data-file.ts";
+import { decrypt, encrypt } from "#main/storage/encryption.ts";
+import type { StorageError } from "#main/storage/storage-error.ts";
 
 const keyFile = "openrouter.key";
 const settingsFile = "openrouter.json";
@@ -51,7 +47,7 @@ export class OpenRouter extends Context.Service<
     readonly changes: Stream.Stream<OpenRouterState>;
     readonly check: Effect.Effect<void>;
     readonly connect: (key: Redacted.Redacted) => Effect.Effect<void, OpenRouterError>;
-    readonly disconnect: Effect.Effect<void, OpenRouterError>;
+    readonly disconnect: Effect.Effect<void>;
     readonly setZeroDataRetention: (enabled: boolean) => Effect.Effect<void, OpenRouterError>;
   }
 >()("@jaquelene/desktop/OpenRouter") {
@@ -65,8 +61,6 @@ export class OpenRouter extends Context.Service<
         zeroDataRetention: yield* readZeroDataRetention,
       });
 
-      const exclusively = <A, E>(effect: Effect.Effect<A, E>) => lock.withPermit(effect);
-
       const setConnection = (connection: OpenRouterConnection) =>
         SubscriptionRef.update(state, (current) => ({ ...current, connection }));
 
@@ -77,7 +71,8 @@ export class OpenRouter extends Context.Service<
           Effect.mapError(({ reason }) => new OpenRouterError({ problem: reason })),
         );
 
-      const checkSavedKey = readSecretFile(keyFile).pipe(
+      const checkSavedKey = readDataFile(keyFile).pipe(
+        Effect.flatMap((file) => (file ? decrypt(file) : Effect.succeed(null))),
         reportStorageError,
         Effect.flatMap((key) =>
           key ? verify(key) : Effect.succeed<OpenRouterConnection>({ _tag: "Disconnected" }),
@@ -104,17 +99,18 @@ export class OpenRouter extends Context.Service<
           checking,
           Effect.andThen(setConnection({ _tag: "Checking" }), checkSavedKey),
         ).pipe(Effect.asVoid),
-        connect: (key) =>
-          verify(key).pipe(
-            Effect.flatMap((connection) =>
-              commit(writeSecretFile(keyFile, key), replaceConnection(connection)),
-            ),
-            exclusively,
-          ),
+        connect: Effect.fnUntraced(function* (key) {
+          const connection = yield* verify(key);
+          const encryptedKey = yield* reportStorageError(encrypt(key));
+          yield* commit(writeDataFile(keyFile, encryptedKey), replaceConnection(connection));
+        }, Semaphore.withPermit(lock)),
         disconnect: commit(
           removeDataFile(keyFile),
           replaceConnection({ _tag: "Disconnected" }),
-        ).pipe(exclusively),
+        ).pipe(
+          Effect.catch(({ problem }) => replaceConnection({ _tag: "Failed", problem })),
+          Semaphore.withPermit(lock),
+        ),
         setZeroDataRetention: (enabled) =>
           commit(
             writeDataFile(settingsFile, JSON.stringify({ zeroDataRetention: enabled })),
@@ -122,7 +118,7 @@ export class OpenRouter extends Context.Service<
               ...current,
               zeroDataRetention: enabled,
             })),
-          ).pipe(exclusively),
+          ).pipe(Semaphore.withPermit(lock)),
       });
     }),
   );

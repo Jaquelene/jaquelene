@@ -29,7 +29,9 @@ function KeyForm({ open, onConnect }: { open: boolean; onConnect: () => void }) 
   const request = useRef<AbortController>(null);
   const trimmedKey = key.trim();
 
-  useEffect(() => () => request.current?.abort(), [open]);
+  useEffect(() => {
+    if (open) return () => request.current?.abort();
+  }, [open]);
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();

@@ -1,13 +1,7 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { Data, Effect } from "effect";
 import { app } from "electron";
-
-export class StorageError extends Data.TaggedError("StorageError")<{ readonly cause: unknown }> {}
-
-export function tryStorage<A>(run: () => Promise<A>) {
-  return Effect.tryPromise({ try: run, catch: (cause) => new StorageError({ cause }) });
-}
+import { tryStorage } from "#main/storage/storage-error.ts";
 
 function resolve(name: string) {
   return path.join(app.getPath("userData"), name);

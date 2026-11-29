@@ -3,6 +3,7 @@ import { Item } from "@jaquelene/ui/item";
 import { Switch } from "@jaquelene/ui/switch";
 import { useState } from "react";
 import type { OpenRouterConnection } from "#bridge/openrouter.ts";
+import { callBackend } from "#renderer/backend/client.ts";
 import { useLiveValue } from "#renderer/backend/live-value.ts";
 import { KeyDialog } from "#renderer/providers/openrouter/key-dialog.tsx";
 import {
@@ -38,42 +39,32 @@ function describe(connection: OpenRouterConnection) {
 
 function ConnectionItem({ connection }: { connection: OpenRouterConnection }) {
   const [keyDialogOpen, setKeyDialogOpen] = useState(false);
-  const { pending, error, run, clearError } = useOpenRouterAction(
-    "Couldn’t update OpenRouter. Try again.",
-  );
   const hasKey = connection._tag === "Connected" || connection._tag === "Failed";
-
-  function openKeyDialog() {
-    clearError();
-    setKeyDialogOpen(true);
-  }
 
   return (
     <Item.Root>
       <Item.Content>
         <div>OpenRouter</div>
-        <Item.Description>{error ?? describe(connection)}</Item.Description>
+        <Item.Description>{describe(connection)}</Item.Description>
       </Item.Content>
       <Item.Control className="gap-2">
-        {connection._tag === "Failed" && connection.problem === "CheckFailed" && (
+        {connection._tag === "Failed" && (
           <Button
             variant="secondary"
-            disabled={pending}
-            onClick={() => run((backend) => backend.CheckOpenRouter())}
+            onClick={() => callBackend((backend) => backend.CheckOpenRouter())}
           >
             Try again
           </Button>
         )}
         {connection._tag !== "Checking" && (
-          <Button variant={hasKey ? "secondary" : "primary"} onClick={openKeyDialog}>
+          <Button variant={hasKey ? "secondary" : "primary"} onClick={() => setKeyDialogOpen(true)}>
             {hasKey ? "Replace key" : "Connect"}
           </Button>
         )}
         {hasKey && (
           <Button
             variant="secondary"
-            disabled={pending}
-            onClick={() => run((backend) => backend.DisconnectOpenRouter())}
+            onClick={() => callBackend((backend) => backend.DisconnectOpenRouter())}
           >
             Remove
           </Button>
