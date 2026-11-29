@@ -14,7 +14,7 @@
       "name": "@jaquelene/desktop",
       "version": "0.0.0",
       "dependencies": {
-        "@jaquelene/core": "workspace:*",
+        "@jaquelene/greeter": "workspace:*",
         "@jaquelene/ui": "workspace:*",
         "@tanstack/react-router": "1.170.46",
         "effect": "catalog:",
@@ -36,8 +36,8 @@
         "vite-plus": "catalog:",
       },
     },
-    "packages/core": {
-      "name": "@jaquelene/core",
+    "packages/greeter": {
+      "name": "@jaquelene/greeter",
       "dependencies": {
         "effect": "catalog:",
       },
@@ -127,9 +127,9 @@
 
     "@floating-ui/utils": ["@floating-ui/utils@0.2.12", "", {}, "sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww=="],
 
-    "@jaquelene/core": ["@jaquelene/core@workspace:packages/core"],
-
     "@jaquelene/desktop": ["@jaquelene/desktop@workspace:apps/desktop"],
+
+    "@jaquelene/greeter": ["@jaquelene/greeter@workspace:packages/greeter"],
 
     "@jaquelene/ui": ["@jaquelene/ui@workspace:packages/ui"],
 

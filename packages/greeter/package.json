@@ -1,12 +1,12 @@
 {
-  "name": "@jaquelene/core",
+  "name": "@jaquelene/greeter",
   "private": true,
   "type": "module",
   "imports": {
-    "#core/*": "./src/*"
+    "#greeter/*": "./src/*"
   },
   "exports": {
-    "./*": "./src/*.ts"
+    ".": "./src/greeter.ts"
   },
   "dependencies": {
     "effect": "catalog:"

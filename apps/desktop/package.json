@@ -5,10 +5,10 @@
   "type": "module",
   "main": "dist-electron/main.js",
   "imports": {
+    "#bridge/*": "./src/bridge/*",
     "#main/*": "./src/main/*",
     "#preload/*": "./src/preload/*",
-    "#renderer/*": "./src/renderer/*",
-    "#shared/*": "./src/shared/*"
+    "#renderer/*": "./src/renderer/*"
   },
   "scripts": {
     "dev": "vp dev",
@@ -17,7 +17,7 @@
     "generate": "tsr generate"
   },
   "dependencies": {
-    "@jaquelene/core": "workspace:*",
+    "@jaquelene/greeter": "workspace:*",
     "@jaquelene/ui": "workspace:*",
     "@tanstack/react-router": "1.170.46",
     "effect": "catalog:",

@@ -6,10 +6,23 @@ const parentImports = {
   message: "Use a path alias.",
 };
 
-function forbidImports(modules: string[], message: string): OxlintOverride["rules"] {
+interface ImportPattern {
+  group?: string[];
+  regex?: string;
+  message: string;
+}
+
+function forbidImports(
+  modules: string[],
+  message: string,
+  ...patterns: ImportPattern[]
+): OxlintOverride["rules"] {
   const regex = `^(${modules.join("|")})([/:]|$)`;
   return {
-    "no-restricted-imports": ["error", { patterns: [parentImports, { regex, message }] }],
+    "no-restricted-imports": [
+      "error",
+      { patterns: [parentImports, { regex, message }, ...patterns] },
+    ],
   };
 }
 
@@ -41,11 +54,11 @@ export default defineConfig({
         files: ["apps/desktop/src/preload/**"],
         rules: forbidImports(
           ["#main", "#renderer", "@jaquelene", "effect", "react", "react-dom"],
-          "Preload only bridges shared contracts.",
+          "Preload only exposes bridge contracts.",
         ),
       },
       {
-        files: ["apps/desktop/src/shared/**"],
+        files: ["apps/desktop/src/bridge/**"],
         rules: forbidImports(
           [
             "#main",
@@ -57,14 +70,18 @@ export default defineConfig({
             "react",
             "react-dom",
           ],
-          "Shared contracts cannot depend on a process or backend.",
+          "Bridge contracts cannot depend on a process or package.",
         ),
       },
       {
         files: ["apps/desktop/src/renderer/**"],
         rules: forbidImports(
-          ["#main", "#preload", "@jaquelene/core", "electron", "node"],
+          ["#main", "#preload", "electron", "node"],
           "The renderer reaches the backend through the bridge.",
+          {
+            group: ["@jaquelene/**", "!@jaquelene/ui", "!@jaquelene/ui/**"],
+            message: "The renderer can only depend on the ui package.",
+          },
         ),
       },
       {

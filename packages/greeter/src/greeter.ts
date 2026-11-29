@@ -5,7 +5,7 @@ export class Greeter extends Context.Service<
   {
     readonly greet: Effect.Effect<string>;
   }
->()("@jaquelene/core/Greeter") {
+>()("@jaquelene/greeter/Greeter") {
   static readonly layer = Layer.succeed(Greeter, {
     greet: Effect.succeed("Hello world"),
   });
