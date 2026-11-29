@@ -24,7 +24,7 @@ export function UpdaterSettings() {
             <div className="text-base font-medium">Jaquelene</div>
             <div className="flex items-center gap-2">
               {status._tag !== "Disabled" && (
-                <span className="text-muted tabular-nums">{installedVersion}</span>
+                <span className="text-muted tabular-nums select-text">{installedVersion}</span>
               )}
               <StatusPill className={color} pulse={status._tag === "Checking"}>
                 {label}

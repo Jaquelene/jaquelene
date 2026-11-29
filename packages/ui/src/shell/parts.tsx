@@ -30,7 +30,7 @@ export function Root({ sidebar, className, ...props }: RootProps) {
         style={style}
         data-collapsed={sidebar.collapsed ? "" : undefined}
         className={cn(
-          "group/shell flex h-dvh overflow-hidden bg-canvas data-resizing:cursor-col-resize data-resizing:select-none",
+          "group/shell flex h-dvh overflow-hidden bg-canvas data-resizing:cursor-col-resize",
           className,
         )}
       />
@@ -52,7 +52,7 @@ export function Sidebar({
       inert={collapsed}
       className={cn(
         layoutTransition,
-        "relative flex w-(--shell-sidebar-width) shrink-0 flex-col select-none group-data-collapsed/shell:-ml-(--shell-sidebar-width) group-data-resizing/shell:transition-none",
+        "relative flex w-(--shell-sidebar-width) shrink-0 flex-col group-data-collapsed/shell:-ml-(--shell-sidebar-width) group-data-resizing/shell:transition-none",
         className,
       )}
     >
@@ -112,7 +112,7 @@ export function PanelHeader({ className, ...props }: ComponentProps<"header">) {
       {...props}
       className={cn(
         layoutTransition,
-        "window-drag flex h-11 shrink-0 items-center gap-2 border-b border-line px-2 select-none group-data-collapsed/shell:pl-[max(0.5rem,calc(env(titlebar-area-x,0px)-0.5rem))]",
+        "window-drag flex h-11 shrink-0 items-center gap-2 border-b border-line px-2 group-data-collapsed/shell:pl-[max(0.5rem,calc(env(titlebar-area-x,0px)-0.5rem))]",
         className,
       )}
     />

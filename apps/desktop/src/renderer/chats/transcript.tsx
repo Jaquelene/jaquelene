@@ -42,7 +42,11 @@ export function Transcript({ messages, isReplying }: Props) {
   }, [isReplying, lastId]);
 
   return (
-    <ScrollArea ref={viewport} className="flex-1" contentClassName="mx-auto w-full max-w-2xl px-6">
+    <ScrollArea
+      ref={viewport}
+      className="flex-1 select-text"
+      contentClassName="mx-auto w-full max-w-2xl px-6"
+    >
       <HoldTranscriptContext value={hold}>
         <div className="relative" style={{ height: virtualizer.getTotalSize() }}>
           {virtualizer.getVirtualItems().map(({ key, index, start }) => {

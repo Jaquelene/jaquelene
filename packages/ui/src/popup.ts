@@ -14,4 +14,4 @@ export const popupSurface = cn(
 );
 
 export const popupItem =
-  "list-option inner-rounded-1 flex h-8 items-center gap-2.5 px-2.5 outline-none select-none [&_svg]:size-4 [&_svg]:shrink-0";
+  "list-option inner-rounded-1 flex h-8 items-center gap-2.5 px-2.5 outline-none [&_svg]:size-4 [&_svg]:shrink-0";
