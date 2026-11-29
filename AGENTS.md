@@ -16,15 +16,6 @@
 - `feat`, `fix` and `perf` titles are release notes: describe what users will notice. Use another type for internal changes.
 - Don't add yourself as co-author.
 
-## Packaging
-
-- Packaging copies the desktop app's `dependencies` in alongside its bundle. Only modules excluded from the bundle, like native addons, belong there; everything else goes in `devDependencies`.
-
-## Releases
-
-- Only the root `package.json` has a `version`. `bun.lock` records versions of other workspace packages, so bumping one makes the lockfile outdated.
-- Never change the app ID or replace the macOS signing certificate: installed apps reject updates that don't match both.
-
 ## Pull Requests
 
 Body follows this structure, in lean language, nothing more:
