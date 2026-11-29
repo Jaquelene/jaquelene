@@ -44,7 +44,7 @@ function useLink({ render, className, ...props }: LinkProps, baseClassName: stri
       ...props,
       className: cn(
         baseClassName,
-        "cursor-(--control-cursor) aria-[current=page]:bg-selected aria-[current=page]:text-foreground",
+        "aria-[current=page]:bg-selected aria-[current=page]:text-foreground",
         className,
       ),
     },

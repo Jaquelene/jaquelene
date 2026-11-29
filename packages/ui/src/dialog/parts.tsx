@@ -75,7 +75,7 @@ export function Action({ render, className, ...props }: useRender.ComponentProps
     props: {
       ...props,
       className: cn(
-        "flex h-11 w-full cursor-(--control-cursor) items-center gap-3 rounded-lg px-3 text-left -outline-offset-2 select-none hover:bg-hover disabled:pointer-events-none disabled:text-muted [&_svg]:size-4 [&_svg]:shrink-0",
+        "flex h-11 w-full items-center gap-3 rounded-lg px-3 text-left -outline-offset-2 select-none hover:bg-hover disabled:pointer-events-none disabled:text-muted [&_svg]:size-4 [&_svg]:shrink-0",
         className,
       ),
     },

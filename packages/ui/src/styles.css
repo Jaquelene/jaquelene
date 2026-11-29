@@ -67,6 +67,7 @@
   }
 
   :is(
+    a,
     button,
     label,
     select,
