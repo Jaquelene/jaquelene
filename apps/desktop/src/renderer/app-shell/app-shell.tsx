@@ -39,7 +39,7 @@ export function AppShell() {
             {section?.staticData.sidebar}
           </Shell.SidebarContent>
           <Shell.SidebarFooter>
-            <Nav.Root aria-label="App" className="flex-row">
+            <Nav.Root aria-label="App" className="flex">
               <SectionLink to="/settings" label="Settings" icon={Settings01Icon} />
               <SectionLink to="/library" label="Library" icon={BookOpen01Icon} />
             </Nav.Root>

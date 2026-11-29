@@ -5,6 +5,7 @@ import { menuSurface, popupItem, positionerProps } from "#ui/popup.ts";
 
 export const Root = Menu.Root;
 export const Trigger = Menu.Trigger;
+export const createHandle = Menu.createHandle;
 
 type ContentProps = WithClassName<Menu.Popup.Props> & Pick<Menu.Positioner.Props, "side" | "align">;
 
