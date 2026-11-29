@@ -43,6 +43,7 @@ export default defineConfig({
           [
             "#preload",
             "#renderer",
+            "@jaquelene/markdown",
             "@jaquelene/port-rpc/client",
             "@jaquelene/ui",
             "react",
@@ -86,16 +87,18 @@ export default defineConfig({
           {
             group: [
               "@jaquelene/**",
+              "!@jaquelene/markdown",
               "!@jaquelene/ui",
               "!@jaquelene/ui/**",
               "!@jaquelene/port-rpc/client",
             ],
-            message: "The renderer can only depend on the ui package and the RPC client.",
+            message:
+              "The renderer can only depend on the ui and markdown packages and the RPC client.",
           },
         ),
       },
       {
-        files: ["apps/desktop/src/renderer/**", "packages/ui/src/**"],
+        files: ["apps/desktop/src/renderer/**", "packages/markdown/src/**", "packages/ui/src/**"],
         plugins: ["react"],
         rules: {
           "react/incompatible-library": "off",

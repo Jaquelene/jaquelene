@@ -1,0 +1,87 @@
+@layer components {
+  .markdown {
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+
+    &,
+    & blockquote {
+      & > * + * {
+        margin-top: 0.75em;
+      }
+    }
+
+    & li + li,
+    & li > * + * {
+      margin-top: 0.25em;
+    }
+
+    & :is(h1, h2, h3, h4, h5, h6, strong, th) {
+      @apply font-semibold;
+    }
+
+    & h1 {
+      font-size: 1.25em;
+    }
+
+    & h2 {
+      font-size: 1.125em;
+    }
+
+    & a {
+      @apply text-accent underline underline-offset-2;
+    }
+
+    & :is(ul, ol) {
+      padding-inline-start: 1.5em;
+    }
+
+    & li::marker {
+      @apply text-muted;
+    }
+
+    & ul {
+      list-style: disc;
+    }
+
+    & ol {
+      list-style: decimal;
+    }
+
+    & blockquote {
+      @apply border-l-2 border-edge text-muted;
+      padding-inline-start: 1em;
+    }
+
+    & code {
+      @apply rounded-sm bg-selected font-mono;
+      padding-inline: 0.25em;
+      font-size: 0.875em;
+    }
+
+    & pre {
+      @apply rounded-lg bg-selected;
+      padding: 0.75em 1em;
+      white-space: pre-wrap;
+
+      & code {
+        background: none;
+        padding: 0;
+      }
+    }
+
+    & hr {
+      @apply border-line;
+    }
+
+    & table {
+      display: block;
+      overflow-x: auto;
+      overflow-wrap: normal;
+    }
+
+    & :is(th, td) {
+      @apply border-b border-line text-left;
+      padding: 0.375em 0.75em;
+    }
+  }
+}
