@@ -53,13 +53,13 @@
     }
 
     & code {
-      @apply rounded-sm bg-selected font-mono;
+      @apply rounded-sm bg-fill font-mono;
       padding-inline: 0.25em;
       font-size: 0.875em;
     }
 
     & pre {
-      @apply rounded-lg bg-selected;
+      @apply rounded-lg bg-fill;
       padding: 0.75em 1em;
       white-space: pre-wrap;
 

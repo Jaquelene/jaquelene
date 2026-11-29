@@ -41,7 +41,7 @@ function renderNode(node: SyntaxNode, text: string, insideLink: boolean): ReactN
   const source = text.slice(node.from, node.to);
   switch (node.name) {
     case "Autolink":
-      return renderAnchor(node, source.slice(1, -1), source.slice(1, -1), insideLink);
+      return renderInline(node, text, { from: node.from + 1, to: node.to - 1, insideLink });
     case "Escape":
       return source.slice(1);
     case "HardBreak":
@@ -50,7 +50,14 @@ function renderNode(node: SyntaxNode, text: string, insideLink: boolean): ReactN
     case "Link":
       return renderLink(node, text, insideLink);
     case "InlineCode":
-      return renderCode(node, source);
+      return (
+        <code key={node.from}>
+          {source
+            .replace(/^`+|`+$/g, "")
+            .replaceAll("\n", " ")
+            .trim()}
+        </code>
+      );
     case "URL":
       return renderAnchor(node, source, source, insideLink);
     default:
@@ -58,33 +65,24 @@ function renderNode(node: SyntaxNode, text: string, insideLink: boolean): ReactN
   }
 }
 
-function renderCode(node: SyntaxNode, source: string) {
-  const mark = node.firstChild;
-  const markLength = mark ? mark.to - mark.from : 0;
-  return (
-    <code key={node.from}>
-      {source.slice(markLength, -markLength).replaceAll("\n", " ").trim()}
-    </code>
-  );
-}
-
 function renderLink(node: SyntaxNode, text: string, insideLink: boolean) {
   const [open, close] = node.getChildren("LinkMark");
   if (!open || !close) return text.slice(node.from, node.to);
 
-  const { to: from } = open;
-  const { from: to } = close;
-  const url = node.getChildren("URL").find((child) => child.from >= close.to);
-  if (url) {
-    const label = renderInline(node, text, { from, to, insideLink: true });
-    return renderAnchor(node, text.slice(url.from, url.to), label, insideLink);
+  const label = { from: open.to, to: close.from };
+  const destination = node.getChildren("URL").find(({ from }) => from >= close.to);
+  if (destination) {
+    const url = text.slice(destination.from, destination.to);
+    const content =
+      label.from === label.to ? url : renderInline(node, text, { ...label, insideLink: true });
+    return renderAnchor(node, url, content, insideLink);
   }
 
   return (
     <Fragment key={node.from}>
-      {text.slice(node.from, from)}
-      {renderInline(node, text, { from, to, insideLink })}
-      {text.slice(to, node.to)}
+      {text.slice(node.from, label.from)}
+      {renderInline(node, text, { ...label, insideLink })}
+      {text.slice(label.to, node.to)}
     </Fragment>
   );
 }
