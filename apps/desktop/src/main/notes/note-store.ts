@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { SqlClient, type SqlError, SqlSchema } from "effect/sql";
 import { Note, NoteSummary } from "#bridge/notes.ts";
+import { emptyWriteAheadLog } from "#main/storage/database.ts";
 import { dieWithoutContent } from "#main/storage/die-without-content.ts";
 
 export class NoteStore extends Context.Service<
@@ -11,7 +12,7 @@ export class NoteStore extends Context.Service<
     readonly get: (id: string) => Effect.Effect<Note | null>;
     readonly create: Effect.Effect<string>;
     readonly save: (note: Note) => Effect.Effect<void>;
-    readonly delete: (id: string) => Effect.Effect<void>;
+    readonly delete: (noteIds: ReadonlyArray<string>) => Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/NoteStore") {
   static readonly layer = Layer.effect(NoteStore)(
@@ -56,7 +57,12 @@ export class NoteStore extends Context.Service<
             UPDATE notes SET name = ${name}, text = ${text}, updated_at = ${Date.now()}
             WHERE id = ${id}
           `),
-        delete: (id) => write(sql`DELETE FROM notes WHERE id = ${id}`),
+        delete: (noteIds) =>
+          write(
+            sql`DELETE FROM notes WHERE ${sql.in("id", noteIds)}`.pipe(
+              Effect.andThen(emptyWriteAheadLog(sql)),
+            ),
+          ),
       });
     }),
   );

@@ -3,6 +3,7 @@ import type { Note, NoteSummary } from "#bridge/notes.ts";
 import { type AutosavedStore, createAutosavedStore } from "#renderer/autosave.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
+import type { ListItem } from "#renderer/selectable-list/list-item.ts";
 
 export type OpenNote = AutosavedStore<Note>;
 
@@ -10,6 +11,10 @@ export const defaultNoteName = "Untitled";
 
 export function getNoteName({ name }: NoteSummary) {
   return name.trim() || defaultNoteName;
+}
+
+export function toListItem(note: NoteSummary): ListItem {
+  return { id: note.id, name: getNoteName(note) };
 }
 
 export const notes = createLiveValue((backend) => backend.WatchNotes());
@@ -40,7 +45,7 @@ export async function loadLatestNote(signal: AbortSignal) {
   return Option.getOrUndefined(list)?.at(0);
 }
 
-export async function deleteNote(id: string) {
-  await callBackend((backend) => backend.DeleteNote({ id }));
-  unsavedNotes.delete(id);
+export async function deleteNotes(noteIds: string[]) {
+  await callBackend((backend) => backend.DeleteNotes({ noteIds }));
+  for (const noteId of noteIds) unsavedNotes.delete(noteId);
 }

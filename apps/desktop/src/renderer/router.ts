@@ -30,6 +30,7 @@ declare module "@tanstack/react-router" {
   }
   interface StaticDataRouteOption {
     title?: ReactNode;
+    titleActions?: ReactNode;
     sidebar?: ReactNode;
   }
 }

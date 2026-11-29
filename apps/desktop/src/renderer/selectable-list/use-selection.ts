@@ -1,18 +1,18 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useState } from "react";
-import type { Chat } from "#bridge/chats.ts";
-import { createSelection } from "#renderer/selection.ts";
+import type { ListItem } from "#renderer/selectable-list/list-item.ts";
+import { createSelection } from "#renderer/selectable-list/selection.ts";
 
-export function useChatSelection(chats: readonly Chat[], openChatId: string | undefined) {
+export function useSelection(items: readonly ListItem[], openId: string | undefined) {
   const router = useRouter();
   const [selection] = useState(createSelection);
 
   useLayoutEffect(() => {
     selection.setItems(
-      chats.map(({ id }) => id),
-      openChatId,
+      items.map(({ id }) => id),
+      openId,
     );
-  }, [selection, chats, openChatId]);
+  }, [selection, items, openId]);
 
   useEffect(
     () =>

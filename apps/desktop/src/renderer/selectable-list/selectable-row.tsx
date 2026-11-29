@@ -2,26 +2,39 @@ import MoreHorizontalIcon from "@hugeicons-pro/core-stroke-rounded/MoreHorizonta
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Menu } from "@jaquelene/ui/menu";
 import { Nav } from "@jaquelene/ui/nav";
-import { Link } from "@tanstack/react-router";
-import { memo, type MouseEvent, useSyncExternalStore } from "react";
-import type { Selection } from "#renderer/selection.ts";
+import {
+  type ComponentProps,
+  memo,
+  type MouseEvent,
+  type ReactElement,
+  useSyncExternalStore,
+} from "react";
+import type { Selection } from "#renderer/selectable-list/selection.ts";
 
-export const chatMenu = Menu.createHandle();
-
-export function findChatId(element: EventTarget | undefined) {
+export function findItemId(element: EventTarget | undefined) {
   if (!(element instanceof Element)) return undefined;
-  return element.closest<HTMLElement>("[data-chat-id]")?.dataset.chatId;
+  return element.closest<HTMLElement>("[data-item-id]")?.dataset.itemId;
 }
 
 interface Props {
   id: string;
-  title: string;
+  name: string;
   selection: Selection;
   isOpen: boolean;
+  menu: ComponentProps<typeof Menu.Trigger>["handle"];
   menuOpen: boolean;
+  renderLink: (id: string) => ReactElement;
 }
 
-export const ChatRow = memo(function ChatRow({ id, title, selection, isOpen, menuOpen }: Props) {
+export const SelectableRow = memo(function SelectableRow({
+  id,
+  name,
+  selection,
+  isOpen,
+  menu,
+  menuOpen,
+  renderLink,
+}: Props) {
   const selected = useSyncExternalStore(selection.subscribe, () => {
     const { ids } = selection.get();
     if (ids.has(id)) return true;
@@ -39,15 +52,11 @@ export const ChatRow = memo(function ChatRow({ id, title, selection, isOpen, men
   }
 
   return (
-    <Nav.Row active={menuOpen} data-chat-id={id}>
-      <Nav.Item
-        render={<Link to="/chats/$chatId" params={{ chatId: id }} />}
-        selected={selected}
-        onClick={handleClick}
-      >
-        <span className="truncate">{title}</span>
+    <Nav.Row active={menuOpen} data-item-id={id}>
+      <Nav.Item render={renderLink(id)} selected={selected} onClick={handleClick}>
+        <span className="truncate">{name}</span>
       </Nav.Item>
-      <Menu.Trigger handle={chatMenu} render={<Nav.RowAction aria-label="Chat options" />}>
+      <Menu.Trigger handle={menu} render={<Nav.RowAction aria-label={`Options for ${name}`} />}>
         <HugeiconsIcon icon={MoreHorizontalIcon} />
       </Menu.Trigger>
     </Nav.Row>

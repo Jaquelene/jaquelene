@@ -13,12 +13,10 @@ export const Note = Schema.Struct({
 });
 export type Note = typeof Note.Type;
 
-const NoteTarget = { id: Schema.String };
-
 export class NoteRpcs extends RpcGroup.make(
   Rpc.make("WatchNotes", { success: Schema.Array(NoteSummary), stream: true }),
-  Rpc.make("GetNote", { payload: NoteTarget, success: Schema.NullOr(Note) }),
+  Rpc.make("GetNote", { payload: { id: Schema.String }, success: Schema.NullOr(Note) }),
   Rpc.make("CreateNote", { success: Schema.String }),
   Rpc.make("SaveNote", { payload: Note.fields }),
-  Rpc.make("DeleteNote", { payload: NoteTarget }),
+  Rpc.make("DeleteNotes", { payload: { noteIds: Schema.Array(Schema.String) } }),
 ) {}
