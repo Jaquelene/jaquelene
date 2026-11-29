@@ -7,7 +7,7 @@ export function PageError() {
   return (
     <div
       role="alert"
-      className="grid h-full place-content-center justify-items-center gap-3 text-muted"
+      className="grid h-full place-content-center justify-items-center gap-4 text-muted"
     >
       <p>Couldn’t open this page</p>
       <Button onClick={() => router.invalidate()}>Try again</Button>

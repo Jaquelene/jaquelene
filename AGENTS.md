@@ -9,8 +9,7 @@
 
 ## Typography
 
-- Each text style changes one thing from body text: titles change weight, secondary text changes color, and small text changes size.
-- Never combine these changes.
+- Each text style changes only one thing from body text: titles change weight, secondary text color, small text size.
 - Use small text only where space is tight.
 - Space titles and their descriptions 2px apart, related items 8px, card content 16px and sections 24px.
 
