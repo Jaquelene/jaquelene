@@ -1,7 +1,7 @@
 import { Popover } from "@base-ui/react/popover";
 import { cn } from "cn";
 import type { WithClassName } from "#ui/class-name.ts";
-import { popupMotion } from "#ui/popup-motion.ts";
+import { popupPositioning, popupSurface } from "#ui/popup.ts";
 
 export const Root = Popover.Root;
 export const Trigger = Popover.Trigger;
@@ -12,21 +12,8 @@ type ContentProps = WithClassName<Popover.Popup.Props> &
 export function Content({ side, align, className, ...props }: ContentProps) {
   return (
     <Popover.Portal>
-      <Popover.Positioner
-        className="window-no-drag"
-        side={side}
-        align={align}
-        sideOffset={6}
-        collisionPadding={8}
-      >
-        <Popover.Popup
-          {...props}
-          className={cn(
-            popupMotion,
-            "grid origin-(--transform-origin) gap-3 rounded-xl bg-overlay p-3 shadow-overlay duration-100 outline-none",
-            className,
-          )}
-        />
+      <Popover.Positioner {...popupPositioning} side={side} align={align} sideOffset={6}>
+        <Popover.Popup {...props} className={cn(popupSurface, "grid gap-3 p-3", className)} />
       </Popover.Positioner>
     </Popover.Portal>
   );

@@ -3,6 +3,7 @@ import { Switch } from "@jaquelene/ui/switch";
 import { createFileRoute } from "@tanstack/react-router";
 import { pointerCursors } from "#renderer/preferences/pointer-cursors.ts";
 import { usePreference } from "#renderer/preferences/preference.ts";
+import { ThemeItem } from "#renderer/settings/theme-item.tsx";
 
 export const Route = createFileRoute("/settings/appearance")({
   staticData: { title: "Appearance" },
@@ -14,6 +15,7 @@ function Appearance() {
 
   return (
     <Item.Group>
+      <ThemeItem />
       <Item.Root>
         <Item.Content>
           <Item.Label>Use pointer cursors</Item.Label>

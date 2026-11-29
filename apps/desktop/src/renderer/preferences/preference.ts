@@ -15,9 +15,10 @@ function isSameType<Value>(value: unknown, reference: Value): value is Value {
 export function createPreference<Value extends boolean | number | string>(
   key: string,
   defaultValue: Value,
+  isValid = (value: unknown): value is Value => isSameType(value, defaultValue),
 ): Store<Value> {
   const stored = readStored(key);
-  const store = createStore(isSameType(stored, defaultValue) ? stored : defaultValue);
+  const store = createStore(isValid(stored) ? stored : defaultValue);
 
   return {
     ...store,

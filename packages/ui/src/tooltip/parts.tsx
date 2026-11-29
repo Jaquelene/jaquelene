@@ -18,7 +18,7 @@ export function Content({ side, className, ...props }: ContentProps) {
           {...props}
           className={cn(
             popupMotion,
-            "flex origin-(--transform-origin) items-center gap-2 rounded-md border border-line bg-raised px-2 py-1 text-xs font-medium shadow-md duration-100 ease-out data-instant:transition-none",
+            "flex origin-(--transform-origin) items-center gap-2 surface-overlay rounded-md px-2 py-1 text-xs font-medium duration-100 ease-out data-instant:transition-none",
             className,
           )}
         />
@@ -32,7 +32,7 @@ export function Shortcut({ className, ...props }: ComponentProps<"kbd">) {
     <kbd
       {...props}
       className={cn(
-        "grid h-4 min-w-4 place-items-center rounded-sm bg-selected px-1 font-sans text-muted",
+        "grid h-4 min-w-4 place-items-center rounded-sm bg-fill px-1 font-sans text-muted",
         className,
       )}
     />

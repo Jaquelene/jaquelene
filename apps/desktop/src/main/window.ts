@@ -1,11 +1,8 @@
 import path from "node:path";
 import { app, BrowserWindow, nativeTheme, shell } from "electron";
+import { backgroundColor } from "#main/theme.ts";
 
 const devServerUrl = app.isPackaged ? undefined : process.env.VITE_DEV_SERVER_URL;
-
-function backgroundColor() {
-  return nativeTheme.shouldUseDarkColors ? "#0d0e10" : "#f3f3f5";
-}
 
 export async function createWindow() {
   const window = new BrowserWindow({

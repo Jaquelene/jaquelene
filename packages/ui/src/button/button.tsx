@@ -7,7 +7,7 @@ export function Button({ className, ...props }: WithClassName<BaseButton.Props>)
     <BaseButton
       {...props}
       className={cn(
-        "inline-flex h-7 items-center justify-center gap-1.5 rounded-lg border border-edge bg-control px-2.5 shadow-xs select-none hover:bg-control-hover data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:size-4",
+        "inline-flex h-7 items-center justify-center gap-1.5 surface-control interactive rounded-lg px-2.5 select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:size-4",
         className,
       )}
     />
