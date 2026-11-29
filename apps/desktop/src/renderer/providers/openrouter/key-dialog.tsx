@@ -5,8 +5,8 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { Redacted } from "effect";
 import { type RefObject, type SubmitEvent, useEffect, useRef, useState } from "react";
-import { OpenRouterLogo } from "#renderer/providers/openrouter/logo.tsx";
-import { useOpenRouterAction } from "#renderer/providers/openrouter/openrouter.ts";
+import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
+import { openRouterBrand, useOpenRouterAction } from "#renderer/providers/openrouter/openrouter.ts";
 
 const keysUrl = "https://openrouter.ai/settings/keys";
 
@@ -51,7 +51,7 @@ function KeyForm({ open, onConnect }: { open: boolean; onConnect: () => void }) 
     <form onSubmit={submit}>
       <Dialog.Field invalid={error !== undefined}>
         <div className="flex items-center gap-3">
-          <OpenRouterLogo />
+          <BrandLogo brand={openRouterBrand} />
           <Dialog.Input
             type="password"
             autoComplete="off"

@@ -1,23 +1,14 @@
+import { Option, Schema } from "effect";
 import { createStore, type Store, useStore } from "#renderer/store.ts";
 
-function readStored(key: string): unknown {
-  try {
-    return JSON.parse(localStorage.getItem(key) ?? "null");
-  } catch {
-    return null;
-  }
-}
-
-function isSameType<Value>(value: unknown, reference: Value): value is Value {
-  return typeof value === typeof reference;
-}
-
-export function createPreference<Value extends boolean | number | string>(
+export function createPreference<Value>(
   key: string,
+  schema: Schema.Codec<Value>,
   defaultValue: Value,
 ): Store<Value> {
-  const stored = readStored(key);
-  const store = createStore(isSameType(stored, defaultValue) ? stored : defaultValue);
+  const decode = Schema.decodeUnknownOption(Schema.fromJsonString(schema));
+  const stored = decode(localStorage.getItem(key));
+  const store = createStore(Option.getOrElse(stored, () => defaultValue));
 
   return {
     ...store,

@@ -1,11 +1,14 @@
 import path from "node:path";
 import { ManagedRuntime } from "effect";
-import { app, BrowserWindow } from "electron";
+import { app, BrowserWindow, dialog } from "electron";
 import { layerBackend } from "#main/backend.ts";
 import { createWindow } from "#main/window.ts";
 
-if (!app.isPackaged && !app.commandLine.hasSwitch("user-data-dir")) {
-  app.setPath("userData", path.join(app.getAppPath(), "../../.user-data"));
+if (!app.isPackaged) {
+  app.commandLine.appendSwitch("use-mock-keychain");
+  if (!app.commandLine.hasSwitch("user-data-dir")) {
+    app.setPath("userData", path.join(app.getAppPath(), "../../.user-data"));
+  }
 }
 
 app.on("window-all-closed", () => {
@@ -20,7 +23,13 @@ app.on("will-quit", (event) => {
 });
 
 void app.whenReady().then(async () => {
-  await backend.context();
+  try {
+    await backend.context();
+  } catch {
+    dialog.showErrorBox("Jaquelene couldn’t open", "Your saved data couldn’t be loaded.");
+    app.quit();
+    return;
+  }
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) void createWindow();
   });

@@ -4,6 +4,8 @@ import { OpenRouterError, type OpenRouterProblem } from "#bridge/openrouter.ts";
 import { type BackendClient, callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 
+export const openRouterBrand = { id: "openrouter", name: "OpenRouter" } as const;
+
 export const openRouter = createLiveValue((backend) => backend.WatchOpenRouter());
 
 export const problemMessages: Record<OpenRouterProblem, string> = {

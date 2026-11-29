@@ -1,0 +1,101 @@
+import { Effect, Option, type Redacted, Schema } from "effect";
+import { HttpClientRequest, HttpClientResponse } from "effect/http";
+import type { Account } from "./account.ts";
+import { Effort } from "./effort.ts";
+import { send } from "./request.ts";
+
+const chatEndpoint = "/api/v1/chat/completions";
+const tokensPerPrice = 1_000_000;
+
+const makerIds: Partial<Record<string, string>> = {
+  "bytedance-seed": "bytedance",
+  "meta-llama": "meta",
+  mistralai: "mistral",
+  moonshotai: "moonshot",
+  "x-ai": "xai",
+  "z-ai": "zai",
+};
+
+function splitName(id: string, fullName: string) {
+  const slug = id.split("/", 1)[0] ?? id;
+  const [, makerName = slug, name = fullName] = /^(.+?): (.+)$/.exec(fullName) ?? [];
+  return { maker: { id: makerIds[slug] ?? slug, name: makerName }, name };
+}
+
+const ModelsResponse = Schema.Struct({ data: Schema.Array(Schema.Unknown) });
+
+const ApiModel = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  context_length: Schema.Number,
+  endpoints: Schema.Array(Schema.String),
+  architecture: Schema.Struct({ input_modalities: Schema.Array(Schema.String) }),
+  supported_parameters: Schema.Array(Schema.String),
+  pricing: Schema.Struct({
+    prompt: Schema.NumberFromString,
+    completion: Schema.NumberFromString,
+  }),
+  reasoning: Schema.optionalKey(
+    Schema.NullOr(
+      Schema.Struct({
+        supported_efforts: Schema.optionalKey(Schema.NullOr(Schema.Array(Schema.String))),
+      }),
+    ),
+  ),
+});
+
+const decodeModel = Schema.decodeUnknownOption(ApiModel);
+
+function choosesAnotherModel({ id, pricing }: typeof ApiModel.Type) {
+  return id.startsWith("~") || id.startsWith("openrouter/") || pricing.prompt < 0;
+}
+
+function getCapabilities({ architecture, supported_parameters }: typeof ApiModel.Type) {
+  const supports = {
+    vision: architecture.input_modalities.includes("image"),
+    reasoning: supported_parameters.includes("reasoning"),
+  };
+  return (["vision", "reasoning"] as const).filter((capability) => supports[capability]);
+}
+
+const fetchModels = Effect.fnUntraced(function* (
+  path: string,
+  urlParams: Record<string, string>,
+  key: Redacted.Redacted,
+) {
+  const response = yield* send(HttpClientRequest.get(path, { urlParams }), key);
+  const { data } = yield* HttpClientResponse.filterStatusOk(response).pipe(
+    Effect.flatMap(HttpClientResponse.schemaBodyJson(ModelsResponse)),
+  );
+  return data.flatMap((model) => Option.toArray(decodeModel(model)));
+});
+
+export const listModels = Effect.fnUntraced(function* ({ key, zeroDataRetention }: Account) {
+  const [available, withoutRetention] = yield* Effect.all(
+    [
+      fetchModels("/models/user", { sort: "most-popular" }, key),
+      zeroDataRetention ? fetchModels("/models", { zdr: "true" }, key) : Effect.succeed(null),
+    ],
+    { concurrency: "unbounded" },
+  );
+  const allowedIds = withoutRetention && new Set(withoutRetention.map(({ id }) => id));
+
+  return available
+    .filter(
+      (model) =>
+        model.endpoints.includes(chatEndpoint) &&
+        !choosesAnotherModel(model) &&
+        (!allowedIds || allowedIds.has(model.id)),
+    )
+    .map((model) => ({
+      id: model.id,
+      ...splitName(model.id, model.name),
+      contextLength: model.context_length,
+      promptPrice: model.pricing.prompt * tokensPerPrice,
+      completionPrice: model.pricing.completion * tokensPerPrice,
+      capabilities: getCapabilities(model),
+      efforts: Effort.literals.filter((effort) =>
+        model.reasoning?.supported_efforts?.includes(effort),
+      ),
+    }));
+}, Effect.timeout("30 seconds"));

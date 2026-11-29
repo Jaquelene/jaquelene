@@ -1,28 +1,24 @@
-import { Button } from "@jaquelene/ui/button";
-import { Dialog } from "@jaquelene/ui/dialog";
 import { createFileRoute } from "@tanstack/react-router";
 import { callBackend } from "#renderer/backend/client.ts";
+import { Composer } from "#renderer/chats/composer.tsx";
 
 export const Route = createFileRoute("/")({
-  staticData: { title: "Home" },
-  loader: () => callBackend((backend) => backend.Greet()),
-  component: Home,
+  staticData: { title: "New chat" },
+  component: NewChat,
 });
 
-function Home() {
-  const greeting = Route.useLoaderData();
+function NewChat() {
+  const navigate = Route.useNavigate();
 
   return (
-    <div className="grid h-full place-items-center">
-      <Dialog.Root>
-        <Dialog.Trigger render={<Button />}>Say hello</Dialog.Trigger>
-        <Dialog.Content>
-          <Dialog.Title>{greeting}</Dialog.Title>
-          <Dialog.Actions>
-            <Dialog.Close render={<Dialog.Action />}>Close</Dialog.Close>
-          </Dialog.Actions>
-        </Dialog.Content>
-      </Dialog.Root>
+    <div className="flex h-full flex-col justify-end">
+      <Composer
+        placeholder="Start a chat…"
+        onSend={async (message) => {
+          const chat = await callBackend((backend) => backend.StartChat(message));
+          await navigate({ to: "/chats/$chatId", params: { chatId: chat.id } });
+        }}
+      />
     </div>
   );
 }

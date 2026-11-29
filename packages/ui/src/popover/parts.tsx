@@ -9,7 +9,7 @@ export const Trigger = Popover.Trigger;
 type ContentProps = WithClassName<Popover.Popup.Props> &
   Pick<Popover.Positioner.Props, "side" | "align">;
 
-export function Content({ side, align, className, ...props }: ContentProps) {
+export function Content({ side, align = "start", className, ...props }: ContentProps) {
   return (
     <Popover.Portal>
       <Popover.Positioner

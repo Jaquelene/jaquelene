@@ -6,9 +6,14 @@ import { ipcMain, type IpcMainEvent } from "electron";
 import { connectChannel } from "#bridge/channel.ts";
 import { BackendRpcs } from "#bridge/rpc.ts";
 import { Changelog } from "#main/changelog/changelog.ts";
+import { ChatStore } from "#main/chats/chat-store.ts";
+import { Chats } from "#main/chats/chats.ts";
 import { listen } from "#main/listen.ts";
 import { layerLog } from "#main/log.ts";
-import { OpenRouter } from "#main/providers/openrouter.ts";
+import { ChatProviders } from "#main/providers/chat-provider.ts";
+import { OpenRouter } from "#main/providers/openrouter/openrouter.ts";
+import { layerChatProviders, watchProviders } from "#main/providers/providers.ts";
+import { layerDatabase } from "#main/storage/database.ts";
 import { Updater } from "#main/updater.ts";
 
 function listenForPorts(accept: (port: ServerPort) => void) {
@@ -21,14 +26,21 @@ const layerHandlers = BackendRpcs.toLayer(
   Effect.gen(function* () {
     const changelog = yield* Changelog;
     const openRouter = yield* OpenRouter;
+    const chatProviders = yield* ChatProviders;
+    const chats = yield* Chats;
     const updater = yield* Updater;
     return BackendRpcs.of({
-      Greet: () => Effect.succeed("Hello world"),
       WatchOpenRouter: () => openRouter.changes,
       CheckOpenRouter: () => openRouter.check,
       ConnectOpenRouter: ({ key }) => openRouter.connect(key),
       DisconnectOpenRouter: () => openRouter.disconnect,
       SetOpenRouterZeroDataRetention: ({ enabled }) => openRouter.setZeroDataRetention(enabled),
+      WatchProviders: () => watchProviders(chatProviders),
+      WatchChats: () => chats.changes,
+      WatchChat: ({ chatId }) => chats.watch(chatId),
+      StartChat: (message) => chats.start(message),
+      SendMessage: ({ chatId, ...message }) => chats.send(chatId, message),
+      StopReply: ({ chatId }) => chats.stop(chatId),
       GetReleaseNotes: ({ from, to }) => changelog.getReleaseNotes(from, to),
       WatchUpdater: () => updater.state,
       CheckForUpdates: () => updater.check,
@@ -40,8 +52,13 @@ const layerHandlers = BackendRpcs.toLayer(
 
 export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: true }).pipe(
   Layer.provide(layerHandlers),
-  Layer.provide([Changelog.layer, OpenRouter.layer, Updater.layer]),
+  Layer.provide([Chats.layer, Changelog.layer, Updater.layer]),
+  Layer.provide(ChatStore.layer),
+  Layer.provide(layerDatabase),
+  Layer.provide(layerChatProviders),
+  Layer.provide(OpenRouter.layer),
   Layer.provide(FetchHttpClient.layer),
   Layer.provide(layerServerProtocol(listenForPorts)),
+  Layer.tapCause((cause) => Effect.logError("The backend couldn't start", cause)),
   Layer.provide(layerLog),
 );
