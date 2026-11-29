@@ -3,6 +3,7 @@ import { app, autoUpdater as nativeUpdater } from "electron";
 import electronUpdater, { type ProgressInfo } from "electron-updater";
 import { UpdateStatus, type UpdaterState } from "#bridge/updater.ts";
 import { listen } from "#main/listen.ts";
+import { logFailure } from "#main/log.ts";
 
 const checkInterval = "15 minutes";
 const minCheckGap = "5 minutes";
@@ -18,10 +19,6 @@ interface UpdaterService {
   readonly check: Effect.Effect<void>;
   readonly download: Effect.Effect<void>;
   readonly install: Effect.Effect<void>;
-}
-
-function logFailure(message: string, error: unknown) {
-  return Effect.logError(`${message}: ${String(error).split("\n", 1)[0]}`);
 }
 
 function toState(status: UpdateStatus): UpdaterState {

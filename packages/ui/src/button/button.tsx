@@ -16,7 +16,7 @@ export function Button({ className, variant = "primary", ...props }: Props) {
     <BaseButton
       {...props}
       className={cn(
-        "inline-flex h-8 items-center justify-center rounded-md px-3 text-sm font-medium outline-offset-2 data-disabled:pointer-events-none data-disabled:opacity-50",
+        "inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium outline-offset-2 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:size-4",
         variants[variant],
         className,
       )}

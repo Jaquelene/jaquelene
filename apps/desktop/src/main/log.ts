@@ -21,3 +21,7 @@ const makeFileLogger = Effect.sync(() => {
 });
 
 export const layerLog = Logger.layer([Logger.defaultLogger, makeFileLogger]);
+
+export function logFailure(message: string, error: unknown) {
+  return Effect.logError(`${message}: ${String(error).split("\n", 1)[0]}`);
+}

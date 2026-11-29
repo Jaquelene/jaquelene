@@ -18,7 +18,7 @@ function isSameType<Value>(value: unknown, reference: Value): value is Value {
   return typeof value === typeof reference;
 }
 
-export function createPreference<Value extends boolean | number>(
+export function createPreference<Value extends boolean | number | string>(
   key: string,
   defaultValue: Value,
 ): Preference<Value> {

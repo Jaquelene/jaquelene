@@ -5,6 +5,7 @@ import { popup } from "#ui/popup.ts";
 
 export const Root = Popover.Root;
 export const Trigger = Popover.Trigger;
+export const Close = Popover.Close;
 
 type ContentProps = WithClassName<Popover.Popup.Props> &
   Pick<Popover.Positioner.Props, "side" | "align">;
@@ -20,8 +21,4 @@ export function Content({ side, align, className, ...props }: ContentProps) {
       </Popover.Positioner>
     </Popover.Portal>
   );
-}
-
-export function Title({ className, ...props }: WithClassName<Popover.Title.Props>) {
-  return <Popover.Title {...props} className={cn("font-medium", className)} />;
 }

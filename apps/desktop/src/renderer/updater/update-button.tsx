@@ -4,22 +4,33 @@ import { IconButton } from "@jaquelene/ui/icon-button";
 import { Popover } from "@jaquelene/ui/popover";
 import { ProgressRing } from "@jaquelene/ui/progress-ring";
 import { Tooltip } from "@jaquelene/ui/tooltip";
-import { UpdateStatus } from "#bridge/updater.ts";
+import { Link } from "@tanstack/react-router";
+import type { UpdateStatus } from "#bridge/updater.ts";
 import { useLiveValue } from "#renderer/backend/live-value.ts";
 import { describeStatus } from "#renderer/updater/describe-status.ts";
 import { UpdateAction } from "#renderer/updater/update-action.tsx";
 import { updater } from "#renderer/updater/updater.ts";
+import { useReleaseNotes } from "#renderer/updater/use-release-notes.ts";
+import { WhatsNew } from "#renderer/updater/whats-new.tsx";
 
-const hasFailed = UpdateStatus.isAnyOf(["DownloadFailed", "InstallFailed"]);
+const featureLimit = 5;
 
 export function UpdateButton() {
-  const status = useLiveValue(updater)?.status;
-  if (!status || !("version" in status)) return null;
+  const state = useLiveValue(updater);
+  if (!state || !("version" in state.status)) return null;
 
-  const description = describeStatus(status);
-  const color = hasFailed(status)
-    ? "text-danger hover:text-danger"
-    : "text-accent hover:text-accent";
+  return <UpdatePopover installedVersion={state.installedVersion} status={state.status} />;
+}
+
+interface UpdatePopoverProps {
+  installedVersion: string;
+  status: Extract<UpdateStatus, { version: string }>;
+}
+
+function UpdatePopover({ installedVersion, status }: UpdatePopoverProps) {
+  const notes = useReleaseNotes(installedVersion, status.version);
+  const { tone, label } = describeStatus(status);
+  const failed = tone === "danger";
 
   return (
     <Popover.Root>
@@ -27,16 +38,25 @@ export function UpdateButton() {
         <Tooltip.Root>
           <Tooltip.Trigger
             render={
-              <Popover.Trigger render={<IconButton aria-label={description} className={color} />} />
+              <Popover.Trigger
+                render={
+                  <IconButton
+                    aria-label={label}
+                    className={
+                      failed ? "text-danger hover:text-danger" : "text-accent hover:text-accent"
+                    }
+                  />
+                }
+              />
             }
           >
             <HugeiconsIcon icon={RefreshDotIcon} />
           </Tooltip.Trigger>
-          <Tooltip.Content>{description}</Tooltip.Content>
+          <Tooltip.Content>{label}</Tooltip.Content>
         </Tooltip.Root>
         {status._tag === "Downloading" && (
           <ProgressRing
-            aria-label={description}
+            aria-label={label}
             value={status.progress}
             className="pointer-events-none absolute inset-0 size-full text-accent"
           />
@@ -45,9 +65,33 @@ export function UpdateButton() {
           <span className="pointer-events-none absolute top-0.5 right-0.5 size-2 rounded-full bg-accent ring-2 ring-canvas" />
         )}
       </div>
-      <Popover.Content side="top" align="end" className="w-60">
-        <Popover.Title className="tabular-nums">{description}</Popover.Title>
-        <UpdateAction status={status} />
+      <Popover.Content
+        side="top"
+        align="end"
+        aria-label={`Jaquelene ${status.version}`}
+        className="max-h-[min(28rem,var(--available-height))] w-80 grid-rows-[minmax(0,1fr)_auto]"
+      >
+        <div className="-mx-3 overflow-y-auto px-3">
+          {notes && (
+            <WhatsNew
+              notes={notes}
+              featureLimit={featureLimit}
+              seeAll={
+                <Popover.Close
+                  nativeButton={false}
+                  render={<Link to="/settings/updates" />}
+                  className="w-fit text-accent hover:underline"
+                >
+                  See all
+                </Popover.Close>
+              }
+            />
+          )}
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <p className={failed ? "text-danger" : "text-muted"}>{(failed || !notes) && label}</p>
+          <UpdateAction status={status} />
+        </div>
       </Popover.Content>
     </Popover.Root>
   );

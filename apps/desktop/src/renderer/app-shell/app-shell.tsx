@@ -1,7 +1,9 @@
+import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import PanelLeftIcon from "@hugeicons-pro/core-stroke-rounded/PanelLeftIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
 import { Shell } from "@jaquelene/ui/shell";
+import { Toaster } from "@jaquelene/ui/toast";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Outlet, useMatches } from "@tanstack/react-router";
 import { HistoryControls } from "#renderer/app-shell/history-controls.tsx";
@@ -9,10 +11,12 @@ import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
 import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
 import { SettingsLink } from "#renderer/settings/settings-link.tsx";
+import { useAnnounceUpdate } from "#renderer/updater/installed-update.ts";
 import { UpdateButton } from "#renderer/updater/update-button.tsx";
 
 export function AppShell() {
   useApplyPointerCursors();
+  useAnnounceUpdate();
   const sidebar = useSidebar();
   const title = useMatches({ select: (matches) => matches.at(-1)?.staticData.title });
   const section = useMatches({
@@ -62,6 +66,7 @@ export function AppShell() {
           </Shell.PanelContent>
         </Shell.Panel>
       </Shell.Root>
+      <Toaster closeIcon={<HugeiconsIcon icon={Cancel01Icon} />} />
     </Tooltip.Provider>
   );
 }

@@ -1,38 +1,51 @@
+import RefreshDotIcon from "@hugeicons-pro/core-stroke-rounded/RefreshDotIcon";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { UpdateStatus } from "#bridge/updater.ts";
 import { callBackend } from "#renderer/backend/client.ts";
-
-interface Action {
-  label: string;
-  run?: () => Promise<void>;
-}
 
 const check = () => callBackend((backend) => backend.CheckForUpdates());
 const download = () => callBackend((backend) => backend.DownloadUpdate());
 const install = () => callBackend((backend) => backend.InstallUpdate());
 
-function getAction(status: UpdateStatus): Action | undefined {
-  return UpdateStatus.match(status, {
-    Disabled: () => undefined,
-    UpToDate: () => ({ label: "Check for updates", run: check }),
-    Checking: () => ({ label: "Check for updates" }),
-    CheckFailed: () => ({ label: "Try again", run: check }),
-    Available: () => ({ label: "Download update", run: download }),
-    Downloading: () => ({ label: "Downloading…" }),
-    DownloadFailed: () => ({ label: "Try again", run: download }),
-    Preparing: () => ({ label: "Preparing…" }),
-    Ready: () => ({ label: "Restart to update", run: install }),
-    InstallFailed: () => ({ label: "Try again", run: download }),
-  });
+function CheckButton({ checking = false }: { checking?: boolean }) {
+  return (
+    <Button variant="secondary" disabled={checking} focusableWhenDisabled onClick={check}>
+      <HugeiconsIcon icon={RefreshDotIcon} className={checking ? "animate-spin" : undefined} />
+      Check for updates
+    </Button>
+  );
+}
+
+function RetryButton() {
+  return (
+    <Button variant="secondary" onClick={download}>
+      Try again
+    </Button>
+  );
+}
+
+function PendingButton({ label }: { label: string }) {
+  return (
+    <Button disabled focusableWhenDisabled className="tabular-nums">
+      {label}
+    </Button>
+  );
 }
 
 export function UpdateAction({ status }: { status: UpdateStatus }) {
-  const action = getAction(status);
-  if (!action) return null;
-
-  return (
-    <Button disabled={!action.run} focusableWhenDisabled onClick={() => void action.run?.()}>
-      {action.label}
-    </Button>
-  );
+  return UpdateStatus.match(status, {
+    Disabled: () => null,
+    UpToDate: () => <CheckButton />,
+    Checking: () => <CheckButton checking />,
+    CheckFailed: () => <CheckButton />,
+    Available: () => <Button onClick={download}>Download update</Button>,
+    Downloading: ({ progress }) => (
+      <PendingButton label={`Downloading… ${Math.round(progress * 100)}%`} />
+    ),
+    DownloadFailed: () => <RetryButton />,
+    Preparing: () => <PendingButton label="Preparing…" />,
+    Ready: () => <Button onClick={install}>Restart to update</Button>,
+    InstallFailed: () => <RetryButton />,
+  });
 }
