@@ -2,7 +2,7 @@ import type { ChatMessage } from "#bridge/chats.ts";
 import { Composer } from "#renderer/chats/composer.tsx";
 import { messageGap } from "#renderer/chats/message-gap.ts";
 import { Message } from "#renderer/chats/message.tsx";
-import { useModelChoice } from "#renderer/models/model-choice.ts";
+import { useModelSelection } from "#renderer/models/model-choice.ts";
 
 const completed = { status: "complete", thinking: "", error: null } as const;
 
@@ -27,7 +27,7 @@ const reply: ChatMessage = {
 };
 
 export function ChatPreview() {
-  const modelSelection = useModelChoice();
+  const modelSelection = useModelSelection();
 
   return (
     <div

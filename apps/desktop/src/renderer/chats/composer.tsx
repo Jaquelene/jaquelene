@@ -18,12 +18,13 @@ export interface ComposerProps {
 }
 
 export function Composer({
-  modelSelection: { providers, selected, choose },
+  modelSelection,
   placeholder = "Reply…",
   autoFocus,
   onSend,
   onStop,
 }: ComposerProps) {
+  const { selected } = modelSelection;
   const textarea = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -76,12 +77,7 @@ export function Composer({
           />
         </ScrollArea>
         <div className="flex items-center justify-end gap-1">
-          <ModelPicker
-            providers={providers}
-            selected={selected}
-            onChoose={choose}
-            finalFocus={textarea}
-          />
+          <ModelPicker modelSelection={modelSelection} finalFocus={textarea} />
           <Tooltip.Root>
             <Tooltip.Trigger
               render={

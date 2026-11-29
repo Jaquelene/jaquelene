@@ -6,7 +6,7 @@ import { type ReactNode, type RefObject, useState } from "react";
 import type { ModelChoice, Provider, ProviderId } from "#bridge/providers.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
 import { useFavoriteModels } from "#renderer/models/favorite-models.ts";
-import { useFavoriteShortcuts } from "#renderer/models/favorite-shortcuts.ts";
+import { useFavoriteShortcutLabels } from "#renderer/models/favorite-shortcuts.ts";
 import {
   createOption,
   findOption,
@@ -27,7 +27,7 @@ interface Props {
 
 export function ModelBrowser({ providers, ...list }: Props) {
   const { favorites } = useFavoriteModels();
-  const shortcuts = useFavoriteShortcuts(providers);
+  const getShortcut = useFavoriteShortcutLabels(providers);
   const [initialFavorites] = useState(favorites);
   const [view, setView] = useState<View | undefined>(
     favorites.length > 0 ? "favorites" : list.selected?.provider.id,
@@ -43,11 +43,6 @@ export function ModelBrowser({ providers, ...list }: Props) {
       (favorite) => !initialFavorites.some((initial) => isSameModel(initial, favorite)),
     ),
   ];
-
-  function getShortcut(choice: ModelChoice) {
-    const index = shortcuts.findIndex((shortcut) => isSameModel(shortcut, choice));
-    return index === -1 ? undefined : `⌘${index + 1}`;
-  }
 
   return (
     <>

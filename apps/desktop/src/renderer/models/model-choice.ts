@@ -40,9 +40,9 @@ export function isSameModel(a: ModelChoice, b: ModelChoice) {
   return a.provider === b.provider && a.model === b.model;
 }
 
-export type ModelSelection = ReturnType<typeof useModelChoice>;
+export type ModelSelection = ReturnType<typeof useModelSelection>;
 
-export function useModelChoice(chatChoice?: ModelChoice) {
+export function useModelSelection(chatChoice?: ModelChoice) {
   const list = useStore(providers) ?? [];
   const [last, setLast] = usePreference(lastChoice);
   const [picked, setPicked] = useState<ModelChoice>();

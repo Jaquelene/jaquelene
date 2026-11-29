@@ -2,21 +2,20 @@ import ArrowDown01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowDown01Icon"
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Popover } from "@jaquelene/ui/popover";
 import { type RefObject, useRef } from "react";
-import type { ModelChoice, ModelsState, Provider } from "#bridge/providers.ts";
+import type { ModelsState, Provider } from "#bridge/providers.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
 import { effortLabels } from "#renderer/models/format-model.ts";
 import { ModelBrowser } from "#renderer/models/model-browser.tsx";
-import type { ModelOption } from "#renderer/models/model-choice.ts";
+import type { ModelOption, ModelSelection } from "#renderer/models/model-choice.ts";
 import { ReasoningList } from "#renderer/models/reasoning-list.tsx";
 
 interface Props {
-  providers: readonly Provider[];
-  selected: ModelOption | undefined;
-  onChoose: (choice: ModelChoice) => void;
+  modelSelection: ModelSelection;
   finalFocus: RefObject<HTMLElement | null>;
 }
 
-export function ModelPicker({ providers, selected, onChoose, finalFocus }: Props) {
+export function ModelPicker({ modelSelection, finalFocus }: Props) {
+  const { providers, selected, choose } = modelSelection;
   const search = useRef<HTMLInputElement>(null);
 
   return (
@@ -39,10 +38,10 @@ export function ModelPicker({ providers, selected, onChoose, finalFocus }: Props
         <ModelBrowser
           providers={providers}
           selected={selected}
-          onChoose={onChoose}
+          onChoose={choose}
           searchRef={search}
         />
-        {selected && <ReasoningList selected={selected} onChoose={onChoose} />}
+        {selected && <ReasoningList selected={selected} onChoose={choose} />}
       </Popover.Content>
     </Popover.Root>
   );
