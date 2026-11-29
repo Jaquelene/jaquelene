@@ -88,23 +88,28 @@ async function findSystemTraces(): Promise<Target[]> {
 
 async function findTargets() {
   const isInstalled = app.isPackaged && process.platform === "darwin";
-  return [...(await findAppData()), ...(isInstalled ? await findSystemTraces() : [])];
+  const [appData, systemTraces] = await Promise.all([
+    findAppData(),
+    isInstalled ? findSystemTraces() : [],
+  ]);
+  return [...appData, ...systemTraces];
 }
 
-function abbreviateHome(file: string) {
-  const home = app.getPath("home");
+function abbreviateHome(file: string, home: string) {
   return file.startsWith(home + path.sep) ? `~${file.slice(home.length)}` : file;
 }
 
-async function findTraces(): Promise<DiskTrace[]> {
+async function findTraces(signal: AbortSignal): Promise<DiskTrace[]> {
   const targets = await findTargets();
+  signal.throwIfAborted();
+  const home = app.getPath("home");
   const traces = await Promise.all(
     targets.map(async ({ place, file, location = file }) => ({
       kind: getKind(place, file),
       place,
       path: location,
-      displayPath: abbreviateHome(location),
-      bytes: await measure(file),
+      displayPath: abbreviateHome(location, home),
+      bytes: await measure(file, signal),
     })),
   );
   return traces.filter(({ bytes }) => bytes > 0);
@@ -112,7 +117,7 @@ async function findTraces(): Promise<DiskTrace[]> {
 
 export const diskTraces = Stream.tick(measureInterval).pipe(
   Stream.mapEffect(() =>
-    tryStorage(findTraces).pipe(
+    Effect.tryPromise(findTraces).pipe(
       Effect.catch(({ cause }) =>
         Effect.as(logFailure("Couldn't measure disk usage", cause), null),
       ),
