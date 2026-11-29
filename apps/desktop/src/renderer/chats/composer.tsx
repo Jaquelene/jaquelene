@@ -4,7 +4,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { IconButton } from "@jaquelene/ui/icon-button";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { Tooltip } from "@jaquelene/ui/tooltip";
-import { type KeyboardEvent, type SubmitEvent, useRef, useState } from "react";
+import { type ComponentProps, type KeyboardEvent, type SubmitEvent, useRef, useState } from "react";
 import type { ModelChoice } from "#bridge/providers.ts";
 import { useStop } from "#renderer/chats/use-stop.ts";
 import type { ModelSelection } from "#renderer/models/model-choice.ts";
@@ -29,6 +29,7 @@ export function Composer({
   const { selected } = modelSelection;
   const textarea = useRef<HTMLTextAreaElement>(null);
   const { status: stopStatus, stop } = useStop(onStop);
+  const isStopping = stopStatus === "stopping";
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -38,6 +39,7 @@ export function Composer({
 
   async function send() {
     if (!canSend) return;
+    textarea.current?.focus();
     setText("");
     setSending(true);
     setFailed(false);
@@ -89,32 +91,21 @@ export function Composer({
         </ScrollArea>
         <div className="flex items-center justify-end gap-1">
           <ModelPicker modelSelection={modelSelection} finalFocus={textarea} />
-          <Tooltip.Root>
-            <Tooltip.Trigger
-              render={
-                onStop ? (
-                  <IconButton
-                    aria-label={stopStatus === "stopping" ? "Stopping…" : "Stop"}
-                    disabled={stopStatus === "stopping"}
-                    className="bg-danger/15 text-danger engaged:text-danger"
-                    onClick={stopAndFocus}
-                  />
-                ) : (
-                  <IconButton type="submit" aria-label="Send" disabled={!canSend} />
-                )
-              }
+          {onStop ? (
+            <ComposerButton
+              label={isStopping ? "Stopping…" : "Stop"}
+              shortcut="Esc"
+              disabled={isStopping}
+              className="bg-danger/15 text-danger engaged:text-danger"
+              onClick={stopAndFocus}
             >
-              {onStop ? (
-                <HugeiconsIcon icon={StopIcon} className="fill-current" />
-              ) : (
-                <HugeiconsIcon icon={ArrowUp02Icon} />
-              )}
-            </Tooltip.Trigger>
-            <Tooltip.Content>
-              {onStop ? "Stop" : "Send"}
-              <Tooltip.Shortcut>{onStop ? "Esc" : "↵"}</Tooltip.Shortcut>
-            </Tooltip.Content>
-          </Tooltip.Root>
+              <HugeiconsIcon icon={StopIcon} className="fill-current" />
+            </ComposerButton>
+          ) : (
+            <ComposerButton type="submit" label="Send" shortcut="↵" disabled={!canSend}>
+              <HugeiconsIcon icon={ArrowUp02Icon} />
+            </ComposerButton>
+          )}
         </div>
       </form>
       {failed && <ComposerError>Couldn’t send your message. Try again.</ComposerError>}
@@ -122,6 +113,25 @@ export function Composer({
         <ComposerError>Couldn’t stop the reply. Try again.</ComposerError>
       )}
     </div>
+  );
+}
+
+interface ComposerButtonProps extends Omit<ComponentProps<typeof IconButton>, "aria-label"> {
+  label: string;
+  shortcut: string;
+}
+
+function ComposerButton({ label, shortcut, children, ...props }: ComposerButtonProps) {
+  return (
+    <Tooltip.Root>
+      <Tooltip.Trigger render={<IconButton aria-label={label} {...props} />}>
+        {children}
+      </Tooltip.Trigger>
+      <Tooltip.Content>
+        {label}
+        <Tooltip.Shortcut>{shortcut}</Tooltip.Shortcut>
+      </Tooltip.Content>
+    </Tooltip.Root>
   );
 }
 
