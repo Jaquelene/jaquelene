@@ -10,10 +10,6 @@
 - State the general rule, not the case that prompted it.
 - No code comments.
 
-## Structure
-
-- Name packages and folders after what they own. No `core`, `shared`, `common`, `utils`, `helpers` or `lib`.
-
 ## Git
 
 - Commits and PR titles follow Conventional Commits: `type(scope): summary`.
