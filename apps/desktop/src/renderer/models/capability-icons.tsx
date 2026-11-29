@@ -1,4 +1,4 @@
-import AiBrain01Icon from "@hugeicons-pro/core-stroke-rounded/AiBrain01Icon";
+import AiBrain03Icon from "@hugeicons-pro/core-stroke-rounded/AiBrain03Icon";
 import ViewIcon from "@hugeicons-pro/core-stroke-rounded/ViewIcon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { Tooltip } from "@jaquelene/ui/tooltip";
@@ -6,7 +6,7 @@ import { Capability } from "#bridge/providers.ts";
 
 const details: Record<Capability, { label: string; icon: IconSvgElement }> = {
   vision: { label: "Vision", icon: ViewIcon },
-  reasoning: { label: "Reasoning", icon: AiBrain01Icon },
+  reasoning: { label: "Reasoning", icon: AiBrain03Icon },
 };
 
 export function CapabilityIcons({ capabilities }: { capabilities: readonly Capability[] }) {
