@@ -19,6 +19,7 @@ export class Changelog extends Context.Service<
         (version: string) =>
           http.get(`${changelogsUrl}/v${version}/CHANGELOG.md`).pipe(
             Effect.flatMap((response) => response.text),
+            Effect.provideService(HttpClient.TracerPropagationEnabled, false),
             Effect.timeout("10 seconds"),
             Effect.retry({ schedule: Schedule.exponential("1 second"), times: 3 }),
           ),
