@@ -3,6 +3,12 @@ import { Effect, Layer } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { dataPath } from "#main/storage/data-file.ts";
 
+const databaseName = "jaquelene.db";
+
+export function isDatabaseFile(name: string) {
+  return name === databaseName || name.startsWith(`${databaseName}-`);
+}
+
 const migrations = Migrator.fromRecord({
   "0001_chats": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
@@ -45,7 +51,7 @@ const migrations = Migrator.fromRecord({
 
 export const layerDatabase = Layer.unwrap(
   Effect.sync(() => {
-    const client = SqliteClient.layer({ filename: dataPath("jaquelene.db") });
+    const client = SqliteClient.layer({ filename: dataPath(databaseName) });
     return SqliteMigrator.layer({ loader: migrations }).pipe(Layer.provideMerge(client));
   }),
 );

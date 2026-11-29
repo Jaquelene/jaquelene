@@ -1,5 +1,6 @@
 import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon";
 import BubbleChatIcon from "@hugeicons-pro/core-stroke-rounded/BubbleChatIcon";
+import HardDriveIcon from "@hugeicons-pro/core-stroke-rounded/HardDriveIcon";
 import PaintBoardIcon from "@hugeicons-pro/core-stroke-rounded/PaintBoardIcon";
 import Plug01Icon from "@hugeicons-pro/core-stroke-rounded/Plug01Icon";
 import RefreshDotIcon from "@hugeicons-pro/core-stroke-rounded/RefreshDotIcon";
@@ -19,6 +20,10 @@ export function SettingsSidebar() {
         <Nav.Item render={<Link to="/settings/appearance" />}>
           <HugeiconsIcon icon={PaintBoardIcon} />
           Appearance
+        </Nav.Item>
+        <Nav.Item render={<Link to="/settings/disk" />}>
+          <HugeiconsIcon icon={HardDriveIcon} />
+          Disk
         </Nav.Item>
         <Nav.Item render={<Link to="/settings/updates" />}>
           <HugeiconsIcon icon={RefreshDotIcon} />

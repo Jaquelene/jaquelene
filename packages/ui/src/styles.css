@@ -38,6 +38,8 @@
   --color-favorite: var(--theme-favorite);
   --color-success: var(--theme-success);
   --color-danger: var(--theme-danger);
+  --color-series-1: var(--theme-series-1);
+  --color-series-2: var(--theme-series-2);
 }
 
 @custom-variant engaged {
