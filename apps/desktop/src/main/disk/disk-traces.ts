@@ -7,15 +7,14 @@ import { logFailure } from "#main/log.ts";
 import { isDatabaseFile } from "#main/storage/database.ts";
 import { tryStorage } from "#main/storage/storage-error.ts";
 
-const appFileName = /^\.?app\.jaquelene\.desktop(\.|$)/;
-const installerFileName = /^app\.jaquelene\.desktop\.ShipIt(\.|$)/;
-const profileCacheName = /Cache$/;
+const appFilePattern = /^\.?app\.jaquelene\.desktop(\.|$)/;
+const installerFilePattern = /^app\.jaquelene\.desktop\.ShipIt(\.|$)/;
+const profileCachePattern = /Cache$/;
 const updaterCacheName = "@jaquelenedesktop-updater";
-const crashReportName = /^Jaquelene( Helper.*)?[-_]/;
+const crashReportPattern = /^Jaquelene( Helper.*)?[-_]/;
 const measureInterval = "10 seconds";
 
 interface Target {
-  kind: DiskTraceKind;
   place: DiskTracePlace;
   file: string;
   location?: string;
@@ -24,12 +23,17 @@ interface Target {
 interface Source {
   place: DiskTracePlace;
   directories: string[];
-  name?: RegExp;
+  pattern?: RegExp;
 }
 
-function classifyProfileFile(name: string): DiskTraceKind {
+function getKind(place: DiskTracePlace, file: string): DiskTraceKind {
+  if (place === "updateFiles") return "updates";
+  if (place === "caches") return "caches";
+  if (place !== "appData") return "other";
+
+  const name = path.basename(file);
   if (isDatabaseFile(name)) return "chats";
-  return profileCacheName.test(name) ? "caches" : "other";
+  return profileCachePattern.test(name) ? "caches" : "other";
 }
 
 async function findAppData(): Promise<Target[]> {
@@ -37,24 +41,20 @@ async function findAppData(): Promise<Target[]> {
   const logs = app.getPath("logs");
   const files = new Set([...(await listFiles(userData)), logs]);
   return Array.from(files, (file) =>
-    file === logs
-      ? { kind: "other", place: "logs", file }
-      : {
-          kind: classifyProfileFile(path.basename(file)),
-          place: "appData",
-          file,
-          location: userData,
-        },
+    file === logs ? { place: "logs", file } : { place: "appData", file, location: userData },
   );
 }
 
-async function searchSource({ place, directories, name = appFileName }: Source): Promise<Target[]> {
-  const files = await findFiles(directories, name);
-  return files.map((file) =>
-    installerFileName.test(path.basename(file))
-      ? { kind: "updates", place: "updateFiles", file }
-      : { kind: place === "caches" ? "caches" : "other", place, file },
-  );
+async function searchSource({
+  place,
+  directories,
+  pattern = appFilePattern,
+}: Source): Promise<Target[]> {
+  const files = await findFiles(directories, pattern);
+  return files.map((file) => ({
+    place: installerFilePattern.test(path.basename(file)) ? "updateFiles" : place,
+    file,
+  }));
 }
 
 async function findSystemTraces(): Promise<Target[]> {
@@ -78,15 +78,12 @@ async function findSystemTraces(): Promise<Target[]> {
         path.join(crashReports, "Retired"),
         path.join(library, "Application Support/CrashReporter"),
       ],
-      name: crashReportName,
+      pattern: crashReportPattern,
     },
   ];
   const targets = await Promise.all(sources.map(searchSource));
 
-  return [
-    { kind: "updates", place: "updateFiles", file: path.join(caches, updaterCacheName) },
-    ...targets.flat(),
-  ];
+  return [{ place: "updateFiles", file: path.join(caches, updaterCacheName) }, ...targets.flat()];
 }
 
 async function findTargets() {
@@ -102,8 +99,8 @@ function abbreviateHome(file: string) {
 async function findTraces(): Promise<DiskTrace[]> {
   const targets = await findTargets();
   const traces = await Promise.all(
-    targets.map(async ({ kind, place, file, location = file }) => ({
-      kind,
+    targets.map(async ({ place, file, location = file }) => ({
+      kind: getKind(place, file),
       place,
       path: location,
       displayPath: abbreviateHome(location),
