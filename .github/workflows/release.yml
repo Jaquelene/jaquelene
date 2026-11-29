@@ -7,8 +7,7 @@ on:
 jobs:
   release-please:
     runs-on: ubuntu-latest
-    concurrency:
-      group: release-please
+    concurrency: release-please
     permissions:
       contents: write
       pull-requests: write
@@ -19,30 +18,6 @@ jobs:
     steps:
       - id: release
         uses: googleapis/release-please-action@v5
-        with:
-          config-file: release-please-config.json
-          manifest-file: .release-please-manifest.json
-
-      - if: steps.release.outputs.pr
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ fromJSON(steps.release.outputs.pr || '{}').headBranchName }}
-
-      - if: steps.release.outputs.pr
-        uses: oven-sh/setup-bun@v2
-
-      - if: steps.release.outputs.pr
-        run: bun install --lockfile-only
-        env:
-          HUGEICONS_LICENSE_KEY: ${{ secrets.HUGEICONS_LICENSE_KEY }}
-
-      - if: steps.release.outputs.pr
-        run: |
-          git diff --quiet bun.lock && exit 0
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: sync bun.lock" bun.lock
-          git push
 
   macos:
     needs: release-please
@@ -54,13 +29,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.release-please.outputs.tag_name }}
-
-      - uses: actions/cache@v6
-        with:
-          path: |
-            ~/Library/Caches/electron
-            ~/Library/Caches/electron-builder
-          key: electron-${{ runner.os }}-${{ hashFiles('apps/desktop/package.json') }}
 
       - uses: ./.github/actions/setup
         env:

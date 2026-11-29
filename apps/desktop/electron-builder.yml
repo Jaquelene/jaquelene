@@ -1,16 +1,12 @@
 appId: app.jaquelene.desktop
-productName: Jaquelene
 directories:
   output: release
 files:
   - dist/**
   - dist-electron/**
-  - package.json
 extraResources:
   - from: ../../packages/ui/licenses
     to: licenses
-asar: true
-npmRebuild: false
 mac:
   category: public.app-category.productivity
   hardenedRuntime: false
