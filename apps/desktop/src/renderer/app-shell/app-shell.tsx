@@ -9,8 +9,8 @@ import { Outlet, useMatches } from "@tanstack/react-router";
 import { HistoryControls } from "#renderer/app-shell/history-controls.tsx";
 import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
-import { useApplyTheme } from "#renderer/preferences/theme.ts";
 import { SettingsLink } from "#renderer/settings/settings-link.tsx";
+import { useApplyTheme } from "#renderer/theme/theme.ts";
 import { UpdateAnnouncement } from "#renderer/updater/update-announcement.ts";
 import { UpdateButton } from "#renderer/updater/update-button.tsx";
 

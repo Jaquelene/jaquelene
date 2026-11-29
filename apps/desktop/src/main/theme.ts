@@ -4,11 +4,8 @@ import { systemThemes, themes, type ThemeSetting } from "#bridge/theme.ts";
 let setting: ThemeSetting = "system";
 
 export function getBackgroundColor() {
-  const theme =
-    setting === "system"
-      ? systemThemes[nativeTheme.shouldUseDarkColors ? "dark" : "light"]
-      : setting;
-  return themes[theme].background;
+  const scheme = nativeTheme.shouldUseDarkColors ? "dark" : "light";
+  return themes[setting === "system" ? systemThemes[scheme] : setting].background;
 }
 
 export function updateWindowBackgrounds() {
