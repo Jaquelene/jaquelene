@@ -4,13 +4,12 @@ import { loadChat } from "#renderer/chats/chats.ts";
 
 export const Route = createFileRoute("/chats/$chatId")({
   staticData: { title: "Chat" },
-  loader: {
-    handler: async ({ params: { chatId }, abortController: { signal } }) => {
-      const chat = await loadChat(chatId, signal);
-      if (!chat) throw redirect({ to: "/", replace: true });
-      return chat;
-    },
-    staleReloadMode: "blocking",
+  preload: false,
+  gcTime: 0,
+  loader: async ({ params: { chatId }, abortController: { signal } }) => {
+    const chat = await loadChat(chatId, signal);
+    if (!chat) throw redirect({ to: "/", replace: true });
+    return chat;
   },
   component: Chat,
 });
