@@ -131,8 +131,9 @@ export class Chats extends Context.Service<
         return Effect.suspend(() => {
           const reply = replies.get(chatId);
           if (!reply || reply === saved) return Effect.void;
-          saved = reply;
-          return store.saveReply(reply);
+          return Effect.map(store.saveReply(reply), () => {
+            saved = reply;
+          });
         }).pipe(Effect.ignoreCause({ log: true }), Effect.repeat(Schedule.spaced(saveInterval)));
       };
 

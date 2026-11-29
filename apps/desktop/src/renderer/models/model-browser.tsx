@@ -35,7 +35,9 @@ export function ModelBrowser({ providers, getFavoriteShortcut, ...list }: Props)
     view === "favorites" ? undefined : (providers.find(({ id }) => id === view) ?? providers[0]);
 
   const shownFavorites = [
-    ...initialFavorites,
+    ...initialFavorites.map(
+      (initial) => favorites.find((favorite) => isSameModel(favorite, initial)) ?? initial,
+    ),
     ...favorites.filter(
       (favorite) => !initialFavorites.some((initial) => isSameModel(initial, favorite)),
     ),

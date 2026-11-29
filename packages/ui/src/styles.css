@@ -57,7 +57,6 @@
   animation: shimmer 2s linear infinite;
 
   @media (prefers-reduced-motion: reduce) {
-    animation: none;
     background-image: none;
     color: var(--color-muted);
   }
@@ -116,7 +115,6 @@
     summary,
     [role="button"],
     [role="checkbox"],
-    [role="combobox"],
     [role^="menuitem"],
     [role="option"],
     [role="radio"],
