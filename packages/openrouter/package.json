@@ -1,0 +1,11 @@
+{
+  "name": "@jaquelene/openrouter",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./key": "./src/key.ts"
+  },
+  "dependencies": {
+    "effect": "catalog:"
+  }
+}

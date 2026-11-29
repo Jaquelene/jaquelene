@@ -19,6 +19,7 @@
   "devDependencies": {
     "@hugeicons-pro/core-stroke-rounded": "4.4.0",
     "@hugeicons/react": "1.1.10",
+    "@jaquelene/openrouter": "workspace:*",
     "@jaquelene/port-rpc": "workspace:*",
     "@jaquelene/ui": "workspace:*",
     "@tailwindcss/vite": "4.3.5",

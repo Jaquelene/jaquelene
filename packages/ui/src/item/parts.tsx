@@ -29,6 +29,10 @@ export function Label({ className, ...props }: WithClassName<Field.Label.Props>)
   return <Field.Label {...props} className={cn("justify-self-start", className)} />;
 }
 
+export function Title({ className, ...props }: ComponentProps<"div">) {
+  return <div {...props} className={className} />;
+}
+
 export function Description({ className, ...props }: WithClassName<Field.Description.Props>) {
   return <Field.Description {...props} className={cn("text-xs text-muted", className)} />;
 }
