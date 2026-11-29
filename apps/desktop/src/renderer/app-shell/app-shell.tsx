@@ -1,5 +1,7 @@
+import Books02Icon from "@hugeicons-pro/core-stroke-rounded/Books02Icon";
 import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import PanelLeftIcon from "@hugeicons-pro/core-stroke-rounded/PanelLeftIcon";
+import Settings01Icon from "@hugeicons-pro/core-stroke-rounded/Settings01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
 import { Shell } from "@jaquelene/ui/shell";
@@ -7,11 +9,11 @@ import { Toaster } from "@jaquelene/ui/toast";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Outlet, useMatches } from "@tanstack/react-router";
 import { HistoryControls } from "#renderer/app-shell/history-controls.tsx";
+import { SectionLink } from "#renderer/app-shell/section-link.tsx";
 import { useAnnounceReady } from "#renderer/app-shell/use-announce-ready.ts";
 import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
 import { useApplyChatTextStyle } from "#renderer/chats/text-style.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
-import { SettingsLink } from "#renderer/settings/settings-link.tsx";
 import { UpdateAnnouncement } from "#renderer/updater/update-announcement.ts";
 import { UpdateButton } from "#renderer/updater/update-button.tsx";
 
@@ -36,8 +38,9 @@ export function AppShell() {
             {section?.staticData.sidebar}
           </Shell.SidebarContent>
           <Shell.SidebarFooter>
-            <Nav.Root aria-label="App">
-              <SettingsLink />
+            <Nav.Root aria-label="App" className="grid-flow-col">
+              <SectionLink to="/settings" label="Settings" icon={Settings01Icon} />
+              <SectionLink to="/library" label="Library" icon={Books02Icon} />
             </Nav.Root>
             <UpdateButton />
           </Shell.SidebarFooter>
