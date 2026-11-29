@@ -1,7 +1,7 @@
 import type { ModelChoice } from "#bridge/providers.ts";
 import { effortLabels } from "#renderer/models/format-model.ts";
 import type { ModelOption } from "#renderer/models/model-choice.ts";
-import { PickerRow } from "#renderer/models/picker-row.tsx";
+import { SelectionTick } from "#renderer/models/selection-tick.tsx";
 
 interface Props {
   selected: ModelOption;
@@ -16,13 +16,16 @@ export function ReasoningList({ selected: { model, choice }, onChoose }: Props) 
       </h3>
       <div className="min-h-0 overflow-y-auto p-1.5">
         {[null, ...model.efforts].map((effort) => (
-          <PickerRow
+          <button
             key={effort}
-            isSelected={choice.effort === effort}
-            onSelect={() => onChoose({ ...choice, effort })}
+            type="button"
+            aria-pressed={choice.effort === effort}
+            className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-muted -outline-offset-2 hover:bg-hover hover:text-foreground aria-pressed:text-foreground"
+            onClick={() => onChoose({ ...choice, effort })}
           >
+            <SelectionTick isSelected={choice.effort === effort} />
             {effort ? effortLabels[effort] : "Default"}
-          </PickerRow>
+          </button>
         ))}
       </div>
     </section>

@@ -3,12 +3,12 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Popover } from "@jaquelene/ui/popover";
 import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
 import type { ModelChoice, Provider } from "#bridge/providers.ts";
+import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
 import { useFavoriteModels } from "#renderer/models/favorite-models.ts";
 import { effortLabels } from "#renderer/models/format-model.ts";
 import { ModelBrowser } from "#renderer/models/model-browser.tsx";
 import { findOption, isSameModel, type ModelOption } from "#renderer/models/model-choice.ts";
 import { ReasoningList } from "#renderer/models/reasoning-list.tsx";
-import { ProviderLogo } from "#renderer/providers/provider-logo.tsx";
 
 const shortcutCount = 9;
 
@@ -55,7 +55,7 @@ export function ModelPicker({ providers, selected, onChoose, finalFocus }: Props
         aria-label="Models"
         initialFocus={search}
         finalFocus={finalFocus}
-        className="flex h-96 max-h-(--available-height) w-176 max-w-(--available-width) gap-0 overflow-hidden p-0"
+        className="flex h-96 max-h-(--available-height) w-184 max-w-(--available-width) gap-0 overflow-hidden p-0"
       >
         <ModelBrowser
           providers={providers}
@@ -76,7 +76,7 @@ export function ModelPicker({ providers, selected, onChoose, finalFocus }: Props
 function SelectedModel({ option: { model, choice } }: { option: ModelOption }) {
   return (
     <>
-      <ProviderLogo id={choice.provider} />
+      <BrandLogo brand={model.maker} />
       <span className="truncate">{model.name}</span>
       {choice.effort && <span className="shrink-0 opacity-70">{effortLabels[choice.effort]}</span>}
     </>

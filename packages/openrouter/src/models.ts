@@ -7,6 +7,24 @@ import { send } from "./request.ts";
 const chatEndpoint = "/api/v1/chat/completions";
 const tokensPerPrice = 1_000_000;
 
+const makerIds: Partial<Record<string, string>> = {
+  "bytedance-seed": "bytedance",
+  "meta-llama": "meta",
+  mistralai: "mistral",
+  moonshotai: "moonshot",
+  "x-ai": "xai",
+  "z-ai": "zai",
+};
+
+function splitName(id: string, fullName: string) {
+  const slug = id.split("/", 1)[0] ?? id;
+  const [prefix, ...rest] = fullName.split(": ");
+  return {
+    maker: { id: makerIds[slug] ?? slug, name: rest.length > 0 && prefix ? prefix : slug },
+    name: rest.length > 0 ? rest.join(": ") : fullName,
+  };
+}
+
 const ModelsResponse = Schema.Struct({ data: Schema.Array(Schema.Unknown) });
 
 const ApiModel = Schema.Struct({
@@ -64,7 +82,7 @@ export const listModels = Effect.fnUntraced(function* ({ key, zeroDataRetention 
     )
     .map(({ id, name, context_length, pricing, reasoning }) => ({
       id,
-      name,
+      ...splitName(id, name),
       contextLength: context_length,
       promptPrice: pricing.prompt * tokensPerPrice,
       completionPrice: pricing.completion * tokensPerPrice,

@@ -14,8 +14,15 @@ export const ModelChoice = Schema.Struct({
 });
 export type ModelChoice = typeof ModelChoice.Type;
 
+export const Brand = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+});
+export type Brand = typeof Brand.Type;
+
 export const Model = Schema.Struct({
   id: Schema.String,
+  maker: Brand,
   name: Schema.String,
   contextLength: Schema.Number,
   promptPrice: Schema.Number,

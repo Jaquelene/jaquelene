@@ -2,53 +2,72 @@ import StarIcon from "@hugeicons-pro/core-stroke-rounded/StarIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { IconButton } from "@jaquelene/ui/icon-button";
 import type { ReactNode } from "react";
+import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
+import { effortLabels } from "#renderer/models/format-model.ts";
 import type { ModelOption } from "#renderer/models/model-choice.ts";
-import { PickerRow } from "#renderer/models/picker-row.tsx";
+import { SelectionTick } from "#renderer/models/selection-tick.tsx";
 
 interface Props {
+  id: string;
   option: ModelOption;
+  showsEffort: boolean;
+  hint: ReactNode;
   isSelected: boolean;
+  isHighlighted: boolean;
   isFavorite: boolean;
-  onSelect: () => void;
+  onHighlight: () => void;
+  onChoose: () => void;
   onToggleFavorite: () => void;
-  leading?: ReactNode;
-  effort?: string | undefined;
-  details?: ReactNode;
 }
 
 export function ModelRow({
-  option: { model },
+  id,
+  option: { model, choice },
+  showsEffort,
+  hint,
   isSelected,
+  isHighlighted,
   isFavorite,
-  onSelect,
+  onHighlight,
+  onChoose,
   onToggleFavorite,
-  leading,
-  effort,
-  details,
 }: Props) {
   return (
-    <PickerRow
-      isSelected={isSelected}
-      onSelect={onSelect}
-      trailing={
-        <>
-          {details}
-          <IconButton
-            aria-label={
-              isFavorite ? `Remove ${model.name} from favorites` : `Add ${model.name} to favorites`
-            }
-            aria-pressed={isFavorite}
-            className="size-6 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 aria-pressed:text-favorite aria-pressed:opacity-100 [&_svg]:size-3.5 aria-pressed:[&_svg]:fill-current"
-            onClick={onToggleFavorite}
-          >
-            <HugeiconsIcon icon={StarIcon} />
-          </IconButton>
-        </>
-      }
+    <div
+      role="presentation"
+      data-highlighted={isHighlighted || undefined}
+      data-selected={isSelected || undefined}
+      className="group/row flex h-full items-center rounded-lg pr-2 text-muted data-highlighted:bg-hover data-highlighted:text-foreground data-selected:text-foreground"
+      onPointerMove={({ movementX, movementY }) => {
+        if (movementX !== 0 || movementY !== 0) onHighlight();
+      }}
     >
-      {leading}
-      <span className="truncate">{model.name}</span>
-      {effort && <span className="shrink-0 text-muted">{effort}</span>}
-    </PickerRow>
+      <div
+        id={id}
+        role="option"
+        aria-selected={isSelected}
+        className="flex h-full min-w-0 flex-1 items-center gap-2 pl-2"
+        onClick={onChoose}
+      >
+        <SelectionTick isSelected={isSelected} />
+        <BrandLogo brand={model.maker} />
+        <span className="truncate">{model.name}</span>
+        {showsEffort && choice.effort && (
+          <span className="shrink-0 text-muted">{effortLabels[choice.effort]}</span>
+        )}
+      </div>
+      <IconButton
+        aria-label={
+          isFavorite ? `Remove ${model.name} from favorites` : `Add ${model.name} to favorites`
+        }
+        aria-pressed={isFavorite}
+        tabIndex={isHighlighted ? 0 : -1}
+        className="size-6 opacity-0 group-data-highlighted/row:opacity-100 focus-visible:opacity-100 aria-pressed:text-favorite aria-pressed:opacity-100 [&_svg]:size-3.5 aria-pressed:[&_svg]:fill-current"
+        onClick={onToggleFavorite}
+      >
+        <HugeiconsIcon icon={StarIcon} />
+      </IconButton>
+      <span className="w-9 shrink-0 text-right text-muted">{hint}</span>
+    </div>
   );
 }

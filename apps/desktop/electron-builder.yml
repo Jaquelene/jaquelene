@@ -7,6 +7,8 @@ files:
 extraResources:
   - from: ../../packages/ui/licenses
     to: licenses
+  - from: licenses
+    to: licenses
 mac:
   category: public.app-category.productivity
   hardenedRuntime: false
