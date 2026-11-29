@@ -183,6 +183,11 @@
     cursor: var(--control-cursor);
   }
 
+  body,
+  button {
+    @apply select-none;
+  }
+
   body {
     @apply bg-canvas font-sans text-sm text-foreground antialiased;
   }
