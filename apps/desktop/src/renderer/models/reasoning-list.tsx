@@ -11,7 +11,7 @@ interface Props {
 
 export function ReasoningList({ selected: { model, choice }, onChoose }: Props) {
   return (
-    <section aria-label="Reasoning" className="flex w-40 shrink-0 flex-col border-l border-edge">
+    <section aria-label="Reasoning" className="flex w-36 shrink-0 flex-col border-l border-edge">
       <h3 className="flex h-10 shrink-0 items-center border-b border-edge px-3.5 text-muted">
         Reasoning
       </h3>
