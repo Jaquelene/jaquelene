@@ -5,6 +5,7 @@ export const popupMotion =
 
 export const positionerProps = {
   className: "window-no-drag",
+  "data-popup": "",
   collisionPadding: 8,
 };
 

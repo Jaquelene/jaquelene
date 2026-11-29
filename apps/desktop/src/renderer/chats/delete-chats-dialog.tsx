@@ -1,13 +1,14 @@
-import { useNavigate, useParams } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { callBackend } from "#renderer/backend/client.ts";
-import { DeleteDialog } from "#renderer/selectable-list/delete-dialog.tsx";
-import { createDeletePrompt } from "#renderer/selectable-list/delete-prompt.ts";
+import { useOpenChatId } from "#renderer/chats/use-open-chat-id.ts";
+import { DeleteDialog } from "#renderer/items/delete-dialog.tsx";
+import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
 
 export const deleteChatsPrompt = createDeletePrompt("chat");
 
 export function DeleteChatsDialog() {
   const navigate = useNavigate();
-  const openId = useParams({ strict: false, select: ({ chatId }) => chatId });
+  const openId = useOpenChatId();
 
   async function deleteChats(chatIds: string[]) {
     if (openId !== undefined && chatIds.includes(openId)) {
@@ -16,5 +17,5 @@ export function DeleteChatsDialog() {
     await callBackend((backend) => backend.DeleteChats({ chatIds }));
   }
 
-  return <DeleteDialog prompt={deleteChatsPrompt} onDelete={deleteChats} />;
+  return <DeleteDialog deletePrompt={deleteChatsPrompt} onDelete={deleteChats} />;
 }

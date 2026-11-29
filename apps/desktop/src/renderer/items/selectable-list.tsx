@@ -1,12 +1,13 @@
 import { ContextMenu } from "@jaquelene/ui/context-menu";
 import { Menu } from "@jaquelene/ui/menu";
 import { Nav } from "@jaquelene/ui/nav";
-import { type KeyboardEvent, type ReactElement, useState } from "react";
-import { DeleteMenuItem } from "#renderer/selectable-list/delete-menu-item.tsx";
-import type { DeletePrompt } from "#renderer/selectable-list/delete-prompt.ts";
-import type { ListItem } from "#renderer/selectable-list/list-item.ts";
-import { findItemId, SelectableRow } from "#renderer/selectable-list/selectable-row.tsx";
-import { useSelection } from "#renderer/selectable-list/use-selection.ts";
+import { type LinkProps, useNavigate } from "@tanstack/react-router";
+import { type KeyboardEvent, useState } from "react";
+import { DeleteMenuItem } from "#renderer/items/delete-menu-item.tsx";
+import type { DeletePrompt } from "#renderer/items/delete-prompt.ts";
+import type { ListItem } from "#renderer/items/list-item.ts";
+import { findItemId, findItemLink, SelectableRow } from "#renderer/items/selectable-row.tsx";
+import { useSelection } from "#renderer/items/use-selection.ts";
 
 interface MenuTarget {
   id: string;
@@ -18,7 +19,7 @@ interface Props {
   showsLabel?: boolean;
   items: readonly ListItem[];
   openId: string | undefined;
-  renderLink: (id: string) => ReactElement;
+  getLink: (id: string) => LinkProps;
   deletePrompt: DeletePrompt;
 }
 
@@ -27,9 +28,10 @@ export function SelectableList({
   showsLabel = false,
   items,
   openId,
-  renderLink,
+  getLink,
   deletePrompt,
 }: Props) {
+  const navigate = useNavigate();
   const selection = useSelection(items, openId);
   const [menu] = useState(() => Menu.createHandle());
   const [menuTarget, setMenuTarget] = useState<MenuTarget>();
@@ -51,11 +53,23 @@ export function SelectableList({
     };
   }
 
+  function openNeighbor({ target, currentTarget, repeat }: KeyboardEvent, offset: number) {
+    const index = items.findIndex(({ id }) => id === findItemId(target));
+    const neighbor = items[index + offset];
+    if (!neighbor) return;
+    findItemLink(currentTarget, neighbor.id)?.focus();
+    void navigate({ ...getLink(neighbor.id), state: { keepsFocus: true }, replace: repeat });
+  }
+
   function handleKeyDown(event: KeyboardEvent) {
-    const isCommand = event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey;
+    const hasModifier = event.ctrlKey || event.altKey || event.shiftKey;
+    const isCommand = event.metaKey && !hasModifier;
+    const isArrow = event.key === "ArrowUp" || event.key === "ArrowDown";
     const hasSelection = selection.get().ids.size > 0;
 
-    if (isCommand && event.key.toLowerCase() === "a") {
+    if (isArrow && !event.metaKey && !hasModifier && event.target instanceof HTMLAnchorElement) {
+      openNeighbor(event, event.key === "ArrowUp" ? -1 : 1);
+    } else if (isCommand && event.key.toLowerCase() === "a") {
       selection.selectAll();
     } else if (isCommand && event.key === "Backspace" && hasSelection) {
       deletePrompt.open(getSelectedItems());
@@ -69,7 +83,9 @@ export function SelectableList({
     event.stopPropagation();
   }
 
-  const menuItems = menuTarget && <DeleteMenuItem prompt={deletePrompt} items={menuTarget.items} />;
+  const menuItems = menuTarget && (
+    <DeleteMenuItem deletePrompt={deletePrompt} items={menuTarget.items} />
+  );
 
   return (
     <>
@@ -94,7 +110,7 @@ export function SelectableList({
                 isOpen={id === openId}
                 menu={menu}
                 menuOpen={menuOpen && menuTarget?.id === id}
-                renderLink={renderLink}
+                getLink={getLink}
               />
             ))}
           </ContextMenu.Trigger>

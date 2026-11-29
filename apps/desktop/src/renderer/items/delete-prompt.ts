@@ -1,5 +1,5 @@
 import { Dialog } from "@jaquelene/ui/dialog";
-import type { ListItem } from "#renderer/selectable-list/list-item.ts";
+import type { ListItem } from "#renderer/items/list-item.ts";
 
 export function createDeletePrompt(noun: string) {
   const handle = Dialog.createAlertHandle<readonly ListItem[]>();

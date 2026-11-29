@@ -4,19 +4,21 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { HoldButton } from "@jaquelene/ui/hold-button";
 import { toasts } from "@jaquelene/ui/toast";
-import type { DeletePrompt } from "#renderer/selectable-list/delete-prompt.ts";
-import type { ListItem } from "#renderer/selectable-list/list-item.ts";
+import type { DeletePrompt } from "#renderer/items/delete-prompt.ts";
+import type { ListItem } from "#renderer/items/list-item.ts";
 
 interface Props {
-  prompt: DeletePrompt;
+  deletePrompt: DeletePrompt;
   onDelete: (ids: string[]) => Promise<void>;
 }
 
-export function DeleteDialog({ prompt, onDelete }: Props) {
+export function DeleteDialog({ deletePrompt, onDelete }: Props) {
   return (
-    <Dialog.AlertRoot handle={prompt.handle}>
+    <Dialog.AlertRoot handle={deletePrompt.handle}>
       {({ payload: items }) =>
-        items && <DeleteDialogContent prompt={prompt} items={items} onDelete={onDelete} />
+        items && (
+          <DeleteDialogContent deletePrompt={deletePrompt} items={items} onDelete={onDelete} />
+        )
       }
     </Dialog.AlertRoot>
   );
@@ -26,8 +28,8 @@ interface ContentProps extends Props {
   items: readonly ListItem[];
 }
 
-function DeleteDialogContent({ prompt, items, onDelete }: ContentProps) {
-  const noun = prompt.getNoun(items.length);
+function DeleteDialogContent({ deletePrompt, items, onDelete }: ContentProps) {
+  const noun = deletePrompt.getNoun(items.length);
   const subject = items.length === 1 ? items[0].name : `${items.length} ${noun}`;
 
   async function deleteItems() {

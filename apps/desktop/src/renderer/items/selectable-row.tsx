@@ -2,18 +2,17 @@ import MoreHorizontalIcon from "@hugeicons-pro/core-stroke-rounded/MoreHorizonta
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Menu } from "@jaquelene/ui/menu";
 import { Nav } from "@jaquelene/ui/nav";
-import {
-  type ComponentProps,
-  memo,
-  type MouseEvent,
-  type ReactElement,
-  useSyncExternalStore,
-} from "react";
-import type { Selection } from "#renderer/selectable-list/selection.ts";
+import { Link, type LinkProps } from "@tanstack/react-router";
+import { type ComponentProps, memo, type MouseEvent, useSyncExternalStore } from "react";
+import type { Selection } from "#renderer/items/selection.ts";
 
 export function findItemId(element: EventTarget | undefined) {
   if (!(element instanceof Element)) return undefined;
   return element.closest<HTMLElement>("[data-item-id]")?.dataset.itemId;
+}
+
+export function findItemLink(container: Element, id: string) {
+  return container.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(id)}"] > a`);
 }
 
 interface Props {
@@ -23,7 +22,7 @@ interface Props {
   isOpen: boolean;
   menu: ComponentProps<typeof Menu.Trigger>["handle"];
   menuOpen: boolean;
-  renderLink: (id: string) => ReactElement;
+  getLink: (id: string) => LinkProps;
 }
 
 export const SelectableRow = memo(function SelectableRow({
@@ -33,7 +32,7 @@ export const SelectableRow = memo(function SelectableRow({
   isOpen,
   menu,
   menuOpen,
-  renderLink,
+  getLink,
 }: Props) {
   const selected = useSyncExternalStore(selection.subscribe, () => {
     const { ids } = selection.get();
@@ -53,7 +52,7 @@ export const SelectableRow = memo(function SelectableRow({
 
   return (
     <Nav.Row active={menuOpen} data-item-id={id}>
-      <Nav.Item render={renderLink(id)} selected={selected} onClick={handleClick}>
+      <Nav.Item render={<Link {...getLink(id)} />} selected={selected} onClick={handleClick}>
         <span className="truncate">{name}</span>
       </Nav.Item>
       <Menu.Trigger handle={menu} render={<Nav.RowAction aria-label={`Options for ${name}`} />}>

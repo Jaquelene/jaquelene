@@ -1,7 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useState } from "react";
-import type { ListItem } from "#renderer/selectable-list/list-item.ts";
-import { createSelection } from "#renderer/selectable-list/selection.ts";
+import type { ListItem } from "#renderer/items/list-item.ts";
+import { createSelection } from "#renderer/items/selection.ts";
 
 export function useSelection(items: readonly ListItem[], openId: string | undefined) {
   const router = useRouter();

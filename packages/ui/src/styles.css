@@ -162,6 +162,10 @@
 @utility window-drag {
   -webkit-app-region: drag;
 
+  :root:has([data-popup]) & {
+    -webkit-app-region: no-drag;
+  }
+
   & :is(a, button, input, select, textarea, [role="button"]) {
     -webkit-app-region: no-drag;
   }

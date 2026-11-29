@@ -2,6 +2,7 @@ import { MarkdownEditor, type MarkdownEditorHandle } from "@jaquelene/markdown/e
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
+import { useKeepsFocus } from "#renderer/items/use-keeps-focus.ts";
 import { defaultNoteName, type OpenNote } from "#renderer/notes/notes.ts";
 import { SaveError } from "#renderer/save-error.tsx";
 import { useStore } from "#renderer/store.ts";
@@ -9,6 +10,7 @@ import { useStore } from "#renderer/store.ts";
 export function NotePage({ loadedNote }: { loadedNote: OpenNote }) {
   const [openNote] = useState(loadedNote);
   const { name, text } = useStore(openNote);
+  const keepsFocus = useKeepsFocus();
   const editor = useRef<MarkdownEditorHandle>(null);
 
   function handleNameKeyDown(event: KeyboardEvent) {
@@ -26,7 +28,7 @@ export function NotePage({ loadedNote }: { loadedNote: OpenNote }) {
         data-scroll-restoration-id={pageScrollId}
       >
         <input
-          autoFocus={name === ""}
+          autoFocus={name === "" && !keepsFocus}
           aria-label="Name"
           className="note-name bg-transparent font-medium outline-none placeholder:text-muted"
           placeholder={defaultNoteName}

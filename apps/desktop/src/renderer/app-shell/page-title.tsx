@@ -17,7 +17,7 @@ export function PageTitle() {
               className="size-4 shrink-0 text-muted"
             />
           )}
-          <span className="truncate not-last:shrink-0 not-last:text-muted last:font-medium">
+          <span className="min-w-0 not-last:shrink-0 not-last:text-muted last:font-medium">
             {staticData.title}
           </span>
         </Fragment>

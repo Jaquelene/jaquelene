@@ -3,11 +3,13 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
 import { Link } from "@tanstack/react-router";
 
+export const backToApp = { to: "/", label: "Back to app", icon: ArrowLeft01Icon } as const;
+
 export function BackToApp() {
   return (
-    <Nav.Item render={<Link to="/" activeOptions={{ exact: true }} />}>
-      <HugeiconsIcon icon={ArrowLeft01Icon} />
-      Back to app
+    <Nav.Item render={<Link to={backToApp.to} activeOptions={{ exact: true }} />}>
+      <HugeiconsIcon icon={backToApp.icon} />
+      {backToApp.label}
     </Nav.Item>
   );
 }
