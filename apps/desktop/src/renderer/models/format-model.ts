@@ -10,10 +10,6 @@ export const effortLabels: Record<Effort, string> = {
   max: "Max",
 };
 
-const promptTokensPerCompletionToken = 3;
-const lowPrice = 0.5;
-const highPrice = 3;
-
 const contextFormat = new Intl.NumberFormat("en", { notation: "compact" });
 const priceFormat = new Intl.NumberFormat("en", {
   style: "currency",
@@ -21,22 +17,9 @@ const priceFormat = new Intl.NumberFormat("en", {
   maximumFractionDigits: 4,
 });
 
-function isFree({ promptPrice, completionPrice }: Model) {
-  return promptPrice === 0 && completionPrice === 0;
-}
-
-export function formatPriceLevel(model: Model) {
-  if (isFree(model)) return "Free";
-  const price =
-    (model.promptPrice * promptTokensPerCompletionToken + model.completionPrice) /
-    (promptTokensPerCompletionToken + 1);
-  if (price < lowPrice) return "$";
-  return price < highPrice ? "$$" : "$$$";
-}
-
 export function formatModelDetails(model: Model) {
   const context = `${contextFormat.format(model.contextLength)} context`;
-  if (isFree(model)) return `${context} · Free`;
+  if (model.promptPrice === 0 && model.completionPrice === 0) return `${context} · Free`;
 
   const promptPrice = priceFormat.format(model.promptPrice);
   const completionPrice = priceFormat.format(model.completionPrice);

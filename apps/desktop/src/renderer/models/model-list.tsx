@@ -1,13 +1,5 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import {
-  type KeyboardEvent,
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { type KeyboardEvent, type RefObject, useEffect, useId, useRef, useState } from "react";
 import type { ModelChoice } from "#bridge/providers.ts";
 import { useFavoriteModels } from "#renderer/models/favorite-models.ts";
 import { formatModelDetails } from "#renderer/models/format-model.ts";
@@ -24,7 +16,7 @@ interface Props {
   emptyMessage: string;
   showsEffort?: boolean;
   searchRef: RefObject<HTMLInputElement | null>;
-  renderHint: (option: ModelOption) => ReactNode;
+  getShortcut?: (choice: ModelChoice) => string | undefined;
   onChoose: (choice: ModelChoice) => void;
 }
 
@@ -40,7 +32,7 @@ export function ModelList({
   emptyMessage,
   showsEffort = false,
   searchRef,
-  renderHint,
+  getShortcut,
   onChoose,
 }: Props) {
   const listId = useId();
@@ -141,7 +133,7 @@ export function ModelList({
                   id={getOptionId(index)}
                   option={option}
                   showsEffort={showsEffort}
-                  hint={renderHint(option)}
+                  shortcut={getShortcut?.(choice)}
                   isSelected={selected !== undefined && isSameModel(selected.choice, choice)}
                   isHighlighted={index === highlightedIndex}
                   isFavorite={isFavorite(choice)}

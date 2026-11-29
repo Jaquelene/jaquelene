@@ -1,7 +1,6 @@
 import StarIcon from "@hugeicons-pro/core-stroke-rounded/StarIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { IconButton } from "@jaquelene/ui/icon-button";
-import type { ReactNode } from "react";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
 import { effortLabels } from "#renderer/models/format-model.ts";
 import type { ModelOption } from "#renderer/models/model-choice.ts";
@@ -11,7 +10,7 @@ interface Props {
   id: string;
   option: ModelOption;
   showsEffort: boolean;
-  hint: ReactNode;
+  shortcut: string | undefined;
   isSelected: boolean;
   isHighlighted: boolean;
   isFavorite: boolean;
@@ -24,7 +23,7 @@ export function ModelRow({
   id,
   option: { model, choice },
   showsEffort,
-  hint,
+  shortcut,
   isSelected,
   isHighlighted,
   isFavorite,
@@ -56,6 +55,7 @@ export function ModelRow({
           <span className="shrink-0 text-muted">{effortLabels[choice.effort]}</span>
         )}
       </div>
+      {shortcut && <span className="shrink-0 px-2 text-muted">{shortcut}</span>}
       <IconButton
         aria-label={
           isFavorite ? `Remove ${model.name} from favorites` : `Add ${model.name} to favorites`
@@ -67,7 +67,6 @@ export function ModelRow({
       >
         <HugeiconsIcon icon={StarIcon} />
       </IconButton>
-      <span className="w-9 shrink-0 text-right text-muted">{hint}</span>
     </div>
   );
 }

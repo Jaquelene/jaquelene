@@ -6,7 +6,6 @@ import { type ReactNode, type RefObject, useState } from "react";
 import type { ModelChoice, Provider, ProviderId } from "#bridge/providers.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
 import { useFavoriteModels } from "#renderer/models/favorite-models.ts";
-import { formatPriceLevel } from "#renderer/models/format-model.ts";
 import {
   createOption,
   findOption,
@@ -69,7 +68,7 @@ export function ModelBrowser({ providers, getFavoriteShortcut, ...list }: Props)
           options={shownFavorites.flatMap((favorite) => findOption(providers, favorite) ?? [])}
           emptyMessage="Star a model to keep it here with its reasoning level"
           showsEffort
-          renderHint={({ choice }) => getFavoriteShortcut(choice)}
+          getShortcut={getFavoriteShortcut}
           {...list}
         />
       )}
@@ -89,7 +88,6 @@ function ProviderView({ provider, ...list }: ListProps & { provider: Provider })
       name={provider.name}
       options={models.models.map((model) => createOption(provider, model, effort))}
       emptyMessage="No models are available with your settings"
-      renderHint={({ model }) => formatPriceLevel(model)}
       {...list}
     />
   );
