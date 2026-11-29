@@ -1,9 +1,15 @@
-import type { Note } from "#bridge/notes.ts";
+import type { Note, NoteSummary } from "#bridge/notes.ts";
 import { type AutosavedStore, createAutosavedStore } from "#renderer/autosave.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 
 export type OpenNote = AutosavedStore<Note>;
+
+export const defaultNoteName = "Untitled";
+
+export function getNoteName({ name }: NoteSummary) {
+  return name.trim() || defaultNoteName;
+}
 
 export const notes = createLiveValue((backend) => backend.WatchNotes());
 

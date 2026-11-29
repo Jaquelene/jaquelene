@@ -32,10 +32,10 @@ export function DeleteNoteDialog({ noteId, open, onOpenChange, finalFocus }: Pro
       <Dialog.Content initialFocus={cancel} finalFocus={finalFocus}>
         <Dialog.Title>Delete this note permanently?</Dialog.Title>
         <Dialog.Actions>
-          <Dialog.Action className="text-danger" onClick={confirm}>
+          <Dialog.Close render={<Dialog.Action className="text-danger" />} onClick={confirm}>
             <HugeiconsIcon icon={Delete02Icon} />
             Delete
-          </Dialog.Action>
+          </Dialog.Close>
           <Dialog.Close ref={cancel} render={<Dialog.Action />}>
             <HugeiconsIcon icon={ArrowLeft01Icon} />
             Cancel

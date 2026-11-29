@@ -1,11 +1,13 @@
 import { createStore, type ReadableStore, type Store } from "#renderer/store.ts";
 
-export type SaveStatus = "saved" | "saving" | "failed";
+type SaveStatus = "saved" | "saving" | "failed";
 
-export interface AutosavedStore<Value> extends Store<Value> {
+export interface Autosave {
   saveStatus: ReadableStore<SaveStatus>;
   save: () => Promise<void>;
 }
+
+export interface AutosavedStore<Value> extends Store<Value>, Autosave {}
 
 export function createAutosavedStore<Value>(
   initialValue: Value,
@@ -13,10 +15,12 @@ export function createAutosavedStore<Value>(
 ): AutosavedStore<Value> {
   const store = createStore(initialValue);
   const saveStatus = createStore<SaveStatus>("saved");
+  let isSaving = false;
 
   async function save() {
-    if (saveStatus.get() === "saving") return;
-    saveStatus.set("saving");
+    if (isSaving) return;
+    isSaving = true;
+    if (saveStatus.get() === "saved") saveStatus.set("saving");
 
     let value: Value;
     let result: SaveStatus;
@@ -27,6 +31,8 @@ export function createAutosavedStore<Value>(
         () => "failed",
       );
     } while (value !== store.get());
+
+    isSaving = false;
     saveStatus.set(result);
   }
 

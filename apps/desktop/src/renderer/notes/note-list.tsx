@@ -6,7 +6,7 @@ import { toasts } from "@jaquelene/ui/toast";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Page } from "#renderer/app-shell/page.tsx";
-import { createNote, notes } from "#renderer/notes/notes.ts";
+import { createNote, getNoteName, notes } from "#renderer/notes/notes.ts";
 import { createSearch } from "#renderer/search.ts";
 import { useStore } from "#renderer/store.ts";
 
@@ -15,7 +15,7 @@ export function NoteList() {
   const list = useStore(notes) ?? [];
   const [query, setQuery] = useState("");
   const matches = createSearch(query);
-  const results = list.filter(({ name }) => matches(name));
+  const results = list.filter((note) => matches(getNoteName(note)));
 
   async function openNewNote() {
     try {
@@ -47,12 +47,12 @@ export function NoteList() {
           <p className="px-2 text-muted">{query ? "No notes found" : "No notes yet"}</p>
         ) : (
           <Nav.Root aria-label="Notes">
-            {results.map(({ id, name }) => (
+            {results.map((note) => (
               <Nav.Item
-                key={id}
-                render={<Link to="/library/notes/$noteId" params={{ noteId: id }} />}
+                key={note.id}
+                render={<Link to="/library/notes/$noteId" params={{ noteId: note.id }} />}
               >
-                <span className="truncate">{name.trim() || "Untitled"}</span>
+                <span className="truncate">{getNoteName(note)}</span>
               </Nav.Item>
             ))}
           </Nav.Root>
