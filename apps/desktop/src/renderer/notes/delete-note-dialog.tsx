@@ -4,44 +4,51 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { toasts } from "@jaquelene/ui/toast";
 import { useNavigate } from "@tanstack/react-router";
-import { type RefObject, useRef } from "react";
-import { deleteNote } from "#renderer/notes/notes.ts";
+import { useRef } from "react";
+import type { NoteSummary } from "#bridge/notes.ts";
+import { deleteNote, getNoteName } from "#renderer/notes/notes.ts";
+import { useOpenNoteId } from "#renderer/notes/use-open-note-id.ts";
 
-interface Props {
-  noteId: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  finalFocus: RefObject<HTMLElement | null>;
-}
+export const deleteNoteDialog = Dialog.createHandle<NoteSummary>();
 
-export function DeleteNoteDialog({ noteId, open, onOpenChange, finalFocus }: Props) {
+export function DeleteNoteDialog() {
   const navigate = useNavigate();
+  const openNoteId = useOpenNoteId();
   const cancel = useRef<HTMLButtonElement>(null);
 
-  async function confirm() {
+  async function confirm(noteId: string) {
     try {
       await deleteNote(noteId);
-      await navigate({ to: "/library", replace: true });
+      if (noteId === openNoteId) await navigate({ to: "/library", replace: true });
     } catch {
       toasts.add({ title: "Couldn’t delete the note" });
     }
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Content initialFocus={cancel} finalFocus={finalFocus}>
-        <Dialog.Title>Delete this note permanently?</Dialog.Title>
-        <Dialog.Actions>
-          <Dialog.Close render={<Dialog.Action className="text-danger" />} onClick={confirm}>
-            <HugeiconsIcon icon={Delete02Icon} />
-            Delete
-          </Dialog.Close>
-          <Dialog.Close ref={cancel} render={<Dialog.Action />}>
-            <HugeiconsIcon icon={ArrowLeft01Icon} />
-            Cancel
-          </Dialog.Close>
-        </Dialog.Actions>
-      </Dialog.Content>
+    <Dialog.Root handle={deleteNoteDialog}>
+      {({ payload: note }) =>
+        note && (
+          <Dialog.Content initialFocus={cancel}>
+            <Dialog.Title className="py-4 wrap-anywhere">
+              Delete “{getNoteName(note)}” permanently?
+            </Dialog.Title>
+            <Dialog.Actions>
+              <Dialog.Close
+                render={<Dialog.Action className="text-danger" />}
+                onClick={() => confirm(note.id)}
+              >
+                <HugeiconsIcon icon={Delete02Icon} />
+                Delete
+              </Dialog.Close>
+              <Dialog.Close ref={cancel} render={<Dialog.Action />}>
+                <HugeiconsIcon icon={ArrowLeft01Icon} />
+                Cancel
+              </Dialog.Close>
+            </Dialog.Actions>
+          </Dialog.Content>
+        )
+      }
     </Dialog.Root>
   );
 }

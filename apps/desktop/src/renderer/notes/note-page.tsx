@@ -2,14 +2,13 @@ import { MarkdownEditor, type MarkdownEditorHandle } from "@jaquelene/markdown/e
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
-import { NoteOptions } from "#renderer/notes/note-options.tsx";
 import { defaultNoteName, type OpenNote } from "#renderer/notes/notes.ts";
 import { SaveError } from "#renderer/save-error.tsx";
 import { useStore } from "#renderer/store.ts";
 
 export function NotePage({ loadedNote }: { loadedNote: OpenNote }) {
   const [openNote] = useState(loadedNote);
-  const { id, name, text } = useStore(openNote);
+  const { name, text } = useStore(openNote);
   const editor = useRef<MarkdownEditorHandle>(null);
 
   function handleNameKeyDown(event: KeyboardEvent) {
@@ -26,20 +25,15 @@ export function NotePage({ loadedNote }: { loadedNote: OpenNote }) {
         contentClassName="note flex min-h-full flex-col"
         data-scroll-restoration-id={pageScrollId}
       >
-        <header className="note-header flex items-center gap-2">
-          <input
-            autoFocus={name === ""}
-            aria-label="Name"
-            className="min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:text-muted"
-            placeholder={defaultNoteName}
-            value={name}
-            onChange={(event) =>
-              openNote.set({ ...openNote.get(), name: event.currentTarget.value })
-            }
-            onKeyDown={handleNameKeyDown}
-          />
-          <NoteOptions noteId={id} />
-        </header>
+        <input
+          autoFocus={name === ""}
+          aria-label="Name"
+          className="note-name bg-transparent font-medium outline-none placeholder:text-muted"
+          placeholder={defaultNoteName}
+          value={name}
+          onChange={(event) => openNote.set({ ...openNote.get(), name: event.currentTarget.value })}
+          onKeyDown={handleNameKeyDown}
+        />
         <MarkdownEditor
           ref={editor}
           className="flex-1"

@@ -7,7 +7,7 @@ import type { ReactNode, RefObject } from "react";
 
 interface Props {
   label: string;
-  triggerRef: RefObject<HTMLButtonElement | null>;
+  triggerRef?: RefObject<HTMLButtonElement | null>;
   children: ReactNode;
 }
 

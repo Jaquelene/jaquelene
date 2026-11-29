@@ -50,7 +50,23 @@ function useLink({ render, className, ...props }: LinkProps, baseClassName: stri
 export function Item(props: LinkProps) {
   return useLink(
     props,
-    "interactive-quiet flex h-7 items-center gap-2 rounded-lg px-2 [&_svg]:size-4 [&_svg]:shrink-0",
+    "interactive-quiet flex h-7 items-center gap-2 rounded-lg px-2 group-hover/row:wash group-hover/row:text-foreground group-has-aria-expanded/row:wash group-has-aria-expanded/row:text-foreground [&_svg]:size-4 [&_svg]:shrink-0",
+  );
+}
+
+export function Row({ className, ...props }: ComponentProps<"div">) {
+  return <div {...props} className={cn("group/row relative", className)} />;
+}
+
+export function RowAction({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      {...props}
+      className={cn(
+        "absolute inset-y-0 right-0 opacity-0 group-hover/row:opacity-100 group-has-focus-visible/row:opacity-100 group-has-aria-expanded/row:opacity-100",
+        className,
+      )}
+    />
   );
 }
 

@@ -9,6 +9,7 @@ import { popupMotion } from "#ui/popup.ts";
 
 export const Root = Dialog.Root;
 export const Close = Dialog.Close;
+export const createHandle = Dialog.createHandle;
 
 const timing = "duration-200 ease-out data-ending-style:duration-150 data-ending-style:ease-in";
 

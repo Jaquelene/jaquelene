@@ -1,5 +1,5 @@
-import { Nav } from "@jaquelene/ui/nav";
-import { Link } from "@tanstack/react-router";
+import { DeleteNoteDialog } from "#renderer/notes/delete-note-dialog.tsx";
+import { NoteItem } from "#renderer/notes/note-item.tsx";
 import { getNoteName, notes } from "#renderer/notes/notes.ts";
 import { useStore } from "#renderer/store.ts";
 
@@ -12,13 +12,9 @@ export function NoteList() {
   return (
     <div className="flex flex-col gap-px pt-4">
       {sorted.map((note) => (
-        <Nav.Item
-          key={note.id}
-          render={<Link to="/library/notes/$noteId" params={{ noteId: note.id }} />}
-        >
-          <span className="truncate">{getNoteName(note)}</span>
-        </Nav.Item>
+        <NoteItem key={note.id} note={note} />
       ))}
+      <DeleteNoteDialog />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { Toaster } from "@jaquelene/ui/toast";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Outlet, useMatches } from "@tanstack/react-router";
 import { HistoryControls } from "#renderer/app-shell/history-controls.tsx";
+import { PageTitle } from "#renderer/app-shell/page-title.tsx";
 import { SectionLink } from "#renderer/app-shell/section-link.tsx";
 import { useAnnounceReady } from "#renderer/app-shell/use-announce-ready.ts";
 import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
@@ -23,7 +24,6 @@ export function AppShell() {
   useApplyPointerCursors();
   useApplyChatTextStyle();
   const sidebar = useSidebar();
-  const title = useMatches({ select: (matches) => matches.at(-1)?.staticData.title });
   const section = useMatches({
     select: (matches) => matches.findLast((match) => match.staticData.sidebar),
   });
@@ -65,7 +65,7 @@ export function AppShell() {
               </Tooltip.Content>
             </Tooltip.Root>
             <HistoryControls />
-            <h1 className="truncate font-medium">{title}</h1>
+            <PageTitle />
           </Shell.PanelHeader>
           <Shell.PanelContent>
             <Outlet />
