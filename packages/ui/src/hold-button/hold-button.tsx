@@ -11,7 +11,8 @@ export function HoldButton({ className, children, onClick, ...props }: Component
       type="button"
       {...mergeProps<"button">(handlers, props)}
       onClick={(event) => {
-        if (event.detail === 0) onClick?.(event);
+        const isPointerClick = event.detail > 0;
+        if (!isPointerClick) onClick?.(event);
       }}
       className={cn("relative isolate touch-none overflow-hidden", className)}
     >

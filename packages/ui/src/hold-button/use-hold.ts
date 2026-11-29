@@ -23,7 +23,7 @@ export function useHold() {
     animation.onfinish = () => {
       hold.current = undefined;
       if (animation.currentTime === holdDuration) button.click();
-      animation.cancel();
+      else animation.cancel();
     };
   }
 
