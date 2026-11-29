@@ -31,6 +31,11 @@ const reportStorageError = <A>(effect: Effect.Effect<A, StorageError>) =>
     Effect.mapError(() => new OpenRouterError({ problem: "StorageFailed" })),
   );
 
+const readKey = readDataFile(keyFile).pipe(
+  Effect.flatMap((file) => (file ? decrypt(file) : Effect.succeed(null))),
+  reportStorageError,
+);
+
 const readZeroDataRetention = Effect.gen(function* () {
   const file = yield* readDataFile(settingsFile);
   if (!file) return false;
@@ -41,10 +46,16 @@ const readZeroDataRetention = Effect.gen(function* () {
   Effect.orElseSucceed(() => true),
 );
 
+export interface OpenRouterCredentials {
+  readonly key: Redacted.Redacted;
+  readonly zeroDataRetention: boolean;
+}
+
 export class OpenRouter extends Context.Service<
   OpenRouter,
   {
     readonly changes: Stream.Stream<OpenRouterState>;
+    readonly credentials: Effect.Effect<OpenRouterCredentials | null, OpenRouterError>;
     readonly check: Effect.Effect<void>;
     readonly connect: (key: Redacted.Redacted) => Effect.Effect<void, OpenRouterError>;
     readonly disconnect: Effect.Effect<void>;
@@ -71,9 +82,7 @@ export class OpenRouter extends Context.Service<
           Effect.mapError(({ reason }) => new OpenRouterError({ problem: reason })),
         );
 
-      const checkSavedKey = readDataFile(keyFile).pipe(
-        Effect.flatMap((file) => (file ? decrypt(file) : Effect.succeed(null))),
-        reportStorageError,
+      const checkSavedKey = readKey.pipe(
         Effect.flatMap((key) =>
           key ? verify(key) : Effect.succeed<OpenRouterConnection>({ _tag: "Disconnected" }),
         ),
@@ -95,6 +104,11 @@ export class OpenRouter extends Context.Service<
             Effect.as(SubscriptionRef.changes(state)),
           ),
         ),
+        credentials: Effect.gen(function* () {
+          const key = yield* readKey;
+          const { zeroDataRetention } = yield* SubscriptionRef.get(state);
+          return key && { key, zeroDataRetention };
+        }),
         check: FiberHandle.run(
           checking,
           Effect.andThen(setConnection({ _tag: "Checking" }), checkSavedKey),

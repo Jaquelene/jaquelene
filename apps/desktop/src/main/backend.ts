@@ -5,7 +5,11 @@ import { RpcServer } from "effect/rpc";
 import { ipcMain, type IpcMainEvent } from "electron";
 import { connectChannel } from "#bridge/channel.ts";
 import { BackendRpcs } from "#bridge/rpc.ts";
+import { ChatStore } from "#main/chats/chat-store.ts";
+import { Chats } from "#main/chats/chats.ts";
+import { Models } from "#main/models/models.ts";
 import { OpenRouter } from "#main/providers/openrouter.ts";
+import { layerDatabase } from "#main/storage/database.ts";
 
 function listen(accept: (port: ServerPort) => void) {
   const onConnect = ({ ports: [port] }: IpcMainEvent) => {
@@ -20,19 +24,29 @@ function listen(accept: (port: ServerPort) => void) {
 const layerHandlers = BackendRpcs.toLayer(
   Effect.gen(function* () {
     const openRouter = yield* OpenRouter;
+    const models = yield* Models;
+    const chats = yield* Chats;
     return BackendRpcs.of({
-      Greet: () => Effect.succeed("Hello world"),
       WatchOpenRouter: () => openRouter.changes,
       CheckOpenRouter: () => openRouter.check,
       ConnectOpenRouter: ({ key }) => openRouter.connect(key),
       DisconnectOpenRouter: () => openRouter.disconnect,
       SetOpenRouterZeroDataRetention: ({ enabled }) => openRouter.setZeroDataRetention(enabled),
+      WatchModels: () => models.changes,
+      WatchChats: () => chats.changes,
+      WatchChat: ({ chatId }) => chats.watch(chatId),
+      StartChat: (message) => chats.start(message),
+      SendMessage: ({ chatId, ...message }) => chats.send(chatId, message),
+      StopReply: ({ chatId }) => chats.stop(chatId),
     });
   }),
 );
 
 export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: true }).pipe(
   Layer.provide(layerHandlers),
+  Layer.provide([Models.layer, Chats.layer]),
+  Layer.provide(ChatStore.layer),
+  Layer.provide(layerDatabase),
   Layer.provide(OpenRouter.layer),
   Layer.provide(FetchHttpClient.layer),
   Layer.provide(layerServerProtocol(listen)),

@@ -3,7 +3,7 @@ import path from "node:path";
 import { app } from "electron";
 import { tryStorage } from "#main/storage/storage-error.ts";
 
-function resolve(name: string) {
+export function dataPath(name: string) {
   return path.join(app.getPath("userData"), name);
 }
 
@@ -17,7 +17,7 @@ function isMissing(error: unknown) {
 
 export function readDataFile(name: string) {
   return tryStorage(() =>
-    readFile(resolve(name)).catch((error: unknown) => {
+    readFile(dataPath(name)).catch((error: unknown) => {
       if (isMissing(error)) return null;
       throw error;
     }),
@@ -26,8 +26,8 @@ export function readDataFile(name: string) {
 
 export function writeDataFile(name: string, data: string | Buffer) {
   return tryStorage(async () => {
-    const file = resolve(name);
-    const temporaryFile = resolve(temporaryName(name));
+    const file = dataPath(name);
+    const temporaryFile = dataPath(temporaryName(name));
     await mkdir(path.dirname(file), { recursive: true });
     await writeFile(temporaryFile, data, { mode: 0o600, flush: true });
     await rename(temporaryFile, file);
@@ -36,7 +36,7 @@ export function writeDataFile(name: string, data: string | Buffer) {
 
 export function removeDataFile(name: string) {
   return tryStorage(async () => {
-    await rm(resolve(temporaryName(name)), { force: true });
-    await rm(resolve(name), { force: true });
+    await rm(dataPath(temporaryName(name)), { force: true });
+    await rm(dataPath(name), { force: true });
   });
 }

@@ -1,0 +1,122 @@
+import { Context, Effect, Layer, Schema } from "effect";
+import { SqlClient, SqlSchema } from "effect/sql";
+import { Chat, ChatMessage } from "#bridge/chats.ts";
+
+const StoredMessage = Schema.Struct({
+  ...ChatMessage.fields,
+  model: Schema.String,
+  provider: Schema.NullOr(Schema.String),
+  generationId: Schema.NullOr(Schema.String),
+  cost: Schema.NullOr(Schema.Number),
+});
+export type StoredMessage = typeof StoredMessage.Type;
+
+export interface Turn {
+  readonly prompt: StoredMessage;
+  readonly reply: StoredMessage;
+}
+
+export class ChatStore extends Context.Service<
+  ChatStore,
+  {
+    readonly list: Effect.Effect<ReadonlyArray<Chat>>;
+    readonly messages: (chatId: string) => Effect.Effect<ReadonlyArray<StoredMessage>>;
+    readonly create: (chat: Chat, turn: Turn) => Effect.Effect<void>;
+    readonly append: (chatId: string, turn: Turn) => Effect.Effect<void>;
+    readonly saveReply: (reply: StoredMessage) => Effect.Effect<void>;
+    readonly stopUnfinishedReplies: Effect.Effect<void>;
+  }
+>()("@jaquelene/desktop/ChatStore") {
+  static readonly layer = Layer.effect(ChatStore)(
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+
+      const findChats = SqlSchema.findAll({
+        Request: Schema.Void,
+        Result: Chat,
+        execute: () => sql`SELECT id, title, model FROM chats ORDER BY updated_at DESC`,
+      });
+
+      const findMessages = SqlSchema.findAll({
+        Request: Schema.String,
+        Result: StoredMessage,
+        execute: (chatId) => sql`
+          WITH RECURSIVE thread (id, depth) AS (
+            SELECT last_message_id, 0 FROM chats WHERE id = ${chatId}
+            UNION ALL
+            SELECT messages.parent_id, thread.depth + 1
+            FROM thread
+            JOIN messages ON messages.id = thread.id
+            WHERE messages.parent_id IS NOT NULL
+          )
+          SELECT
+            messages.id, role, status, text, error, model, provider,
+            generation_id AS "generationId", cost
+          FROM thread
+          JOIN messages ON messages.id = thread.id
+          ORDER BY thread.depth DESC
+        `,
+      });
+
+      const insertMessage = (
+        chatId: string,
+        parentId: string | null,
+        { id, role, status, text, model }: StoredMessage,
+        createdAt: number,
+      ) => sql`
+        INSERT INTO messages (id, chat_id, parent_id, role, status, text, model, created_at)
+        VALUES (${id}, ${chatId}, ${parentId}, ${role}, ${status}, ${text}, ${model}, ${createdAt})
+      `;
+
+      const insertTurn = Effect.fnUntraced(function* (
+        chatId: string,
+        parentId: string | null,
+        { prompt, reply }: Turn,
+        createdAt: number,
+      ) {
+        yield* insertMessage(chatId, parentId, prompt, createdAt);
+        yield* insertMessage(chatId, prompt.id, reply, createdAt);
+      });
+
+      return ChatStore.of({
+        list: findChats(undefined).pipe(Effect.orDie),
+        messages: (chatId) => findMessages(chatId).pipe(Effect.orDie),
+        create: ({ id, title, model }, turn) =>
+          Effect.gen(function* () {
+            const now = Date.now();
+            yield* sql`
+              INSERT INTO chats (id, title, model, last_message_id, updated_at)
+              VALUES (${id}, ${title}, ${model}, ${turn.reply.id}, ${now})
+            `;
+            yield* insertTurn(id, null, turn, now);
+          }).pipe(sql.withTransaction, Effect.orDie),
+        append: (chatId, turn) =>
+          Effect.gen(function* () {
+            const now = Date.now();
+            const [chat] = yield* sql<{ parentId: string }>`
+              SELECT last_message_id AS "parentId" FROM chats WHERE id = ${chatId}
+            `;
+            if (!chat) return yield* Effect.die(new Error(`Chat ${chatId} does not exist`));
+            yield* insertTurn(chatId, chat.parentId, turn, now);
+            yield* sql`
+              UPDATE chats
+              SET model = ${turn.reply.model}, last_message_id = ${turn.reply.id}, updated_at = ${now}
+              WHERE id = ${chatId}
+            `;
+          }).pipe(sql.withTransaction, Effect.orDie),
+        saveReply: ({ id, status, text, error, provider, generationId, cost }) =>
+          sql`
+            UPDATE messages
+            SET status = ${status}, text = ${text}, error = ${error}, provider = ${provider},
+              generation_id = ${generationId}, cost = ${cost}
+            WHERE id = ${id}
+          `.pipe(Effect.asVoid, Effect.orDie),
+        stopUnfinishedReplies:
+          sql`UPDATE messages SET status = 'stopped' WHERE status = 'streaming'`.pipe(
+            Effect.asVoid,
+            Effect.orDie,
+          ),
+      });
+    }),
+  );
+}
