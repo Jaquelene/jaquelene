@@ -1,6 +1,8 @@
 import { createHashHistory, createRouter } from "@tanstack/react-router";
 import { Schema } from "effect";
 import type { ReactNode } from "react";
+import { PageError } from "#renderer/app-shell/page-error.tsx";
+import { PageLoading } from "#renderer/app-shell/page-loading.tsx";
 import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
 import { routeTree } from "#renderer/routeTree.gen.ts";
@@ -13,6 +15,8 @@ if (!window.location.hash) history.replace(lastPage.get());
 export const router = createRouter({
   routeTree,
   history,
+  defaultErrorComponent: PageError,
+  defaultPendingComponent: PageLoading,
   defaultPreload: "intent",
   scrollRestoration: true,
   scrollToTopSelectors: [`[data-scroll-restoration-id="${pageScrollId}"]`],
