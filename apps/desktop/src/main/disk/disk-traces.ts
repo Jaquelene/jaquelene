@@ -9,6 +9,7 @@ import { tryStorage } from "#main/storage/storage-error.ts";
 
 const appFileName = /^\.?app\.jaquelene\.desktop(\.|$)/;
 const installerFileName = /^app\.jaquelene\.desktop\.ShipIt(\.|$)/;
+const profileCacheName = /Cache$/;
 const updaterCacheName = "@jaquelenedesktop-updater";
 const crashReportName = /^Jaquelene( Helper.*)?[-_]/;
 const measureInterval = "10 seconds";
@@ -26,6 +27,11 @@ interface Source {
   name?: RegExp;
 }
 
+function classifyProfileFile(name: string): DiskTraceKind {
+  if (isDatabaseFile(name)) return "chats";
+  return profileCacheName.test(name) ? "caches" : "other";
+}
+
 async function findAppData(): Promise<Target[]> {
   const userData = app.getPath("userData");
   const logs = app.getPath("logs");
@@ -34,7 +40,7 @@ async function findAppData(): Promise<Target[]> {
     file === logs
       ? { kind: "other", place: "logs", file }
       : {
-          kind: isDatabaseFile(path.basename(file)) ? "chats" : "other",
+          kind: classifyProfileFile(path.basename(file)),
           place: "appData",
           file,
           location: userData,
@@ -47,7 +53,7 @@ async function searchSource({ place, directories, name = appFileName }: Source):
   return files.map((file) =>
     installerFileName.test(path.basename(file))
       ? { kind: "updates", place: "updateFiles", file }
-      : { kind: "other", place, file },
+      : { kind: place === "caches" ? "caches" : "other", place, file },
   );
 }
 
