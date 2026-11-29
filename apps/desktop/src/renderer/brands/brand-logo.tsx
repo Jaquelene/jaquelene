@@ -24,7 +24,7 @@ export function BrandLogo({ brand: { id, name } }: { brand: Brand }) {
       return (
         <span
           aria-hidden
-          className="grid size-4 shrink-0 place-items-center rounded-sm bg-fill text-[0.625rem] leading-none font-medium text-foreground uppercase"
+          className="grid size-4 shrink-0 place-items-center rounded-sm bg-fill text-xs text-foreground uppercase"
         >
           {name.charAt(0)}
         </span>

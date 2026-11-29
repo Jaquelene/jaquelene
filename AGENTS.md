@@ -7,6 +7,13 @@
 - After a fix, retry only what failed.
 - Leave visual checks to the user.
 
+## Typography
+
+- Each text style changes one thing from body text: titles change weight, secondary text changes color, and small text changes size.
+- Never combine these changes.
+- Use small text only where space is tight.
+- Space titles and their descriptions 2px apart, related items 8px, card content 16px and sections 24px.
+
 ## Docs
 
 - Docs have only what code can't show. No descriptions, tours, procedures or examples that restate code.

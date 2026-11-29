@@ -2,7 +2,7 @@ import { Item } from "@jaquelene/ui/item";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { type DiskTrace, DiskTraceKind } from "#bridge/disk.ts";
 import { formatBytes } from "#renderer/disk/format-bytes.ts";
-import { Size } from "#renderer/disk/size.tsx";
+import { SeriesItem } from "#renderer/series-item.tsx";
 
 const kindDetails: Record<DiskTraceKind, { label: string; description: string; color: string }> = {
   chats: { label: "Chats", description: "Your saved chats", color: "bg-series-1" },
@@ -38,11 +38,11 @@ export function DiskUsage({ traces }: { traces: readonly DiskTrace[] }) {
 
   return (
     <Item.Group>
-      <div className="grid gap-2 py-4">
-        <div className="flex justify-between gap-6">
-          <span>Jaquelene’s data</span>
+      <Item.Body>
+        <Item.Header>
+          <Item.Title>Jaquelene’s data</Item.Title>
           <span className="tabular-nums">{formatBytes(sumBytes(traces))}</span>
-        </div>
+        </Item.Header>
         <div aria-hidden className="flex gap-0.5 overflow-hidden rounded-full">
           {usage.map(({ kind, label, color, bytes }) => (
             <Tooltip.Root key={kind}>
@@ -55,18 +55,15 @@ export function DiskUsage({ traces }: { traces: readonly DiskTrace[] }) {
             </Tooltip.Root>
           ))}
         </div>
-      </div>
+      </Item.Body>
       {usage.map(({ kind, label, description, color, bytes }) => (
-        <Item.Root key={kind}>
-          <div className="flex min-w-0 gap-3">
-            <span className={`mt-1.25 size-2.5 shrink-0 rounded-full ${color}`} />
-            <Item.Content>
-              <div>{label}</div>
-              <Item.Description>{description}</Item.Description>
-            </Item.Content>
-          </div>
-          <Size bytes={bytes} />
-        </Item.Root>
+        <SeriesItem
+          key={kind}
+          label={label}
+          description={description}
+          color={color}
+          value={formatBytes(bytes)}
+        />
       ))}
     </Item.Group>
   );

@@ -25,13 +25,13 @@ export function ModelTable({ models }: { models: readonly ModelUsage[] }) {
       <Item.SectionTitle id="usage-models">Models</Item.SectionTitle>
       <Item.Group>
         <table aria-labelledby="usage-models" className="w-full text-right tabular-nums">
-          <thead className="text-xs text-muted">
+          <thead className="text-muted">
             <tr className="border-b border-line">
-              <th scope="col" className="w-full py-2.5 text-left font-normal">
+              <th scope="col" className="w-full py-3 text-left">
                 Model
               </th>
               {columns.map((column) => (
-                <th key={column} scope="col" className="py-2.5 pl-5 font-normal">
+                <th key={column} scope="col" className="py-3 pl-5">
                   {column}
                 </th>
               ))}
@@ -44,7 +44,7 @@ export function ModelTable({ models }: { models: readonly ModelUsage[] }) {
               const name = model?.name ?? id;
               return (
                 <tr key={`${provider}/${id}`}>
-                  <th scope="row" className="max-w-0 py-3 font-normal">
+                  <th scope="row" className="max-w-0 py-3">
                     <div className="flex items-center gap-3">
                       <BrandLogo brand={model?.maker ?? { id, name }} />
                       <span className="truncate">{name}</span>

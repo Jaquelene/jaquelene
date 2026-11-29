@@ -13,7 +13,7 @@ export function Content({ side, align = "start", className, ...props }: ContentP
   return (
     <Popover.Portal>
       <Popover.Positioner {...positionerProps} side={side} align={align} sideOffset={6}>
-        <Popover.Popup {...props} className={cn(popupSurface, "grid gap-3 p-3", className)} />
+        <Popover.Popup {...props} className={cn(popupSurface, "grid gap-4 p-4", className)} />
       </Popover.Positioner>
     </Popover.Portal>
   );

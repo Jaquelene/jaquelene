@@ -1,11 +1,12 @@
 import ArrowRight01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowRight01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Collapsible } from "@jaquelene/ui/collapsible";
+import { Item } from "@jaquelene/ui/item";
 import type { ReleaseNotes } from "#bridge/release-notes.ts";
 
 function ChangeList({ changes }: { changes: readonly string[] }) {
   return (
-    <ul className="list-disc space-y-1 pl-4 marker:text-muted">
+    <ul className="list-disc space-y-2 pl-4 marker:text-muted">
       {changes.map((change) => (
         <li key={change}>{change}</li>
       ))}
@@ -20,13 +21,13 @@ interface Props {
 
 export function WhatsNew({ notes: { from, to, features, fixes }, installed = false }: Props) {
   return (
-    <section className="grid gap-3">
-      <header className="grid gap-0.5">
-        <h2 className="font-medium">What’s new since {from}</h2>
-        <p className="text-xs text-muted">
+    <section className="grid gap-4">
+      <Item.Content>
+        <Item.Title>What’s new since {from}</Item.Title>
+        <Item.Subtitle>
           {installed ? "Updated" : "Update"} to {to}
-        </p>
-      </header>
+        </Item.Subtitle>
+      </Item.Content>
       {features.length > 0 ? (
         <>
           <ChangeList changes={features} />

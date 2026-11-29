@@ -12,7 +12,7 @@ export const Route = createFileRoute("/settings/appearance")({
 
 function Appearance() {
   return (
-    <div className="grid gap-6">
+    <Item.Sections>
       <Item.Group>
         <ThemeItem />
         <PreferenceSwitchItem
@@ -22,6 +22,6 @@ function Appearance() {
         />
       </Item.Group>
       <ChatTextStyleSettings />
-    </div>
+    </Item.Sections>
   );
 }

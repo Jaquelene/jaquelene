@@ -23,7 +23,7 @@ export function Tab({ className, ...props }: WithClassName<Tabs.Tab.Props>) {
     <Tabs.Tab
       {...props}
       className={cn(
-        "flex h-7 items-center inner-rounded-0.5 px-3 font-medium text-muted transition-colors select-none hover:text-foreground data-active:text-foreground",
+        "flex h-7 items-center inner-rounded-0.5 px-3 text-muted transition-colors select-none hover:text-foreground data-active:text-foreground",
         className,
       )}
     />

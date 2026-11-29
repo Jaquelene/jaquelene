@@ -3,12 +3,16 @@ import { cn } from "cn";
 import type { ComponentProps } from "react";
 import type { WithClassName } from "#ui/class-name.ts";
 
+export function Sections({ className, ...props }: ComponentProps<"div">) {
+  return <div {...props} className={cn("grid gap-6", className)} />;
+}
+
 export function Section({ className, ...props }: ComponentProps<"section">) {
   return <section {...props} className={cn("grid gap-2", className)} />;
 }
 
 export function SectionTitle({ className, ...props }: ComponentProps<"h2">) {
-  return <h2 {...props} className={cn("flex items-center gap-2 px-4 font-medium", className)} />;
+  return <Title {...props} className={cn("flex items-center gap-2 px-4", className)} />;
 }
 
 export function Group({ className, ...props }: ComponentProps<"div">) {
@@ -20,11 +24,27 @@ export function Group({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
+export function Body({ className, ...props }: ComponentProps<"div">) {
+  return <div {...props} className={cn("grid gap-4 py-4", className)} />;
+}
+
+export function Header({ className, ...props }: ComponentProps<"header">) {
+  return <header {...props} className={cn("flex justify-between gap-6", className)} />;
+}
+
+export function Title({ className, ...props }: ComponentProps<"h2">) {
+  return <h2 {...props} className={cn("font-medium", className)} />;
+}
+
+export function Subtitle({ className, ...props }: ComponentProps<"p">) {
+  return <p {...props} className={cn("text-muted", className)} />;
+}
+
 export function Root({ className, ...props }: WithClassName<Field.Root.Props>) {
   return (
     <Field.Root
       {...props}
-      className={cn("flex min-h-16 items-center justify-between gap-6 py-3", className)}
+      className={cn("flex min-h-16 items-center justify-between gap-6 py-2", className)}
     />
   );
 }
@@ -38,7 +58,7 @@ export function Label({ className, ...props }: WithClassName<Field.Label.Props>)
 }
 
 export function Description({ className, ...props }: WithClassName<Field.Description.Props>) {
-  return <Field.Description {...props} className={cn("text-xs text-muted", className)} />;
+  return <Field.Description {...props} className={cn("text-muted", className)} />;
 }
 
 export function Control({ className, ...props }: ComponentProps<"div">) {

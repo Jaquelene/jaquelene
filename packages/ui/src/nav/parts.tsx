@@ -26,11 +26,7 @@ export function Group({ className, ...props }: ComponentProps<"div">) {
 
 export function GroupLabel({ className, ...props }: Omit<ComponentProps<"div">, "id">) {
   return (
-    <div
-      {...props}
-      id={use(GroupLabelContext)}
-      className={cn("px-2 pb-1 text-xs font-medium text-muted", className)}
-    />
+    <div {...props} id={use(GroupLabelContext)} className={cn("px-2 pb-1 text-muted", className)} />
   );
 }
 
@@ -54,7 +50,7 @@ function useLink({ render, className, ...props }: LinkProps, baseClassName: stri
 export function Item(props: LinkProps) {
   return useLink(
     props,
-    "interactive-quiet flex h-7 items-center gap-2 rounded-lg px-2 font-medium [&_svg]:size-4 [&_svg]:shrink-0",
+    "interactive-quiet flex h-7 items-center gap-2 rounded-lg px-2 [&_svg]:size-4 [&_svg]:shrink-0",
   );
 }
 

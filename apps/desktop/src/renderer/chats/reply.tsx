@@ -26,8 +26,8 @@ export function Reply({ message }: { message: ChatMessage }) {
       )}
       {text && <RevealedText text={text} isUnfinished={isUnfinished} />}
       {isStreaming && !isThinking && <Pause text={text} />}
-      {status === "stopped" && <p className="font-sans text-xs text-muted">Stopped</p>}
-      {error && <p className="font-sans text-xs text-danger">{error}</p>}
+      {status === "stopped" && <p className="font-sans text-sm text-muted">Stopped</p>}
+      {error && <p className="font-sans text-sm text-danger">{error}</p>}
     </div>
   );
 }
