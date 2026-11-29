@@ -1,3 +1,4 @@
+import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Dialog } from "@base-ui/react/dialog";
 import { Field as BaseField } from "@base-ui/react/field";
 import { useRender } from "@base-ui/react/use-render";
@@ -8,6 +9,7 @@ import { dialogRow, dialogRows } from "#ui/dialog-row.ts";
 import { popupMotion } from "#ui/popup.ts";
 
 export const Root = Dialog.Root;
+export const AlertRoot = AlertDialog.Root;
 export const Close = Dialog.Close;
 export const createHandle = Dialog.createHandle;
 
@@ -43,6 +45,24 @@ export function Title({ className, ...props }: WithClassName<Dialog.Title.Props>
       {...props}
       className={cn("flex min-h-14 items-center px-5 font-medium", className)}
     />
+  );
+}
+
+export function Subject({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      {...props}
+      className={cn(
+        "mx-5 mt-4 w-fit max-w-56 truncate rounded-full bg-fill px-2 py-0.5",
+        className,
+      )}
+    />
+  );
+}
+
+export function Description({ className, ...props }: WithClassName<Dialog.Description.Props>) {
+  return (
+    <Dialog.Description {...props} className={cn("flex min-h-14 items-center px-5", className)} />
   );
 }
 

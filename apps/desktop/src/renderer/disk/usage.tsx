@@ -23,46 +23,45 @@ const kindDetails: Record<DiskTraceKind, { label: string; description: string; c
   },
 };
 
-function sumBytes(traces: readonly DiskTrace[]) {
-  return traces.reduce((total, { bytes }) => total + bytes, 0);
-}
-
 export function DiskUsage({ traces }: { traces: readonly DiskTrace[] }) {
-  const usage = DiskTraceKind.literals
-    .map((kind) => ({
-      kind,
-      ...kindDetails[kind],
-      bytes: sumBytes(traces.filter((trace) => trace.kind === kind)),
-    }))
-    .filter(({ bytes }) => bytes > 0);
+  const bytesByKind = new Map<DiskTraceKind, number>();
+  let totalBytes = 0;
+  for (const { kind, bytes } of traces) {
+    totalBytes += bytes;
+    bytesByKind.set(kind, (bytesByKind.get(kind) ?? 0) + bytes);
+  }
+  const usage = DiskTraceKind.literals.flatMap((kind) => {
+    const bytes = bytesByKind.get(kind) ?? 0;
+    return bytes > 0 ? [{ kind, ...kindDetails[kind], bytes, value: formatBytes(bytes) }] : [];
+  });
 
   return (
     <Item.Group>
       <Item.Body>
         <Item.Header>
           <Item.Title>Jaquelene’s data</Item.Title>
-          <span className="tabular-nums">{formatBytes(sumBytes(traces))}</span>
+          <span className="tabular-nums">{formatBytes(totalBytes)}</span>
         </Item.Header>
         <div aria-hidden className="flex gap-0.5 overflow-hidden rounded-full">
-          {usage.map(({ kind, label, color, bytes }) => (
+          {usage.map(({ kind, label, color, bytes, value }) => (
             <Tooltip.Root key={kind}>
               <Tooltip.Trigger
                 render={<div className={`h-2 min-w-1 ${color}`} style={{ flexGrow: bytes }} />}
               />
               <Tooltip.Content>
-                {label} · {formatBytes(bytes)}
+                {label} · {value}
               </Tooltip.Content>
             </Tooltip.Root>
           ))}
         </div>
       </Item.Body>
-      {usage.map(({ kind, label, description, color, bytes }) => (
+      {usage.map(({ kind, label, description, color, value }) => (
         <SeriesItem
           key={kind}
           label={label}
           description={description}
           color={color}
-          value={formatBytes(bytes)}
+          value={value}
         />
       ))}
     </Item.Group>

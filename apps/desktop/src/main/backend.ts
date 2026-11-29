@@ -50,6 +50,7 @@ const layerHandlers = BackendRpcs.toLayer(
       RegenerateReply: ({ chatId, choice }) => chats.regenerate(chatId, choice),
       SelectVersion: ({ chatId, messageId }) => chats.selectVersion(chatId, messageId),
       StopReply: ({ chatId }) => chats.stop(chatId),
+      DeleteChats: ({ chatIds }) => chats.delete(chatIds),
       WatchNotes: () => noteStore.changes,
       GetNote: ({ id }) => noteStore.get(id),
       CreateNote: () => noteStore.create,

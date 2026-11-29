@@ -48,9 +48,21 @@ function useLink({ render, className, ...props }: LinkProps, baseClassName: stri
   });
 }
 
-export function Item(props: LinkProps) {
+interface ItemProps extends LinkProps {
+  selected?: boolean;
+}
+
+export function Item({ selected, className, ...props }: ItemProps) {
   return useLink(
-    props,
+    {
+      "aria-description": selected ? "Selected" : undefined,
+      ...props,
+      className: cn(
+        selected && "bg-selected text-foreground",
+        selected === false && "aria-[current=page]:bg-transparent",
+        className,
+      ),
+    },
     "interactive-quiet flex h-7 items-center gap-2 rounded-lg px-2 group-hover/row:wash group-hover/row:text-foreground group-data-active/row:wash group-data-active/row:text-foreground [&_svg]:size-4 [&_svg]:shrink-0",
   );
 }

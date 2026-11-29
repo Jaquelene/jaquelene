@@ -56,4 +56,5 @@ export class ChatRpcs extends RpcGroup.make(
     error: ChangeError,
   }),
   Rpc.make("StopReply", { payload: ChatTarget }),
+  Rpc.make("DeleteChats", { payload: { chatIds: Schema.Array(Schema.String) } }),
 ) {}
