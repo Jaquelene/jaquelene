@@ -1,10 +1,4 @@
-import { useSyncExternalStore } from "react";
-
-interface Preference<Value> {
-  get: () => Value;
-  set: (value: Value) => void;
-  subscribe: (listener: () => void) => () => void;
-}
+import { createStore, type Store, useStore } from "#renderer/store.ts";
 
 function readStored(key: string): unknown {
   try {
@@ -21,26 +15,19 @@ function isSameType<Value>(value: unknown, reference: Value): value is Value {
 export function createPreference<Value extends boolean | number>(
   key: string,
   defaultValue: Value,
-): Preference<Value> {
-  const listeners = new Set<() => void>();
+): Store<Value> {
   const stored = readStored(key);
-  let current = isSameType(stored, defaultValue) ? stored : defaultValue;
+  const store = createStore(isSameType(stored, defaultValue) ? stored : defaultValue);
 
   return {
-    get: () => current,
+    ...store,
     set(value) {
-      current = value;
       localStorage.setItem(key, JSON.stringify(value));
-      for (const listener of listeners) listener();
-    },
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
+      store.set(value);
     },
   };
 }
 
-export function usePreference<Value>(preference: Preference<Value>) {
-  const value = useSyncExternalStore(preference.subscribe, preference.get);
-  return [value, preference.set] as const;
+export function usePreference<Value>(preference: Store<Value>) {
+  return [useStore(preference), preference.set] as const;
 }
