@@ -8,21 +8,20 @@ const prompt: ChatMessage = {
   ...completed,
   id: "prompt",
   role: "user",
-  text: "How do I check the size of a folder?",
+  text: "*I shake the rain from my coat and step up to the bar.* “Got a room for the night?”",
 };
 
 const reply: ChatMessage = {
   ...completed,
   id: "reply",
   role: "assistant",
-  text: `Open Terminal and use \`du\`:
+  text: `*The innkeeper looks up from her ledger and eyes the mud on your boots.*
 
-\`\`\`sh
-du -sh ~/Downloads
-\`\`\`
+“One left, top of the stairs. It’s warm, and it’s dry.”
 
-- **-s** shows a single total
-- **-h** uses *readable* units, like MB or GB`,
+*She slides a brass key across the bar, but keeps one finger on it.*
+
+“If something knocks tonight, **don’t answer**. It’s never a guest.”`,
 };
 
 export function ChatPreview() {
