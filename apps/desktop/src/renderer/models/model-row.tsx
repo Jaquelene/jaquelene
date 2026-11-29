@@ -2,7 +2,6 @@ import StarIcon from "@hugeicons-pro/core-stroke-rounded/StarIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { IconButton } from "@jaquelene/ui/icon-button";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
-import { CapabilityIcons } from "#renderer/models/capability-icons.tsx";
 import { effortLabels } from "#renderer/models/format-model.ts";
 import type { ModelOption } from "#renderer/models/model-choice.ts";
 import { SelectionTick } from "#renderer/models/selection-tick.tsx";
@@ -55,7 +54,6 @@ export function ModelRow({
         {showsEffort && choice.effort && (
           <span className="shrink-0 text-muted">{effortLabels[choice.effort]}</span>
         )}
-        <CapabilityIcons capabilities={model.capabilities} />
       </div>
       {shortcut && <span className="shrink-0 px-2 text-muted">{shortcut}</span>}
       <IconButton

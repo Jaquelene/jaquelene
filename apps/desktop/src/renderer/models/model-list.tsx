@@ -2,6 +2,7 @@ import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { type KeyboardEvent, type RefObject, useEffect, useId, useRef, useState } from "react";
 import type { Model, ModelChoice } from "#bridge/providers.ts";
+import { CapabilityIcons } from "#renderer/models/capability-icons.tsx";
 import { useFavoriteModels } from "#renderer/models/favorite-models.ts";
 import { formatModelDetails } from "#renderer/models/format-model.ts";
 import { isSameModel, type ModelOption } from "#renderer/models/model-choice.ts";
@@ -155,7 +156,10 @@ export function ModelList({
 function ModelDetails({ model }: { model: Model }) {
   return (
     <footer className="flex h-10 shrink-0 items-center justify-between gap-4 border-t border-edge px-3.5 text-muted">
-      <span className="truncate">{model.maker.name}</span>
+      <span className="flex min-w-0 items-center gap-2">
+        <span className="truncate">{model.maker.name}</span>
+        <CapabilityIcons capabilities={model.capabilities} />
+      </span>
       <span className="shrink-0 tabular-nums">{formatModelDetails(model)}</span>
     </footer>
   );

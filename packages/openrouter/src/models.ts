@@ -57,9 +57,8 @@ function getCapabilities({ architecture, supported_parameters }: typeof ApiModel
   const supports = {
     vision: architecture.input_modalities.includes("image"),
     reasoning: supported_parameters.includes("reasoning"),
-    tools: supported_parameters.includes("tools"),
   };
-  return (["vision", "reasoning", "tools"] as const).filter((capability) => supports[capability]);
+  return (["vision", "reasoning"] as const).filter((capability) => supports[capability]);
 }
 
 const fetchModels = Effect.fnUntraced(function* (
