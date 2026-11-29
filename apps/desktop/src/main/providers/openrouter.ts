@@ -16,7 +16,12 @@ import {
   OpenRouterError,
   type OpenRouterState,
 } from "#bridge/openrouter.ts";
-import { readDataFile, removeDataFile, writeDataFile } from "#main/storage/data-file.ts";
+import {
+  readDataFile,
+  removeDataFile,
+  type StorageError,
+  writeDataFile,
+} from "#main/storage/data-file.ts";
 import { readSecretFile, writeSecretFile } from "#main/storage/secret-file.ts";
 
 const keyFile = "openrouter.key";
@@ -24,7 +29,11 @@ const settingsFile = "openrouter.json";
 
 const Settings = Schema.fromJsonString(Schema.Struct({ zeroDataRetention: Schema.Boolean }));
 
-const storageFailed = () => new OpenRouterError({ problem: "StorageFailed" });
+const reportStorageError = <A>(effect: Effect.Effect<A, StorageError>) =>
+  effect.pipe(
+    Effect.tapError((error) => Effect.logError("OpenRouter data could not be accessed", error)),
+    Effect.mapError(() => new OpenRouterError({ problem: "StorageFailed" })),
+  );
 
 const readZeroDataRetention = Effect.gen(function* () {
   const file = yield* readDataFile(settingsFile);
@@ -69,7 +78,7 @@ export class OpenRouter extends Context.Service<
         );
 
       const checkSavedKey = readSecretFile(keyFile).pipe(
-        Effect.mapError(storageFailed),
+        reportStorageError,
         Effect.flatMap((key) =>
           key ? verify(key) : Effect.succeed<OpenRouterConnection>({ _tag: "Disconnected" }),
         ),
@@ -79,13 +88,11 @@ export class OpenRouter extends Context.Service<
         Effect.flatMap(setConnection),
       );
 
-      const saveConnection = <E>(save: Effect.Effect<void, E>, connection: OpenRouterConnection) =>
-        save.pipe(
-          Effect.mapError(storageFailed),
-          Effect.andThen(FiberHandle.clear(checking)),
-          Effect.andThen(setConnection(connection)),
-          Effect.uninterruptible,
-        );
+      const replaceConnection = (connection: OpenRouterConnection) =>
+        Effect.andThen(FiberHandle.clear(checking), setConnection(connection));
+
+      const commit = (save: Effect.Effect<void, StorageError>, updateState: Effect.Effect<void>) =>
+        save.pipe(reportStorageError, Effect.andThen(updateState), Effect.uninterruptible);
 
       return OpenRouter.of({
         changes: Stream.unwrap(
@@ -100,25 +107,22 @@ export class OpenRouter extends Context.Service<
         connect: (key) =>
           verify(key).pipe(
             Effect.flatMap((connection) =>
-              saveConnection(writeSecretFile(keyFile, key), connection),
+              commit(writeSecretFile(keyFile, key), replaceConnection(connection)),
             ),
             exclusively,
           ),
-        disconnect: saveConnection(removeDataFile(keyFile), { _tag: "Disconnected" }).pipe(
-          exclusively,
-        ),
+        disconnect: commit(
+          removeDataFile(keyFile),
+          replaceConnection({ _tag: "Disconnected" }),
+        ).pipe(exclusively),
         setZeroDataRetention: (enabled) =>
-          writeDataFile(settingsFile, JSON.stringify({ zeroDataRetention: enabled })).pipe(
-            Effect.mapError(storageFailed),
-            Effect.andThen(
-              SubscriptionRef.update(state, (current) => ({
-                ...current,
-                zeroDataRetention: enabled,
-              })),
-            ),
-            Effect.uninterruptible,
-            exclusively,
-          ),
+          commit(
+            writeDataFile(settingsFile, JSON.stringify({ zeroDataRetention: enabled })),
+            SubscriptionRef.update(state, (current) => ({
+              ...current,
+              zeroDataRetention: enabled,
+            })),
+          ).pipe(exclusively),
       });
     }),
   );
