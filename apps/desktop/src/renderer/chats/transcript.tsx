@@ -17,6 +17,7 @@ interface Props {
 
 export function Transcript({ messages, isReplying }: Props) {
   const viewport = useRef<HTMLDivElement>(null);
+  const [scrollId] = useState(() => crypto.randomUUID());
   const lastId = messages.at(-1)?.id;
   const lastPromptId = messages.findLast(({ role }) => role === "user")?.id;
   const [heldAtId, setHeldAtId] = useState<string>();
@@ -44,6 +45,7 @@ export function Transcript({ messages, isReplying }: Props) {
   return (
     <ScrollArea
       ref={viewport}
+      data-scroll-restoration-id={scrollId}
       className="flex-1 select-text"
       contentClassName="mx-auto w-full max-w-2xl px-6"
     >
