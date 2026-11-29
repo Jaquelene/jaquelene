@@ -31,6 +31,19 @@ export function createParser(): Parse {
   };
 }
 
+export function unescape(text: string) {
+  return text.replace(/\\([!-/:-@[-`{-~])/g, "$1");
+}
+
+export function getLinkParts(node: SyntaxNode) {
+  const [open, close] = node.getChildren("LinkMark");
+  if (!open || !close) return undefined;
+  return {
+    label: { from: open.to, to: close.from },
+    url: node.getChildren("URL").find(({ from }) => from >= close.to),
+  };
+}
+
 export function isHeading({ name }: SyntaxNode) {
   return name.startsWith("ATXHeading");
 }

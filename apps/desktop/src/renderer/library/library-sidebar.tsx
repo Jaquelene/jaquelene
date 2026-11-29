@@ -4,15 +4,15 @@ import { Nav } from "@jaquelene/ui/nav";
 import { BackToApp } from "#renderer/app-shell/back-to-app.tsx";
 import { SearchItem } from "#renderer/command-palette/search-item.tsx";
 import { NoteList } from "#renderer/notes/note-list.tsx";
-import { useCreateNote } from "#renderer/notes/use-create-note.ts";
+import { useOpenNewNote } from "#renderer/notes/use-open-new-note.ts";
 
 export function LibrarySidebar() {
-  const createNote = useCreateNote();
+  const openNewNote = useOpenNewNote();
 
   return (
     <Nav.Root aria-label="Library">
       <BackToApp />
-      <Nav.Item render={<button type="button" />} onClick={createNote}>
+      <Nav.Item render={<button type="button" />} onClick={openNewNote}>
         <HugeiconsIcon icon={NoteAddIcon} />
         New note
       </Nav.Item>

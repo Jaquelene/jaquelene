@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { LinkingNotesWarning } from "#renderer/notes/linking-notes-warning.tsx";
 import { deleteNotes } from "#renderer/notes/notes.ts";
 import { useOpenNoteId } from "#renderer/notes/use-open-note-id.ts";
 import { DeleteDialog } from "#renderer/items/delete-dialog.tsx";
@@ -17,5 +18,11 @@ export function DeleteNotesDialog() {
     }
   }
 
-  return <DeleteDialog deletePrompt={deleteNotesPrompt} onDelete={deleteAndLeave} />;
+  return (
+    <DeleteDialog
+      deletePrompt={deleteNotesPrompt}
+      onDelete={deleteAndLeave}
+      renderWarning={(items) => <LinkingNotesWarning items={items} />}
+    />
+  );
 }

@@ -71,8 +71,9 @@ export function SelectableList({
       openNeighbor(event, event.key === "ArrowUp" ? -1 : 1);
     } else if (isCommand && event.key.toLowerCase() === "a") {
       selection.selectAll();
-    } else if (isCommand && event.key === "Backspace" && hasSelection) {
-      deletePrompt.open(getSelectedItems());
+    } else if (isCommand && event.key === "Backspace") {
+      const targets = hasSelection ? getSelectedItems() : getMenuTarget(event.target)?.items;
+      if (targets) deletePrompt.open(targets);
     } else if (event.key === "Escape" && hasSelection) {
       selection.clear();
     } else {

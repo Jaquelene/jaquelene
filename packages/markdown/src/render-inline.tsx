@@ -1,5 +1,6 @@
 import type { SyntaxNode } from "@lezer/common";
 import { createElement, Fragment, type ReactNode } from "react";
+import { getLinkParts, unescape } from "./syntax.ts";
 
 const formats: Partial<Record<string, "em" | "strong" | "del">> = {
   Emphasis: "em",
@@ -66,13 +67,12 @@ function renderNode(node: SyntaxNode, text: string, insideLink: boolean): ReactN
 }
 
 function renderLink(node: SyntaxNode, text: string, insideLink: boolean) {
-  const [open, close] = node.getChildren("LinkMark");
-  if (!open || !close) return text.slice(node.from, node.to);
+  const parts = getLinkParts(node);
+  if (!parts) return text.slice(node.from, node.to);
 
-  const label = { from: open.to, to: close.from };
-  const destination = node.getChildren("URL").find(({ from }) => from >= close.to);
-  if (destination) {
-    const url = text.slice(destination.from, destination.to);
+  const { label } = parts;
+  if (parts.url) {
+    const url = text.slice(parts.url.from, parts.url.to);
     const content =
       label.from === label.to ? url : renderInline(node, text, { ...label, insideLink: true });
     return renderAnchor(node, url, content, insideLink);
@@ -88,7 +88,7 @@ function renderLink(node: SyntaxNode, text: string, insideLink: boolean) {
 }
 
 function getHref(url: string) {
-  const address = url.replace(/^<|>$/g, "").replace(/\\([!-/:-@[-`{-~])/g, "$1");
+  const address = unescape(url.replace(/^<|>$/g, ""));
   const href = /^www\./i.test(address) ? `https://${address}` : address;
   return /^https:\/\//i.test(href) ? href : undefined;
 }

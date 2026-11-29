@@ -1,11 +1,25 @@
-import { MarkdownEditor, type MarkdownEditorHandle } from "@jaquelene/markdown/editor";
+import {
+  MarkdownEditor,
+  type MarkdownEditorHandle,
+  type Trigger,
+} from "@jaquelene/markdown/editor";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
+import { SlashMenu, slashOpener } from "#renderer/editor/slash-menu.tsx";
 import { useKeepsFocus } from "#renderer/items/use-keeps-focus.ts";
+import { renderNoteLink } from "#renderer/notes/note-link.tsx";
+import { NoteLinkMenu, noteLinkOpener } from "#renderer/notes/note-link-menu.tsx";
 import { defaultNoteName, type OpenNote } from "#renderer/notes/notes.ts";
 import { SaveError } from "#renderer/save-error.tsx";
 import { useStore } from "#renderer/store.ts";
+
+const openers = [noteLinkOpener, slashOpener];
+
+function renderTrigger(trigger: Trigger) {
+  const Menu = trigger.opener === slashOpener ? SlashMenu : NoteLinkMenu;
+  return <Menu trigger={trigger} />;
+}
 
 export function NotePage({ loadedNote }: { loadedNote: OpenNote }) {
   const [openNote] = useState(loadedNote);
@@ -40,7 +54,10 @@ export function NotePage({ loadedNote }: { loadedNote: OpenNote }) {
           ref={editor}
           className="flex-1"
           label="Text"
-          placeholder="Start writing…"
+          placeholder="Start writing, type [[ to link a note or / for commands…"
+          openers={openers}
+          renderTrigger={renderTrigger}
+          renderLink={renderNoteLink}
           defaultValue={text}
           onChange={(newText) => openNote.set({ ...openNote.get(), text: newText })}
         />
