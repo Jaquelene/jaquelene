@@ -15,9 +15,10 @@
       "dependencies": {
         "@hugeicons-pro/core-stroke-rounded": "4.4.0",
         "@hugeicons/react": "1.1.10",
+        "@jaquelene/port-rpc": "workspace:*",
         "@jaquelene/ui": "workspace:*",
         "@tanstack/react-router": "1.170.46",
-        "effect": "4.1.7",
+        "effect": "catalog:",
         "react": "catalog:",
         "react-dom": "catalog:",
       },
@@ -35,6 +36,12 @@
         "vite": "catalog:",
         "vite-plugin-electron": "1.2.0",
         "vite-plus": "catalog:",
+      },
+    },
+    "packages/port-rpc": {
+      "name": "@jaquelene/port-rpc",
+      "dependencies": {
+        "effect": "catalog:",
       },
     },
     "packages/ui": {
@@ -59,6 +66,7 @@
   "catalog": {
     "@types/node": "24.19.4",
     "@types/react": "19.3.3",
+    "effect": "4.1.7",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
@@ -124,6 +132,8 @@
     "@hugeicons/react": ["@hugeicons/react@1.1.10", "", { "peerDependencies": { "react": ">=16.0.0" } }, "sha512-9tAsd92yMVVGP+E+d8cM+wc0VnXuYZHNbWQi7TOe8k2neawmhiaFmVFbzyruejhOMa197/LbgvSED32ayUo3ZA=="],
 
     "@jaquelene/desktop": ["@jaquelene/desktop@workspace:apps/desktop"],
+
+    "@jaquelene/port-rpc": ["@jaquelene/port-rpc@workspace:packages/port-rpc"],
 
     "@jaquelene/ui": ["@jaquelene/ui@workspace:packages/ui"],
 

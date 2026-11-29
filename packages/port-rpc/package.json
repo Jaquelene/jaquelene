@@ -1,0 +1,12 @@
+{
+  "name": "@jaquelene/port-rpc",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./client": "./src/client.ts",
+    "./server": "./src/server.ts"
+  },
+  "dependencies": {
+    "effect": "catalog:"
+  }
+}

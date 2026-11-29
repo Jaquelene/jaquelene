@@ -40,15 +40,22 @@ export default defineConfig({
       {
         files: ["apps/desktop/src/main/**"],
         rules: forbidImports(
-          ["#preload", "#renderer", "@jaquelene/ui", "react", "react-dom"],
+          [
+            "#preload",
+            "#renderer",
+            "@jaquelene/port-rpc/client",
+            "@jaquelene/ui",
+            "react",
+            "react-dom",
+          ],
           "The main process cannot depend on the UI or preload.",
         ),
       },
       {
         files: ["apps/desktop/src/preload/**"],
         rules: forbidImports(
-          ["#main", "#renderer", "@jaquelene", "effect", "react", "react-dom"],
-          "Preload only exposes bridge contracts.",
+          ["#bridge/rpc.ts", "#main", "#renderer", "@jaquelene", "effect", "react", "react-dom"],
+          "Preload only connects the renderer to the main process.",
         ),
       },
       {
@@ -73,8 +80,14 @@ export default defineConfig({
           ["#main", "#preload", "electron", "node"],
           "The renderer reaches the backend through the bridge.",
           {
-            group: ["@jaquelene/**", "!@jaquelene/ui", "!@jaquelene/ui/**"],
-            message: "The renderer can only depend on the ui package.",
+            group: [
+              "@jaquelene/**",
+              "!@jaquelene/ui",
+              "!@jaquelene/ui/**",
+              "!@jaquelene/port-rpc",
+              "!@jaquelene/port-rpc/client",
+            ],
+            message: "The renderer can only depend on the ui package and the RPC client.",
           },
         ),
       },
