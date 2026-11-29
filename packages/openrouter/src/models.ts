@@ -32,6 +32,8 @@ const ApiModel = Schema.Struct({
   name: Schema.String,
   context_length: Schema.Number,
   endpoints: Schema.Array(Schema.String),
+  architecture: Schema.Struct({ input_modalities: Schema.Array(Schema.String) }),
+  supported_parameters: Schema.Array(Schema.String),
   pricing: Schema.Struct({
     prompt: Schema.NumberFromString,
     completion: Schema.NumberFromString,
@@ -49,6 +51,15 @@ const decodeModel = Schema.decodeUnknownOption(ApiModel);
 
 function choosesAnotherModel({ id, pricing }: typeof ApiModel.Type) {
   return id.startsWith("~") || id.startsWith("openrouter/") || pricing.prompt < 0;
+}
+
+function getCapabilities({ architecture, supported_parameters }: typeof ApiModel.Type) {
+  const supports = {
+    vision: architecture.input_modalities.includes("image"),
+    reasoning: supported_parameters.includes("reasoning"),
+    tools: supported_parameters.includes("tools"),
+  };
+  return (["vision", "reasoning", "tools"] as const).filter((capability) => supports[capability]);
 }
 
 const fetchModels = Effect.fnUntraced(function* (
@@ -80,12 +91,15 @@ export const listModels = Effect.fnUntraced(function* ({ key, zeroDataRetention 
         !choosesAnotherModel(model) &&
         (!allowedIds || allowedIds.has(model.id)),
     )
-    .map(({ id, name, context_length, pricing, reasoning }) => ({
-      id,
-      ...splitName(id, name),
-      contextLength: context_length,
-      promptPrice: pricing.prompt * tokensPerPrice,
-      completionPrice: pricing.completion * tokensPerPrice,
-      efforts: Effort.literals.filter((effort) => reasoning?.supported_efforts?.includes(effort)),
+    .map((model) => ({
+      id: model.id,
+      ...splitName(model.id, model.name),
+      contextLength: model.context_length,
+      promptPrice: model.pricing.prompt * tokensPerPrice,
+      completionPrice: model.pricing.completion * tokensPerPrice,
+      capabilities: getCapabilities(model),
+      efforts: Effort.literals.filter((effort) =>
+        model.reasoning?.supported_efforts?.includes(effort),
+      ),
     }));
 }, Effect.timeout("30 seconds"));

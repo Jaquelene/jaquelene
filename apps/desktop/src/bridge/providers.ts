@@ -20,6 +20,9 @@ export const Brand = Schema.Struct({
 });
 export type Brand = typeof Brand.Type;
 
+export const Capability = Schema.Literals(["vision", "reasoning", "tools"]);
+export type Capability = typeof Capability.Type;
+
 export const Model = Schema.Struct({
   id: Schema.String,
   maker: Brand,
@@ -27,6 +30,7 @@ export const Model = Schema.Struct({
   contextLength: Schema.Number,
   promptPrice: Schema.Number,
   completionPrice: Schema.Number,
+  capabilities: Schema.Array(Capability),
   efforts: Schema.Array(Effort),
 });
 export type Model = typeof Model.Type;
