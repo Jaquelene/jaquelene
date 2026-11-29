@@ -6,7 +6,7 @@ import { iconControl } from "#ui/icon-control.ts";
 const GroupLabelContext = createContext<string | undefined>(undefined);
 
 export function Root({ className, ...props }: ComponentProps<"nav">) {
-  return <nav {...props} className={cn("grid gap-px", className)} />;
+  return <nav {...props} className={cn("flex flex-col gap-px", className)} />;
 }
 
 export function Group({ className, ...props }: ComponentProps<"div">) {
@@ -18,7 +18,7 @@ export function Group({ className, ...props }: ComponentProps<"div">) {
         role="group"
         aria-labelledby={labelId}
         {...props}
-        className={cn("grid gap-px pt-4", className)}
+        className={cn("flex flex-col gap-px pt-4", className)}
       />
     </GroupLabelContext>
   );

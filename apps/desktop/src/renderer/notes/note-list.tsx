@@ -10,7 +10,7 @@ export function NoteList() {
   const sorted = list.toSorted((a, b) => compare(getNoteName(a), getNoteName(b)));
 
   return (
-    <div className="grid gap-px pt-4">
+    <div className="flex flex-col gap-px pt-4">
       {sorted.map((note) => (
         <Nav.Item
           key={note.id}

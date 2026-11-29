@@ -22,7 +22,7 @@ export function CommandPalette() {
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={(open) => isCommandPaletteOpen.set(open)}>
-      <Dialog.Content aria-label="Search">
+      <Dialog.Content aria-label="Search" className="w-160">
         <Commands />
       </Dialog.Content>
     </Dialog.Root>
