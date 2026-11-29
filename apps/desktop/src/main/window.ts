@@ -3,6 +3,10 @@ import { app, BrowserWindow, nativeTheme } from "electron";
 
 const devServerUrl = app.isPackaged ? undefined : process.env.VITE_DEV_SERVER_URL;
 
+function backgroundColor() {
+  return nativeTheme.shouldUseDarkColors ? "#0d0e10" : "#f3f3f5";
+}
+
 export async function createWindow() {
   const window = new BrowserWindow({
     width: 1280,
@@ -10,7 +14,7 @@ export async function createWindow() {
     minWidth: 720,
     minHeight: 480,
     show: false,
-    backgroundColor: nativeTheme.shouldUseDarkColors ? "#0d0e10" : "#f3f3f5",
+    backgroundColor: backgroundColor(),
     ...(process.platform === "darwin" && {
       titleBarStyle: "hidden",
       titleBarOverlay: true,
@@ -24,6 +28,9 @@ export async function createWindow() {
     },
   });
 
+  const syncBackgroundColor = () => window.setBackgroundColor(backgroundColor());
+  nativeTheme.on("updated", syncBackgroundColor);
+  window.once("closed", () => nativeTheme.off("updated", syncBackgroundColor));
   window.once("ready-to-show", () => window.show());
 
   if (devServerUrl) {

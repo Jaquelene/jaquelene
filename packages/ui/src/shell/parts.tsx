@@ -8,6 +8,9 @@ import { clampSidebarWidth, sidebarWidthProperty } from "#ui/shell/sidebar-width
 
 export { defaultSidebarWidth } from "#ui/shell/sidebar-width.ts";
 
+const layoutTransition =
+  "transition-[margin,padding] duration-200 ease-out motion-reduce:transition-none";
+
 interface RootProps extends Omit<ComponentProps<"div">, "ref" | "style"> {
   sidebar: SidebarState;
 }
@@ -49,7 +52,8 @@ export function Sidebar({
       id={sidebarId}
       inert={collapsed}
       className={cn(
-        "relative flex w-(--shell-sidebar-width) shrink-0 flex-col transition-[margin] duration-200 ease-out select-none group-data-collapsed/shell:-ml-(--shell-sidebar-width) group-data-resizing/shell:transition-none motion-reduce:transition-none",
+        layoutTransition,
+        "relative flex w-(--shell-sidebar-width) shrink-0 flex-col select-none group-data-collapsed/shell:-ml-(--shell-sidebar-width) group-data-resizing/shell:transition-none",
         className,
       )}
     >
@@ -89,7 +93,7 @@ export function SidebarToggle({
       aria-expanded={!collapsed}
       onClick={() => onCollapsedChange(!collapsed)}
       className={cn(
-        "grid size-7 shrink-0 place-items-center rounded-md text-muted outline-focus hover:bg-hover hover:text-foreground focus-visible:outline-2 [&_svg]:size-4",
+        "grid size-7 shrink-0 place-items-center rounded-md text-muted hover:bg-hover hover:text-foreground [&_svg]:size-4",
         className,
       )}
     />
@@ -101,7 +105,8 @@ export function Panel({ className, ...props }: ComponentProps<"main">) {
     <main
       {...props}
       className={cn(
-        "my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-xs transition-[margin] duration-200 ease-out group-data-collapsed/shell:ml-2 motion-reduce:transition-none",
+        layoutTransition,
+        "my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-xs group-data-collapsed/shell:ml-2",
         className,
       )}
     />
@@ -113,7 +118,8 @@ export function PanelHeader({ className, ...props }: ComponentProps<"header">) {
     <header
       {...props}
       className={cn(
-        "window-drag flex h-11 shrink-0 items-center gap-2 border-b border-line px-2 transition-[padding] duration-200 ease-out select-none group-data-collapsed/shell:pl-[max(0.5rem,calc(env(titlebar-area-x,0px)-0.5rem))] motion-reduce:transition-none",
+        layoutTransition,
+        "window-drag flex h-11 shrink-0 items-center gap-2 border-b border-line px-2 select-none group-data-collapsed/shell:pl-[max(0.5rem,calc(env(titlebar-area-x,0px)-0.5rem))]",
         className,
       )}
     />

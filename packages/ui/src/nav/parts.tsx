@@ -13,7 +13,7 @@ export function Item({ render, className, ...props }: useRender.ComponentProps<"
     props: {
       ...props,
       className: cn(
-        "flex h-7 items-center gap-2 rounded-md px-2 font-medium text-muted outline-focus hover:bg-hover hover:text-foreground focus-visible:outline-2 aria-[current=page]:bg-selected aria-[current=page]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0",
+        "flex h-7 items-center gap-2 rounded-md px-2 font-medium text-muted hover:bg-hover hover:text-foreground aria-[current=page]:bg-selected aria-[current=page]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0",
         className,
       ),
     },
