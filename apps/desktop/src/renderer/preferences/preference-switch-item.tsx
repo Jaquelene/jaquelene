@@ -9,7 +9,7 @@ interface Props {
   description: string;
 }
 
-export function PreferenceSwitch({ preference, label, description }: Props) {
+export function PreferenceSwitchItem({ preference, label, description }: Props) {
   const [enabled, setEnabled] = usePreference(preference);
 
   return (

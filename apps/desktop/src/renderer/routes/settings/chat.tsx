@@ -1,7 +1,7 @@
 import { Item } from "@jaquelene/ui/item";
 import { createFileRoute } from "@tanstack/react-router";
 import { showThinking } from "#renderer/chats/show-thinking.ts";
-import { PreferenceSwitch } from "#renderer/preferences/preference-switch.tsx";
+import { PreferenceSwitchItem } from "#renderer/preferences/preference-switch-item.tsx";
 
 export const Route = createFileRoute("/settings/chat")({
   staticData: { title: "Chat" },
@@ -11,7 +11,7 @@ export const Route = createFileRoute("/settings/chat")({
 function Chat() {
   return (
     <Item.Group>
-      <PreferenceSwitch
+      <PreferenceSwitchItem
         preference={showThinking}
         label="Show thinking"
         description="See how the model worked out its reply"

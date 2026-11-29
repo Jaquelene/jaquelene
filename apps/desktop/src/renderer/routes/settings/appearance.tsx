@@ -1,7 +1,7 @@
 import { Item } from "@jaquelene/ui/item";
 import { createFileRoute } from "@tanstack/react-router";
 import { pointerCursors } from "#renderer/preferences/pointer-cursors.ts";
-import { PreferenceSwitch } from "#renderer/preferences/preference-switch.tsx";
+import { PreferenceSwitchItem } from "#renderer/preferences/preference-switch-item.tsx";
 
 export const Route = createFileRoute("/settings/appearance")({
   staticData: { title: "Appearance" },
@@ -11,7 +11,7 @@ export const Route = createFileRoute("/settings/appearance")({
 function Appearance() {
   return (
     <Item.Group>
-      <PreferenceSwitch
+      <PreferenceSwitchItem
         preference={pointerCursors}
         label="Use pointer cursors"
         description="Show a hand cursor over anything you can click"
