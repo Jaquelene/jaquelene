@@ -1,6 +1,7 @@
 import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-node";
 import { Effect, Layer, String } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
+import { logFailure } from "#main/log.ts";
 import { dataPath } from "#main/storage/data-file.ts";
 
 const databaseName = "jaquelene.db";
@@ -80,7 +81,36 @@ const migrations = Migrator.fromRecord({
     yield* sql`ALTER TABLE messages DROP COLUMN generation_id`;
     yield* sql`ALTER TABLE messages DROP COLUMN cost`;
   }),
+  "0004_message_indexes": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`CREATE INDEX messages_chat_id ON messages (chat_id)`;
+    yield* sql`CREATE INDEX messages_parent_id ON messages (parent_id)`;
+  }),
 });
+
+export function emptyWriteAheadLog(sql: SqlClient.SqlClient) {
+  return sql<{ busy: number }>`PRAGMA wal_checkpoint(TRUNCATE)`.pipe(
+    Effect.flatMap(([{ busy }]) => (busy ? Effect.fail("The database is busy") : Effect.void)),
+    Effect.catch((error) => logFailure("Couldn't empty the write-ahead log", error)),
+  );
+}
+
+const eraseOldDeletedData = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const [{ userVersion }] = yield* sql<{ userVersion: number }>`PRAGMA user_version`;
+  if (userVersion > 0) return;
+  yield* sql`VACUUM`;
+  yield* sql`PRAGMA user_version = 1`;
+  yield* emptyWriteAheadLog(sql);
+}).pipe(Effect.catch((error) => logFailure("Couldn't erase old deleted data", error)));
+
+const layerSecureDelete = Layer.effectDiscard(
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`PRAGMA secure_delete = ON`;
+    yield* eraseOldDeletedData;
+  }),
+);
 
 export const layerDatabase = Layer.unwrap(
   Effect.sync(() => {
@@ -89,6 +119,9 @@ export const layerDatabase = Layer.unwrap(
       transformQueryNames: String.camelToSnake,
       transformResultNames: String.snakeToCamel,
     });
-    return SqliteMigrator.layer({ loader: migrations }).pipe(Layer.provideMerge(client));
+    return SqliteMigrator.layer({ loader: migrations }).pipe(
+      Layer.provideMerge(layerSecureDelete),
+      Layer.provideMerge(client),
+    );
   }),
 );
