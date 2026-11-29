@@ -13,20 +13,18 @@ function Appearance() {
   const [enabled, setEnabled] = usePreference(pointerCursors);
 
   return (
-    <div className="mx-auto max-w-2xl p-6">
-      <Item.Group>
-        <Item.Root>
-          <Item.Content>
-            <Item.Label>Use pointer cursors</Item.Label>
-            <Item.Description>
-              Show a hand cursor over anything you can click, not just links
-            </Item.Description>
-          </Item.Content>
-          <Item.Control>
-            <Switch checked={enabled} onCheckedChange={setEnabled} />
-          </Item.Control>
-        </Item.Root>
-      </Item.Group>
-    </div>
+    <Item.Group>
+      <Item.Root>
+        <Item.Content>
+          <Item.Label>Use pointer cursors</Item.Label>
+          <Item.Description>
+            Show a hand cursor over anything you can click, not just links
+          </Item.Description>
+        </Item.Content>
+        <Item.Control>
+          <Switch checked={enabled} onCheckedChange={setEnabled} />
+        </Item.Control>
+      </Item.Root>
+    </Item.Group>
   );
 }

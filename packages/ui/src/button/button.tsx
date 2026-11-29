@@ -2,12 +2,22 @@ import { Button as BaseButton } from "@base-ui/react/button";
 import { cn } from "cn";
 import type { WithClassName } from "#ui/class-name.ts";
 
-export function Button({ className, ...props }: WithClassName<BaseButton.Props>) {
+const variants = {
+  primary: "bg-foreground text-surface hover:opacity-90",
+  secondary: "border border-line hover:bg-hover",
+};
+
+interface Props extends WithClassName<BaseButton.Props> {
+  variant?: keyof typeof variants;
+}
+
+export function Button({ className, variant = "primary", ...props }: Props) {
   return (
     <BaseButton
       {...props}
       className={cn(
-        "inline-flex h-8 items-center justify-center rounded-md bg-foreground px-3 text-sm font-medium text-surface outline-offset-2 hover:opacity-90",
+        "inline-flex h-8 items-center justify-center rounded-md px-3 text-sm font-medium outline-offset-2 disabled:pointer-events-none disabled:opacity-50",
+        variants[variant],
         className,
       )}
     />
