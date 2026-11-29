@@ -25,9 +25,7 @@ import type { ProviderId } from "#bridge/providers.ts";
 import openRouterDark from "#renderer/brands/assets/openrouter-dark.svg?inline";
 import openRouterLight from "#renderer/brands/assets/openrouter-light.svg?inline";
 
-export type Logo =
-  | { type: "color"; light: string; dark: string }
-  | { type: "monochrome"; src: string };
+type Logo = { type: "color"; light: string; dark: string } | { type: "monochrome"; src: string };
 
 function color(light: string, dark = light): Logo {
   return { type: "color", light, dark };

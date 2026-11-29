@@ -1,5 +1,5 @@
 import { Effect, Layer, Stream } from "effect";
-import { type ModelsState, type Provider, ProviderId } from "#bridge/providers.ts";
+import { type Provider, ProviderId } from "#bridge/providers.ts";
 import { ChatProviders } from "#main/providers/chat-provider.ts";
 import { makeOpenRouterProvider } from "#main/providers/openrouter/provider.ts";
 
@@ -19,7 +19,7 @@ export function watchProviders(
   const initial = ids.map((id): Provider => ({
     id,
     name: chatProviders[id].name,
-    models: { _tag: "Loading" } satisfies ModelsState,
+    models: { _tag: "Loading" },
   }));
 
   return Stream.mergeAll(changes, { concurrency: "unbounded" }).pipe(

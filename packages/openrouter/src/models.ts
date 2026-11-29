@@ -18,11 +18,8 @@ const makerIds: Partial<Record<string, string>> = {
 
 function splitName(id: string, fullName: string) {
   const slug = id.split("/", 1)[0] ?? id;
-  const [prefix, ...rest] = fullName.split(": ");
-  return {
-    maker: { id: makerIds[slug] ?? slug, name: rest.length > 0 && prefix ? prefix : slug },
-    name: rest.length > 0 ? rest.join(": ") : fullName,
-  };
+  const [, makerName = slug, name = fullName] = /^(.+?): (.+)$/.exec(fullName) ?? [];
+  return { maker: { id: makerIds[slug] ?? slug, name: makerName }, name };
 }
 
 const ModelsResponse = Schema.Struct({ data: Schema.Array(Schema.Unknown) });

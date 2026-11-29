@@ -1,14 +1,15 @@
 import ArrowDown01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowDown01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Popover } from "@jaquelene/ui/popover";
-import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
-import type { ModelChoice, Provider } from "#bridge/providers.ts";
+import { type RefObject, useRef } from "react";
+import type { ModelChoice, ModelsState, Provider } from "#bridge/providers.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
 import { useFavoriteModels } from "#renderer/models/favorite-models.ts";
 import { effortLabels } from "#renderer/models/format-model.ts";
 import { ModelBrowser } from "#renderer/models/model-browser.tsx";
 import { findOption, isSameModel, type ModelOption } from "#renderer/models/model-choice.ts";
 import { ReasoningList } from "#renderer/models/reasoning-list.tsx";
+import { useWindowKeyDown } from "#renderer/use-window-key-down.ts";
 
 const shortcutCount = 9;
 
@@ -26,19 +27,13 @@ export function ModelPicker({ providers, selected, onChoose, finalFocus }: Props
     .flatMap((favorite) => findOption(providers, favorite)?.choice ?? [])
     .slice(0, shortcutCount);
 
-  const handleShortcut = useEffectEvent((event: KeyboardEvent) => {
+  useWindowKeyDown((event) => {
     if (!event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     const choice = shortcuts[Number(event.key) - 1];
     if (!choice) return;
     event.preventDefault();
     onChoose(choice);
   });
-
-  useEffect(() => {
-    const listener = (event: KeyboardEvent) => handleShortcut(event);
-    window.addEventListener("keydown", listener);
-    return () => window.removeEventListener("keydown", listener);
-  }, []);
 
   return (
     <Popover.Root>
@@ -84,9 +79,12 @@ function SelectedModel({ option: { model, choice } }: { option: ModelOption }) {
 }
 
 function NoModel({ providers }: { providers: readonly Provider[] }) {
-  if (providers.some(({ models }) => models._tag === "Ready")) return "Choose a model";
-  if (providers.every(({ models }) => models._tag === "Disconnected" || models._tag === "Failed")) {
-    return providers.length > 0 ? "Connect a provider" : null;
+  const hasStatus = (status: ModelsState["_tag"]) =>
+    providers.some(({ models }) => models._tag === status);
+
+  if (hasStatus("Ready")) return "Choose a model";
+  if (providers.length === 0 || hasStatus("Loading")) {
+    return <span className="shimmer-text">Loading models…</span>;
   }
-  return <span className="shimmer-text">Loading models…</span>;
+  return hasStatus("Failed") ? "Couldn’t load models" : "Connect a provider";
 }

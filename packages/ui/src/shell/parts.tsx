@@ -1,8 +1,8 @@
 import { cn } from "cn";
 import { useId, useRef, type ComponentProps, type CSSProperties } from "react";
 import { IconButton, type IconButtonProps } from "#ui/icon-button/icon-button.tsx";
-import { ShellContext, useShell, type SidebarState } from "#ui/shell/context.ts";
 import { ScrollArea } from "#ui/scroll-area/scroll-area.tsx";
+import { ShellContext, useShell, type SidebarState } from "#ui/shell/context.ts";
 import { ResizeHandle } from "#ui/shell/resize-handle.tsx";
 import { clampSidebarWidth, sidebarWidthProperty } from "#ui/shell/sidebar-width.ts";
 
