@@ -29,6 +29,10 @@ export function createParser(): Parse {
   };
 }
 
+export function isHeading({ name }: SyntaxNode) {
+  return name.startsWith("ATXHeading");
+}
+
 export function getChildren(parent: SyntaxNode) {
   const children: SyntaxNode[] = [];
   for (let child = parent.firstChild; child; child = child.nextSibling) children.push(child);

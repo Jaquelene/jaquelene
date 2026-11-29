@@ -1,22 +1,19 @@
 import type { SyntaxNode } from "@lezer/common";
 import { createElement, type ReactNode } from "react";
 import { renderInline } from "./render-inline.tsx";
-import { getChildren } from "./syntax.ts";
+import { getChildren, isHeading } from "./syntax.ts";
 
 export function renderBlock(node: SyntaxNode, text: string): ReactNode {
   const key = node.from;
   const renderChildren = () => getChildren(node).map((child) => renderBlock(child, text));
 
+  if (isHeading(node)) {
+    return createElement(`h${node.name.slice(-1)}`, { key }, renderInline(node, text));
+  }
+
   switch (node.name) {
     case "Paragraph":
       return <p key={key}>{renderInline(node, text)}</p>;
-    case "ATXHeading1":
-    case "ATXHeading2":
-    case "ATXHeading3":
-    case "ATXHeading4":
-    case "ATXHeading5":
-    case "ATXHeading6":
-      return createElement(`h${node.name.slice(-1)}`, { key }, renderInline(node, text));
     case "Blockquote":
       return <blockquote key={key}>{renderChildren()}</blockquote>;
     case "BulletList":

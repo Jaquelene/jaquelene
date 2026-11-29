@@ -1,9 +1,8 @@
 import type { Tree } from "@lezer/common";
-import type { Parse } from "./syntax.ts";
+import { isHeading, type Parse } from "./syntax.ts";
 
 const unfinishedLink = /!?\[([^\]\n]*)\]\([^()\s]*$/;
 const unfinishedMark = /[*_`\\]+$/;
-const blankLine = /\n[ \t]*\n\s*$/;
 const marks = /\*+|_+|`+/g;
 const canPrecedeOpening = /[\s\p{Ps}\p{Pi}"'–—….,!?:*_]/u;
 
@@ -18,7 +17,7 @@ function findLastBlock(tree: Tree) {
 function findOpenMarks(text: string, tree: Tree) {
   const block = findLastBlock(tree);
   const openMarks: string[] = [];
-  if (block.name !== "Paragraph" && !block.name.startsWith("ATXHeading")) return openMarks;
+  if (block.name !== "Paragraph" && !isHeading(block)) return openMarks;
 
   for (const { 0: mark, index } of text.slice(block.from).matchAll(marks)) {
     const from = block.from + index;
@@ -35,13 +34,11 @@ function findOpenMarks(text: string, tree: Tree) {
 }
 
 export function completeFormatting(text: string, parse: Parse) {
-  const shown = text.replace(unfinishedLink, "$1").replace(unfinishedMark, "");
-  if (blankLine.test(shown)) return shown;
-
+  const shown = text.replace(unfinishedLink, "$1").trimEnd().replace(unfinishedMark, "").trimEnd();
   const openMarks = findOpenMarks(shown, parse(shown));
   if (openMarks.length === 0) return shown;
 
-  const completed = shown.trimEnd() + openMarks.reverse().join("");
+  const completed = shown + openMarks.reverse().join("");
   const isFormatted = findLastBlock(parse(completed)).lastChild?.to === completed.length;
   return isFormatted ? completed : shown;
 }

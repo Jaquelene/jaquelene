@@ -2,7 +2,7 @@ import ArrowRight01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowRight01Ico
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Markdown } from "@jaquelene/markdown";
 import { Collapsible } from "@jaquelene/ui/collapsible";
-import { use } from "react";
+import { type ReactNode, use } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 import { showThinking } from "#renderer/chats/show-thinking.ts";
@@ -20,7 +20,9 @@ export function Reply({ message }: { message: ChatMessage }) {
   return (
     <div className="flex flex-col gap-2 text-base">
       {thinking && (
-        <Thinking id={id} text={thinking} isActive={isThinking} isUnfinished={isUnfinished} />
+        <Thinking id={id} isActive={isThinking}>
+          <RevealedText text={thinking} isUnfinished={isUnfinished} />
+        </Thinking>
       )}
       {text && <RevealedText text={text} isUnfinished={isUnfinished} />}
       {isStreaming && !isThinking && <Pause text={text} />}
@@ -32,17 +34,13 @@ export function Reply({ message }: { message: ChatMessage }) {
 
 const openThinkingIds = new Set<string>();
 
-interface RevealedTextProps {
-  text: string;
-  isUnfinished: boolean;
-}
-
-interface ThinkingProps extends RevealedTextProps {
+interface ThinkingProps {
   id: string;
   isActive: boolean;
+  children: ReactNode;
 }
 
-function Thinking({ id, text, isActive, isUnfinished }: ThinkingProps) {
+function Thinking({ id, isActive, children }: ThinkingProps) {
   const holdTranscript = use(HoldTranscriptContext);
 
   function changeOpen(isOpen: boolean) {
@@ -58,9 +56,7 @@ function Thinking({ id, text, isActive, isUnfinished }: ThinkingProps) {
         <HugeiconsIcon icon={ArrowRight01Icon} />
       </Collapsible.Trigger>
       <Collapsible.Panel>
-        <div className="mt-2 border-l border-edge pl-3 text-muted">
-          <RevealedText text={text} isUnfinished={isUnfinished} />
-        </div>
+        <div className="mt-2 border-l border-edge pl-3 text-muted">{children}</div>
       </Collapsible.Panel>
     </Collapsible.Root>
   );
@@ -73,6 +69,11 @@ function ThinkingLabel() {
 function Pause({ text }: { text: string }) {
   const isQuiet = useIsQuiet(text);
   return text === "" || isQuiet ? <ThinkingLabel /> : null;
+}
+
+interface RevealedTextProps {
+  text: string;
+  isUnfinished: boolean;
 }
 
 function RevealedText({ text, isUnfinished }: RevealedTextProps) {
