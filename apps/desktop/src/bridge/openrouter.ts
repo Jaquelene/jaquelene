@@ -35,7 +35,7 @@ export class OpenRouterRpcs extends RpcGroup.make(
     error: OpenRouterError,
   }),
   Rpc.make("DisconnectOpenRouter", { error: OpenRouterError }),
-  Rpc.make("SetZeroDataRetention", {
+  Rpc.make("SetOpenRouterZeroDataRetention", {
     payload: { enabled: Schema.Boolean },
     error: OpenRouterError,
   }),

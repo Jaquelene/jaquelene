@@ -26,7 +26,7 @@ const layerHandlers = BackendRpcs.toLayer(
       CheckOpenRouter: () => openRouter.check,
       ConnectOpenRouter: ({ key }) => openRouter.connect(key),
       DisconnectOpenRouter: () => openRouter.disconnect,
-      SetZeroDataRetention: ({ enabled }) => openRouter.setZeroDataRetention(enabled),
+      SetOpenRouterZeroDataRetention: ({ enabled }) => openRouter.setZeroDataRetention(enabled),
     });
   }),
 );

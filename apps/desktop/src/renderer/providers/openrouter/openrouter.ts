@@ -17,11 +17,14 @@ export function useOpenRouterAction(failureMessage: string) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
 
-  async function run<E>(call: (backend: BackendClient) => Effect.Effect<void, E>) {
+  async function run<E>(
+    call: (backend: BackendClient) => Effect.Effect<void, E>,
+    signal?: AbortSignal,
+  ) {
     setPending(true);
     setError(undefined);
     try {
-      await callBackend(call);
+      await callBackend(call, signal);
       return true;
     } catch (cause) {
       setError(cause instanceof OpenRouterError ? problemMessages[cause.problem] : failureMessage);
@@ -31,5 +34,5 @@ export function useOpenRouterAction(failureMessage: string) {
     }
   }
 
-  return { pending, error, run };
+  return { pending, error, run, clearError: () => setError(undefined) };
 }

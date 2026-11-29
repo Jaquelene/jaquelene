@@ -14,8 +14,11 @@ class Backend extends Context.Service<Backend, BackendClient>()("@jaquelene/desk
 
 const runtime = ManagedRuntime.make(Backend.layer);
 
-export function callBackend<A, E>(call: (backend: BackendClient) => Effect.Effect<A, E>) {
-  return runtime.runPromise(Effect.flatMap(Backend, call));
+export function callBackend<A, E>(
+  call: (backend: BackendClient) => Effect.Effect<A, E>,
+  signal?: AbortSignal,
+) {
+  return runtime.runPromise(Effect.flatMap(Backend, call), { signal });
 }
 
 export function watchBackend<A, E>(

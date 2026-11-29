@@ -2,34 +2,41 @@ import { Button } from "@jaquelene/ui/button";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { Field } from "@jaquelene/ui/field";
 import { Redacted } from "effect";
-import { type ReactElement, type SubmitEvent, useState } from "react";
-import { useOpenRouterAction } from "#renderer/providers/openrouter.ts";
+import { type SubmitEvent, useEffect, useRef, useState } from "react";
+import { useOpenRouterAction } from "#renderer/providers/openrouter/openrouter.ts";
 
 const keysUrl = "https://openrouter.ai/settings/keys";
 
-export function OpenRouterKeyDialog({ trigger }: { trigger: ReactElement }) {
-  const [open, setOpen] = useState(false);
+interface Props {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
 
+export function KeyDialog({ open, onOpenChange }: Props) {
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger render={trigger} />
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Content>
         <Dialog.Title>Connect OpenRouter</Dialog.Title>
-        <KeyForm onConnect={() => setOpen(false)} />
+        <KeyForm open={open} onConnect={() => onOpenChange(false)} />
       </Dialog.Content>
     </Dialog.Root>
   );
 }
 
-function KeyForm({ onConnect }: { onConnect: () => void }) {
+function KeyForm({ open, onConnect }: { open: boolean; onConnect: () => void }) {
   const [key, setKey] = useState("");
   const { pending, error, run } = useOpenRouterAction("Couldn’t connect. Try again.");
+  const request = useRef<AbortController>(null);
   const trimmedKey = key.trim();
+
+  useEffect(() => () => request.current?.abort(), [open]);
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
-    const connected = await run((backend) =>
-      backend.ConnectOpenRouter({ key: Redacted.make(trimmedKey) }),
+    request.current = new AbortController();
+    const connected = await run(
+      (backend) => backend.ConnectOpenRouter({ key: Redacted.make(trimmedKey) }),
+      request.current.signal,
     );
     if (connected) onConnect();
   }

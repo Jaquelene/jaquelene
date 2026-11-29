@@ -1,14 +1,15 @@
 import { Button } from "@jaquelene/ui/button";
 import { Item } from "@jaquelene/ui/item";
 import { Switch } from "@jaquelene/ui/switch";
+import { useState } from "react";
 import type { OpenRouterConnection } from "#bridge/openrouter.ts";
 import { useLiveValue } from "#renderer/backend/live-value.ts";
-import { OpenRouterKeyDialog } from "#renderer/providers/openrouter-key-dialog.tsx";
+import { KeyDialog } from "#renderer/providers/openrouter/key-dialog.tsx";
 import {
   openRouter,
   problemMessages,
   useOpenRouterAction,
-} from "#renderer/providers/openrouter.ts";
+} from "#renderer/providers/openrouter/openrouter.ts";
 
 export function OpenRouterSettings() {
   const state = useLiveValue(openRouter);
@@ -36,18 +37,24 @@ function describe(connection: OpenRouterConnection) {
 }
 
 function ConnectionItem({ connection }: { connection: OpenRouterConnection }) {
-  const { pending, error, run } = useOpenRouterAction("Couldn’t update OpenRouter. Try again.");
+  const [keyDialogOpen, setKeyDialogOpen] = useState(false);
+  const { pending, error, run, clearError } = useOpenRouterAction(
+    "Couldn’t update OpenRouter. Try again.",
+  );
+  const hasKey = connection._tag === "Connected" || connection._tag === "Failed";
+
+  function openKeyDialog() {
+    clearError();
+    setKeyDialogOpen(true);
+  }
 
   return (
     <Item.Root>
       <Item.Content>
-        <Item.Title>OpenRouter</Item.Title>
+        <div>OpenRouter</div>
         <Item.Description>{error ?? describe(connection)}</Item.Description>
       </Item.Content>
       <Item.Control className="gap-2">
-        {connection._tag === "Disconnected" && (
-          <OpenRouterKeyDialog trigger={<Button>Connect</Button>} />
-        )}
         {connection._tag === "Failed" && connection.problem === "CheckFailed" && (
           <Button
             variant="secondary"
@@ -57,18 +64,21 @@ function ConnectionItem({ connection }: { connection: OpenRouterConnection }) {
             Try again
           </Button>
         )}
-        {(connection._tag === "Connected" || connection._tag === "Failed") && (
-          <>
-            <OpenRouterKeyDialog trigger={<Button variant="secondary">Replace key</Button>} />
-            <Button
-              variant="secondary"
-              disabled={pending}
-              onClick={() => run((backend) => backend.DisconnectOpenRouter())}
-            >
-              Remove
-            </Button>
-          </>
+        {connection._tag !== "Checking" && (
+          <Button variant={hasKey ? "secondary" : "primary"} onClick={openKeyDialog}>
+            {hasKey ? "Replace key" : "Connect"}
+          </Button>
         )}
+        {hasKey && (
+          <Button
+            variant="secondary"
+            disabled={pending}
+            onClick={() => run((backend) => backend.DisconnectOpenRouter())}
+          >
+            Remove
+          </Button>
+        )}
+        <KeyDialog open={keyDialogOpen} onOpenChange={setKeyDialogOpen} />
       </Item.Control>
     </Item.Root>
   );
@@ -91,7 +101,7 @@ function ZeroDataRetentionItem({ enabled }: { enabled: boolean }) {
           checked={enabled}
           disabled={pending}
           onCheckedChange={(checked) =>
-            run((backend) => backend.SetZeroDataRetention({ enabled: checked }))
+            run((backend) => backend.SetOpenRouterZeroDataRetention({ enabled: checked }))
           }
         />
       </Item.Control>
