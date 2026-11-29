@@ -45,9 +45,6 @@ export function createSelection() {
     selectAll() {
       update(new Set(order), get().anchor ?? order[0]);
     },
-    toggle(id: string) {
-      update(flip(get().ids, id), id);
-    },
     select(id: string, { extend, toggle }: SelectOptions) {
       const joined = openId === id ? undefined : openId;
       const current = get();

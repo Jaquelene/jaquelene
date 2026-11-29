@@ -1,14 +1,16 @@
 import Key01Icon from "@hugeicons-pro/core-stroke-rounded/Key01Icon";
+import MoreHorizontalIcon from "@hugeicons-pro/core-stroke-rounded/MoreHorizontalIcon";
 import Unlink01Icon from "@hugeicons-pro/core-stroke-rounded/Unlink01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
+import { IconButton } from "@jaquelene/ui/icon-button";
 import { Item } from "@jaquelene/ui/item";
 import { Menu } from "@jaquelene/ui/menu";
 import { StatusPill } from "@jaquelene/ui/status-pill";
+import { Tooltip } from "@jaquelene/ui/tooltip";
 import { useEffect, useRef, useState } from "react";
 import type { OpenRouterConnection } from "#bridge/openrouter.ts";
 import { callBackend } from "#renderer/backend/client.ts";
-import { OptionsMenu } from "#renderer/options-menu.tsx";
 import { KeyDialog } from "#renderer/providers/openrouter/key-dialog.tsx";
 import { problemMessages } from "#renderer/providers/openrouter/openrouter.ts";
 
@@ -76,16 +78,31 @@ export function KeyItem({ connection }: { connection: OpenRouterConnection }) {
             <Button onClick={check}>Try again</Button>
           ))}
         {(connection._tag === "Connected" || connection._tag === "Failed") && (
-          <OptionsMenu label="OpenRouter options" triggerRef={mainControl}>
-            <Menu.Item onClick={openKeyDialog}>
-              <HugeiconsIcon icon={Key01Icon} />
-              Replace key
-            </Menu.Item>
-            <Menu.Item onClick={disconnect}>
-              <HugeiconsIcon icon={Unlink01Icon} />
-              Disconnect
-            </Menu.Item>
-          </OptionsMenu>
+          <Menu.Root>
+            <Tooltip.Root>
+              <Tooltip.Trigger
+                render={
+                  <Menu.Trigger
+                    ref={mainControl}
+                    render={<IconButton aria-label="OpenRouter options" />}
+                  />
+                }
+              >
+                <HugeiconsIcon icon={MoreHorizontalIcon} />
+              </Tooltip.Trigger>
+              <Tooltip.Content>Options</Tooltip.Content>
+            </Tooltip.Root>
+            <Menu.Content>
+              <Menu.Item onClick={openKeyDialog}>
+                <HugeiconsIcon icon={Key01Icon} />
+                Replace key
+              </Menu.Item>
+              <Menu.Item onClick={disconnect}>
+                <HugeiconsIcon icon={Unlink01Icon} />
+                Disconnect
+              </Menu.Item>
+            </Menu.Content>
+          </Menu.Root>
         )}
         <KeyDialog open={keyDialogOpen} onOpenChange={setKeyDialogOpen} finalFocus={mainControl} />
       </Item.Control>

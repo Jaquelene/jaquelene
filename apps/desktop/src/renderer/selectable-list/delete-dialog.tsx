@@ -4,42 +4,37 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { HoldButton } from "@jaquelene/ui/hold-button";
 import { toasts } from "@jaquelene/ui/toast";
+import type { DeletePrompt } from "#renderer/selectable-list/delete-prompt.ts";
 import type { ListItem } from "#renderer/selectable-list/list-item.ts";
 
-export function createDeleteDialog() {
-  return Dialog.createAlertHandle<readonly ListItem[]>();
-}
-
 interface Props {
-  handle: ReturnType<typeof createDeleteDialog>;
-  noun: string;
+  prompt: DeletePrompt;
   onDelete: (ids: string[]) => Promise<void>;
 }
 
-export function DeleteDialog({ handle, noun, onDelete }: Props) {
+export function DeleteDialog({ prompt, onDelete }: Props) {
   return (
-    <Dialog.AlertRoot handle={handle}>
+    <Dialog.AlertRoot handle={prompt.handle}>
       {({ payload: items }) =>
-        items && <DeleteDialogContent items={items} noun={noun} onDelete={onDelete} />
+        items && <DeleteDialogContent prompt={prompt} items={items} onDelete={onDelete} />
       }
     </Dialog.AlertRoot>
   );
 }
 
-interface ContentProps extends Omit<Props, "handle"> {
+interface ContentProps extends Props {
   items: readonly ListItem[];
 }
 
-function DeleteDialogContent({ items, noun, onDelete }: ContentProps) {
-  const isSingle = items.length === 1;
-  const nouns = isSingle ? noun : `${noun}s`;
-  const subject = isSingle ? items[0].name : `${items.length} ${nouns}`;
+function DeleteDialogContent({ prompt, items, onDelete }: ContentProps) {
+  const noun = prompt.getNoun(items.length);
+  const subject = items.length === 1 ? items[0].name : `${items.length} ${noun}`;
 
   async function deleteItems() {
     try {
       await onDelete(items.map(({ id }) => id));
     } catch {
-      toasts.add({ title: `Couldn’t delete the ${nouns}. Try again.` });
+      toasts.add({ title: `Couldn’t delete the ${noun}. Try again.` });
     }
   }
 
@@ -58,7 +53,7 @@ function DeleteDialogContent({ items, noun, onDelete }: ContentProps) {
           onClick={() => void deleteItems()}
         >
           <HugeiconsIcon icon={Delete02Icon} />
-          {`Hold to delete ${nouns}`}
+          {`Hold to delete ${noun}`}
         </Dialog.Close>
       </Dialog.Actions>
     </Dialog.Content>

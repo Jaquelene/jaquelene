@@ -1,5 +1,7 @@
-import { useOpenNote } from "#renderer/notes/use-open-note.ts";
+import { deleteNotesPrompt } from "#renderer/notes/delete-notes-dialog.tsx";
+import { useNoteItems } from "#renderer/notes/use-note-items.ts";
+import { ItemTitle } from "#renderer/selectable-list/item-title.tsx";
 
 export function NoteTitle() {
-  return useOpenNote()?.name;
+  return <ItemTitle {...useNoteItems()} deletePrompt={deleteNotesPrompt} />;
 }

@@ -17,14 +17,11 @@
   }
 
   & .cm-editor .cm-content {
-    @apply caret-accent select-text;
+    @apply select-text;
+    caret-color: inherit;
     align-self: stretch;
     min-width: 0;
     padding: var(--markdown-editor-padding, 0);
-  }
-
-  & .cm-editor .cm-content ::selection {
-    @apply bg-accent/25;
   }
 
   & .cm-editor .cm-line {

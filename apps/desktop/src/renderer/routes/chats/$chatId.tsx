@@ -1,10 +1,11 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { ChatPage } from "#renderer/chats/chat-page.tsx";
+import { ChatTitle } from "#renderer/chats/chat-title.tsx";
 import { loadChat } from "#renderer/chats/chats.ts";
 import { providers } from "#renderer/providers/providers.ts";
 
 export const Route = createFileRoute("/chats/$chatId")({
-  staticData: { title: "Chat" },
+  staticData: { title: <ChatTitle /> },
   preload: false,
   gcTime: 0,
   loader: async ({ params: { chatId }, abortController: { signal } }) => {

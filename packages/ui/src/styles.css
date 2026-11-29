@@ -221,6 +221,10 @@
   }
 
   body {
-    @apply bg-canvas font-sans text-sm text-foreground antialiased;
+    @apply bg-canvas font-sans text-sm text-foreground caret-accent antialiased;
+  }
+
+  ::selection {
+    @apply bg-accent/25;
   }
 }

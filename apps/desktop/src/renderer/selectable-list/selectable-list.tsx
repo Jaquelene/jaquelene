@@ -1,38 +1,34 @@
-import CheckmarkCircle02Icon from "@hugeicons-pro/core-stroke-rounded/CheckmarkCircle02Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { ContextMenu } from "@jaquelene/ui/context-menu";
 import { Menu } from "@jaquelene/ui/menu";
 import { Nav } from "@jaquelene/ui/nav";
 import { type KeyboardEvent, type ReactElement, useState } from "react";
 import { DeleteMenuItem } from "#renderer/selectable-list/delete-menu-item.tsx";
+import type { DeletePrompt } from "#renderer/selectable-list/delete-prompt.ts";
 import type { ListItem } from "#renderer/selectable-list/list-item.ts";
 import { findItemId, SelectableRow } from "#renderer/selectable-list/selectable-row.tsx";
 import { useSelection } from "#renderer/selectable-list/use-selection.ts";
 
 interface MenuTarget {
   id: string;
-  isSelected: boolean;
   items: readonly ListItem[];
 }
 
 interface Props {
   label: string;
   showsLabel?: boolean;
-  noun: string;
   items: readonly ListItem[];
   openId: string | undefined;
   renderLink: (id: string) => ReactElement;
-  onDelete: (items: readonly ListItem[]) => void;
+  deletePrompt: DeletePrompt;
 }
 
 export function SelectableList({
   label,
   showsLabel = false,
-  noun,
   items,
   openId,
   renderLink,
-  onDelete,
+  deletePrompt,
 }: Props) {
   const selection = useSelection(items, openId);
   const [menu] = useState(() => Menu.createHandle());
@@ -47,11 +43,11 @@ export function SelectableList({
   function getMenuTarget(element: EventTarget | undefined): MenuTarget | undefined {
     const id = findItemId(element);
     if (id === undefined) return undefined;
-    const isSelected = selection.get().ids.has(id);
     return {
       id,
-      isSelected,
-      items: isSelected ? getSelectedItems() : items.filter((item) => item.id === id),
+      items: selection.get().ids.has(id)
+        ? getSelectedItems()
+        : items.filter((item) => item.id === id),
     };
   }
 
@@ -62,7 +58,7 @@ export function SelectableList({
     if (isCommand && event.key.toLowerCase() === "a") {
       selection.selectAll();
     } else if (isCommand && event.key === "Backspace" && hasSelection) {
-      onDelete(getSelectedItems());
+      deletePrompt.open(getSelectedItems());
     } else if (event.key === "Escape" && hasSelection) {
       selection.clear();
     } else {
@@ -73,19 +69,7 @@ export function SelectableList({
     event.stopPropagation();
   }
 
-  const menuItems = menuTarget && (
-    <>
-      <Menu.Item onClick={() => selection.toggle(menuTarget.id)}>
-        <HugeiconsIcon icon={CheckmarkCircle02Icon} />
-        {menuTarget.isSelected ? "Deselect" : "Select"}
-      </Menu.Item>
-      <DeleteMenuItem
-        noun={noun}
-        count={menuTarget.items.length}
-        onClick={() => onDelete(menuTarget.items)}
-      />
-    </>
-  );
+  const menuItems = menuTarget && <DeleteMenuItem prompt={deletePrompt} items={menuTarget.items} />;
 
   return (
     <>

@@ -13,8 +13,10 @@ import { PageTitle } from "#renderer/app-shell/page-title.tsx";
 import { SectionLink } from "#renderer/app-shell/section-link.tsx";
 import { useAnnounceReady } from "#renderer/app-shell/use-announce-ready.ts";
 import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
+import { DeleteChatsDialog } from "#renderer/chats/delete-chats-dialog.tsx";
 import { useApplyChatTextStyle } from "#renderer/chats/text-style.ts";
 import { CommandPalette } from "#renderer/command-palette/command-palette.tsx";
+import { DeleteNotesDialog } from "#renderer/notes/delete-notes-dialog.tsx";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
 import { UpdateAnnouncement } from "#renderer/updater/update-announcement.ts";
 import { UpdateButton } from "#renderer/updater/update-button.tsx";
@@ -73,6 +75,8 @@ export function AppShell() {
         </Shell.Panel>
       </Shell.Root>
       <CommandPalette />
+      <DeleteChatsDialog />
+      <DeleteNotesDialog />
       <UpdateAnnouncement />
       <Toaster closeIcon={<HugeiconsIcon icon={Cancel01Icon} />} />
     </Tooltip.Provider>
