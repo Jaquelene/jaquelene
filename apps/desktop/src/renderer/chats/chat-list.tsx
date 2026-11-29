@@ -4,16 +4,14 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { ContextMenu } from "@jaquelene/ui/context-menu";
 import { Menu } from "@jaquelene/ui/menu";
 import { Nav } from "@jaquelene/ui/nav";
-import { toasts } from "@jaquelene/ui/toast";
-import { useNavigate, useParams, useRouter } from "@tanstack/react-router";
-import { type KeyboardEvent, useEffect, useLayoutEffect, useState } from "react";
+import { useParams } from "@tanstack/react-router";
+import { type KeyboardEvent, useState } from "react";
 import type { Chat } from "#bridge/chats.ts";
-import { callBackend } from "#renderer/backend/client.ts";
 import { chatMenu, ChatRow, findChatId } from "#renderer/chats/chat-row.tsx";
 import { chats } from "#renderer/chats/chats.ts";
 import { DeleteChatsDialog } from "#renderer/chats/delete-chats-dialog.tsx";
 import { getDeleteLabel } from "#renderer/chats/get-delete-label.ts";
-import { createSelection } from "#renderer/selection.ts";
+import { useChatSelection } from "#renderer/chats/use-chat-selection.ts";
 import { useStore } from "#renderer/store.ts";
 
 const noChats: readonly Chat[] = [];
@@ -26,40 +24,27 @@ interface MenuTarget {
 
 export function ChatList() {
   const list = useStore(chats) ?? noChats;
-  const openId = useParams({ strict: false, select: ({ chatId }) => chatId });
-  const router = useRouter();
-  const navigate = useNavigate();
-  const [selection] = useState(createSelection);
+  const openChatId = useParams({ strict: false, select: ({ chatId }) => chatId });
+  const selection = useChatSelection(list);
   const [menuTarget, setMenuTarget] = useState<MenuTarget>();
   const [menuOpen, setMenuOpen] = useState(false);
   const [chatsToDelete, setChatsToDelete] = useState(noChats);
   const [confirming, setConfirming] = useState(false);
-
-  useLayoutEffect(() => selection.setOrder(list.map(({ id }) => id)), [selection, list]);
-
-  useEffect(
-    () =>
-      router.subscribe("onBeforeNavigate", ({ hrefChanged }) => {
-        if (hrefChanged) selection.clear();
-      }),
-    [router, selection],
-  );
 
   function getSelectedChats() {
     const { ids } = selection.get();
     return list.filter(({ id }) => ids.has(id));
   }
 
-  function targetMenu(element: unknown) {
+  function getMenuTarget(element: EventTarget | undefined): MenuTarget | undefined {
     const id = findChatId(element);
-    if (id === undefined) return false;
+    if (id === undefined) return undefined;
     const isSelected = selection.get().ids.has(id);
-    setMenuTarget({
+    return {
       id,
       isSelected,
       chats: isSelected ? getSelectedChats() : list.filter((chat) => chat.id === id),
-    });
-    return true;
+    };
   }
 
   function confirmDelete(targets: readonly Chat[]) {
@@ -67,29 +52,19 @@ export function ChatList() {
     setConfirming(true);
   }
 
-  async function deleteChats() {
-    const chatIds = chatsToDelete.map(({ id }) => id);
-    try {
-      if (openId !== undefined && chatIds.includes(openId)) {
-        await navigate({ to: "/", replace: true });
-      }
-      await callBackend((backend) => backend.DeleteChats({ chatIds }));
-    } catch {
-      toasts.add({
-        title: `Couldn’t delete the ${chatIds.length === 1 ? "chat" : "chats"}. Try again.`,
-      });
-    }
-  }
-
   function handleKeyDown(event: KeyboardEvent) {
     const isCommand = event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey;
     const hasSelection = selection.get().ids.size > 0;
 
-    if (isCommand && event.key.toLowerCase() === "a") selection.selectAll();
-    else if (isCommand && event.key === "Backspace" && hasSelection) {
+    if (isCommand && event.key.toLowerCase() === "a") {
+      selection.selectAll();
+    } else if (isCommand && event.key === "Backspace" && hasSelection) {
       confirmDelete(getSelectedChats());
-    } else if (event.key === "Escape" && hasSelection) selection.clear();
-    else return;
+    } else if (event.key === "Escape" && hasSelection) {
+      selection.clear();
+    } else {
+      return;
+    }
 
     event.preventDefault();
     event.stopPropagation();
@@ -116,7 +91,9 @@ export function ChatList() {
             render={<Nav.Group />}
             onKeyDown={handleKeyDown}
             onContextMenu={(event) => {
-              if (!targetMenu(event.target)) event.preventBaseUIHandler();
+              const target = getMenuTarget(event.target);
+              if (target) setMenuTarget(target);
+              else event.preventBaseUIHandler();
             }}
           >
             <Nav.GroupLabel>Chats</Nav.GroupLabel>
@@ -125,7 +102,7 @@ export function ChatList() {
                 key={chat.id}
                 chat={chat}
                 selection={selection}
-                openId={openId}
+                openChatId={openChatId}
                 menuOpen={menuOpen && menuTarget?.id === chat.id}
               />
             ))}
@@ -136,7 +113,7 @@ export function ChatList() {
       <Menu.Root
         handle={chatMenu}
         onOpenChange={(open, { trigger }) => {
-          if (open) targetMenu(trigger);
+          if (open) setMenuTarget(getMenuTarget(trigger));
           setMenuOpen(open);
         }}
       >
@@ -144,9 +121,9 @@ export function ChatList() {
       </Menu.Root>
       <DeleteChatsDialog
         chats={chatsToDelete}
+        openChatId={openChatId}
         open={confirming}
         onOpenChange={setConfirming}
-        onDelete={() => void deleteChats()}
       />
     </>
   );

@@ -90,8 +90,8 @@ const migrations = Migrator.fromRecord({
 
 const eraseOldDeletedData = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
-  const [erased] = yield* sql<{ userVersion: number }>`PRAGMA user_version`;
-  if (erased?.userVersion !== 0) return;
+  const [{ userVersion }] = yield* sql<{ userVersion: number }>`PRAGMA user_version`;
+  if (userVersion > 0) return;
   yield* sql`VACUUM`;
   yield* sql`PRAGMA user_version = 1`;
 }).pipe(Effect.catch((error) => logFailure("Couldn't erase old deleted data", error)));
@@ -104,11 +104,12 @@ const layerSecureDelete = Layer.effectDiscard(
   }),
 );
 
-export const emptyWriteAheadLog = Effect.gen(function* () {
-  const sql = yield* SqlClient.SqlClient;
-  const [result] = yield* sql<{ busy: number }>`PRAGMA wal_checkpoint(TRUNCATE)`;
-  if (result?.busy !== 0) yield* Effect.logError("Couldn't empty the write-ahead log: busy");
-}).pipe(Effect.catch((error) => logFailure("Couldn't empty the write-ahead log", error)));
+export function emptyWriteAheadLog(sql: SqlClient.SqlClient) {
+  return sql<{ busy: number }>`PRAGMA wal_checkpoint(TRUNCATE)`.pipe(
+    Effect.flatMap(([{ busy }]) => (busy ? Effect.fail("The database is busy") : Effect.void)),
+    Effect.catch((error) => logFailure("Couldn't empty the write-ahead log", error)),
+  );
+}
 
 export const layerDatabase = Layer.unwrap(
   Effect.sync(() => {

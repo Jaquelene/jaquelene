@@ -26,14 +26,6 @@ export function createStore<Value>(initialValue: Value): Store<Value> {
   };
 }
 
-export function useStore<Value>(store: ReadableStore<Value>): Value;
-export function useStore<Value, Part>(
-  store: ReadableStore<Value>,
-  select: (value: Value) => Part,
-): Part;
-export function useStore<Value>(
-  { get, subscribe }: ReadableStore<Value>,
-  select?: (value: Value) => unknown,
-) {
-  return useSyncExternalStore(subscribe, select ? () => select(get()) : get);
+export function useStore<Value>(store: ReadableStore<Value>) {
+  return useSyncExternalStore(store.subscribe, store.get);
 }

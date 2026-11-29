@@ -76,7 +76,7 @@ export function Row({ active, className, ...props }: RowProps) {
     <div
       {...props}
       data-active={active ? "" : undefined}
-      className={cn("group/row relative", className)}
+      className={cn("group/row relative [&>a]:pr-8", className)}
     />
   );
 }

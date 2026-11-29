@@ -38,8 +38,7 @@ export function createSelection() {
     setOrder(nextOrder: readonly string[]) {
       order = nextOrder;
       const { ids, anchor } = get();
-      const present = new Set(order);
-      const kept = [...ids].filter((id) => present.has(id));
+      const kept = order.filter((id) => ids.has(id));
       if (kept.length < ids.size) update(new Set(kept), anchor);
     },
     selectAll() {
@@ -56,12 +55,12 @@ export function createSelection() {
         joined !== undefined && current.ids.size === 0
           ? { ids: new Set([joined]), anchor: joined }
           : current;
-      const from = anchor === undefined ? -1 : order.indexOf(anchor);
-      const to = order.indexOf(id);
 
-      if (extend && from !== -1 && to !== -1) {
-        const range = order.slice(Math.min(from, to), Math.max(from, to) + 1);
-        update(new Set(toggle ? [...ids, ...range] : range), anchor);
+      if (extend) {
+        const from = anchor !== undefined && order.includes(anchor) ? anchor : id;
+        const [start, end] = [order.indexOf(from), order.indexOf(id)].sort((a, b) => a - b);
+        const range = order.slice(start, end + 1);
+        update(new Set(toggle ? [...ids, ...range] : range), from);
         return;
       }
 

@@ -3,30 +3,30 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Menu } from "@jaquelene/ui/menu";
 import { Nav } from "@jaquelene/ui/nav";
 import { Link } from "@tanstack/react-router";
-import { memo, type MouseEvent } from "react";
+import { memo, type MouseEvent, useSyncExternalStore } from "react";
 import type { Chat } from "#bridge/chats.ts";
 import type { Selection } from "#renderer/selection.ts";
-import { useStore } from "#renderer/store.ts";
 
 export const chatMenu = Menu.createHandle();
 
-export function findChatId(target: unknown) {
-  if (!(target instanceof Element)) return undefined;
-  return target.closest<HTMLElement>("[data-chat-id]")?.dataset.chatId;
+export function findChatId(element: EventTarget | undefined) {
+  if (!(element instanceof Element)) return undefined;
+  return element.closest<HTMLElement>("[data-chat-id]")?.dataset.chatId;
 }
 
 interface Props {
   chat: Chat;
   selection: Selection;
-  openId: string | undefined;
+  openChatId: string | undefined;
   menuOpen: boolean;
 }
 
-export const ChatRow = memo(function ChatRow({ chat, selection, openId, menuOpen }: Props) {
+export const ChatRow = memo(function ChatRow({ chat, selection, openChatId, menuOpen }: Props) {
   const { id, title } = chat;
-  const selected = useStore(selection, ({ ids }) => {
+  const selected = useSyncExternalStore(selection.subscribe, () => {
+    const { ids } = selection.get();
     if (ids.has(id)) return true;
-    return id === openId && ids.size > 0 ? false : undefined;
+    return id === openChatId && ids.size > 0 ? false : undefined;
   });
 
   function handleClick(event: MouseEvent) {
@@ -36,7 +36,7 @@ export const ChatRow = memo(function ChatRow({ chat, selection, openId, menuOpen
       return;
     }
     event.preventDefault();
-    selection.select(id, { toggle, extend, openId });
+    selection.select(id, { toggle, extend, openId: openChatId });
   }
 
   return (
@@ -44,7 +44,6 @@ export const ChatRow = memo(function ChatRow({ chat, selection, openId, menuOpen
       <Nav.Item
         render={<Link to="/chats/$chatId" params={{ chatId: id }} />}
         selected={selected}
-        className="pr-8"
         onClick={handleClick}
       >
         <span className="truncate">{title}</span>
