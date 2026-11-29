@@ -4,6 +4,8 @@ import { notes } from "#renderer/notes/notes.ts";
 
 export const Route = createFileRoute("/library/notes/")({
   staticData: { title: "Notes" },
-  loader: notes.load,
+  preload: false,
+  gcTime: 0,
+  loader: notes.refresh,
   component: NoteList,
 });

@@ -4,6 +4,7 @@ import { createStore, type ReadableStore } from "#renderer/store.ts";
 
 interface LiveValue<Value> extends ReadableStore<Value | undefined> {
   load: () => Promise<void>;
+  refresh: () => Promise<void>;
 }
 
 export function createLiveValue<Value, Failure>(
@@ -22,17 +23,22 @@ export function createLiveValue<Value, Failure>(
     };
   }
 
+  async function refresh() {
+    if (subscribers > 0 && store.get() !== undefined) return;
+    await new Promise<void>((resolve) => {
+      const unsubscribe = subscribe(() => {
+        unsubscribe();
+        resolve();
+      });
+    });
+  }
+
   return {
     get: store.get,
     subscribe,
+    refresh,
     async load() {
-      if (store.get() !== undefined) return;
-      await new Promise<void>((resolve) => {
-        const unsubscribe = subscribe(() => {
-          unsubscribe();
-          resolve();
-        });
-      });
+      if (store.get() === undefined) await refresh();
     },
   };
 }
