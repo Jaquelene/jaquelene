@@ -23,7 +23,7 @@ function Appearance() {
             </Item.Description>
           </Item.Content>
           <Item.Control>
-            <Switch checked={enabled} onCheckedChange={(checked) => setEnabled(checked)} />
+            <Switch checked={enabled} onCheckedChange={setEnabled} />
           </Item.Control>
         </Item.Root>
       </Item.Group>

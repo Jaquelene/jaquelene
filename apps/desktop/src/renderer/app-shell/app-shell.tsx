@@ -6,7 +6,7 @@ import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Outlet, useMatches } from "@tanstack/react-router";
 import { HistoryControls } from "#renderer/app-shell/history-controls.tsx";
 import { MainSidebar } from "#renderer/app-shell/main-sidebar.tsx";
-import { toggleShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
+import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
 import { SettingsLink } from "#renderer/settings/settings-link.tsx";
 
@@ -22,7 +22,6 @@ export function AppShell() {
     <Tooltip.Provider>
       <Shell.Root sidebar={sidebar}>
         <Shell.Sidebar>
-          <Shell.SidebarHeader />
           {sectionSidebar ?? <MainSidebar />}
           <Shell.SidebarFooter>
             <Nav.Root aria-label="App">
@@ -37,7 +36,7 @@ export function AppShell() {
                 render={
                   <Shell.SidebarToggle
                     aria-label="Toggle sidebar"
-                    aria-keyshortcuts={toggleShortcut}
+                    aria-keyshortcuts={sidebarShortcut}
                   />
                 }
               >
@@ -45,7 +44,7 @@ export function AppShell() {
               </Tooltip.Trigger>
               <Tooltip.Content side="bottom">
                 Toggle sidebar
-                <Tooltip.Shortcut>{toggleShortcut}</Tooltip.Shortcut>
+                <Tooltip.Shortcut>{sidebarShortcut}</Tooltip.Shortcut>
               </Tooltip.Content>
             </Tooltip.Root>
             <HistoryControls />

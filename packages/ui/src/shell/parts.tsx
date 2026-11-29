@@ -7,8 +7,7 @@ import { clampSidebarWidth, sidebarWidthProperty } from "#ui/shell/sidebar-width
 
 export { defaultSidebarWidth } from "#ui/shell/sidebar-width.ts";
 
-const layoutTransition =
-  "transition-[margin,padding] duration-200 ease-out motion-reduce:transition-none";
+const layoutTransition = "transition-[margin,padding] duration-200 ease-out";
 
 interface RootProps extends Omit<ComponentProps<"div">, "ref" | "style"> {
   sidebar: SidebarState;
@@ -56,21 +55,10 @@ export function Sidebar({
         className,
       )}
     >
+      <div className="window-drag h-13 shrink-0" />
       {children}
       <ResizeHandle />
     </aside>
-  );
-}
-
-export function SidebarHeader({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      {...props}
-      className={cn(
-        "window-drag box-content flex h-11 shrink-0 items-center border-t border-transparent pt-2 pr-3 pl-[max(1rem,env(titlebar-area-x,0px))] font-medium",
-        className,
-      )}
-    />
   );
 }
 

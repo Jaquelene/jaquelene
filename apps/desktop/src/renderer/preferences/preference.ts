@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-export interface Preference<Value> {
+interface Preference<Value> {
   get: () => Value;
   set: (value: Value) => void;
   subscribe: (listener: () => void) => () => void;

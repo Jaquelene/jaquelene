@@ -7,17 +7,16 @@ export const Provider = Tooltip.Provider;
 export const Root = Tooltip.Root;
 export const Trigger = Tooltip.Trigger;
 
-type ContentProps = WithClassName<Tooltip.Popup.Props> &
-  Pick<Tooltip.Positioner.Props, "side" | "align">;
+type ContentProps = WithClassName<Tooltip.Popup.Props> & Pick<Tooltip.Positioner.Props, "side">;
 
-export function Content({ side, align, className, ...props }: ContentProps) {
+export function Content({ side, className, ...props }: ContentProps) {
   return (
     <Tooltip.Portal>
-      <Tooltip.Positioner side={side} align={align} sideOffset={6} collisionPadding={8}>
+      <Tooltip.Positioner side={side} sideOffset={6} collisionPadding={8}>
         <Tooltip.Popup
           {...props}
           className={cn(
-            "flex origin-(--transform-origin) items-center gap-2 rounded-md border border-line bg-raised px-2 py-1 text-xs font-medium shadow-md transition-[opacity,scale] duration-100 ease-out data-ending-style:scale-95 data-ending-style:opacity-0 data-instant:transition-none data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none",
+            "flex origin-(--transform-origin) items-center gap-2 rounded-md border border-line bg-raised px-2 py-1 text-xs font-medium shadow-md transition-[opacity,scale] duration-100 ease-out data-ending-style:scale-95 data-ending-style:opacity-0 data-instant:transition-none data-starting-style:scale-95 data-starting-style:opacity-0",
             className,
           )}
         />

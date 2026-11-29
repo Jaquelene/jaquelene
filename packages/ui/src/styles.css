@@ -37,12 +37,20 @@
     --control-cursor: default;
   }
 
-  :focus-visible {
-    @apply outline-2 outline-accent;
-  }
-
   :root[data-pointer-cursors] {
     --control-cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0s !important;
+    }
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-accent;
   }
 
   :is(
