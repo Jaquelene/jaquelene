@@ -10,7 +10,7 @@ export function StatusPill({ pulse, className, children, ...props }: Props) {
     <span
       {...props}
       className={cn(
-        "inline-flex h-5 items-center gap-1.5 rounded-full bg-current/12 px-2 text-xs",
+        "inline-flex h-6 items-center gap-1.5 rounded-full bg-current/12 px-2",
         className,
       )}
     >

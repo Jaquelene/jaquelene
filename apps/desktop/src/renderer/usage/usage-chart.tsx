@@ -3,15 +3,15 @@ import { type KeyboardEvent, useState } from "react";
 import type { UsagePeriod, UsageRange } from "#bridge/usage.ts";
 import { sum } from "#renderer/usage/sum.ts";
 
+const maxDateLabels = 5;
+
 const dayAxis = {
   unit: "day",
   format: new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }),
-  maxLabels: 7,
 };
 const monthAxis = {
   unit: "month",
   format: new Intl.DateTimeFormat("en", { month: "short", year: "numeric" }),
-  maxLabels: 5,
 };
 
 export interface UsageSeries {
@@ -48,7 +48,7 @@ function moveFocus(event: KeyboardEvent<HTMLElement>) {
 export function UsageChart({ label, range, periods, series, format }: Props) {
   const [tabStop, setTabStop] = useState(periods.length - 1);
   const axis = range === "allTime" ? monthAxis : dayAxis;
-  const labelInterval = Math.ceil(periods.length / axis.maxLabels);
+  const labelInterval = Math.ceil(periods.length / maxDateLabels);
   const columns = periods.map((period, index) => {
     const values = series.map(({ label, color, getValue }) => {
       const value = getValue(period);
@@ -66,14 +66,14 @@ export function UsageChart({ label, range, periods, series, format }: Props) {
   if (highest === 0) return null;
 
   return (
-    <div className="grid gap-2 text-xs text-muted tabular-nums">
+    <div className="grid gap-2 text-muted tabular-nums">
       <div>
         Highest {axis.unit}: {format(highest)}
       </div>
       <div
         role="group"
         aria-label={`${label} by ${axis.unit}`}
-        className="flex h-24 border-y border-line"
+        className="flex h-24 border-y border-line px-2"
         onKeyDown={moveFocus}
       >
         {columns.map(({ start, date, total, values }, index) => (
@@ -102,8 +102,8 @@ export function UsageChart({ label, range, periods, series, format }: Props) {
                 </div>
               )}
             </Tooltip.Trigger>
-            <Tooltip.Content className="grid gap-1">
-              <div className="text-muted">{date}</div>
+            <Tooltip.Content className="grid gap-0.5">
+              <div>{date}</div>
               {values.map(({ label, color, text }) => (
                 <div key={label} className="flex items-center gap-2 tabular-nums">
                   <span className={`size-2 rounded-full ${color}`} />
@@ -115,7 +115,7 @@ export function UsageChart({ label, range, periods, series, format }: Props) {
           </Tooltip.Root>
         ))}
       </div>
-      <div aria-hidden className="flex">
+      <div aria-hidden className="flex px-2">
         {columns.map(({ start, date, showsDate }) => (
           <span key={start} className="flex min-w-0 flex-1 justify-center whitespace-nowrap">
             {showsDate && date}

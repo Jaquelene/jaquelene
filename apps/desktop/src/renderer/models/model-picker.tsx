@@ -22,7 +22,7 @@ export function ModelPicker({ modelSelection, finalFocus }: Props) {
     <Popover.Root>
       <Popover.Trigger
         aria-label={selected ? `Model: ${selected.model.name}` : "Choose a model"}
-        className="interactive-quiet flex h-7 min-w-0 items-center gap-1.5 rounded-lg px-2.5 text-xs"
+        className="interactive-quiet flex h-7 min-w-0 items-center gap-1.5 rounded-lg px-2.5"
       >
         {selected ? <SelectedModel option={selected} /> : <NoModel providers={providers} />}
         <HugeiconsIcon icon={ArrowDown01Icon} className="size-3.5 shrink-0" />
@@ -52,7 +52,7 @@ function SelectedModel({ option: { model, choice } }: { option: ModelOption }) {
     <>
       <BrandLogo brand={model.maker} />
       <span className="truncate">{model.name}</span>
-      {choice.effort && <span className="shrink-0 opacity-70">{effortLabels[choice.effort]}</span>}
+      {choice.effort && <span className="shrink-0">{effortLabels[choice.effort]}</span>}
     </>
   );
 }

@@ -39,7 +39,7 @@ export function Title({ className, ...props }: WithClassName<Dialog.Title.Props>
   return (
     <Dialog.Title
       {...props}
-      className={cn("flex min-h-14 items-center px-5 text-base", className)}
+      className={cn("flex min-h-14 items-center px-5 font-medium", className)}
     />
   );
 }
@@ -53,7 +53,7 @@ export function Input({ className, ...props }: WithClassName<BaseField.Control.P
     <BaseField.Control
       {...props}
       className={cn(
-        "h-14 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted",
+        "h-14 w-full min-w-0 bg-transparent outline-none placeholder:text-muted",
         className,
       )}
     />
@@ -61,7 +61,7 @@ export function Input({ className, ...props }: WithClassName<BaseField.Control.P
 }
 
 export function Error({ className, ...props }: WithClassName<BaseField.Error.Props>) {
-  return <BaseField.Error {...props} className={cn("pb-3 text-xs text-danger", className)} />;
+  return <BaseField.Error {...props} className={cn("pb-3 text-danger", className)} />;
 }
 
 export function Actions({ className, ...props }: ComponentProps<"div">) {

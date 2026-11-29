@@ -14,19 +14,19 @@ interface Props {
 export function UsageCard({ title, description, unknownReplies, value, chart, children }: Props) {
   return (
     <Item.Group>
-      <div className="grid gap-5 py-4">
-        <div className="flex justify-between gap-6">
-          <div className="grid gap-0.5">
-            <h2>{title}</h2>
-            <p className="text-xs text-muted">
+      <Item.Body>
+        <Item.Header>
+          <Item.Content>
+            <Item.Title>{title}</Item.Title>
+            <Item.Subtitle>
               {description}
               {unknownReplies > 0 && ` · Unknown for ${formatReplies(unknownReplies)}`}
-            </p>
-          </div>
+            </Item.Subtitle>
+          </Item.Content>
           <span className="tabular-nums">{value}</span>
-        </div>
+        </Item.Header>
         {chart}
-      </div>
+      </Item.Body>
       {children}
     </Item.Group>
   );

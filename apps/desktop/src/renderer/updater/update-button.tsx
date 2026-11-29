@@ -68,7 +68,7 @@ function UpdatePopover({ installedVersion, status }: UpdatePopoverProps) {
         className="max-h-[min(28rem,var(--available-height))] w-80 grid-rows-[minmax(0,1fr)_auto]"
       >
         {notes && (
-          <ScrollArea className="-mx-3" contentClassName="px-3">
+          <ScrollArea className="-mx-4" contentClassName="px-4">
             <WhatsNew notes={notes} />
           </ScrollArea>
         )}

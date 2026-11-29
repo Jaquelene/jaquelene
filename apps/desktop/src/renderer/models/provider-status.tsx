@@ -10,7 +10,7 @@ interface Props {
 
 export function ProviderStatus({ provider, status }: Props) {
   return (
-    <div className="grid flex-1 place-content-center justify-items-center gap-3 text-center text-muted">
+    <div className="grid flex-1 place-content-center justify-items-center gap-4 text-center text-muted">
       <BrandLogo brand={provider} />
       {status === "Loading" ? (
         <p className="shimmer-text">Loading models…</p>

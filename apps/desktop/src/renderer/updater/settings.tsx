@@ -17,11 +17,11 @@ export function UpdaterSettings() {
   const { color, label } = describeStatus(status);
 
   return (
-    <div className="grid gap-4">
+    <Item.Sections>
       <Item.Group>
         <Item.Root>
-          <Item.Content className="gap-1.5">
-            <div className="text-base font-medium">Jaquelene</div>
+          <Item.Content className="gap-2">
+            <Item.Title>Jaquelene</Item.Title>
             <div className="flex items-center gap-2">
               {status._tag !== "Disabled" && (
                 <span className="text-muted tabular-nums select-text">{installedVersion}</span>
@@ -40,7 +40,7 @@ export function UpdaterSettings() {
       {status._tag !== "Disabled" && (
         <ReleaseNotesGroup from={previous} to={installedVersion} installed />
       )}
-    </div>
+    </Item.Sections>
   );
 }
 
@@ -55,8 +55,10 @@ function ReleaseNotesGroup({ from, to, installed }: ReleaseNotesGroupProps) {
   if (!notes) return null;
 
   return (
-    <Item.Group className="py-4">
-      <WhatsNew notes={notes} installed={installed} />
+    <Item.Group>
+      <Item.Body>
+        <WhatsNew notes={notes} installed={installed} />
+      </Item.Body>
     </Item.Group>
   );
 }

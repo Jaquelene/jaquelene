@@ -99,7 +99,7 @@ export function Composer({
         </div>
       </form>
       {failed && (
-        <p role="alert" className="text-xs text-danger">
+        <p role="alert" className="text-danger">
           Couldn’t send your message. Try again.
         </p>
       )}

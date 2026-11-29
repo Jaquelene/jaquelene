@@ -1,5 +1,5 @@
-import { Item } from "@jaquelene/ui/item";
 import type { UsageSummary } from "#bridge/usage.ts";
+import { SeriesItem } from "#renderer/series-item.tsx";
 import { formatTokenCount } from "#renderer/usage/format-usage.ts";
 import { sum, sumKnown } from "#renderer/usage/sum.ts";
 import { UsageCard } from "#renderer/usage/usage-card.tsx";
@@ -15,6 +15,10 @@ const output: UsageSeries = {
   color: "bg-series-2",
   getValue: ({ outputTokens }) => outputTokens,
 };
+
+function describe(description: string, tokens: number | null, use: string) {
+  return tokens ? `${description} · ${formatTokenCount(tokens)} ${use}` : description;
+}
 
 export function TokensCard({ range, periods, models }: UsageSummary) {
   const inputTokens = sumKnown(models.map((model) => model.inputTokens));
@@ -42,47 +46,24 @@ export function TokensCard({ range, periods, models }: UsageSummary) {
     >
       {tokens !== null && (
         <>
-          <TokenItem
-            series={input}
-            description="What models read, including earlier messages"
-            detail={cachedTokens ? `${formatTokenCount(cachedTokens)} from cache` : undefined}
-            tokens={inputTokens}
+          <SeriesItem
+            label={input.label}
+            description={describe(
+              "What models read, including earlier messages",
+              cachedTokens,
+              "from cache",
+            )}
+            color={input.color}
+            value={formatTokenCount(inputTokens)}
           />
-          <TokenItem
-            series={output}
-            description="What models wrote"
-            detail={
-              reasoningTokens ? `${formatTokenCount(reasoningTokens)} for thinking` : undefined
-            }
-            tokens={outputTokens}
+          <SeriesItem
+            label={output.label}
+            description={describe("What models wrote", reasoningTokens, "for thinking")}
+            color={output.color}
+            value={formatTokenCount(outputTokens)}
           />
         </>
       )}
     </UsageCard>
-  );
-}
-
-interface TokenItemProps {
-  series: UsageSeries;
-  description: string;
-  detail: string | undefined;
-  tokens: number | null;
-}
-
-function TokenItem({ series: { label, color }, description, detail, tokens }: TokenItemProps) {
-  return (
-    <Item.Root>
-      <div className="flex min-w-0 gap-3">
-        <span className={`mt-1.25 size-2.5 shrink-0 rounded-full ${color}`} />
-        <Item.Content>
-          <div>{label}</div>
-          <Item.Description>
-            {description}
-            {detail && ` · ${detail}`}
-          </Item.Description>
-        </Item.Content>
-      </div>
-      <span className="text-muted tabular-nums">{formatTokenCount(tokens)}</span>
-    </Item.Root>
   );
 }

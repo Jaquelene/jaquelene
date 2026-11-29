@@ -16,9 +16,9 @@ export function DiskSettings() {
   }
 
   return (
-    <div className="grid gap-6">
+    <Item.Sections>
       <DiskUsage traces={traces} />
       <DiskLocations traces={traces} />
-    </div>
+    </Item.Sections>
   );
 }

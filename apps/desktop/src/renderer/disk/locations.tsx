@@ -5,7 +5,7 @@ import { Item } from "@jaquelene/ui/item";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import type { DiskTracePlace, DiskTrace } from "#bridge/disk.ts";
 import { callBackend } from "#renderer/backend/client.ts";
-import { Size } from "#renderer/disk/size.tsx";
+import { formatBytes } from "#renderer/disk/format-bytes.ts";
 
 const placeLabels: Record<DiskTracePlace, string> = {
   appData: "App data",
@@ -54,7 +54,7 @@ export function DiskLocations({ traces }: { traces: readonly DiskTrace[] }) {
               <LocationPath path={displayPath} />
             </Item.Content>
             <Item.Control>
-              <Size bytes={bytes} />
+              <span className="text-muted tabular-nums">{formatBytes(bytes)}</span>
               <Tooltip.Root>
                 <Tooltip.Trigger
                   render={

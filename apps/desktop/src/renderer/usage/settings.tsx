@@ -22,7 +22,7 @@ export function UsageSettings() {
   if (current !== undefined && current !== shown) setShown(current);
 
   return (
-    <Tabs.Root value={range} onValueChange={setRange} className="grid gap-6">
+    <Tabs.Root value={range} onValueChange={setRange} render={<Item.Sections />}>
       <Tabs.List aria-label="Time range">
         {UsageRange.literals.map((option) => (
           <Tabs.Tab key={option} value={option}>
@@ -31,7 +31,7 @@ export function UsageSettings() {
         ))}
         <Tabs.Indicator />
       </Tabs.List>
-      <Tabs.Panel value={range} tabIndex={-1} className="grid gap-6 outline-none">
+      <Tabs.Panel value={range} tabIndex={-1} className="outline-none" render={<Item.Sections />}>
         {shown === null && <Message isError>Couldn’t load your usage.</Message>}
         {shown && <Summary {...shown} />}
       </Tabs.Panel>
