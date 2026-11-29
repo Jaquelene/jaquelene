@@ -11,12 +11,12 @@ export const themes = {
   "jaquelene-daylight": {
     name: "Jaquelene Daylight",
     scheme: "light",
-    background: "#eff2f9",
+    background: "#ebeef5",
   },
   "jaquelene-midnight": {
     name: "Jaquelene Midnight",
     scheme: "dark",
-    background: "#0b0f17",
+    background: "#080c16",
   },
 } satisfies Record<string, ThemeDefinition>;
 
