@@ -1,9 +1,11 @@
 import { Item } from "@jaquelene/ui/item";
-import { diskTraces } from "#renderer/disk/disk-traces.ts";
+import { createLiveValue } from "#renderer/backend/live-value.ts";
 import { DiskLoading } from "#renderer/disk/loading.tsx";
 import { DiskLocations } from "#renderer/disk/locations.tsx";
 import { DiskUsage } from "#renderer/disk/usage.tsx";
 import { useStore } from "#renderer/store.ts";
+
+const diskTraces = createLiveValue((backend) => backend.WatchDiskTraces());
 
 export function DiskSettings() {
   const traces = useStore(diskTraces);
