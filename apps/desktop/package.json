@@ -1,0 +1,43 @@
+{
+  "name": "@jaquelene/desktop",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "dist-electron/main.js",
+  "imports": {
+    "#main/*": "./src/main/*",
+    "#preload/*": "./src/preload/*",
+    "#renderer/*": "./src/renderer/*",
+    "#shared/*": "./src/shared/*"
+  },
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "start": "electron .",
+    "generate": "tsr generate"
+  },
+  "dependencies": {
+    "@base-ui/react": "1.9.0",
+    "@jaquelene/core": "workspace:*",
+    "@tanstack/react-router": "1.170.46",
+    "cn": "0.5.2",
+    "effect": "catalog:",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@tanstack/router-cli": "1.168.1",
+    "@tanstack/router-plugin": "1.170.0",
+    "@types/node": "catalog:",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "electron": "45.5.0",
+    "tailwindcss": "4.3.5",
+    "vite": "catalog:",
+    "vite-plugin-electron": "1.2.0",
+    "vite-plus": "catalog:"
+  },
+  "productName": "Jaquelene"
+}
