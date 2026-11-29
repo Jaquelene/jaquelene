@@ -4,8 +4,11 @@ import { app, BrowserWindow, dialog } from "electron";
 import { layerBackend } from "#main/backend.ts";
 import { createWindow } from "#main/window.ts";
 
-if (!app.isPackaged && !app.commandLine.hasSwitch("user-data-dir")) {
-  app.setPath("userData", path.join(app.getAppPath(), "../../.user-data"));
+if (!app.isPackaged) {
+  app.commandLine.appendSwitch("use-mock-keychain");
+  if (!app.commandLine.hasSwitch("user-data-dir")) {
+    app.setPath("userData", path.join(app.getAppPath(), "../../.user-data"));
+  }
 }
 
 app.on("window-all-closed", () => {
