@@ -88,6 +88,7 @@ export default defineConfig({
             group: [
               "@jaquelene/**",
               "!@jaquelene/markdown",
+              "!@jaquelene/markdown/**",
               "!@jaquelene/ui",
               "!@jaquelene/ui/**",
               "!@jaquelene/port-rpc/client",

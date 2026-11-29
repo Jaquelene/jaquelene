@@ -86,6 +86,17 @@ const migrations = Migrator.fromRecord({
     yield* sql`CREATE INDEX messages_chat_id ON messages (chat_id)`;
     yield* sql`CREATE INDEX messages_parent_id ON messages (parent_id)`;
   }),
+  "0005_notes": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE notes (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        text TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    `;
+  }),
 });
 
 export function emptyWriteAheadLog(sql: SqlClient.SqlClient) {

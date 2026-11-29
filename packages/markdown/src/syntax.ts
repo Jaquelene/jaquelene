@@ -1,12 +1,14 @@
 import { type SyntaxNode, type Tree, TreeFragment } from "@lezer/common";
 import { Autolink, parser as commonMark, Strikethrough, Table } from "@lezer/markdown";
 
-const parser = commonMark.configure([
+export const markdownSyntax = [
   Autolink,
   Strikethrough,
   Table,
   { remove: ["HTMLBlock", "IndentedCode", "LinkReference", "SetextHeading"] },
-]);
+];
+
+const parser = commonMark.configure(markdownSyntax);
 
 export type Parse = (text: string) => Tree;
 

@@ -76,7 +76,7 @@ export function Row({ active, className, ...props }: RowProps) {
     <div
       {...props}
       data-active={active ? "" : undefined}
-      className={cn("group/row relative [&>a]:pr-8", className)}
+      className={cn("group/row relative [&>a]:pr-7", className)}
     />
   );
 }
@@ -86,7 +86,7 @@ export function RowAction({ className, ...props }: IconButtonProps) {
     <IconButton
       {...props}
       className={cn(
-        "absolute inset-y-0 right-0 opacity-0 group-hover/row:opacity-100 group-has-focus-visible/row:opacity-100 group-data-active/row:opacity-100",
+        "absolute top-1 right-1 size-5 opacity-0 after:absolute after:-inset-1 group-hover/row:opacity-100 group-has-focus-visible/row:opacity-100 group-data-active/row:opacity-100 [&_svg]:size-3.5",
         className,
       )}
     />

@@ -1,5 +1,7 @@
+import BookOpen01Icon from "@hugeicons-pro/core-stroke-rounded/BookOpen01Icon";
 import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import PanelLeftIcon from "@hugeicons-pro/core-stroke-rounded/PanelLeftIcon";
+import Settings01Icon from "@hugeicons-pro/core-stroke-rounded/Settings01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
 import { Shell } from "@jaquelene/ui/shell";
@@ -7,11 +9,15 @@ import { Toaster } from "@jaquelene/ui/toast";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Outlet, useMatches } from "@tanstack/react-router";
 import { HistoryControls } from "#renderer/app-shell/history-controls.tsx";
+import { PageTitle } from "#renderer/app-shell/page-title.tsx";
+import { SectionLink } from "#renderer/app-shell/section-link.tsx";
 import { useAnnounceReady } from "#renderer/app-shell/use-announce-ready.ts";
 import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
+import { DeleteChatsDialog } from "#renderer/chats/delete-chats-dialog.tsx";
 import { useApplyChatTextStyle } from "#renderer/chats/text-style.ts";
+import { CommandPalette } from "#renderer/command-palette/command-palette.tsx";
+import { DeleteNotesDialog } from "#renderer/notes/delete-notes-dialog.tsx";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
-import { SettingsLink } from "#renderer/settings/settings-link.tsx";
 import { UpdateAnnouncement } from "#renderer/updater/update-announcement.ts";
 import { UpdateButton } from "#renderer/updater/update-button.tsx";
 
@@ -20,7 +26,6 @@ export function AppShell() {
   useApplyPointerCursors();
   useApplyChatTextStyle();
   const sidebar = useSidebar();
-  const title = useMatches({ select: (matches) => matches.at(-1)?.staticData.title });
   const section = useMatches({
     select: (matches) => matches.findLast((match) => match.staticData.sidebar),
   });
@@ -36,8 +41,9 @@ export function AppShell() {
             {section?.staticData.sidebar}
           </Shell.SidebarContent>
           <Shell.SidebarFooter>
-            <Nav.Root aria-label="App">
-              <SettingsLink />
+            <Nav.Root aria-label="App" className="flex">
+              <SectionLink to="/settings" label="Settings" icon={Settings01Icon} />
+              <SectionLink to="/library" label="Library" icon={BookOpen01Icon} />
             </Nav.Root>
             <UpdateButton />
           </Shell.SidebarFooter>
@@ -61,13 +67,16 @@ export function AppShell() {
               </Tooltip.Content>
             </Tooltip.Root>
             <HistoryControls />
-            <h1 className="truncate font-medium">{title}</h1>
+            <PageTitle />
           </Shell.PanelHeader>
           <Shell.PanelContent>
             <Outlet />
           </Shell.PanelContent>
         </Shell.Panel>
       </Shell.Root>
+      <CommandPalette />
+      <DeleteChatsDialog />
+      <DeleteNotesDialog />
       <UpdateAnnouncement />
       <Toaster closeIcon={<HugeiconsIcon icon={Cancel01Icon} />} />
     </Tooltip.Provider>

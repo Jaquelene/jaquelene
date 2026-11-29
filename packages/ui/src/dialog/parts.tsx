@@ -5,11 +5,13 @@ import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
 import type { ComponentProps } from "react";
 import type { WithClassName } from "#ui/class-name.ts";
+import { dialogRow, dialogRows } from "#ui/dialog-row.ts";
 import { popupMotion } from "#ui/popup.ts";
 
 export const Root = Dialog.Root;
 export const AlertRoot = AlertDialog.Root;
 export const Close = Dialog.Close;
+export const createAlertHandle = AlertDialog.createHandle;
 
 const timing = "duration-200 ease-out data-ending-style:duration-150 data-ending-style:ease-in";
 
@@ -85,7 +87,7 @@ export function Error({ className, ...props }: WithClassName<BaseField.Error.Pro
 }
 
 export function Actions({ className, ...props }: ComponentProps<"div">) {
-  return <div {...props} className={cn("grid gap-0.5 px-2 pb-2", className)} />;
+  return <div {...props} className={cn(dialogRows, className)} />;
 }
 
 export function Action({ render, className, ...props }: useRender.ComponentProps<"button">) {
@@ -95,7 +97,8 @@ export function Action({ render, className, ...props }: useRender.ComponentProps
     props: {
       ...props,
       className: cn(
-        "interactive inner-rounded-2 flex h-11 w-full items-center gap-3 px-3 text-left -outline-offset-2 disabled:pointer-events-none disabled:text-muted [&_svg]:size-4 [&_svg]:shrink-0",
+        dialogRow,
+        "interactive -outline-offset-2 disabled:pointer-events-none disabled:text-muted",
         className,
       ),
     },

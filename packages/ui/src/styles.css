@@ -162,6 +162,10 @@
 @utility window-drag {
   -webkit-app-region: drag;
 
+  :root:has([data-popup]) & {
+    -webkit-app-region: no-drag;
+  }
+
   & :is(a, button, input, select, textarea, [role="button"]) {
     -webkit-app-region: no-drag;
   }
@@ -221,6 +225,10 @@
   }
 
   body {
-    @apply bg-canvas font-sans text-sm text-foreground antialiased;
+    @apply bg-canvas font-sans text-sm text-foreground caret-accent antialiased;
+  }
+
+  ::selection {
+    @apply bg-accent/25;
   }
 }

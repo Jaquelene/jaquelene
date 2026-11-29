@@ -1,0 +1,63 @@
+import MoreHorizontalIcon from "@hugeicons-pro/core-stroke-rounded/MoreHorizontalIcon";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Menu } from "@jaquelene/ui/menu";
+import { Nav } from "@jaquelene/ui/nav";
+import { Link, type LinkProps } from "@tanstack/react-router";
+import { type ComponentProps, memo, type MouseEvent, useSyncExternalStore } from "react";
+import type { Selection } from "#renderer/items/selection.ts";
+
+export function findItemId(element: EventTarget | undefined) {
+  if (!(element instanceof Element)) return undefined;
+  return element.closest<HTMLElement>("[data-item-id]")?.dataset.itemId;
+}
+
+export function findItemLink(container: Element, id: string) {
+  return container.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(id)}"] > a`);
+}
+
+interface Props {
+  id: string;
+  name: string;
+  selection: Selection;
+  isOpen: boolean;
+  menu: ComponentProps<typeof Menu.Trigger>["handle"];
+  menuOpen: boolean;
+  getLink: (id: string) => LinkProps;
+}
+
+export const SelectableRow = memo(function SelectableRow({
+  id,
+  name,
+  selection,
+  isOpen,
+  menu,
+  menuOpen,
+  getLink,
+}: Props) {
+  const selected = useSyncExternalStore(selection.subscribe, () => {
+    const { ids } = selection.get();
+    if (ids.has(id)) return true;
+    return isOpen && ids.size > 0 ? false : undefined;
+  });
+
+  function handleClick(event: MouseEvent) {
+    const { metaKey: toggle, shiftKey: extend } = event;
+    if (!toggle && !extend) {
+      selection.clear();
+      return;
+    }
+    event.preventDefault();
+    selection.select(id, { toggle, extend });
+  }
+
+  return (
+    <Nav.Row active={menuOpen} data-item-id={id}>
+      <Nav.Item render={<Link {...getLink(id)} />} selected={selected} onClick={handleClick}>
+        <span className="truncate">{name}</span>
+      </Nav.Item>
+      <Menu.Trigger handle={menu} render={<Nav.RowAction aria-label={`Options for ${name}`} />}>
+        <HugeiconsIcon icon={MoreHorizontalIcon} />
+      </Menu.Trigger>
+    </Nav.Row>
+  );
+});

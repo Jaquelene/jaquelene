@@ -3,6 +3,7 @@ import { SqlClient, SqlSchema } from "effect/sql";
 import { type Chat, ChatMessage } from "#bridge/chats.ts";
 import { ModelChoice } from "#bridge/providers.ts";
 import { emptyWriteAheadLog } from "#main/storage/database.ts";
+import { dieWithoutContent } from "#main/storage/die-without-content.ts";
 
 const ChatRow = Schema.Struct({
   id: Schema.String,
@@ -16,9 +17,6 @@ const StoredMessage = Schema.Struct({
   versionIds: Schema.fromJsonString(ChatMessage.fields.versionIds),
 });
 export type StoredMessage = typeof StoredMessage.Type;
-
-const dieWithoutContent = <A>(effect: Effect.Effect<A, { readonly _tag: string }>) =>
-  Effect.catch(effect, ({ _tag }) => Effect.die(new Error(`Chat storage failed: ${_tag}`)));
 
 export interface Turn {
   readonly prompt: StoredMessage;
