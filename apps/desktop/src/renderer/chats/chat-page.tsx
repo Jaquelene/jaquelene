@@ -20,10 +20,10 @@ export function ChatPage({ loadedChat }: { loadedChat: OpenChat }) {
   const isReplying = latest?.status === "streaming";
   const { selected } = modelSelection;
 
-  function retry(choice: ModelChoice) {
+  function regenerate(choice: ModelChoice) {
     composer.current?.focus();
-    callBackend((backend) => backend.RetryReply({ chatId, choice })).catch(() =>
-      toasts.add({ title: "Couldn’t retry the reply" }),
+    callBackend((backend) => backend.RegenerateReply({ chatId, choice })).catch(() =>
+      toasts.add({ title: "Couldn’t regenerate the reply" }),
     );
   }
 
@@ -42,7 +42,7 @@ export function ChatPage({ loadedChat }: { loadedChat: OpenChat }) {
           latest && (
             <ReplyActions
               reply={latest}
-              onRetry={selected && (() => retry(selected.choice))}
+              onRegenerate={selected && (() => regenerate(selected.choice))}
               onSelectVersion={selectVersion}
             />
           )

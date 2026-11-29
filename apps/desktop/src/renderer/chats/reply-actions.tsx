@@ -7,16 +7,16 @@ import type { ChatMessage } from "#bridge/chats.ts";
 
 interface Props {
   reply: ChatMessage;
-  onRetry: (() => void) | undefined;
+  onRegenerate: (() => void) | undefined;
   onSelectVersion: (messageId: string) => void;
 }
 
-export function ReplyActions({ reply, onRetry, onSelectVersion }: Props) {
+export function ReplyActions({ reply, onRegenerate, onSelectVersion }: Props) {
   return (
-    <div className="mt-2 -ml-1.5 flex h-7 items-center gap-1 text-muted">
+    <div className="mt-2 -ml-1.5 flex h-7 items-center gap-1 text-muted opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100">
       {reply.status !== "streaming" && (
         <>
-          <TooltipButton label="Retry" disabled={!onRetry} onClick={onRetry}>
+          <TooltipButton label="Regenerate" disabled={!onRegenerate} onClick={onRegenerate}>
             <HugeiconsIcon icon={Refresh01Icon} />
           </TooltipButton>
           {reply.versionIds.length > 1 && (

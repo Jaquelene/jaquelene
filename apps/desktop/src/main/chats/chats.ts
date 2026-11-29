@@ -99,7 +99,7 @@ export class Chats extends Context.Service<
       chatId: string,
       message: NewMessage,
     ) => Effect.Effect<void, ChatNotFound | ChatBusy>;
-    readonly retry: (
+    readonly regenerate: (
       chatId: string,
       choice: ModelChoice,
     ) => Effect.Effect<void, ChatNotFound | ChatBusy>;
@@ -258,7 +258,7 @@ export class Chats extends Context.Service<
           yield* reopenChat(chatId);
           yield* startReply(chatId, turn.reply);
         }, runExclusively),
-        retry: Effect.fnUntraced(function* (chatId, choice) {
+        regenerate: Effect.fnUntraced(function* (chatId, choice) {
           yield* requireIdle(chatId);
           const reply = yield* store.addVersion(chatId, createReply(choice));
           yield* refreshChats;

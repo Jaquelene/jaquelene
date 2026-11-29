@@ -60,7 +60,7 @@ export function Transcript({ messages, isReplying, latestActions }: Props) {
                   key={key}
                   ref={virtualizer.measureElement}
                   data-index={index}
-                  className="absolute inset-x-0 top-0"
+                  className="group/message absolute inset-x-0 top-0"
                   style={{ transform: `translateY(${start}px)` }}
                 >
                   <Message key={message.id} message={message} />
