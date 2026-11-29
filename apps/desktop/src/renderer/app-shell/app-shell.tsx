@@ -9,6 +9,7 @@ import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
 import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
 import { SettingsLink } from "#renderer/settings/settings-link.tsx";
+import { UpdateButton } from "#renderer/updates/update-button.tsx";
 
 export function AppShell() {
   useApplyPointerCursors();
@@ -32,6 +33,7 @@ export function AppShell() {
             <Nav.Root aria-label="App">
               <SettingsLink />
             </Nav.Root>
+            <UpdateButton />
           </Shell.SidebarFooter>
         </Shell.Sidebar>
         <Shell.Panel>
