@@ -18,21 +18,10 @@ export const layerChatProviders = Layer.effect(ChatProviders)(
 export function watchProviders(
   chatProviders: ChatProviders["Service"],
 ): Stream.Stream<ReadonlyArray<Provider>> {
-  const ids = ProviderId.literals;
-  const changes = ids.map((id) =>
-    Stream.map(chatProviders[id].models, (models) => ({ id, models })),
-  );
-  const initial = ids.map((id): Provider => ({
-    id,
-    name: chatProviders[id].name,
-    models: { _tag: "Loading" },
-  }));
-
-  return Stream.mergeAll(changes, { concurrency: "unbounded" }).pipe(
-    Stream.scan(
-      () => initial,
-      (providers, { id, models }) =>
-        providers.map((provider) => (provider.id === id ? { ...provider, models } : provider)),
-    ),
+  return Stream.zipLatestAll(
+    ...ProviderId.literals.map((id) => {
+      const { name, models } = chatProviders[id];
+      return Stream.map(models, (state): Provider => ({ id, name, models: state }));
+    }),
   );
 }

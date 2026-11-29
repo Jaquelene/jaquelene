@@ -12,6 +12,7 @@ import {
   isSameModel,
   type ModelOption,
 } from "#renderer/models/model-choice.ts";
+import { ModelListSkeleton } from "#renderer/models/model-list-skeleton.tsx";
 import { ModelList } from "#renderer/models/model-list.tsx";
 import { ProviderStatus } from "#renderer/models/provider-status.tsx";
 
@@ -82,6 +83,7 @@ type ListProps = Pick<Props, "selected" | "searchRef" | "onChoose">;
 
 function ProviderView({ provider, ...list }: ListProps & { provider: Provider }) {
   const { models } = provider;
+  if (models._tag === "Loading") return <ModelListSkeleton />;
   if (models._tag !== "Ready") return <ProviderStatus provider={provider} status={models._tag} />;
 
   const effort = list.selected?.choice.effort ?? null;

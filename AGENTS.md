@@ -13,6 +13,14 @@
 - State the general rule, not the case that prompted it.
 - No code comments.
 
+## Loading
+
+- Load local data before showing its page.
+- Show saved data while newer data loads, unless it could be wrong for the current settings.
+- Loading content never moves what's already visible.
+- Use skeletons only for slow content with a known shape, at its final size.
+- No spinners.
+
 ## Git
 
 - Commits and PR titles follow Conventional Commits: `type(scope): summary`.

@@ -49,12 +49,7 @@ export function UpdateAction({ status }: { status: UpdateStatus }) {
       onClick={action.run}
       className="tabular-nums"
     >
-      {isCheckable(status) && (
-        <HugeiconsIcon
-          icon={RefreshDotIcon}
-          className={status._tag === "Checking" ? "animate-spin" : undefined}
-        />
-      )}
+      {isCheckable(status) && <HugeiconsIcon icon={RefreshDotIcon} />}
       {action.label}
     </Button>
   );

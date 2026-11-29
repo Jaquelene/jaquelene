@@ -96,6 +96,10 @@
   border-radius: calc(var(--outer-radius) - --spacing(--value(number)));
 }
 
+@utility skeleton {
+  @apply animate-pulse rounded-sm bg-fill;
+}
+
 @utility scroll-fade-y {
   --scroll-fade: 2rem;
   mask-image: linear-gradient(
