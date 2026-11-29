@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Schema, Struct } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { type Chat, ChatMessage } from "#bridge/chats.ts";
 import { ModelChoice } from "#bridge/providers.ts";
@@ -13,6 +13,7 @@ const ChatRow = Schema.Struct({
 const StoredMessage = Schema.Struct({
   ...ChatMessage.fields,
   ...ModelChoice.fields,
+  versionIds: Schema.fromJsonString(ChatMessage.fields.versionIds),
 });
 export type StoredMessage = typeof StoredMessage.Type;
 
@@ -28,6 +29,8 @@ export class ChatStore extends Context.Service<
     readonly messages: (chatId: string) => Effect.Effect<ReadonlyArray<StoredMessage>>;
     readonly create: (chat: Chat, turn: Turn) => Effect.Effect<void>;
     readonly append: (chatId: string, turn: Turn) => Effect.Effect<void>;
+    readonly addVersion: (chatId: string, reply: StoredMessage) => Effect.Effect<StoredMessage>;
+    readonly selectVersion: (chatId: string, messageId: string) => Effect.Effect<void>;
     readonly saveReply: (reply: StoredMessage) => Effect.Effect<void>;
     readonly stopUnfinishedReplies: Effect.Effect<void>;
   }
@@ -57,9 +60,15 @@ export class ChatStore extends Context.Service<
             WHERE messages.parent_id IS NOT NULL
           )
           SELECT
-            messages.id, role, status, thinking, text, error, provider, model, effort
+            messages.id, messages.role, messages.status, messages.thinking, messages.text,
+            messages.error, messages.provider, messages.model, messages.effort,
+            json_group_array(
+              IFNULL(version.id, messages.id) ORDER BY version.created_at, version.rowid
+            ) AS version_ids
           FROM thread
           JOIN messages ON messages.id = thread.id
+          LEFT JOIN messages AS version ON version.parent_id = messages.parent_id
+          GROUP BY thread.id
           ORDER BY thread.depth DESC
         `,
       });
@@ -69,7 +78,8 @@ export class ChatStore extends Context.Service<
         parentId: string | null,
         message: StoredMessage,
         createdAt: number,
-      ) => sql`INSERT INTO messages ${sql.insert({ ...message, chatId, parentId, createdAt })}`;
+      ) =>
+        sql`INSERT INTO messages ${sql.insert({ ...Struct.omit(message, ["versionIds"]), chatId, parentId, createdAt })}`;
 
       const insertTurn = Effect.fnUntraced(function* (
         chatId: string,
@@ -80,6 +90,13 @@ export class ChatStore extends Context.Service<
         yield* insertMessage(chatId, parentId, prompt, createdAt);
         yield* insertMessage(chatId, prompt.id, reply, createdAt);
       });
+
+      const continueFrom = (chatId: string, reply: StoredMessage, updatedAt: number) => sql`
+        UPDATE chats
+        SET provider = ${reply.provider}, model = ${reply.model}, effort = ${reply.effort},
+          last_message_id = ${reply.id}, updated_at = ${updatedAt}
+        WHERE id = ${chatId}
+      `;
 
       return ChatStore.of({
         list: findChats(undefined).pipe(
@@ -102,13 +119,36 @@ export class ChatStore extends Context.Service<
             `;
             if (!chat) return yield* Effect.die(new Error(`Chat ${chatId} does not exist`));
             yield* insertTurn(chatId, chat.lastMessageId, turn, now);
-            yield* sql`
-              UPDATE chats
-              SET provider = ${turn.reply.provider}, model = ${turn.reply.model},
-                effort = ${turn.reply.effort}, last_message_id = ${turn.reply.id}, updated_at = ${now}
-              WHERE id = ${chatId}
-            `;
+            yield* continueFrom(chatId, turn.reply, now);
           }).pipe(sql.withTransaction, dieWithoutContent),
+        addVersion: (chatId, reply) =>
+          Effect.gen(function* () {
+            const now = Date.now();
+            const versions = yield* sql<{ id: string; parentId: string }>`
+              SELECT version.id, version.parent_id
+              FROM chats
+              JOIN messages AS latest ON latest.id = chats.last_message_id
+              JOIN messages AS version ON version.parent_id = latest.parent_id
+              WHERE chats.id = ${chatId}
+              ORDER BY version.created_at, version.rowid
+            `;
+            const [first] = versions;
+            if (!first) return yield* Effect.die(new Error(`Chat ${chatId} has no reply`));
+            yield* insertMessage(chatId, first.parentId, reply, now);
+            yield* continueFrom(chatId, reply, now);
+            return { ...reply, versionIds: [...versions.map(({ id }) => id), reply.id] };
+          }).pipe(sql.withTransaction, dieWithoutContent),
+        selectVersion: (chatId, messageId) =>
+          sql`
+            UPDATE chats
+            SET last_message_id = ${messageId}
+            WHERE id = ${chatId} AND EXISTS (
+              SELECT 1
+              FROM messages AS version
+              JOIN messages AS latest ON latest.parent_id = version.parent_id
+              WHERE version.id = ${messageId} AND latest.id = chats.last_message_id
+            )
+          `.pipe(Effect.asVoid, dieWithoutContent),
         saveReply: ({ id, status, thinking, text, error }) =>
           sql`
             UPDATE messages

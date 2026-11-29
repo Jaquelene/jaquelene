@@ -28,6 +28,9 @@
   --leading-*: initial;
   --tracking-*: initial;
 
+  --default-transition-duration: 75ms;
+  --default-transition-timing-function: var(--ease-out);
+
   --radius-lg: 0.625rem;
   --radius-xl: 0.875rem;
 

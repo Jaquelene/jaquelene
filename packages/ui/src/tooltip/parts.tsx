@@ -5,8 +5,19 @@ import type { WithClassName } from "#ui/class-name.ts";
 import { popupSurface } from "#ui/popup.ts";
 
 export const Provider = Tooltip.Provider;
-export const Root = Tooltip.Root;
 export const Trigger = Tooltip.Trigger;
+
+export function Root({ onOpenChange, ...props }: Tooltip.Root.Props) {
+  return (
+    <Tooltip.Root
+      {...props}
+      onOpenChange={(open, details) => {
+        onOpenChange?.(open, details);
+        if (details.reason === "escape-key") details.allowPropagation();
+      }}
+    />
+  );
+}
 
 type ContentProps = WithClassName<Tooltip.Popup.Props> & Pick<Tooltip.Positioner.Props, "side">;
 
