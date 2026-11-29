@@ -69,17 +69,9 @@ export class ChatStore extends Context.Service<
       const insertMessage = (
         chatId: string,
         parentId: string | null,
-        { id, role, status, text, provider, model, effort }: StoredMessage,
+        message: StoredMessage,
         createdAt: number,
-      ) => sql`
-        INSERT INTO messages (
-          id, chat_id, parent_id, role, status, text, provider, model, effort, created_at
-        )
-        VALUES (
-          ${id}, ${chatId}, ${parentId}, ${role}, ${status}, ${text}, ${provider}, ${model},
-          ${effort}, ${createdAt}
-        )
-      `;
+      ) => sql`INSERT INTO messages ${sql.insert({ ...message, chatId, parentId, createdAt })}`;
 
       const insertTurn = Effect.fnUntraced(function* (
         chatId: string,
@@ -100,13 +92,8 @@ export class ChatStore extends Context.Service<
         create: ({ id, title, choice }, turn) =>
           Effect.gen(function* () {
             const now = Date.now();
-            yield* sql`
-              INSERT INTO chats (id, title, provider, model, effort, last_message_id, updated_at)
-              VALUES (
-                ${id}, ${title}, ${choice.provider}, ${choice.model}, ${choice.effort},
-                ${turn.reply.id}, ${now}
-              )
-            `;
+            const chat = { id, title, ...choice, lastMessageId: turn.reply.id, updatedAt: now };
+            yield* sql`INSERT INTO chats ${sql.insert(chat)}`;
             yield* insertTurn(id, null, turn, now);
           }).pipe(sql.withTransaction, dieWithoutContent),
         append: (chatId, turn) =>

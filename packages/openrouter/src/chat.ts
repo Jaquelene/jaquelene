@@ -149,7 +149,7 @@ const readChunk = Effect.fnUntraced(function* (data: string) {
   return {
     text: choice?.delta?.content ?? "",
     thinking: choice?.delta ? readThinking(choice.delta) : "",
-    finishReason: choice?.finish_reason,
+    finishReason: choice?.finish_reason ?? null,
     generationId: chunk.id ?? null,
     upstreamProvider: chunk.provider ?? null,
     usage: chunk.usage ? readUsage(chunk.usage) : null,
@@ -158,7 +158,7 @@ const readChunk = Effect.fnUntraced(function* (data: string) {
 
 export function streamChat(request: ChatRequest) {
   return Stream.suspend(() => {
-    let finishReason: string | null | undefined;
+    let finishReason: string | null = null;
     const checkFinish = Effect.suspend(() => {
       const reason = finishReason ? reasonsByFinish[finishReason] : "ConnectionFailed";
       return reason ? new ChatError({ reason }) : Effect.void;

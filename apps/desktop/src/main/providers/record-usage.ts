@@ -22,12 +22,7 @@ export function recordUsage(
           generationId: null,
           chatId: request.chatId,
           messageId: request.messageId,
-          inputTokens: null,
-          cachedInputTokens: null,
-          cacheWriteTokens: null,
-          outputTokens: null,
-          reasoningTokens: null,
-          cost: null,
+          usage: null,
           createdAt: Date.now(),
         };
 
@@ -37,7 +32,7 @@ export function recordUsage(
             saved = true;
             record = {
               ...record,
-              ...usage,
+              usage,
               upstreamProvider: upstreamProvider ?? record.upstreamProvider,
               generationId: generationId ?? record.generationId,
             };

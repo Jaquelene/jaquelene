@@ -11,12 +11,13 @@ export interface Usage {
   readonly cost: number | null;
 }
 
-export interface UsageRecord extends Usage, Pick<ModelChoice, "provider" | "model"> {
+export interface UsageRecord extends Pick<ModelChoice, "provider" | "model"> {
   readonly id: string;
   readonly upstreamProvider: string | null;
   readonly generationId: string | null;
   readonly chatId: string;
   readonly messageId: string;
+  readonly usage: Usage | null;
   readonly createdAt: number;
 }
 
@@ -29,25 +30,8 @@ export class UsageStore extends Context.Service<
       const sql = yield* SqlClient.SqlClient;
 
       return UsageStore.of({
-        save: (record) => {
-          const row = {
-            id: record.id,
-            provider: record.provider,
-            model: record.model,
-            upstream_provider: record.upstreamProvider,
-            generation_id: record.generationId,
-            chat_id: record.chatId,
-            message_id: record.messageId,
-            input_tokens: record.inputTokens,
-            cached_input_tokens: record.cachedInputTokens,
-            cache_write_tokens: record.cacheWriteTokens,
-            output_tokens: record.outputTokens,
-            reasoning_tokens: record.reasoningTokens,
-            cost: record.cost,
-            created_at: record.createdAt,
-          };
-          return Effect.asVoid(sql`INSERT OR REPLACE INTO usage ${sql.insert(row)}`);
-        },
+        save: ({ usage, ...details }) =>
+          Effect.asVoid(sql`INSERT OR REPLACE INTO usage ${sql.insert({ ...details, ...usage })}`),
       });
     }),
   );

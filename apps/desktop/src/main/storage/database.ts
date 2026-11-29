@@ -1,5 +1,5 @@
 import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-node";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, String } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { dataPath } from "#main/storage/data-file.ts";
 
@@ -84,7 +84,10 @@ const migrations = Migrator.fromRecord({
 
 export const layerDatabase = Layer.unwrap(
   Effect.sync(() => {
-    const client = SqliteClient.layer({ filename: dataPath(databaseName) });
+    const client = SqliteClient.layer({
+      filename: dataPath(databaseName),
+      transformQueryNames: String.camelToSnake,
+    });
     return SqliteMigrator.layer({ loader: migrations }).pipe(Layer.provideMerge(client));
   }),
 );
