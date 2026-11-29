@@ -18,9 +18,7 @@ export function ChatPage({ loadedChat }: { loadedChat: OpenChat }) {
         chatChoice={chat.choice}
         onSend={(message) => callBackend((backend) => backend.SendMessage({ chatId, ...message }))}
         onStop={
-          isReplying
-            ? () => void callBackend((backend) => backend.StopReply({ chatId }))
-            : undefined
+          isReplying ? () => callBackend((backend) => backend.StopReply({ chatId })) : undefined
         }
       />
     </div>
