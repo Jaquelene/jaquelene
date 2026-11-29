@@ -1,8 +1,11 @@
-import { Button } from "@jaquelene/ui/button";
+import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon";
+import ArrowUpRight01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowUpRight01Icon";
+import Plug01Icon from "@hugeicons-pro/core-stroke-rounded/Plug01Icon";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { Dialog } from "@jaquelene/ui/dialog";
-import { Field } from "@jaquelene/ui/field";
 import { Redacted } from "effect";
-import { type SubmitEvent, useEffect, useRef, useState } from "react";
+import { type RefObject, type SubmitEvent, useEffect, useRef, useState } from "react";
+import { OpenRouterLogo } from "#renderer/providers/openrouter/logo.tsx";
 import { useOpenRouterAction } from "#renderer/providers/openrouter/openrouter.ts";
 
 const keysUrl = "https://openrouter.ai/settings/keys";
@@ -10,13 +13,14 @@ const keysUrl = "https://openrouter.ai/settings/keys";
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  finalFocus: RefObject<HTMLElement | null>;
 }
 
-export function KeyDialog({ open, onOpenChange }: Props) {
+export function KeyDialog({ open, onOpenChange, finalFocus }: Props) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Content>
-        <Dialog.Title>Connect OpenRouter</Dialog.Title>
+      <Dialog.Content finalFocus={finalFocus}>
+        <Dialog.Title className="sr-only">Connect OpenRouter</Dialog.Title>
         <KeyForm open={open} onConnect={() => onOpenChange(false)} />
       </Dialog.Content>
     </Dialog.Root>
@@ -44,34 +48,35 @@ function KeyForm({ open, onConnect }: { open: boolean; onConnect: () => void }) 
   }
 
   return (
-    <form className="grid gap-4" onSubmit={submit}>
-      <Field.Root invalid={error !== undefined}>
-        <Field.Label>API key</Field.Label>
-        <Field.Input
-          type="password"
-          autoComplete="off"
-          placeholder="sk-or-v1-…"
-          value={key}
-          onValueChange={setKey}
-        />
-        <Field.Error match={error !== undefined}>{error}</Field.Error>
-      </Field.Root>
-      <div className="flex items-center justify-between">
-        <a
-          className="text-xs text-muted underline hover:text-foreground"
-          href={keysUrl}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Get a key
-        </a>
-        <div className="flex gap-2">
-          <Dialog.Close render={<Button variant="secondary" />}>Cancel</Dialog.Close>
-          <Button type="submit" disabled={pending || trimmedKey === ""}>
-            {pending ? "Checking…" : "Connect"}
-          </Button>
+    <form onSubmit={submit}>
+      <Dialog.Field invalid={error !== undefined}>
+        <div className="flex items-center gap-3">
+          <OpenRouterLogo />
+          <Dialog.Input
+            type="password"
+            autoComplete="off"
+            aria-label="OpenRouter API key"
+            placeholder="Paste your OpenRouter API key"
+            value={key}
+            onValueChange={setKey}
+          />
         </div>
-      </div>
+        <Dialog.Error match={error !== undefined}>{error}</Dialog.Error>
+      </Dialog.Field>
+      <Dialog.Actions>
+        <Dialog.Action type="submit" disabled={pending || trimmedKey === ""}>
+          <HugeiconsIcon icon={Plug01Icon} />
+          {pending ? "Checking key…" : "Connect"}
+        </Dialog.Action>
+        <Dialog.Action render={<a href={keysUrl} target="_blank" rel="noreferrer" />}>
+          <HugeiconsIcon icon={ArrowUpRight01Icon} />
+          Get an API key
+        </Dialog.Action>
+        <Dialog.Close render={<Dialog.Action />}>
+          <HugeiconsIcon icon={ArrowLeft01Icon} />
+          Cancel
+        </Dialog.Close>
+      </Dialog.Actions>
     </form>
   );
 }

@@ -9,7 +9,7 @@ export const openRouter = createLiveValue((backend) => backend.WatchOpenRouter()
 export const problemMessages: Record<OpenRouterProblem, string> = {
   InvalidKey: "OpenRouter doesn’t accept this key.",
   ManagementKey: "This is a management key, which can’t be used for chats. Use an API key instead.",
-  CheckFailed: "Couldn’t check the key with OpenRouter. Try again.",
+  CheckFailed: "Couldn’t check the key with OpenRouter.",
   StorageFailed: "Couldn’t access saved data on this computer.",
 };
 

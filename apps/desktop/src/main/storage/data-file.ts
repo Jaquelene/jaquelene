@@ -7,6 +7,10 @@ function resolve(name: string) {
   return path.join(app.getPath("userData"), name);
 }
 
+function temporaryName(name: string) {
+  return `${name}.tmp`;
+}
+
 function isMissing(error: unknown) {
   return error instanceof Error && "code" in error && error.code === "ENOENT";
 }
@@ -23,7 +27,7 @@ export function readDataFile(name: string) {
 export function writeDataFile(name: string, data: string | Buffer) {
   return tryStorage(async () => {
     const file = resolve(name);
-    const temporaryFile = `${file}.tmp`;
+    const temporaryFile = resolve(temporaryName(name));
     await mkdir(path.dirname(file), { recursive: true });
     await writeFile(temporaryFile, data, { mode: 0o600, flush: true });
     await rename(temporaryFile, file);
@@ -31,5 +35,8 @@ export function writeDataFile(name: string, data: string | Buffer) {
 }
 
 export function removeDataFile(name: string) {
-  return tryStorage(() => rm(resolve(name), { force: true }));
+  return tryStorage(async () => {
+    await rm(resolve(temporaryName(name)), { force: true });
+    await rm(resolve(name), { force: true });
+  });
 }
