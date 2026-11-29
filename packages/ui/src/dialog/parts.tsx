@@ -4,7 +4,7 @@ import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
 import type { ComponentProps } from "react";
 import type { WithClassName } from "#ui/class-name.ts";
-import { popupMotion } from "#ui/popup-motion.ts";
+import { popupMotion } from "#ui/popup.ts";
 
 export const Root = Dialog.Root;
 export const Trigger = Dialog.Trigger;
@@ -27,7 +27,7 @@ export function Content({ className, ...props }: WithClassName<Dialog.Popup.Prop
           className={cn(
             popupMotion,
             timing,
-            "w-120 max-w-full surface-overlay overflow-hidden rounded-2xl outline-none",
+            "surface-overlay w-120 max-w-full overflow-hidden rounded-2xl outline-none",
             className,
           )}
         />

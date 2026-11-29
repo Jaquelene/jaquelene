@@ -1,8 +1,7 @@
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
 import { createContext, use, useId, type ComponentProps } from "react";
-import { iconControl } from "#ui/icon-control.ts";
-import { quietControl } from "#ui/quiet-control.ts";
+import { iconControl, quietControl } from "#ui/control.ts";
 
 const GroupLabelContext = createContext<string | undefined>(undefined);
 

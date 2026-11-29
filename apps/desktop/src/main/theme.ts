@@ -3,15 +3,22 @@ import { systemThemes, themes, type ThemeSetting } from "#bridge/theme.ts";
 
 let setting: ThemeSetting = "system";
 
-export function backgroundColor() {
-  const systemTheme = systemThemes[nativeTheme.shouldUseDarkColors ? "dark" : "light"];
-  return themes[setting === "system" ? systemTheme : setting].background;
+export function getBackgroundColor() {
+  const theme =
+    setting === "system"
+      ? systemThemes[nativeTheme.shouldUseDarkColors ? "dark" : "light"]
+      : setting;
+  return themes[theme].background;
 }
 
-export function setTheme(theme: ThemeSetting) {
-  setting = theme;
-  nativeTheme.themeSource = theme === "system" ? "system" : themes[theme].scheme;
+export function updateWindowBackgrounds() {
   for (const window of BrowserWindow.getAllWindows()) {
-    window.setBackgroundColor(backgroundColor());
+    window.setBackgroundColor(getBackgroundColor());
   }
+}
+
+export function setTheme(newSetting: ThemeSetting) {
+  setting = newSetting;
+  nativeTheme.themeSource = setting === "system" ? "system" : themes[setting].scheme;
+  updateWindowBackgrounds();
 }

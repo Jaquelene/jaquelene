@@ -18,13 +18,12 @@ export const themes = {
     scheme: "dark",
     background: "#0b0f17",
   },
-} as const satisfies Record<string, ThemeDefinition>;
-export type ThemeId = keyof typeof themes;
+} satisfies Record<string, ThemeDefinition>;
 
-export const systemThemes: Record<ThemeDefinition["scheme"], ThemeId> = {
+export const systemThemes = {
   light: "jaquelene-daylight",
   dark: "jaquelene-midnight",
-};
+} satisfies Record<ThemeDefinition["scheme"], keyof typeof themes>;
 
 export const ThemeSetting = Schema.Literals(["system", ...Struct.keys(themes)]);
 export type ThemeSetting = typeof ThemeSetting.Type;

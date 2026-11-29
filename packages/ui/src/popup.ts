@@ -1,15 +1,17 @@
 import { cn } from "cn";
-import { popupMotion } from "#ui/popup-motion.ts";
-import { quietControl } from "#ui/quiet-control.ts";
+import { quietControl } from "#ui/control.ts";
 
-export const popupPositioning = {
+export const popupMotion =
+  "transition-[opacity,scale] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0";
+
+export const positionerProps = {
   className: "window-no-drag",
   collisionPadding: 8,
 } as const;
 
 export const popupSurface = cn(
   popupMotion,
-  "origin-(--transform-origin) surface-overlay rounded-xl duration-100 outline-none",
+  "surface-overlay origin-(--transform-origin) rounded-xl duration-100 outline-none",
 );
 
 export const popupItem = cn(

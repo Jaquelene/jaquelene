@@ -51,12 +51,12 @@
 
 @custom-variant selected (&:is([aria-current="page"], [aria-pressed="true"]));
 
-@utility wash {
-  background-image: linear-gradient(var(--theme-hover), var(--theme-hover));
-}
-
 @utility interactive {
-  @apply engaged:wash selected:bg-selected;
+  @apply selected:bg-selected;
+
+  @variant engaged {
+    background-image: linear-gradient(var(--theme-hover), var(--theme-hover));
+  }
 }
 
 @utility surface-panel {

@@ -1,5 +1,7 @@
 import { cn } from "cn";
-import { quietControl } from "#ui/quiet-control.ts";
+
+export const quietControl =
+  "interactive text-muted engaged:text-foreground selected:text-foreground";
 
 export const iconControl = cn(
   quietControl,

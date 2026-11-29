@@ -2,14 +2,14 @@ import { Select } from "@base-ui/react/select";
 import { cn } from "cn";
 import { Button } from "#ui/button/button.tsx";
 import type { WithClassName } from "#ui/class-name.ts";
-import { popupItem, popupPositioning, popupSurface } from "#ui/popup.ts";
+import { popupItem, popupSurface, positionerProps } from "#ui/popup.ts";
 
 export const Root = Select.Root;
 
 const optionText = "flex items-center gap-2";
 
-export function Trigger({ className, ...props }: WithClassName<Select.Trigger.Props>) {
-  return <Select.Trigger render={<Button />} {...props} className={className} />;
+export function Trigger(props: WithClassName<Select.Trigger.Props>) {
+  return <Select.Trigger render={<Button />} {...props} />;
 }
 
 export function Value({ className, ...props }: WithClassName<Select.Value.Props>) {
@@ -23,7 +23,7 @@ export function Icon({ className, ...props }: WithClassName<Select.Icon.Props>) 
 export function Content({ className, children, ...props }: WithClassName<Select.Popup.Props>) {
   return (
     <Select.Portal>
-      <Select.Positioner {...popupPositioning} sideOffset={4}>
+      <Select.Positioner {...positionerProps} sideOffset={4}>
         <Select.Popup {...props} className={cn(popupSurface, "min-w-(--anchor-width)", className)}>
           <Select.List className="max-h-(--available-height) overflow-y-auto p-1">
             {children}

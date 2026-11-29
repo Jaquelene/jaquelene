@@ -8,14 +8,10 @@ function readStored(key: string): unknown {
   }
 }
 
-function isSameType<Value>(value: unknown, reference: Value): value is Value {
-  return typeof value === typeof reference;
-}
-
 export function createPreference<Value extends boolean | number | string>(
   key: string,
   defaultValue: Value,
-  isValid = (value: unknown): value is Value => isSameType(value, defaultValue),
+  isValid = (value: unknown): value is Value => typeof value === typeof defaultValue,
 ): Store<Value> {
   const stored = readStored(key);
   const store = createStore(isValid(stored) ? stored : defaultValue);

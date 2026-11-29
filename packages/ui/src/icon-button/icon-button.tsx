@@ -1,7 +1,7 @@
 import { Button } from "@base-ui/react/button";
 import { cn } from "cn";
 import type { WithClassName } from "#ui/class-name.ts";
-import { iconControl } from "#ui/icon-control.ts";
+import { iconControl } from "#ui/control.ts";
 
 export interface IconButtonProps extends WithClassName<Button.Props> {
   "aria-label": string;
