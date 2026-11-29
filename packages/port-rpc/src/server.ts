@@ -1,4 +1,4 @@
-import { Effect, Layer, Queue, Schema } from "effect";
+import { Effect, Layer, Queue, Schema, type Scope } from "effect";
 import { RpcServer } from "effect/rpc";
 import type { FromClientEncoded } from "effect/rpc/RpcMessage";
 
@@ -10,8 +10,8 @@ export interface ServerPort {
   close(): void;
 }
 
-export function layerServerProtocol<E, R>(
-  listen: (accept: (port: ServerPort) => void) => Effect.Effect<void, E, R>,
+export function layerServerProtocol(
+  listen: (accept: (port: ServerPort) => void) => Effect.Effect<void, never, Scope.Scope>,
 ) {
   return Layer.effect(RpcServer.Protocol)(
     RpcServer.Protocol.make(
