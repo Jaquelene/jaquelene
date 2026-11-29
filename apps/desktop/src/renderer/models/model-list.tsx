@@ -1,5 +1,5 @@
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import { type KeyboardEvent, type RefObject, useEffect, useId, useRef, useState } from "react";
 import type { Model, ModelChoice } from "#bridge/providers.ts";
 import { useFavoriteModels } from "#renderer/models/favorite-models.ts";
@@ -61,6 +61,10 @@ export function ModelList({
     scrollPaddingStart: listPadding,
     scrollPaddingEnd: listPadding,
     overscan: 8,
+    rangeExtractor: (range) => {
+      const indexes = new Set([...defaultRangeExtractor(range), highlightedIndex]);
+      return [...indexes].sort((a, b) => a - b);
+    },
   });
 
   useEffect(

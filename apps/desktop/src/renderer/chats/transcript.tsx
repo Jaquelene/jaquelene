@@ -1,6 +1,6 @@
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 import { Message } from "#renderer/chats/message.tsx";
@@ -37,9 +37,9 @@ export function Transcript({ messages, isReplying }: Props) {
 
   useEffect(() => virtualizer.scrollToEnd(), [virtualizer, lastPromptId]);
 
-  function hold() {
+  const hold = useCallback(() => {
     if (!isReplying) setHeldAtId(lastId);
-  }
+  }, [isReplying, lastId]);
 
   return (
     <ScrollArea ref={viewport} className="flex-1" contentClassName="mx-auto w-full max-w-2xl px-6">

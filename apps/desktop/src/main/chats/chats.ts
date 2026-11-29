@@ -162,9 +162,11 @@ export class Chats extends Context.Service<
         const reply = replies.get(chatId);
         if (!reply) return;
         const finished = { ...reply, ...getOutcome(exit) };
-        replies.delete(chatId);
-        yield* publish(chatId, finished);
-        yield* store.saveReply(finished);
+        const announce = Effect.suspend(() => {
+          replies.delete(chatId);
+          return publish(chatId, finished);
+        });
+        yield* Effect.ensuring(store.saveReply(finished), announce);
       });
 
       const startReply = (chatId: string, { reply }: Turn) =>
@@ -209,7 +211,8 @@ export class Chats extends Context.Service<
           ),
         start: Effect.fnUntraced(
           function* (message) {
-            const title = message.text.split("\n", 1)[0]?.slice(0, titleLength) ?? "";
+            const [firstLine = ""] = message.text.split("\n", 1);
+            const title = Array.from(firstLine).slice(0, titleLength).join("");
             const chat: Chat = { id: randomUUID(), title, choice: message.choice };
             const turn = createTurn(message);
             yield* store.create(chat, turn);
