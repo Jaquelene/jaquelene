@@ -113,6 +113,7 @@ export class Chats extends Context.Service<
       messageId: string,
     ) => Effect.Effect<void, ChatNotFound | ChatBusy>;
     readonly stop: (chatId: string) => Effect.Effect<void>;
+    readonly delete: (chatIds: ReadonlyArray<string>) => Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/Chats") {
   static readonly layer = Layer.effect(Chats)(
@@ -281,6 +282,14 @@ export class Chats extends Context.Service<
           yield* reopenChat(chatId);
         }, runExclusively),
         stop: (chatId) => FiberMap.remove(running, chatId).pipe(Semaphore.withPermit(lock)),
+        delete: Effect.fnUntraced(function* (chatIds) {
+          yield* Effect.forEach(chatIds, (chatId) => FiberMap.remove(running, chatId), {
+            concurrency: "unbounded",
+            discard: true,
+          });
+          yield* store.delete(chatIds);
+          yield* refreshChats;
+        }, runExclusively),
       });
     }),
   );

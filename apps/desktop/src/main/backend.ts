@@ -11,6 +11,7 @@ import { Chats } from "#main/chats/chats.ts";
 import { diskTraces, showDiskTrace } from "#main/disk/disk-traces.ts";
 import { listen } from "#main/listen.ts";
 import { layerLog } from "#main/log.ts";
+import { NoteStore } from "#main/notes/note-store.ts";
 import { ChatProviders } from "#main/providers/chat-provider.ts";
 import { OpenRouter } from "#main/providers/openrouter/openrouter.ts";
 import { layerChatProviders, watchProviders } from "#main/providers/providers.ts";
@@ -28,6 +29,7 @@ function listenForPorts(accept: (port: ServerPort) => void) {
 const layerHandlers = BackendRpcs.toLayer(
   Effect.gen(function* () {
     const changelog = yield* Changelog;
+    const noteStore = yield* NoteStore;
     const openRouter = yield* OpenRouter;
     const chatProviders = yield* ChatProviders;
     const chats = yield* Chats;
@@ -49,6 +51,12 @@ const layerHandlers = BackendRpcs.toLayer(
       RegenerateReply: ({ chatId, choice }) => chats.regenerate(chatId, choice),
       SelectVersion: ({ chatId, messageId }) => chats.selectVersion(chatId, messageId),
       StopReply: ({ chatId }) => chats.stop(chatId),
+      DeleteChats: ({ chatIds }) => chats.delete(chatIds),
+      WatchNotes: () => noteStore.changes,
+      GetNote: ({ id }) => noteStore.get(id),
+      CreateNote: () => noteStore.create,
+      SaveNote: (note) => noteStore.save(note),
+      DeleteNotes: ({ noteIds }) => noteStore.delete(noteIds),
       WatchDiskTraces: () => diskTraces,
       ShowDiskTrace: ({ path }) => showDiskTrace(path),
       GetReleaseNotes: ({ from, to }) => changelog.getReleaseNotes(from, to),
@@ -64,7 +72,7 @@ const layerHandlers = BackendRpcs.toLayer(
 
 export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: true }).pipe(
   Layer.provide(layerHandlers),
-  Layer.provide([Chats.layer, Changelog.layer, Theme.layer, Updater.layer]),
+  Layer.provide([Chats.layer, Changelog.layer, NoteStore.layer, Theme.layer, Updater.layer]),
   Layer.provide([ChatStore.layer, layerChatProviders]),
   Layer.provide([OpenRouter.layer, UsageStore.layer]),
   Layer.provide(layerDatabase),

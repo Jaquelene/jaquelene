@@ -1,0 +1,131 @@
+import { ContextMenu } from "@jaquelene/ui/context-menu";
+import { Menu } from "@jaquelene/ui/menu";
+import { Nav } from "@jaquelene/ui/nav";
+import { type LinkProps, useNavigate } from "@tanstack/react-router";
+import { type KeyboardEvent, useState } from "react";
+import { DeleteMenuItem } from "#renderer/items/delete-menu-item.tsx";
+import type { DeletePrompt } from "#renderer/items/delete-prompt.ts";
+import type { ListItem } from "#renderer/items/list-item.ts";
+import { findItemId, findItemLink, SelectableRow } from "#renderer/items/selectable-row.tsx";
+import { useSelection } from "#renderer/items/use-selection.ts";
+
+interface MenuTarget {
+  id: string;
+  items: readonly ListItem[];
+}
+
+interface Props {
+  label: string;
+  showsLabel?: boolean;
+  items: readonly ListItem[];
+  openId: string | undefined;
+  getLink: (id: string) => LinkProps;
+  deletePrompt: DeletePrompt;
+}
+
+export function SelectableList({
+  label,
+  showsLabel = false,
+  items,
+  openId,
+  getLink,
+  deletePrompt,
+}: Props) {
+  const navigate = useNavigate();
+  const selection = useSelection(items, openId);
+  const [menu] = useState(() => Menu.createHandle());
+  const [menuTarget, setMenuTarget] = useState<MenuTarget>();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  function getSelectedItems() {
+    const { ids } = selection.get();
+    return items.filter(({ id }) => ids.has(id));
+  }
+
+  function getMenuTarget(element: EventTarget | undefined): MenuTarget | undefined {
+    const id = findItemId(element);
+    if (id === undefined) return undefined;
+    return {
+      id,
+      items: selection.get().ids.has(id)
+        ? getSelectedItems()
+        : items.filter((item) => item.id === id),
+    };
+  }
+
+  function openNeighbor({ target, currentTarget, repeat }: KeyboardEvent, offset: number) {
+    const index = items.findIndex(({ id }) => id === findItemId(target));
+    const neighbor = items[index + offset];
+    if (!neighbor) return;
+    findItemLink(currentTarget, neighbor.id)?.focus();
+    void navigate({ ...getLink(neighbor.id), state: { keepsFocus: true }, replace: repeat });
+  }
+
+  function handleKeyDown(event: KeyboardEvent) {
+    const hasModifier = event.ctrlKey || event.altKey || event.shiftKey;
+    const isCommand = event.metaKey && !hasModifier;
+    const isArrow = event.key === "ArrowUp" || event.key === "ArrowDown";
+    const hasSelection = selection.get().ids.size > 0;
+
+    if (isArrow && !event.metaKey && !hasModifier && event.target instanceof HTMLAnchorElement) {
+      openNeighbor(event, event.key === "ArrowUp" ? -1 : 1);
+    } else if (isCommand && event.key.toLowerCase() === "a") {
+      selection.selectAll();
+    } else if (isCommand && event.key === "Backspace" && hasSelection) {
+      deletePrompt.open(getSelectedItems());
+    } else if (event.key === "Escape" && hasSelection) {
+      selection.clear();
+    } else {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  const menuItems = menuTarget && (
+    <DeleteMenuItem deletePrompt={deletePrompt} items={menuTarget.items} />
+  );
+
+  return (
+    <>
+      {items.length > 0 && (
+        <ContextMenu.Root onOpenChange={setMenuOpen}>
+          <ContextMenu.Trigger
+            render={<Nav.Group aria-label={label} />}
+            onKeyDown={handleKeyDown}
+            onContextMenu={(event) => {
+              const target = getMenuTarget(event.target);
+              if (target) setMenuTarget(target);
+              else event.preventBaseUIHandler();
+            }}
+          >
+            {showsLabel && <Nav.GroupLabel>{label}</Nav.GroupLabel>}
+            {items.map(({ id, name }) => (
+              <SelectableRow
+                key={id}
+                id={id}
+                name={name}
+                selection={selection}
+                isOpen={id === openId}
+                menu={menu}
+                menuOpen={menuOpen && menuTarget?.id === id}
+                getLink={getLink}
+              />
+            ))}
+          </ContextMenu.Trigger>
+          <ContextMenu.Content>{menuItems}</ContextMenu.Content>
+        </ContextMenu.Root>
+      )}
+      <Menu.Root
+        handle={menu}
+        onOpenChange={(open, { trigger }) => {
+          if (open) setMenuTarget(getMenuTarget(trigger));
+          setMenuOpen(open);
+        }}
+      >
+        <Menu.Content>{menuItems}</Menu.Content>
+      </Menu.Root>
+    </>
+  );
+}

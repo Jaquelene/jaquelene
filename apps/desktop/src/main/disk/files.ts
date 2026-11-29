@@ -14,10 +14,17 @@ export async function findFiles(directories: string[], pattern: RegExp) {
   return files.flat().filter((file) => pattern.test(path.basename(file)));
 }
 
-export async function measure(file: string): Promise<number> {
+export async function measure(file: string, signal: AbortSignal): Promise<number> {
+  signal.throwIfAborted();
   const stats = await nullIfMissing(fs.lstat(file));
   if (!stats) return 0;
-  const children = stats.isDirectory() ? await listFiles(file) : [];
-  const sizes = await Promise.all(children.map(measure));
-  return sizes.reduce((total, size) => total + size, stats.blocks * statBlockBytes);
+
+  const bytes = stats.blocks * statBlockBytes;
+  if (!stats.isDirectory()) return bytes;
+
+  signal.throwIfAborted();
+  const children = await listFiles(file);
+  signal.throwIfAborted();
+  const sizes = await Promise.all(children.map((child) => measure(child, signal)));
+  return sizes.reduce((total, size) => total + size, bytes);
 }

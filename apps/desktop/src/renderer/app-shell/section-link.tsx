@@ -1,20 +1,22 @@
-import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon";
-import Settings01Icon from "@hugeicons-pro/core-stroke-rounded/Settings01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Link, useMatch } from "@tanstack/react-router";
+import { backToApp } from "#renderer/app-shell/back-to-app.tsx";
 
-const openSettings = { to: "/settings", label: "Settings", icon: Settings01Icon } as const;
-const backToApp = { to: "/", label: "Back to app", icon: ArrowLeft01Icon } as const;
+interface Props {
+  to: "/library" | "/settings";
+  label: string;
+  icon: IconSvgElement;
+}
 
-export function SettingsLink() {
-  const inSettings = useMatch({
-    from: "/settings",
+export function SectionLink(section: Props) {
+  const isOpen = useMatch({
+    from: section.to,
     shouldThrow: false,
     select: () => true,
   });
-  const { to, label, icon } = inSettings ? backToApp : openSettings;
+  const { to, label, icon } = isOpen ? backToApp : section;
 
   return (
     <Tooltip.Root>

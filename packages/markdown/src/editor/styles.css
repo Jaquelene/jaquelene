@@ -1,0 +1,54 @@
+.markdown-editor {
+  display: flex;
+  flex-direction: column;
+
+  & .cm-editor,
+  & .cm-editor .cm-scroller {
+    flex: 1;
+  }
+
+  & .cm-editor.cm-focused {
+    outline: none;
+  }
+
+  & .cm-editor .cm-scroller {
+    overflow: visible;
+    font: inherit;
+  }
+
+  & .cm-editor .cm-content {
+    @apply select-text;
+    caret-color: inherit;
+    align-self: stretch;
+    min-width: 0;
+    padding: var(--markdown-editor-padding, 0);
+  }
+
+  & .cm-editor .cm-line {
+    padding: 0;
+  }
+
+  & .cm-editor .cm-placeholder {
+    @apply text-muted;
+  }
+
+  & .md-link {
+    @apply text-accent;
+  }
+
+  & :is(.md-mark, .md-url, .md-code, .md-quote) {
+    @apply text-muted;
+  }
+
+  & :is(.md-heading, .md-strong) {
+    @apply font-semibold;
+  }
+
+  & .md-emphasis {
+    font-style: italic;
+  }
+
+  & .md-strikethrough {
+    text-decoration: line-through;
+  }
+}

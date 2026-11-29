@@ -1,0 +1,21 @@
+import { useNavigate } from "@tanstack/react-router";
+import { deleteNotes } from "#renderer/notes/notes.ts";
+import { useOpenNoteId } from "#renderer/notes/use-open-note-id.ts";
+import { DeleteDialog } from "#renderer/items/delete-dialog.tsx";
+import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
+
+export const deleteNotesPrompt = createDeletePrompt("note");
+
+export function DeleteNotesDialog() {
+  const navigate = useNavigate();
+  const openId = useOpenNoteId();
+
+  async function deleteAndLeave(noteIds: string[]) {
+    await deleteNotes(noteIds);
+    if (openId !== undefined && noteIds.includes(openId)) {
+      await navigate({ to: "/library", replace: true });
+    }
+  }
+
+  return <DeleteDialog deletePrompt={deleteNotesPrompt} onDelete={deleteAndLeave} />;
+}

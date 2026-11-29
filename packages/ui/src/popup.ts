@@ -5,6 +5,7 @@ export const popupMotion =
 
 export const positionerProps = {
   className: "window-no-drag",
+  "data-popup": "",
   collisionPadding: 8,
 };
 
@@ -12,6 +13,8 @@ export const popupSurface = cn(
   popupMotion,
   "surface-overlay outer-rounded-xl origin-(--transform-origin) duration-100 outline-none",
 );
+
+export const menuSurface = cn(popupSurface, "min-w-44 p-1");
 
 export const popupItem =
   "list-option inner-rounded-1 flex h-8 items-center gap-2.5 px-2.5 outline-none [&_svg]:size-4 [&_svg]:shrink-0";
