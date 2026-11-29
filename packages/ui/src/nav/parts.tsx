@@ -54,7 +54,7 @@ function useLink({ render, className, ...props }: LinkProps, baseClassName: stri
 export function Item(props: LinkProps) {
   return useLink(
     props,
-    "interactive-quiet flex h-7 items-center gap-2 rounded-md px-2 font-medium [&_svg]:size-4 [&_svg]:shrink-0",
+    "interactive-quiet flex h-7 items-center gap-2 rounded-lg px-2 font-medium [&_svg]:size-4 [&_svg]:shrink-0",
   );
 }
 

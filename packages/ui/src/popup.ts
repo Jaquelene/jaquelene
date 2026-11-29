@@ -10,8 +10,8 @@ export const positionerProps = {
 
 export const popupSurface = cn(
   popupMotion,
-  "surface-overlay origin-(--transform-origin) rounded-xl duration-100 outline-none",
+  "surface-overlay outer-rounded-xl origin-(--transform-origin) duration-100 outline-none",
 );
 
 export const popupItem =
-  "list-option flex h-8 items-center gap-2.5 rounded-lg px-2.5 outline-none select-none [&_svg]:size-4 [&_svg]:shrink-0";
+  "list-option inner-rounded-1 flex h-8 items-center gap-2.5 px-2.5 outline-none select-none [&_svg]:size-4 [&_svg]:shrink-0";
