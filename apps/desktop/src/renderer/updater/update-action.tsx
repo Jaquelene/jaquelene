@@ -20,6 +20,7 @@ function getAction(status: UpdateStatus): Action | undefined {
     Available: () => ({ label: "Download update", run: download }),
     Downloading: () => ({ label: "Downloading…" }),
     DownloadFailed: () => ({ label: "Try again", run: download }),
+    Preparing: () => ({ label: "Preparing…" }),
     Ready: () => ({ label: "Restart to update", run: install }),
     InstallFailed: () => ({ label: "Try again", run: download }),
   });

@@ -9,7 +9,8 @@ const minCheckGap = "5 minutes";
 
 const isChecking = UpdateStatus.isAnyOf(["Checking"]);
 const isDownloading = UpdateStatus.isAnyOf(["Downloading"]);
-const isUpdating = UpdateStatus.isAnyOf(["Downloading", "Ready"]);
+const isPreparing = UpdateStatus.isAnyOf(["Preparing"]);
+const isUpdating = UpdateStatus.isAnyOf(["Downloading", "Preparing", "Ready"]);
 const isDownloadable = UpdateStatus.isAnyOf(["Available", "DownloadFailed", "InstallFailed"]);
 
 interface UpdaterService {
@@ -40,10 +41,20 @@ const makeUpdater = Effect.gen(function* () {
   const transition = <From extends UpdateStatus>(
     isFrom: (current: UpdateStatus) => current is From,
     to: (current: From) => UpdateStatus,
-  ) =>
-    SubscriptionRef.modify(status, (current): [boolean, UpdateStatus] =>
-      isFrom(current) ? [true, to(current)] : [false, current],
-    );
+  ) => SubscriptionRef.update(status, (current) => (isFrom(current) ? to(current) : current));
+
+  const failUpdate = Effect.fnUntraced(function* (error: unknown) {
+    const current = yield* SubscriptionRef.get(status);
+    if (!isUpdating(current)) return;
+    const { version } = current;
+    if (isDownloading(current)) {
+      yield* SubscriptionRef.set(status, { _tag: "DownloadFailed", version });
+      yield* logFailure(`Couldn't download ${version}`, error);
+    } else {
+      yield* SubscriptionRef.set(status, { _tag: "InstallFailed", version });
+      yield* logFailure(`Couldn't install ${version}`, error);
+    }
+  });
 
   const check = Effect.gen(function* () {
     const previous = yield* SubscriptionRef.get(status);
@@ -76,17 +87,7 @@ const makeUpdater = Effect.gen(function* () {
       progress: 0,
     });
     yield* Effect.tryPromise(() => autoUpdater.downloadUpdate());
-  }).pipe(
-    Effect.catch(({ cause }) =>
-      Effect.gen(function* () {
-        const failed = yield* transition(isDownloading, ({ version }) => ({
-          _tag: "DownloadFailed",
-          version,
-        }));
-        if (failed) yield* logFailure("Couldn't download the update", cause);
-      }),
-    ),
-  );
+  }).pipe(Effect.catch(({ cause }) => failUpdate(cause)));
 
   const install = Effect.gen(function* () {
     const { _tag } = yield* SubscriptionRef.get(status);
@@ -96,16 +97,14 @@ const makeUpdater = Effect.gen(function* () {
   yield* listen(autoUpdater, "download-progress", ({ percent }: ProgressInfo) => {
     runFork(transition(isDownloading, (current) => ({ ...current, progress: percent / 100 })));
   });
+  yield* listen(autoUpdater, "update-downloaded", () => {
+    runFork(transition(isDownloading, ({ version }) => ({ _tag: "Preparing", version })));
+  });
   yield* listen(nativeUpdater, "update-downloaded", () => {
-    runFork(transition(isDownloading, ({ version }) => ({ _tag: "Ready", version })));
+    runFork(transition(isPreparing, ({ version }) => ({ _tag: "Ready", version })));
   });
   yield* listen(nativeUpdater, "error", (error: Error) => {
-    runFork(
-      Effect.andThen(
-        transition(isUpdating, ({ version }) => ({ _tag: "InstallFailed", version })),
-        logFailure("Couldn't install the update", error),
-      ),
-    );
+    runFork(failUpdate(error));
   });
 
   const focus = Stream.callback<void>((queue) =>
@@ -136,6 +135,6 @@ export class Updater extends Context.Service<Updater, UpdaterService>()(
   "@jaquelene/desktop/Updater",
 ) {
   static readonly layer = Layer.effect(Updater)(
-    Effect.suspend(() => (app.isPackaged ? makeUpdater : Effect.succeed(disabledUpdater))),
+    app.isPackaged ? makeUpdater : Effect.succeed(disabledUpdater),
   );
 }

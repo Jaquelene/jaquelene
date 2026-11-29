@@ -10,6 +10,7 @@ export const UpdateStatus = Schema.TaggedUnion({
   Available: release,
   Downloading: { ...release, progress: Schema.Number },
   DownloadFailed: release,
+  Preparing: release,
   Ready: release,
   InstallFailed: release,
 });

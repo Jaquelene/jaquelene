@@ -10,6 +10,7 @@ export function describeStatus(status: UpdateStatus) {
     Downloading: ({ version, progress }) =>
       `Downloading ${version}… ${Math.round(progress * 100)}%`,
     DownloadFailed: ({ version }) => `Couldn't download ${version}`,
+    Preparing: ({ version }) => `Preparing ${version}…`,
     Ready: ({ version }) => `${version} is ready to install`,
     InstallFailed: ({ version }) => `Couldn't install ${version}`,
   });
