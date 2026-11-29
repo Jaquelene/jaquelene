@@ -1,21 +1,56 @@
-import { useState } from "react";
+import { toasts } from "@jaquelene/ui/toast";
+import { useRef, useState } from "react";
+import type { ModelChoice } from "#bridge/providers.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { ChatComposer } from "#renderer/chats/chat-composer.tsx";
 import { createOpenChat, type OpenChat } from "#renderer/chats/chats.ts";
+import type { ComposerHandle } from "#renderer/chats/composer.tsx";
+import { ReplyActions } from "#renderer/chats/reply-actions.tsx";
 import { Transcript } from "#renderer/chats/transcript.tsx";
+import { useModelSelection } from "#renderer/models/model-choice.ts";
 import { useStore } from "#renderer/store.ts";
 
 export function ChatPage({ loadedChat }: { loadedChat: OpenChat }) {
   const chatId = loadedChat.chat.id;
   const [openChat] = useState(() => createOpenChat(chatId));
   const { chat, messages } = useStore(openChat) ?? loadedChat;
-  const isReplying = messages.at(-1)?.status === "streaming";
+  const modelSelection = useModelSelection(chat.choice);
+  const composer = useRef<ComposerHandle>(null);
+  const latest = messages.at(-1);
+  const isReplying = latest?.status === "streaming";
+  const choice = modelSelection.selected?.choice;
+
+  function retry(choice: ModelChoice) {
+    composer.current?.focus();
+    callBackend((backend) => backend.RetryReply({ chatId, choice })).catch(() =>
+      toasts.add({ title: "Couldn’t retry the reply" }),
+    );
+  }
+
+  function selectVersion(messageId: string) {
+    callBackend((backend) => backend.SelectVersion({ chatId, messageId })).catch(() =>
+      toasts.add({ title: "Couldn’t switch versions" }),
+    );
+  }
 
   return (
     <div className="flex h-full flex-col">
-      <Transcript messages={messages} isReplying={isReplying} />
+      <Transcript
+        messages={messages}
+        isReplying={isReplying}
+        latestActions={
+          latest && (
+            <ReplyActions
+              reply={latest}
+              onRetry={choice && (() => retry(choice))}
+              onSelectVersion={selectVersion}
+            />
+          )
+        }
+      />
       <ChatComposer
-        chatChoice={chat.choice}
+        ref={composer}
+        modelSelection={modelSelection}
         onSend={(message) => callBackend((backend) => backend.SendMessage({ chatId, ...message }))}
         onStop={
           isReplying ? () => callBackend((backend) => backend.StopReply({ chatId })) : undefined
