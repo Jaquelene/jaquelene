@@ -13,7 +13,7 @@ const monthAxis = {
 
 function roundUp(cost: number) {
   const magnitude = 10 ** Math.floor(Math.log10(cost));
-  const multiple = [1, 2, 5].find((step) => step * magnitude >= cost) ?? 10;
+  const multiple = [1, 2, 4, 6, 8].find((step) => step * magnitude >= cost) ?? 10;
   return multiple * magnitude;
 }
 
