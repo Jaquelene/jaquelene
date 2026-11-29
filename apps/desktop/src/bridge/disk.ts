@@ -4,7 +4,7 @@ import { Rpc, RpcGroup } from "effect/rpc";
 export const DiskTraceKind = Schema.Literals(["chats", "updates", "other"]);
 export type DiskTraceKind = typeof DiskTraceKind.Type;
 
-export const DiskPlace = Schema.Literals([
+export const DiskTracePlace = Schema.Literals([
   "appData",
   "caches",
   "crashReports",
@@ -15,11 +15,11 @@ export const DiskPlace = Schema.Literals([
   "updateFiles",
   "windowState",
 ]);
-export type DiskPlace = typeof DiskPlace.Type;
+export type DiskTracePlace = typeof DiskTracePlace.Type;
 
 export const DiskTrace = Schema.Struct({
   kind: DiskTraceKind,
-  place: DiskPlace,
+  place: DiskTracePlace,
   path: Schema.String,
   displayPath: Schema.String,
   bytes: Schema.Number,
@@ -31,5 +31,5 @@ export class DiskRpcs extends RpcGroup.make(
     success: Schema.NullOr(Schema.Array(DiskTrace)),
     stream: true,
   }),
-  Rpc.make("ShowInFinder", { payload: { path: Schema.String } }),
+  Rpc.make("ShowDiskTrace", { payload: { path: Schema.String } }),
 ) {}

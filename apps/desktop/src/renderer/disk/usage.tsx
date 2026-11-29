@@ -1,7 +1,6 @@
 import { Item } from "@jaquelene/ui/item";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { type DiskTrace, DiskTraceKind } from "#bridge/disk.ts";
-import { sumBytes } from "#renderer/disk/disk-traces.ts";
 import { formatBytes } from "#renderer/disk/format-bytes.ts";
 import { Size } from "#renderer/disk/size.tsx";
 
@@ -18,6 +17,10 @@ const kindDetails: Record<DiskTraceKind, { label: string; description: string; c
     color: "bg-track",
   },
 };
+
+function sumBytes(traces: readonly DiskTrace[]) {
+  return traces.reduce((total, { bytes }) => total + bytes, 0);
+}
 
 export function DiskUsage({ traces }: { traces: readonly DiskTrace[] }) {
   const usage = DiskTraceKind.literals

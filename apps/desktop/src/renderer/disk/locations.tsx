@@ -3,11 +3,11 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { IconButton } from "@jaquelene/ui/icon-button";
 import { Item } from "@jaquelene/ui/item";
 import { Tooltip } from "@jaquelene/ui/tooltip";
-import type { DiskPlace, DiskTrace } from "#bridge/disk.ts";
+import type { DiskTracePlace, DiskTrace } from "#bridge/disk.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { Size } from "#renderer/disk/size.tsx";
 
-const placeLabels: Record<DiskPlace, string> = {
+const placeLabels: Record<DiskTracePlace, string> = {
   appData: "App data",
   caches: "Caches",
   crashReports: "Crash reports",
@@ -60,7 +60,7 @@ export function DiskLocations({ traces }: { traces: readonly DiskTrace[] }) {
                   render={
                     <IconButton
                       aria-label={`Show ${displayPath} in Finder`}
-                      onClick={() => callBackend((backend) => backend.ShowInFinder({ path }))}
+                      onClick={() => callBackend((backend) => backend.ShowDiskTrace({ path }))}
                     />
                   }
                 >
