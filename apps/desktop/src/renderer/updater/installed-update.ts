@@ -1,8 +1,8 @@
 import { toasts } from "@jaquelene/ui/toast";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { useLiveValue } from "#renderer/backend/live-value.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
+import { useStore } from "#renderer/store.ts";
 import { updater } from "#renderer/updater/updater.ts";
 import { getReleaseNotes } from "#renderer/updater/use-release-notes.ts";
 
@@ -11,7 +11,7 @@ export const previousVersion = createPreference<string>("updater.previousVersion
 
 export function useAnnounceUpdate() {
   const navigate = useNavigate();
-  const state = useLiveValue(updater);
+  const state = useStore(updater);
   const installed = state?.status._tag === "Disabled" ? undefined : state?.installedVersion;
 
   useEffect(() => {

@@ -5,8 +5,8 @@ import { Popover } from "@jaquelene/ui/popover";
 import { ProgressRing } from "@jaquelene/ui/progress-ring";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Link } from "@tanstack/react-router";
-import type { UpdateStatus } from "#bridge/updater.ts";
-import { useLiveValue } from "#renderer/backend/live-value.ts";
+import { UpdateStatus } from "#bridge/updater.ts";
+import { useStore } from "#renderer/store.ts";
 import { describeStatus } from "#renderer/updater/describe-status.ts";
 import { UpdateAction } from "#renderer/updater/update-action.tsx";
 import { updater } from "#renderer/updater/updater.ts";
@@ -15,8 +15,10 @@ import { WhatsNew } from "#renderer/updater/whats-new.tsx";
 
 const featureLimit = 5;
 
+const hasFailed = UpdateStatus.isAnyOf(["DownloadFailed", "InstallFailed"]);
+
 export function UpdateButton() {
-  const state = useLiveValue(updater);
+  const state = useStore(updater);
   if (!state || !("version" in state.status)) return null;
 
   return <UpdatePopover installedVersion={state.installedVersion} status={state.status} />;
@@ -29,8 +31,8 @@ interface UpdatePopoverProps {
 
 function UpdatePopover({ installedVersion, status }: UpdatePopoverProps) {
   const notes = useReleaseNotes(installedVersion, status.version);
-  const { tone, label } = describeStatus(status);
-  const failed = tone === "danger";
+  const { label } = describeStatus(status);
+  const failed = hasFailed(status);
 
   return (
     <Popover.Root>
@@ -71,8 +73,8 @@ function UpdatePopover({ installedVersion, status }: UpdatePopoverProps) {
         aria-label={`Jaquelene ${status.version}`}
         className="max-h-[min(28rem,var(--available-height))] w-80 grid-rows-[minmax(0,1fr)_auto]"
       >
-        <div className="-mx-3 overflow-y-auto px-3">
-          {notes && (
+        {notes && (
+          <div className="-mx-3 overflow-y-auto px-3">
             <WhatsNew
               notes={notes}
               featureLimit={featureLimit}
@@ -86,8 +88,8 @@ function UpdatePopover({ installedVersion, status }: UpdatePopoverProps) {
                 </Popover.Close>
               }
             />
-          )}
-        </div>
+          </div>
+        )}
         <div className="flex items-center justify-between gap-3">
           <p className={failed ? "text-danger" : "text-muted"}>{(failed || !notes) && label}</p>
           <UpdateAction status={status} />

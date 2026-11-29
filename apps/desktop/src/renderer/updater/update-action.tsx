@@ -10,17 +10,9 @@ const install = () => callBackend((backend) => backend.InstallUpdate());
 
 function CheckButton({ checking = false }: { checking?: boolean }) {
   return (
-    <Button variant="secondary" disabled={checking} focusableWhenDisabled onClick={check}>
+    <Button disabled={checking} focusableWhenDisabled onClick={check}>
       <HugeiconsIcon icon={RefreshDotIcon} className={checking ? "animate-spin" : undefined} />
       Check for updates
-    </Button>
-  );
-}
-
-function RetryButton() {
-  return (
-    <Button variant="secondary" onClick={download}>
-      Try again
     </Button>
   );
 }
@@ -43,9 +35,9 @@ export function UpdateAction({ status }: { status: UpdateStatus }) {
     Downloading: ({ progress }) => (
       <PendingButton label={`Downloading… ${Math.round(progress * 100)}%`} />
     ),
-    DownloadFailed: () => <RetryButton />,
+    DownloadFailed: () => <Button onClick={download}>Try again</Button>,
     Preparing: () => <PendingButton label="Preparing…" />,
     Ready: () => <Button onClick={install}>Restart to update</Button>,
-    InstallFailed: () => <RetryButton />,
+    InstallFailed: () => <Button onClick={download}>Try again</Button>,
   });
 }

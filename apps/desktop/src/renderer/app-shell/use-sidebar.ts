@@ -6,7 +6,7 @@ export const sidebarShortcut = "[";
 
 const collapsedPreference = createPreference<boolean>("sidebar.collapsed", false);
 const widthPreference = createPreference<number>("sidebar.width", Shell.defaultSidebarWidth);
-const shortcutExclusions = "input, textarea, select, [contenteditable], [role=dialog]";
+const shortcutExclusions = "input, textarea, select, [contenteditable], [role=dialog], [role=menu]";
 
 export function useSidebar() {
   const [collapsed, onCollapsedChange] = usePreference(collapsedPreference);

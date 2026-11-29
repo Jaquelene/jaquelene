@@ -1,6 +1,6 @@
-import AiCloud01Icon from "@hugeicons-pro/core-stroke-rounded/AiCloud01Icon";
 import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon";
 import PaintBoardIcon from "@hugeicons-pro/core-stroke-rounded/PaintBoardIcon";
+import Plug01Icon from "@hugeicons-pro/core-stroke-rounded/Plug01Icon";
 import RefreshDotIcon from "@hugeicons-pro/core-stroke-rounded/RefreshDotIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
@@ -27,7 +27,7 @@ export function SettingsSidebar() {
       <Nav.Group>
         <Nav.GroupLabel>AI</Nav.GroupLabel>
         <Nav.Item render={<Link to="/settings/providers" />}>
-          <HugeiconsIcon icon={AiCloud01Icon} />
+          <HugeiconsIcon icon={Plug01Icon} />
           Providers
         </Nav.Item>
       </Nav.Group>

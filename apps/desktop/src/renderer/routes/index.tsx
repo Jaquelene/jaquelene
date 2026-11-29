@@ -18,7 +18,9 @@ function Home() {
         <Dialog.Trigger render={<Button />}>Say hello</Dialog.Trigger>
         <Dialog.Content>
           <Dialog.Title>{greeting}</Dialog.Title>
-          <Dialog.Close render={<Button />}>Close</Dialog.Close>
+          <Dialog.Actions>
+            <Dialog.Close render={<Dialog.Action />}>Close</Dialog.Close>
+          </Dialog.Actions>
         </Dialog.Content>
       </Dialog.Root>
     </div>
