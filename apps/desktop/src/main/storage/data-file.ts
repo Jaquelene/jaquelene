@@ -11,13 +11,9 @@ function temporaryName(name: string) {
   return `${name}.tmp`;
 }
 
-function isMissing(error: unknown) {
-  return error instanceof Error && "code" in error && error.code === "ENOENT";
-}
-
 export function nullIfMissing<A>(operation: Promise<A>) {
   return operation.catch((error: unknown) => {
-    if (isMissing(error)) return null;
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") return null;
     throw error;
   });
 }

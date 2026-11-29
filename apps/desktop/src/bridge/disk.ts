@@ -1,8 +1,11 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
+export const DiskTraceKind = Schema.Literals(["app", "chats", "updates", "other"]);
+export type DiskTraceKind = typeof DiskTraceKind.Type;
+
 export const DiskTrace = Schema.Struct({
-  kind: Schema.Literals(["app", "chats", "updates", "other"]),
+  kind: DiskTraceKind,
   location: Schema.String,
   bytes: Schema.Number,
 });

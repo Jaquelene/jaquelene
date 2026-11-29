@@ -3,7 +3,11 @@ import { Effect, Layer } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { dataPath } from "#main/storage/data-file.ts";
 
-export const databaseName = "jaquelene.db";
+const databaseName = "jaquelene.db";
+
+export function isDatabaseFile(name: string) {
+  return name === databaseName || name.startsWith(`${databaseName}-`);
+}
 
 const migrations = Migrator.fromRecord({
   "0001_chats": Effect.gen(function* () {

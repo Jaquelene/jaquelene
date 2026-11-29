@@ -2,90 +2,88 @@ import { promises as fs } from "original-fs";
 import path from "node:path";
 import { Effect, Stream } from "effect";
 import { app } from "electron";
-import type { DiskTrace } from "#bridge/disk.ts";
+import type { DiskTrace, DiskTraceKind } from "#bridge/disk.ts";
 import { logFailure } from "#main/log.ts";
 import { nullIfMissing } from "#main/storage/data-file.ts";
-import { databaseName } from "#main/storage/database.ts";
+import { isDatabaseFile } from "#main/storage/database.ts";
 import { tryStorage } from "#main/storage/storage-error.ts";
 
 const appId = "app.jaquelene.desktop";
+const installerId = `${appId}.ShipIt`;
 const updaterCacheName = "@jaquelenedesktop-updater";
 const crashReportName = /^Jaquelene( Helper.*)?[-_]/;
-const blockBytes = 512;
+const statBlockBytes = 512;
 const measureInterval = "10 seconds";
 
 interface Target {
-  kind: DiskTrace["kind"];
+  kind: DiskTraceKind;
   file: string;
   location?: string;
 }
 
-async function listDirectory(directory: string) {
-  return (await nullIfMissing(fs.readdir(directory))) ?? [];
+async function listFiles(directory: string) {
+  const names = (await nullIfMissing(fs.readdir(directory))) ?? [];
+  return names.map((name) => path.join(directory, name));
+}
+
+async function findFiles(directories: string[], matches: (name: string) => boolean) {
+  const files = await Promise.all(directories.map(listFiles));
+  return files.flat().filter((file) => matches(path.basename(file)));
 }
 
 async function measure(file: string): Promise<number> {
   const stats = await nullIfMissing(fs.lstat(file));
   if (!stats) return 0;
-  const names = stats.isDirectory() ? await listDirectory(file) : [];
-  const sizes = await Promise.all(names.map((name) => measure(path.join(file, name))));
-  return sizes.reduce((total, size) => total + size, stats.blocks * blockBytes);
+  const children = stats.isDirectory() ? await listFiles(file) : [];
+  const sizes = await Promise.all(children.map(measure));
+  return sizes.reduce((total, size) => total + size, stats.blocks * statBlockBytes);
 }
 
-async function findMatches(directory: string, matches: (name: string) => boolean) {
-  const names = await listDirectory(directory);
-  return names.filter(matches).map((name) => path.join(directory, name));
-}
-
-async function findUserData(logs: string): Promise<Target[]> {
-  const location = app.getPath("userData");
-  const files = await findMatches(location, () => true);
-  const database = path.join(location, databaseName);
-  return files
-    .filter((file) => file !== logs)
-    .map((file) => ({
-      kind: file === database || file.startsWith(`${database}-`) ? "chats" : "other",
-      file,
-      location,
-    }));
+async function findAppData(): Promise<Target[]> {
+  const userData = app.getPath("userData");
+  const logs = app.getPath("logs");
+  const files = new Set([...(await listFiles(userData)), logs]);
+  return Array.from(files, (file) => ({
+    kind: isDatabaseFile(path.basename(file)) ? "chats" : "other",
+    file,
+    location: file === logs ? logs : userData,
+  }));
 }
 
 async function findInstalledTraces(): Promise<Target[]> {
   const library = path.join(app.getPath("home"), "Library");
-  const temp = app.getPath("temp");
+  const caches = path.join(library, "Caches");
   const crashReports = path.join(library, "Logs/DiagnosticReports");
+  const temp = app.getPath("temp");
 
-  const [owned, reports] = await Promise.all([
-    Promise.all(
-      [
-        path.join(library, "Caches"),
-        path.join(library, "HTTPStorages"),
-        path.join(library, "Preferences"),
-        path.join(library, "Preferences/ByHost"),
-        path.join(library, "Saved Application State"),
-        path.join(temp, "../C"),
-        path.resolve(temp),
-      ].map((directory) =>
-        findMatches(directory, (name) => name === appId || name.startsWith(`${appId}.`)),
-      ),
-    ),
-    Promise.all(
-      [
-        crashReports,
-        path.join(crashReports, "Retired"),
-        path.join(library, "Application Support/CrashReporter"),
-      ].map((directory) => findMatches(directory, (name) => crashReportName.test(name))),
-    ),
-  ]);
+  const systemFiles = await findFiles(
+    [
+      caches,
+      path.join(library, "HTTPStorages"),
+      path.join(library, "Preferences"),
+      path.join(library, "Preferences/ByHost"),
+      path.join(library, "Saved Application State"),
+      path.join(temp, "../C"),
+      temp,
+    ],
+    (name) => name === appId || name.startsWith(`${appId}.`),
+  );
+  const crashReportFiles = await findFiles(
+    [
+      crashReports,
+      path.join(crashReports, "Retired"),
+      path.join(library, "Application Support/CrashReporter"),
+    ],
+    (name) => crashReportName.test(name),
+  );
 
   return [
     { kind: "app", file: path.resolve(app.getPath("exe"), "../../..") },
-    { kind: "updates", file: path.join(library, "Caches", updaterCacheName) },
-    ...owned.flat().map((file): Target => ({
-      kind: path.basename(file).startsWith(`${appId}.ShipIt`) ? "updates" : "other",
+    { kind: "updates", file: path.join(caches, updaterCacheName) },
+    ...[...systemFiles, ...crashReportFiles].map((file): Target => ({
+      kind: path.basename(file).startsWith(installerId) ? "updates" : "other",
       file,
     })),
-    ...reports.flat().map((file): Target => ({ kind: "other", file })),
   ];
 }
 
@@ -95,13 +93,8 @@ function describeLocation(location: string) {
 }
 
 async function findTraces(): Promise<DiskTrace[]> {
-  const logs = app.getPath("logs");
   const isInstalled = app.isPackaged && process.platform === "darwin";
-  const targets: Target[] = [
-    { kind: "other", file: logs },
-    ...(await findUserData(logs)),
-    ...(isInstalled ? await findInstalledTraces() : []),
-  ];
+  const targets = [...(await findAppData()), ...(isInstalled ? await findInstalledTraces() : [])];
   const traces = await Promise.all(
     targets.map(async ({ kind, file, location = file }) => ({
       kind,
@@ -112,7 +105,7 @@ async function findTraces(): Promise<DiskTrace[]> {
   return traces.filter(({ bytes }) => bytes > 0);
 }
 
-export const watchDiskTraces = Stream.tick(measureInterval).pipe(
+export const diskTraces = Stream.tick(measureInterval).pipe(
   Stream.mapEffect(() =>
     tryStorage(findTraces).pipe(
       Effect.catch(({ cause }) =>
