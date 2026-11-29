@@ -16,6 +16,14 @@
 - `feat`, `fix` and `perf` titles are release notes: describe what users will notice. Use another type for internal changes.
 - Don't add yourself as co-author.
 
+## Packaging
+
+- The desktop app's `dependencies` ship unbundled. Only modules that can't be bundled, like native addons, belong there; everything else goes in `devDependencies`.
+
+## Releases
+
+- Never change the app ID or replace the macOS signing certificate: installed apps reject updates that don't match both.
+
 ## Pull Requests
 
 Body follows this structure, in lean language, nothing more:

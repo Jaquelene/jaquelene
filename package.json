@@ -1,5 +1,6 @@
 {
   "name": "jaquelene",
+  "version": "0.0.0",
   "private": true,
   "workspaces": {
     "packages": [
@@ -19,6 +20,7 @@
   "scripts": {
     "dev": "bun run --cwd apps/desktop dev",
     "build": "bun run --cwd apps/desktop build",
+    "package": "bun run --cwd apps/desktop package",
     "start": "bun run --cwd apps/desktop start",
     "check": "bun run generate && vp check",
     "generate": "bun run --cwd apps/desktop generate"
