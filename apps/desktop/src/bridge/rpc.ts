@@ -5,6 +5,7 @@ import { ProviderRpcs } from "#bridge/providers.ts";
 import { ReleaseNotesRpcs } from "#bridge/release-notes.ts";
 import { ThemeRpcs } from "#bridge/theme.ts";
 import { UpdaterRpcs } from "#bridge/updater.ts";
+import { UsageRpcs } from "#bridge/usage.ts";
 
 export class BackendRpcs extends OpenRouterRpcs.merge(
   ProviderRpcs,
@@ -13,4 +14,5 @@ export class BackendRpcs extends OpenRouterRpcs.merge(
   ReleaseNotesRpcs,
   ThemeRpcs,
   UpdaterRpcs,
+  UsageRpcs,
 ) {}

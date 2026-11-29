@@ -99,11 +99,11 @@ export class ChatStore extends Context.Service<
         append: (chatId, turn) =>
           Effect.gen(function* () {
             const now = Date.now();
-            const [chat] = yield* sql<{ parentId: string }>`
-              SELECT last_message_id AS "parentId" FROM chats WHERE id = ${chatId}
+            const [chat] = yield* sql<{ lastMessageId: string }>`
+              SELECT last_message_id FROM chats WHERE id = ${chatId}
             `;
             if (!chat) return yield* Effect.die(new Error(`Chat ${chatId} does not exist`));
-            yield* insertTurn(chatId, chat.parentId, turn, now);
+            yield* insertTurn(chatId, chat.lastMessageId, turn, now);
             yield* sql`
               UPDATE chats
               SET provider = ${turn.reply.provider}, model = ${turn.reply.model},
