@@ -54,8 +54,12 @@ export default defineConfig({
       {
         files: ["apps/desktop/src/preload/**"],
         rules: forbidImports(
-          ["#bridge/rpc.ts", "#main", "#renderer", "@jaquelene", "effect", "react", "react-dom"],
+          ["#main", "#renderer", "@jaquelene", "effect", "react", "react-dom"],
           "Preload only connects the renderer to the main process.",
+          {
+            group: ["#bridge/**", "!#bridge/channel.ts"],
+            message: "Preload can only import the channel name from the bridge.",
+          },
         ),
       },
       {
@@ -84,7 +88,6 @@ export default defineConfig({
               "@jaquelene/**",
               "!@jaquelene/ui",
               "!@jaquelene/ui/**",
-              "!@jaquelene/port-rpc",
               "!@jaquelene/port-rpc/client",
             ],
             message: "The renderer can only depend on the ui package and the RPC client.",
