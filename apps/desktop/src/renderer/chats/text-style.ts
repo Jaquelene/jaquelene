@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { useLayoutEffect } from "react";
+import { useInsertionEffect } from "react";
 import { createPreference } from "#renderer/preferences/preference.ts";
 import { useStore } from "#renderer/store.ts";
 
@@ -16,7 +16,7 @@ export function useApplyChatTextStyle() {
   const font = useStore(chatFont);
   const textSize = useStore(chatTextSize);
 
-  useLayoutEffect(() => {
+  useInsertionEffect(() => {
     const { dataset } = document.documentElement;
     dataset.chatFont = font;
     dataset.chatTextSize = textSize;
