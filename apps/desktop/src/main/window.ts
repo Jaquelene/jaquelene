@@ -15,6 +15,8 @@ async function showWhenReady(window: BrowserWindow) {
 
 export async function createWindow() {
   const window = new BrowserWindow({
+    name: "main",
+    windowStatePersistence: true,
     width: 1280,
     height: 800,
     minWidth: 720,
