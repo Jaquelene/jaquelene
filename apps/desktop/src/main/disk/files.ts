@@ -9,9 +9,9 @@ export async function listFiles(directory: string) {
   return names.map((name) => path.join(directory, name));
 }
 
-export async function findFiles(directories: string[], name: RegExp) {
+export async function findFiles(directories: string[], pattern: RegExp) {
   const files = await Promise.all(directories.map(listFiles));
-  return files.flat().filter((file) => name.test(path.basename(file)));
+  return files.flat().filter((file) => pattern.test(path.basename(file)));
 }
 
 export async function measure(file: string): Promise<number> {

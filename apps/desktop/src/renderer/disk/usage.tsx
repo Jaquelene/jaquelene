@@ -11,9 +11,14 @@ const kindDetails: Record<DiskTraceKind, { label: string; description: string; c
     description: "Update downloads and leftover files",
     color: "bg-series-2",
   },
+  caches: {
+    label: "Caches",
+    description: "Files that help Jaquelene load faster",
+    color: "bg-series-3",
+  },
   other: {
     label: "Other",
-    description: "Settings, saved API key, caches, logs and crash reports",
+    description: "Settings, saved API key, logs, crash reports and temporary files",
     color: "bg-track",
   },
 };

@@ -20,7 +20,7 @@ const placeLabels: Record<DiskTracePlace, string> = {
 };
 
 function mergeByPath(traces: readonly DiskTrace[]) {
-  const locations = new Map<string, DiskTrace>();
+  const locations = new Map<string, Omit<DiskTrace, "kind">>();
   for (const trace of traces) {
     const bytes = trace.bytes + (locations.get(trace.path)?.bytes ?? 0);
     locations.set(trace.path, { ...trace, bytes });
