@@ -1,15 +1,13 @@
-import { Button } from "@base-ui/react/button";
 import { cn } from "cn";
 import { useId, useRef, type ComponentProps, type CSSProperties } from "react";
-import type { WithClassName } from "#ui/class-name.ts";
+import { IconButton, type IconButtonProps } from "#ui/icon-button/icon-button.tsx";
 import { ShellContext, useShell, type SidebarState } from "#ui/shell/context.ts";
 import { ResizeHandle } from "#ui/shell/resize-handle.tsx";
 import { clampSidebarWidth, sidebarWidthProperty } from "#ui/shell/sidebar-width.ts";
 
 export { defaultSidebarWidth } from "#ui/shell/sidebar-width.ts";
 
-const layoutTransition =
-  "transition-[margin,padding] duration-200 ease-out motion-reduce:transition-none";
+const layoutTransition = "transition-[margin,padding] duration-200 ease-out";
 
 interface RootProps extends Omit<ComponentProps<"div">, "ref" | "style"> {
   sidebar: SidebarState;
@@ -57,21 +55,10 @@ export function Sidebar({
         className,
       )}
     >
+      <div className="window-drag h-13 shrink-0" />
       {children}
       <ResizeHandle />
     </aside>
-  );
-}
-
-export function SidebarHeader({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      {...props}
-      className={cn(
-        "window-drag box-content flex h-11 shrink-0 items-center border-t border-transparent pt-2 pr-3 pl-[max(1rem,env(titlebar-area-x,0px))] font-medium",
-        className,
-      )}
-    />
   );
 }
 
@@ -79,23 +66,24 @@ export function SidebarContent({ className, ...props }: ComponentProps<"div">) {
   return <div {...props} className={cn("min-h-0 flex-1 overflow-y-auto px-2 pb-2", className)} />;
 }
 
-export function SidebarToggle({
-  className,
-  ...props
-}: WithClassName<Omit<Button.Props, "onClick" | "aria-controls" | "aria-expanded">>) {
+export function SidebarFooter({ className, ...props }: ComponentProps<"div">) {
+  return <div {...props} className={cn("shrink-0 p-2", className)} />;
+}
+
+type SidebarToggleProps = Omit<IconButtonProps, "aria-controls" | "aria-expanded">;
+
+export function SidebarToggle({ onClick, ...props }: SidebarToggleProps) {
   const { collapsed, onCollapsedChange, sidebarId } = useShell();
 
   return (
-    <Button
-      aria-label="Toggle sidebar"
+    <IconButton
       {...props}
       aria-controls={sidebarId}
       aria-expanded={!collapsed}
-      onClick={() => onCollapsedChange(!collapsed)}
-      className={cn(
-        "grid size-7 shrink-0 place-items-center rounded-md text-muted hover:bg-hover hover:text-foreground [&_svg]:size-4",
-        className,
-      )}
+      onClick={(event) => {
+        onClick?.(event);
+        onCollapsedChange(!collapsed);
+      }}
     />
   );
 }

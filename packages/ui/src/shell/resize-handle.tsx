@@ -56,7 +56,7 @@ export function ResizeHandle() {
       onLostPointerCapture={endDrag}
       onDoubleClick={() => onWidthChange(defaultSidebarWidth)}
       onKeyDown={resizeWithKeyboard}
-      className="window-no-drag absolute inset-y-2 -right-1 z-10 w-2 cursor-col-resize touch-none outline-none after:absolute after:inset-y-2 after:left-1 after:w-px after:bg-transparent after:transition-colors hover:after:bg-muted focus-visible:after:bg-focus"
+      className="window-no-drag absolute inset-y-2 -right-1 z-10 w-2 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:left-1 after:w-px after:bg-muted after:mask-y-from-75% after:opacity-0 after:transition-opacity hover:after:opacity-100 hover:after:delay-150 focus-visible:after:bg-accent focus-visible:after:opacity-100 active:after:opacity-100 active:after:transition-none"
     />
   );
 }
