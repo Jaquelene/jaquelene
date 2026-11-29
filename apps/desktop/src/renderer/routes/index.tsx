@@ -1,10 +1,11 @@
 import { Button } from "@jaquelene/ui/button";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { createFileRoute } from "@tanstack/react-router";
+import { callBackend } from "#renderer/backend/client.ts";
 
 export const Route = createFileRoute("/")({
   staticData: { title: "Home" },
-  loader: () => window.jaquelene.greet(),
+  loader: () => callBackend((backend) => backend.Greet()),
   component: Home,
 });
 

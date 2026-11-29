@@ -19,6 +19,7 @@
   "devDependencies": {
     "@hugeicons-pro/core-stroke-rounded": "4.4.0",
     "@hugeicons/react": "1.1.10",
+    "@jaquelene/port-rpc": "workspace:*",
     "@jaquelene/ui": "workspace:*",
     "@tailwindcss/vite": "4.3.5",
     "@tanstack/react-router": "1.170.46",
@@ -28,7 +29,7 @@
     "@types/react": "catalog:",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
-    "effect": "4.1.7",
+    "effect": "catalog:",
     "electron": "45.5.0",
     "electron-builder": "26.18.0",
     "oxc-transform-react": "0.156.0",
