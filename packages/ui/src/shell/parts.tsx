@@ -67,7 +67,9 @@ export function SidebarContent({ className, ...props }: ComponentProps<"div">) {
 }
 
 export function SidebarFooter({ className, ...props }: ComponentProps<"div">) {
-  return <div {...props} className={cn("shrink-0 p-2", className)} />;
+  return (
+    <div {...props} className={cn("flex shrink-0 items-center justify-between p-2", className)} />
+  );
 }
 
 type SidebarToggleProps = Omit<IconButtonProps, "aria-controls" | "aria-expanded">;

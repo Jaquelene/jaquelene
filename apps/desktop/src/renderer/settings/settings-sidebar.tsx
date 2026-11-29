@@ -1,6 +1,7 @@
 import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon";
 import PaintBoardIcon from "@hugeicons-pro/core-stroke-rounded/PaintBoardIcon";
 import Plug01Icon from "@hugeicons-pro/core-stroke-rounded/Plug01Icon";
+import RefreshDotIcon from "@hugeicons-pro/core-stroke-rounded/RefreshDotIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
 import { Link } from "@tanstack/react-router";
@@ -17,6 +18,10 @@ export function SettingsSidebar() {
         <Nav.Item render={<Link to="/settings/appearance" />}>
           <HugeiconsIcon icon={PaintBoardIcon} />
           Appearance
+        </Nav.Item>
+        <Nav.Item render={<Link to="/settings/updates" />}>
+          <HugeiconsIcon icon={RefreshDotIcon} />
+          Updates
         </Nav.Item>
       </Nav.Group>
       <Nav.Group>
