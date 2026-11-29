@@ -17,10 +17,14 @@
   }
 
   & .cm-editor .cm-content {
-    @apply caret-foreground select-text;
+    @apply caret-accent select-text;
     align-self: stretch;
     min-width: 0;
-    padding: 0;
+    padding: var(--markdown-editor-padding, 0);
+  }
+
+  & .cm-editor .cm-content ::selection {
+    @apply bg-accent/25;
   }
 
   & .cm-editor .cm-line {
@@ -29,5 +33,25 @@
 
   & .cm-editor .cm-placeholder {
     @apply text-muted;
+  }
+
+  & .md-link {
+    @apply text-accent;
+  }
+
+  & :is(.md-mark, .md-url, .md-code, .md-quote) {
+    @apply text-muted;
+  }
+
+  & :is(.md-heading, .md-strong) {
+    @apply font-semibold;
+  }
+
+  & .md-emphasis {
+    font-style: italic;
+  }
+
+  & .md-strikethrough {
+    text-decoration: line-through;
   }
 }

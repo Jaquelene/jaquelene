@@ -1,7 +1,5 @@
 @import "./editor/styles.css";
 
-@source "./";
-
 @layer components {
   .markdown {
     overflow-wrap: anywhere;

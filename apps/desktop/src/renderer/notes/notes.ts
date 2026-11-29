@@ -1,3 +1,4 @@
+import { Option, Stream } from "effect";
 import type { Note, NoteSummary } from "#bridge/notes.ts";
 import { type AutosavedStore, createAutosavedStore } from "#renderer/autosave.ts";
 import { callBackend } from "#renderer/backend/client.ts";
@@ -34,8 +35,9 @@ export async function loadNote(id: string, signal: AbortSignal) {
   return note && createOpenNote(note);
 }
 
-export function createNote() {
-  return callBackend((backend) => backend.CreateNote());
+export async function loadLatestNote(signal: AbortSignal) {
+  const list = await callBackend((backend) => Stream.runHead(backend.WatchNotes()), signal);
+  return Option.getOrUndefined(list)?.at(0);
 }
 
 export async function deleteNote(id: string) {

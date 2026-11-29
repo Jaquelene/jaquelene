@@ -1,20 +1,23 @@
-import Note01Icon from "@hugeicons-pro/core-stroke-rounded/Note01Icon";
+import NoteAddIcon from "@hugeicons-pro/core-stroke-rounded/NoteAddIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
-import { Link } from "@tanstack/react-router";
 import { BackToApp } from "#renderer/app-shell/back-to-app.tsx";
+import { SearchItem } from "#renderer/command-palette/search-item.tsx";
+import { NoteList } from "#renderer/notes/note-list.tsx";
+import { useCreateNote } from "#renderer/notes/use-create-note.ts";
 
 export function LibrarySidebar() {
+  const createNote = useCreateNote();
+
   return (
     <Nav.Root aria-label="Library">
       <BackToApp />
-      <Nav.Group>
-        <Nav.GroupLabel>Library</Nav.GroupLabel>
-        <Nav.Item render={<Link to="/library/notes" />}>
-          <HugeiconsIcon icon={Note01Icon} />
-          Notes
-        </Nav.Item>
-      </Nav.Group>
+      <Nav.Item render={<button type="button" />} onClick={createNote}>
+        <HugeiconsIcon icon={NoteAddIcon} />
+        New note
+      </Nav.Item>
+      <SearchItem />
+      <NoteList />
     </Nav.Root>
   );
 }

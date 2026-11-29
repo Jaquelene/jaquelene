@@ -40,6 +40,7 @@ export class NoteStore extends Context.Service<
       return NoteStore.of({
         changes: SubscriptionRef.changes(changeCount).pipe(
           Stream.mapEffect(() => dieWithoutContent(findSummaries(undefined))),
+          Stream.changes,
         ),
         get: (id) =>
           findNotes(id).pipe(

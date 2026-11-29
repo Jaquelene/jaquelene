@@ -2,6 +2,7 @@
 @import "@jaquelene/ui/styles.css";
 @import "@jaquelene/markdown/styles.css";
 @import "./chats/styles.css";
+@import "./notes/styles.css";
 
 #root {
   isolation: isolate;

@@ -1,0 +1,12 @@
+.note {
+  --note-margin: max(8ch, calc((100% - 64ch) / 2));
+  --markdown-editor-padding: 0 var(--note-margin) 40vh;
+
+  @apply font-geist-mono;
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+.note-header {
+  padding: 12vh var(--note-margin) 1lh;
+}

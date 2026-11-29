@@ -1,4 +1,4 @@
-import Books02Icon from "@hugeicons-pro/core-stroke-rounded/Books02Icon";
+import BookOpen01Icon from "@hugeicons-pro/core-stroke-rounded/BookOpen01Icon";
 import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import PanelLeftIcon from "@hugeicons-pro/core-stroke-rounded/PanelLeftIcon";
 import Settings01Icon from "@hugeicons-pro/core-stroke-rounded/Settings01Icon";
@@ -13,6 +13,7 @@ import { SectionLink } from "#renderer/app-shell/section-link.tsx";
 import { useAnnounceReady } from "#renderer/app-shell/use-announce-ready.ts";
 import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
 import { useApplyChatTextStyle } from "#renderer/chats/text-style.ts";
+import { CommandPalette } from "#renderer/command-palette/command-palette.tsx";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
 import { UpdateAnnouncement } from "#renderer/updater/update-announcement.ts";
 import { UpdateButton } from "#renderer/updater/update-button.tsx";
@@ -40,7 +41,7 @@ export function AppShell() {
           <Shell.SidebarFooter>
             <Nav.Root aria-label="App" className="grid-flow-col">
               <SectionLink to="/settings" label="Settings" icon={Settings01Icon} />
-              <SectionLink to="/library" label="Library" icon={Books02Icon} />
+              <SectionLink to="/library" label="Library" icon={BookOpen01Icon} />
             </Nav.Root>
             <UpdateButton />
           </Shell.SidebarFooter>
@@ -71,6 +72,7 @@ export function AppShell() {
           </Shell.PanelContent>
         </Shell.Panel>
       </Shell.Root>
+      <CommandPalette />
       <UpdateAnnouncement />
       <Toaster closeIcon={<HugeiconsIcon icon={Cancel01Icon} />} />
     </Tooltip.Provider>

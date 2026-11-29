@@ -21,7 +21,7 @@ export function DeleteNoteDialog({ noteId, open, onOpenChange, finalFocus }: Pro
   async function confirm() {
     try {
       await deleteNote(noteId);
-      await navigate({ to: "/library/notes", replace: true });
+      await navigate({ to: "/library", replace: true });
     } catch {
       toasts.add({ title: "Couldn’t delete the note" });
     }
