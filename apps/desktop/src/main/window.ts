@@ -4,11 +4,11 @@ import { app, BrowserWindow, shell } from "electron";
 import { readyChannel } from "#bridge/channel.ts";
 import { getBackgroundColor } from "#main/theme.ts";
 
-const maxReadyDelay = 3000;
+const readyTimeoutMs = 3000;
 const devServerUrl = app.isPackaged ? undefined : process.env.VITE_DEV_SERVER_URL;
 
 async function showWhenReady(window: BrowserWindow) {
-  const signal = AbortSignal.timeout(maxReadyDelay);
+  const signal = AbortSignal.timeout(readyTimeoutMs);
   await once(window.webContents.ipc, readyChannel, { signal }).catch(() => undefined);
   if (!window.isDestroyed()) window.show();
 }

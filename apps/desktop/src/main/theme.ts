@@ -22,15 +22,15 @@ function updateWindowBackgrounds() {
   }
 }
 
-function apply(newSetting: ThemeSetting) {
+function applySetting(newSetting: ThemeSetting) {
   setting = newSetting;
   nativeTheme.themeSource = setting === "system" ? "system" : themes[setting].scheme;
   updateWindowBackgrounds();
 }
 
-const restore = Effect.gen(function* () {
+const restoreSetting = Effect.gen(function* () {
   const file = yield* readDataFile(themeFile);
-  if (file) apply(yield* Schema.decodeUnknownEffect(SavedSetting)(file.toString()));
+  if (file) applySetting(yield* Schema.decodeUnknownEffect(SavedSetting)(file.toString()));
 }).pipe(Effect.catch((error) => logFailure("Couldn't restore the theme", error)));
 
 export class Theme extends Context.Service<
@@ -41,7 +41,7 @@ export class Theme extends Context.Service<
     Effect.gen(function* () {
       const lock = yield* Semaphore.make(1);
 
-      yield* restore;
+      yield* restoreSetting;
       yield* listen(nativeTheme, "updated", updateWindowBackgrounds);
       yield* listen(ipcMain, themeChannel, (event: IpcMainEvent) => {
         event.returnValue = setting;
@@ -49,7 +49,7 @@ export class Theme extends Context.Service<
 
       return Theme.of({
         set: (newSetting) =>
-          Effect.sync(() => apply(newSetting)).pipe(
+          Effect.sync(() => applySetting(newSetting)).pipe(
             Effect.andThen(
               writeDataFile(themeFile, JSON.stringify(newSetting)).pipe(Semaphore.withPermit(lock)),
             ),

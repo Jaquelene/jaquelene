@@ -3,21 +3,20 @@ import { readyChannel } from "#bridge/channel.ts";
 import { chats } from "#renderer/chats/chats.ts";
 import { useStore } from "#renderer/store.ts";
 
-function waitForFrame() {
-  return new Promise(requestAnimationFrame);
+function waitForPaint() {
+  return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 }
 
 async function announceReady() {
   await document.fonts.ready;
-  await waitForFrame();
-  await waitForFrame();
+  await waitForPaint();
   window.postMessage(readyChannel, "*");
 }
 
 export function useAnnounceReady() {
-  const isLoaded = useStore(chats) !== undefined;
+  const areChatsLoaded = useStore(chats) !== undefined;
 
   useEffect(() => {
-    if (isLoaded) void announceReady();
-  }, [isLoaded]);
+    if (areChatsLoaded) void announceReady();
+  }, [areChatsLoaded]);
 }
