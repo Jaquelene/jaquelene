@@ -18,7 +18,7 @@ export function Reply({ message }: { message: ChatMessage }) {
   const isThinking = isStreaming && thinking !== "" && text === "";
 
   return (
-    <div className="flex flex-col gap-2 text-base">
+    <div className="flex flex-col gap-2 chat-text">
       {thinking && (
         <Thinking id={id} isActive={isThinking}>
           <RevealedText text={thinking} isUnfinished={isUnfinished} />
@@ -26,8 +26,8 @@ export function Reply({ message }: { message: ChatMessage }) {
       )}
       {text && <RevealedText text={text} isUnfinished={isUnfinished} />}
       {isStreaming && !isThinking && <Pause text={text} />}
-      {status === "stopped" && <p className="text-xs text-muted">Stopped</p>}
-      {error && <p className="text-xs text-danger">{error}</p>}
+      {status === "stopped" && <p className="font-sans text-xs text-muted">Stopped</p>}
+      {error && <p className="font-sans text-xs text-danger">{error}</p>}
     </div>
   );
 }
