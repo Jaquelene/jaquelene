@@ -1,10 +1,11 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
+import { ModelChoice } from "#bridge/providers.ts";
 
 export const Chat = Schema.Struct({
   id: Schema.String,
   title: Schema.String,
-  model: Schema.String,
+  choice: ModelChoice,
 });
 export type Chat = typeof Chat.Type;
 
@@ -12,6 +13,7 @@ export const ChatMessage = Schema.Struct({
   id: Schema.String,
   role: Schema.Literals(["user", "assistant"]),
   status: Schema.Literals(["streaming", "complete", "stopped", "failed"]),
+  thinking: Schema.String,
   text: Schema.String,
   error: Schema.NullOr(Schema.String),
 });
@@ -27,7 +29,7 @@ export class ChatNotFound extends Schema.TaggedError<ChatNotFound>()("ChatNotFou
 
 export class ChatBusy extends Schema.TaggedError<ChatBusy>()("ChatBusy", {}) {}
 
-const NewMessage = { text: Schema.NonEmptyString, model: Schema.NonEmptyString };
+const NewMessage = { text: Schema.NonEmptyString, choice: ModelChoice };
 const ChatTarget = { chatId: Schema.String };
 
 export class ChatRpcs extends RpcGroup.make(

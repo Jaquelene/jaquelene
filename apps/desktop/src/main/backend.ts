@@ -7,8 +7,9 @@ import { connectChannel } from "#bridge/channel.ts";
 import { BackendRpcs } from "#bridge/rpc.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { Chats } from "#main/chats/chats.ts";
-import { Models } from "#main/models/models.ts";
-import { OpenRouter } from "#main/providers/openrouter.ts";
+import { ChatProviders } from "#main/providers/chat-provider.ts";
+import { OpenRouter } from "#main/providers/openrouter/openrouter.ts";
+import { layerChatProviders, watchProviders } from "#main/providers/providers.ts";
 import { layerDatabase } from "#main/storage/database.ts";
 
 function listen(accept: (port: ServerPort) => void) {
@@ -24,7 +25,7 @@ function listen(accept: (port: ServerPort) => void) {
 const layerHandlers = BackendRpcs.toLayer(
   Effect.gen(function* () {
     const openRouter = yield* OpenRouter;
-    const models = yield* Models;
+    const chatProviders = yield* ChatProviders;
     const chats = yield* Chats;
     return BackendRpcs.of({
       WatchOpenRouter: () => openRouter.changes,
@@ -32,7 +33,7 @@ const layerHandlers = BackendRpcs.toLayer(
       ConnectOpenRouter: ({ key }) => openRouter.connect(key),
       DisconnectOpenRouter: () => openRouter.disconnect,
       SetOpenRouterZeroDataRetention: ({ enabled }) => openRouter.setZeroDataRetention(enabled),
-      WatchModels: () => models.changes,
+      WatchProviders: () => watchProviders(chatProviders),
       WatchChats: () => chats.changes,
       WatchChat: ({ chatId }) => chats.watch(chatId),
       StartChat: (message) => chats.start(message),
@@ -44,9 +45,10 @@ const layerHandlers = BackendRpcs.toLayer(
 
 export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: true }).pipe(
   Layer.provide(layerHandlers),
-  Layer.provide([Models.layer, Chats.layer]),
+  Layer.provide(Chats.layer),
   Layer.provide(ChatStore.layer),
   Layer.provide(layerDatabase),
+  Layer.provide(layerChatProviders),
   Layer.provide(OpenRouter.layer),
   Layer.provide(FetchHttpClient.layer),
   Layer.provide(layerServerProtocol(listen)),

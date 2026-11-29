@@ -32,6 +32,15 @@ const migrations = Migrator.fromRecord({
       )
     `;
   }),
+  "0002_providers_and_thinking": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE chats ADD COLUMN provider TEXT NOT NULL DEFAULT 'openrouter'`;
+    yield* sql`ALTER TABLE chats ADD COLUMN effort TEXT`;
+    yield* sql`ALTER TABLE messages RENAME COLUMN provider TO upstream_provider`;
+    yield* sql`ALTER TABLE messages ADD COLUMN provider TEXT NOT NULL DEFAULT 'openrouter'`;
+    yield* sql`ALTER TABLE messages ADD COLUMN effort TEXT`;
+    yield* sql`ALTER TABLE messages ADD COLUMN thinking TEXT NOT NULL DEFAULT ''`;
+  }),
 });
 
 export const layerDatabase = Layer.unwrap(

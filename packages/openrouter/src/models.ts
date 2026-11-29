@@ -1,6 +1,7 @@
 import { Effect, Option, type Redacted, Schema } from "effect";
 import { HttpClientRequest, HttpClientResponse } from "effect/http";
 import type { Account } from "./account.ts";
+import { Effort } from "./effort.ts";
 import { send } from "./request.ts";
 
 const chatEndpoint = "/api/v1/chat/completions";
@@ -17,6 +18,13 @@ const ApiModel = Schema.Struct({
     prompt: Schema.NumberFromString,
     completion: Schema.NumberFromString,
   }),
+  reasoning: Schema.optionalKey(
+    Schema.NullOr(
+      Schema.Struct({
+        supported_efforts: Schema.optionalKey(Schema.NullOr(Schema.Array(Schema.String))),
+      }),
+    ),
+  ),
 });
 
 const decodeModel = Schema.decodeUnknownOption(ApiModel);
@@ -54,11 +62,12 @@ export const listModels = Effect.fnUntraced(function* ({ key, zeroDataRetention 
         !choosesAnotherModel(model) &&
         (!allowedIds || allowedIds.has(model.id)),
     )
-    .map(({ id, name, context_length, pricing }) => ({
+    .map(({ id, name, context_length, pricing, reasoning }) => ({
       id,
       name,
       contextLength: context_length,
       promptPrice: pricing.prompt * tokensPerPrice,
       completionPrice: pricing.completion * tokensPerPrice,
+      efforts: Effort.literals.filter((effort) => reasoning?.supported_efforts?.includes(effort)),
     }));
 }, Effect.timeout("30 seconds"));

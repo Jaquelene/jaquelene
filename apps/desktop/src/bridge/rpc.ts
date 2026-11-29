@@ -1,5 +1,5 @@
 import { ChatRpcs } from "#bridge/chats.ts";
-import { ModelRpcs } from "#bridge/models.ts";
 import { OpenRouterRpcs } from "#bridge/openrouter.ts";
+import { ProviderRpcs } from "#bridge/providers.ts";
 
-export class BackendRpcs extends OpenRouterRpcs.merge(ModelRpcs, ChatRpcs) {}
+export class BackendRpcs extends OpenRouterRpcs.merge(ProviderRpcs, ChatRpcs) {}

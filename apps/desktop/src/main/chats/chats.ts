@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { type ChatChunk, streamChat } from "@jaquelene/openrouter/chat";
 import {
   Cause,
   Context,
@@ -13,7 +12,6 @@ import {
   Stream,
   SubscriptionRef,
 } from "effect";
-import { HttpClient } from "effect/http";
 import {
   type Chat,
   ChatBusy,
@@ -21,9 +19,9 @@ import {
   type ChatMessage,
   ChatNotFound,
 } from "#bridge/chats.ts";
+import type { ModelChoice } from "#bridge/providers.ts";
 import { ChatStore, type StoredMessage, type Turn } from "#main/chats/chat-store.ts";
-import { ReplyError, toReplyError } from "#main/chats/reply-error.ts";
-import { OpenRouter } from "#main/providers/openrouter.ts";
+import { ChatProviders, type ReplyChunk, ReplyError } from "#main/providers/chat-provider.ts";
 
 const titleLength = 80;
 const updateInterval = "33 millis";
@@ -32,41 +30,45 @@ const saveInterval = "1 second";
 
 interface NewMessage {
   readonly text: string;
-  readonly model: string;
+  readonly choice: ModelChoice;
 }
 
 function createMessage(
-  fields: Pick<StoredMessage, "role" | "status" | "text" | "model">,
+  fields: Pick<StoredMessage, "role" | "status" | "text">,
+  choice: ModelChoice,
 ): StoredMessage {
   return {
     ...fields,
+    ...choice,
     id: randomUUID(),
+    thinking: "",
     error: null,
-    provider: null,
+    upstreamProvider: null,
     generationId: null,
     cost: null,
   };
 }
 
-function createTurn({ text, model }: NewMessage): Turn {
+function createTurn({ text, choice }: NewMessage): Turn {
   return {
-    prompt: createMessage({ role: "user", status: "complete", text, model }),
-    reply: createMessage({ role: "assistant", status: "streaming", text: "", model }),
+    prompt: createMessage({ role: "user", status: "complete", text }, choice),
+    reply: createMessage({ role: "assistant", status: "streaming", text: "" }, choice),
   };
 }
 
-function addChunk(reply: StoredMessage, chunk: ChatChunk): StoredMessage {
+function addChunk(reply: StoredMessage, chunk: ReplyChunk): StoredMessage {
   return {
     ...reply,
+    thinking: reply.thinking + chunk.thinking,
     text: reply.text + chunk.text,
-    provider: chunk.provider ?? reply.provider,
+    upstreamProvider: chunk.upstreamProvider ?? reply.upstreamProvider,
     generationId: chunk.generationId ?? reply.generationId,
     cost: chunk.cost ?? reply.cost,
   };
 }
 
-function toChatMessage({ id, role, status, text, error }: StoredMessage): ChatMessage {
-  return { id, role, status, text, error };
+function toChatMessage({ id, role, status, thinking, text, error }: StoredMessage): ChatMessage {
+  return { id, role, status, thinking, text, error };
 }
 
 function getOutcome(exit: Exit.Exit<unknown, ReplyError>): Pick<StoredMessage, "status" | "error"> {
@@ -94,8 +96,7 @@ export class Chats extends Context.Service<
 >()("@jaquelene/desktop/Chats") {
   static readonly layer = Layer.effect(Chats)(
     Effect.gen(function* () {
-      const http = yield* HttpClient.HttpClient;
-      const openRouter = yield* OpenRouter;
+      const providers = yield* ChatProviders;
       const store = yield* ChatStore;
       yield* store.stopUnfinishedReplies;
 
@@ -116,7 +117,7 @@ export class Chats extends Context.Service<
       const publish = (chatId: string, message: StoredMessage) =>
         PubSub.publish(events, { chatId, message });
 
-      const updateReply = (chatId: string, chunks: ReadonlyArray<ChatChunk>) =>
+      const updateReply = (chatId: string, chunks: ReadonlyArray<ReplyChunk>) =>
         Effect.suspend(() => {
           const reply = replies.get(chatId);
           if (!reply) return Effect.void;
@@ -135,29 +136,18 @@ export class Chats extends Context.Service<
         }).pipe(Effect.ignoreCause({ log: true }), Effect.repeat(Schedule.spaced(saveInterval)));
       };
 
-      const generate = Effect.fnUntraced(function* (chatId: string, model: string) {
-        const account = yield* openRouter.account.pipe(
-          Effect.mapError(() => new ReplyError({ message: "Couldn’t read your OpenRouter key." })),
-        );
-        if (!account) {
-          return yield* new ReplyError({
-            message: "Connect OpenRouter in Settings › Providers to chat.",
-          });
-        }
-
+      const generate = Effect.fnUntraced(function* (
+        chatId: string,
+        { provider, model, effort }: StoredMessage,
+      ) {
         const history = yield* store.messages(chatId);
-        yield* streamChat({
-          ...account,
-          model,
-          sessionId: chatId,
-          messages: history
-            .filter(({ text }) => text !== "")
-            .map(({ role, text }) => ({ role, content: text })),
-        }).pipe(
+        const messages = history
+          .filter(({ text }) => text !== "")
+          .map(({ role, text }) => ({ role, content: text }));
+
+        yield* providers[provider].reply({ chatId, model, effort, messages }).pipe(
           Stream.groupedWithin(maxChunksPerUpdate, updateInterval),
           Stream.runForEach((chunks) => updateReply(chatId, chunks)),
-          Effect.provideService(HttpClient.HttpClient, http),
-          Effect.mapError(toReplyError),
         );
         if (!replies.get(chatId)?.text) {
           return yield* new ReplyError({ message: "The model didn’t write a reply." });
@@ -182,7 +172,7 @@ export class Chats extends Context.Service<
           return FiberMap.run(
             running,
             chatId,
-            generate(chatId, reply.model).pipe(
+            generate(chatId, reply).pipe(
               Effect.raceFirst(saveWhileReplying(chatId)),
               Effect.onExit((exit) => finishReply(chatId, exit)),
               Effect.catchCause((cause) =>
@@ -219,7 +209,7 @@ export class Chats extends Context.Service<
         start: Effect.fnUntraced(
           function* (message) {
             const title = message.text.split("\n", 1)[0]?.slice(0, titleLength) ?? "";
-            const chat: Chat = { id: randomUUID(), title, model: message.model };
+            const chat: Chat = { id: randomUUID(), title, choice: message.choice };
             const turn = createTurn(message);
             yield* store.create(chat, turn);
             yield* refreshChats;

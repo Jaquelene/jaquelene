@@ -2,6 +2,7 @@ import { Data, Effect, Option, Schema, Stream } from "effect";
 import { Sse } from "effect/encoding";
 import { HttpClientRequest, HttpClientResponse } from "effect/http";
 import type { Account } from "./account.ts";
+import type { Effort } from "./effort.ts";
 import { send } from "./request.ts";
 
 export type ChatErrorReason =
@@ -57,6 +58,22 @@ const ApiError = Schema.Struct({
 
 const ErrorResponse = Schema.Struct({ error: ApiError });
 
+const Delta = Schema.Struct({
+  content: optional(Schema.String),
+  reasoning: optional(Schema.String),
+  reasoning_details: optional(
+    Schema.Array(
+      Schema.Struct({ text: optional(Schema.String), summary: optional(Schema.String) }),
+    ),
+  ),
+});
+
+function readThinking({ reasoning, reasoning_details }: typeof Delta.Type) {
+  return (
+    reasoning ?? reasoning_details?.map(({ text, summary }) => text ?? summary ?? "").join("") ?? ""
+  );
+}
+
 const Chunk = Schema.fromJsonString(
   Schema.Struct({
     id: optional(Schema.String),
@@ -64,7 +81,7 @@ const Chunk = Schema.fromJsonString(
     choices: optional(
       Schema.Array(
         Schema.Struct({
-          delta: optional(Schema.Struct({ content: optional(Schema.String) })),
+          delta: optional(Delta),
           finish_reason: optional(Schema.String),
         }),
       ),
@@ -94,6 +111,7 @@ const failWithResponse = Effect.fnUntraced(function* (
 export interface ChatRequest extends Account {
   readonly model: string;
   readonly messages: ReadonlyArray<{ role: "user" | "assistant"; content: string }>;
+  readonly effort: Effort | null;
   readonly sessionId: string;
 }
 
@@ -104,6 +122,7 @@ const openStream = Effect.fnUntraced(function* (request: ChatRequest) {
         model: request.model,
         messages: request.messages,
         session_id: request.sessionId,
+        ...(request.effort && { reasoning: { effort: request.effort } }),
         stream: true,
         plugins: [{ id: "context-compression", enabled: false }],
         provider: {
@@ -128,14 +147,13 @@ const readChunk = Effect.fnUntraced(function* (data: string) {
 
   return {
     text: choice?.delta?.content ?? "",
+    thinking: choice?.delta ? readThinking(choice.delta) : "",
     isLast: Boolean(choice?.finish_reason),
     generationId: chunk.id ?? null,
-    provider: chunk.provider ?? null,
+    upstreamProvider: chunk.provider ?? null,
     cost: chunk.usage?.cost ?? null,
   };
 });
-
-export type ChatChunk = Effect.Success<ReturnType<typeof readChunk>>;
 
 export function streamChat(request: ChatRequest) {
   return Stream.suspend(() => {
