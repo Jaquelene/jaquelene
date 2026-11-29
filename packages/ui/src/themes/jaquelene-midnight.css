@@ -4,8 +4,8 @@
   --theme-canvas: oklch(0.17 0.018 264);
   --theme-surface: oklch(0.2 0.021 264);
   --theme-raised: oklch(0.232 0.024 265);
-  --theme-control: oklch(0.275 0.028 266);
-  --theme-overlay: oklch(0.245 0.026 265);
+  --theme-control: oklch(0.288 0.028 266);
+  --theme-overlay: oklch(0.26 0.026 265);
   --theme-blanket: oklch(0.1 0.015 264 / 65%);
   --theme-edge: oklch(0.86 0.04 270 / 13%);
   --theme-line: oklch(0.86 0.04 270 / 9%);

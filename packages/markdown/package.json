@@ -1,0 +1,19 @@
+{
+  "name": "@jaquelene/markdown",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/markdown.tsx",
+    "./styles.css": "./src/styles.css"
+  },
+  "dependencies": {
+    "@lezer/common": "1.5.7",
+    "@lezer/markdown": "1.8.2"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
+  }
+}

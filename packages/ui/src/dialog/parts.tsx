@@ -26,7 +26,7 @@ export function Content({ className, ...props }: WithClassName<Dialog.Popup.Prop
           className={cn(
             popupMotion,
             timing,
-            "surface-overlay w-120 max-w-full overflow-hidden rounded-2xl outline-none",
+            "surface-overlay outer-rounded-2xl w-120 max-w-full overflow-hidden outline-none",
             className,
           )}
         />
@@ -75,7 +75,7 @@ export function Action({ render, className, ...props }: useRender.ComponentProps
     props: {
       ...props,
       className: cn(
-        "interactive flex h-11 w-full items-center gap-3 rounded-lg px-3 text-left -outline-offset-2 select-none disabled:pointer-events-none disabled:text-muted [&_svg]:size-4 [&_svg]:shrink-0",
+        "interactive inner-rounded-2 flex h-11 w-full items-center gap-3 px-3 text-left -outline-offset-2 select-none disabled:pointer-events-none disabled:text-muted [&_svg]:size-4 [&_svg]:shrink-0",
         className,
       ),
     },

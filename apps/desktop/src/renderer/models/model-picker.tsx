@@ -39,7 +39,7 @@ export function ModelPicker({ providers, selected, onChoose, finalFocus }: Props
     <Popover.Root>
       <Popover.Trigger
         aria-label={selected ? `Model: ${selected.model.name}` : "Choose a model"}
-        className="interactive-quiet flex h-7 min-w-0 items-center gap-1.5 rounded-full px-2.5 text-xs"
+        className="interactive-quiet flex h-7 min-w-0 items-center gap-1.5 rounded-lg px-2.5 text-xs"
       >
         {selected ? <SelectedModel option={selected} /> : <NoModel providers={providers} />}
         <HugeiconsIcon icon={ArrowDown01Icon} className="size-3.5 shrink-0" />

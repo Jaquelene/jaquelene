@@ -1,7 +1,8 @@
 import ArrowRight01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowRight01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { Markdown } from "@jaquelene/markdown";
 import { Collapsible } from "@jaquelene/ui/collapsible";
-import { use } from "react";
+import { type ReactNode, use } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 import { showThinking } from "#renderer/chats/show-thinking.ts";
@@ -13,12 +14,17 @@ export function Reply({ message }: { message: ChatMessage }) {
   const { id, status, text, error } = message;
   const thinking = useStore(showThinking) ? message.thinking : "";
   const isStreaming = status === "streaming";
+  const isUnfinished = status !== "complete";
   const isThinking = isStreaming && thinking !== "" && text === "";
 
   return (
     <div className="flex flex-col gap-2 text-base">
-      {thinking && <Thinking id={id} text={thinking} isActive={isThinking} />}
-      {text && <RevealedText text={text} />}
+      {thinking && (
+        <Thinking id={id} isActive={isThinking}>
+          <RevealedText text={thinking} isUnfinished={isUnfinished} />
+        </Thinking>
+      )}
+      {text && <RevealedText text={text} isUnfinished={isUnfinished} />}
       {isStreaming && !isThinking && <Pause text={text} />}
       {status === "stopped" && <p className="text-xs text-muted">Stopped</p>}
       {error && <p className="text-xs text-danger">{error}</p>}
@@ -30,11 +36,11 @@ const openThinkingIds = new Set<string>();
 
 interface ThinkingProps {
   id: string;
-  text: string;
   isActive: boolean;
+  children: ReactNode;
 }
 
-function Thinking({ id, text, isActive }: ThinkingProps) {
+function Thinking({ id, isActive, children }: ThinkingProps) {
   const holdTranscript = use(HoldTranscriptContext);
 
   function changeOpen(isOpen: boolean) {
@@ -50,9 +56,7 @@ function Thinking({ id, text, isActive }: ThinkingProps) {
         <HugeiconsIcon icon={ArrowRight01Icon} />
       </Collapsible.Trigger>
       <Collapsible.Panel>
-        <div className="mt-2 border-l border-edge pl-3 text-muted">
-          <RevealedText text={text} />
-        </div>
+        <div className="mt-2 border-l border-edge pl-3 text-muted">{children}</div>
       </Collapsible.Panel>
     </Collapsible.Root>
   );
@@ -67,6 +71,12 @@ function Pause({ text }: { text: string }) {
   return text === "" || isQuiet ? <ThinkingLabel /> : null;
 }
 
-function RevealedText({ text }: { text: string }) {
-  return <p className="wrap-anywhere whitespace-pre-wrap">{useRevealedText(text)}</p>;
+interface RevealedTextProps {
+  text: string;
+  isUnfinished: boolean;
+}
+
+function RevealedText({ text, isUnfinished }: RevealedTextProps) {
+  const revealed = useRevealedText(text);
+  return <Markdown text={revealed} isUnfinished={isUnfinished || revealed !== text} />;
 }
