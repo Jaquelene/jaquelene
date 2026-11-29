@@ -43,9 +43,6 @@ function createMessage(
     id: randomUUID(),
     thinking: "",
     error: null,
-    upstreamProvider: null,
-    generationId: null,
-    cost: null,
   };
 }
 
@@ -61,9 +58,6 @@ function addChunk(reply: StoredMessage, chunk: ReplyChunk): StoredMessage {
     ...reply,
     thinking: reply.thinking + chunk.thinking,
     text: reply.text + chunk.text,
-    upstreamProvider: chunk.upstreamProvider ?? reply.upstreamProvider,
-    generationId: chunk.generationId ?? reply.generationId,
-    cost: chunk.cost ?? reply.cost,
   };
 }
 
@@ -139,14 +133,14 @@ export class Chats extends Context.Service<
 
       const generate = Effect.fnUntraced(function* (
         chatId: string,
-        { provider, model, effort }: StoredMessage,
+        { id: messageId, provider, model, effort }: StoredMessage,
       ) {
         const history = yield* store.messages(chatId);
         const messages = history
           .filter(({ text }) => text !== "")
           .map(({ role, text }) => ({ role, content: text }));
 
-        yield* providers[provider].reply({ chatId, model, effort, messages }).pipe(
+        yield* providers[provider].reply({ chatId, messageId, model, effort, messages }).pipe(
           Stream.groupedWithin(maxChunksPerUpdate, updateInterval),
           Stream.runForEach((chunks) => updateReply(chatId, chunks)),
         );

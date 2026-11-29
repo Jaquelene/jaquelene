@@ -3,7 +3,9 @@ import { Sse } from "effect/encoding";
 import { HttpClientRequest, HttpClientResponse } from "effect/http";
 import type { Account } from "./account.ts";
 import type { Effort } from "./effort.ts";
+import { optional } from "./optional.ts";
 import { send } from "./request.ts";
+import { ApiUsage, readUsage } from "./usage.ts";
 
 export type ChatErrorReason =
   | "InvalidKey"
@@ -48,8 +50,6 @@ const reasonsByStatus: Partial<Record<string, ChatErrorReason>> = {
   504: "Unavailable",
 };
 
-const optional = <S extends Schema.Top>(schema: S) => Schema.optionalKey(Schema.NullOr(schema));
-
 const ApiError = Schema.Struct({
   code: Schema.Union([Schema.Number, Schema.String]),
   message: Schema.String,
@@ -86,7 +86,7 @@ const Chunk = Schema.fromJsonString(
         }),
       ),
     ),
-    usage: optional(Schema.Struct({ cost: optional(Schema.Number) })),
+    usage: optional(ApiUsage),
     error: optional(ApiError),
   }),
 );
@@ -107,6 +107,11 @@ const failWithResponse = Effect.fnUntraced(function* (
     onSome: ({ error }) => toChatError(error),
   });
 });
+
+const reasonsByFinish: Partial<Record<string, ChatErrorReason>> = {
+  content_filter: "Blocked",
+  error: "Failed",
+};
 
 export interface ChatRequest extends Account {
   readonly model: string;
@@ -141,38 +146,35 @@ const readChunk = Effect.fnUntraced(function* (data: string) {
   if (chunk.error) return yield* toChatError(chunk.error);
 
   const choice = chunk.choices?.[0];
-  if (choice?.finish_reason === "content_filter")
-    return yield* new ChatError({ reason: "Blocked" });
-  if (choice?.finish_reason === "error") return yield* new ChatError({ reason: "Failed" });
-
   return {
     text: choice?.delta?.content ?? "",
     thinking: choice?.delta ? readThinking(choice.delta) : "",
-    isLast: Boolean(choice?.finish_reason),
+    finishReason: choice?.finish_reason,
     generationId: chunk.id ?? null,
     upstreamProvider: chunk.provider ?? null,
-    cost: chunk.usage?.cost ?? null,
+    usage: chunk.usage ? readUsage(chunk.usage) : null,
   };
 });
 
 export function streamChat(request: ChatRequest) {
   return Stream.suspend(() => {
-    let finished = false;
-    const requireFinish = Effect.suspend(() =>
-      finished ? Effect.void : new ChatError({ reason: "ConnectionFailed" }),
-    );
+    let finishReason: string | null | undefined;
+    const checkFinish = Effect.suspend(() => {
+      const reason = finishReason ? reasonsByFinish[finishReason] : "ConnectionFailed";
+      return reason ? new ChatError({ reason }) : Effect.void;
+    });
 
     return Stream.unwrap(openStream(request)).pipe(
       Stream.decodeText,
       Stream.pipeThroughChannel(Sse.decode()),
       Stream.filter(({ data }) => data !== "[DONE]"),
       Stream.mapEffect(({ data }) => readChunk(data)),
-      Stream.tap(({ isLast }) =>
+      Stream.tap((chunk) =>
         Effect.sync(() => {
-          finished ||= isLast;
+          finishReason ||= chunk.finishReason;
         }),
       ),
-      Stream.concat(Stream.fromEffectDrain(requireFinish)),
+      Stream.concat(Stream.fromEffectDrain(checkFinish)),
       Stream.mapError((error) => {
         if (error._tag === "ChatError") return error;
         return new ChatError({

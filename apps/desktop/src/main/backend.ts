@@ -17,6 +17,7 @@ import { layerChatProviders, watchProviders } from "#main/providers/providers.ts
 import { layerDatabase } from "#main/storage/database.ts";
 import { setTheme } from "#main/theme.ts";
 import { Updater } from "#main/updater.ts";
+import { UsageStore } from "#main/usage/usage-store.ts";
 
 function listenForPorts(accept: (port: ServerPort) => void) {
   return listen(ipcMain, connectChannel, ({ ports: [port] }: IpcMainEvent) => {
@@ -58,10 +59,9 @@ const layerHandlers = BackendRpcs.toLayer(
 export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: true }).pipe(
   Layer.provide(layerHandlers),
   Layer.provide([Chats.layer, Changelog.layer, Updater.layer]),
-  Layer.provide(ChatStore.layer),
+  Layer.provide([ChatStore.layer, layerChatProviders]),
+  Layer.provide([OpenRouter.layer, UsageStore.layer]),
   Layer.provide(layerDatabase),
-  Layer.provide(layerChatProviders),
-  Layer.provide(OpenRouter.layer),
   Layer.provide(FetchHttpClient.layer),
   Layer.provide(layerServerProtocol(listenForPorts)),
   Layer.tapCause((cause) => Effect.logError("The backend couldn't start", cause)),

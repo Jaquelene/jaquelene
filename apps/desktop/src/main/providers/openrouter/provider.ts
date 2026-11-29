@@ -5,7 +5,7 @@ import { type ChatProvider, ReplyError } from "#main/providers/chat-provider.ts"
 import { makeOpenRouterModels } from "#main/providers/openrouter/models.ts";
 import { OpenRouter } from "#main/providers/openrouter/openrouter.ts";
 
-const messages: Record<ChatErrorReason, string> = {
+const errorMessages: Record<ChatErrorReason, string> = {
   InvalidKey: "OpenRouter doesn’t accept your key. Replace it in Settings › Providers.",
   NoCredits: "Your OpenRouter account or key is out of credits.",
   RateLimited: "You’ve sent too many messages. Wait a moment, then try again.",
@@ -24,7 +24,7 @@ const reasonsWithDetail: ReadonlySet<ChatErrorReason> = new Set([
 ]);
 
 function toReplyError({ reason, detail }: ChatError) {
-  const message = messages[reason];
+  const message = errorMessages[reason];
   return new ReplyError({
     message:
       detail && reasonsWithDetail.has(reason) ? `${message} OpenRouter says: ${detail}` : message,
@@ -47,10 +47,13 @@ export const makeOpenRouterProvider = Effect.gen(function* () {
   const provider: ChatProvider = {
     name: "OpenRouter",
     models: yield* makeOpenRouterModels,
-    reply: ({ chatId, ...request }) =>
+    reply: ({ chatId, model, effort, messages }) =>
       Stream.fromEffect(requireAccount).pipe(
         Stream.flatMap((account) =>
-          Stream.mapError(streamChat({ ...account, ...request, sessionId: chatId }), toReplyError),
+          Stream.mapError(
+            streamChat({ ...account, model, effort, messages, sessionId: chatId }),
+            toReplyError,
+          ),
         ),
         Stream.provideService(HttpClient.HttpClient, http),
       ),
