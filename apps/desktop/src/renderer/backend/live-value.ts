@@ -1,37 +1,23 @@
 import type { Stream } from "effect";
-import { useSyncExternalStore } from "react";
 import { type BackendClient, watchBackend } from "#renderer/backend/client.ts";
-
-interface LiveValue<Value> {
-  get: () => Value | undefined;
-  subscribe: (listener: () => void) => () => void;
-}
+import { createStore, type ReadableStore } from "#renderer/store.ts";
 
 export function createLiveValue<Value, Failure>(
   watch: (backend: BackendClient) => Stream.Stream<Value, Failure>,
-): LiveValue<Value> {
-  const listeners = new Set<() => void>();
-  let current: Value | undefined;
-  let stop: (() => void) | undefined;
+): ReadableStore<Value | undefined> {
+  const store = createStore<Value | undefined>(undefined);
+  let subscribers = 0;
+  let stop: () => void;
 
   return {
-    get: () => current,
+    get: store.get,
     subscribe(listener) {
-      listeners.add(listener);
-      stop ??= watchBackend(watch, (value) => {
-        current = value;
-        for (const notify of listeners) notify();
-      });
+      const unsubscribe = store.subscribe(listener);
+      if (subscribers++ === 0) stop = watchBackend(watch, store.set);
       return () => {
-        listeners.delete(listener);
-        if (listeners.size > 0) return;
-        stop?.();
-        stop = undefined;
+        unsubscribe();
+        if (--subscribers === 0) stop();
       };
     },
   };
-}
-
-export function useLiveValue<Value>(liveValue: LiveValue<Value>) {
-  return useSyncExternalStore(liveValue.subscribe, liveValue.get);
 }
