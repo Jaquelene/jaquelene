@@ -1,42 +1,22 @@
-import { promises as fs } from "original-fs";
 import path from "node:path";
 import { Effect, Stream } from "effect";
 import { app } from "electron";
 import type { DiskTrace, DiskTraceKind } from "#bridge/disk.ts";
+import { findFiles, listFiles, measure } from "#main/disk/files.ts";
 import { logFailure } from "#main/log.ts";
-import { nullIfMissing } from "#main/storage/data-file.ts";
 import { isDatabaseFile } from "#main/storage/database.ts";
 import { tryStorage } from "#main/storage/storage-error.ts";
 
-const appId = "app.jaquelene.desktop";
-const installerId = `${appId}.ShipIt`;
+const appFileName = /^\.?app\.jaquelene\.desktop(\.|$)/;
+const installerFileName = /^app\.jaquelene\.desktop\.ShipIt(\.|$)/;
 const updaterCacheName = "@jaquelenedesktop-updater";
 const crashReportName = /^Jaquelene( Helper.*)?[-_]/;
-const statBlockBytes = 512;
 const measureInterval = "10 seconds";
 
 interface Target {
   kind: DiskTraceKind;
   file: string;
   location?: string;
-}
-
-async function listFiles(directory: string) {
-  const names = (await nullIfMissing(fs.readdir(directory))) ?? [];
-  return names.map((name) => path.join(directory, name));
-}
-
-async function findFiles(directories: string[], matches: (name: string) => boolean) {
-  const files = await Promise.all(directories.map(listFiles));
-  return files.flat().filter((file) => matches(path.basename(file)));
-}
-
-async function measure(file: string): Promise<number> {
-  const stats = await nullIfMissing(fs.lstat(file));
-  if (!stats) return 0;
-  const children = stats.isDirectory() ? await listFiles(file) : [];
-  const sizes = await Promise.all(children.map(measure));
-  return sizes.reduce((total, size) => total + size, stats.blocks * statBlockBytes);
 }
 
 async function findAppData(): Promise<Target[]> {
@@ -66,7 +46,7 @@ async function findInstalledTraces(): Promise<Target[]> {
       path.join(temp, "../C"),
       temp,
     ],
-    (name) => name === appId || name.startsWith(`${appId}.`),
+    appFileName,
   );
   const crashReportFiles = await findFiles(
     [
@@ -74,14 +54,14 @@ async function findInstalledTraces(): Promise<Target[]> {
       path.join(crashReports, "Retired"),
       path.join(library, "Application Support/CrashReporter"),
     ],
-    (name) => crashReportName.test(name),
+    crashReportName,
   );
 
   return [
     { kind: "app", file: path.resolve(app.getPath("exe"), "../../..") },
     { kind: "updates", file: path.join(caches, updaterCacheName) },
     ...[...systemFiles, ...crashReportFiles].map((file): Target => ({
-      kind: path.basename(file).startsWith(installerId) ? "updates" : "other",
+      kind: installerFileName.test(path.basename(file)) ? "updates" : "other",
       file,
     })),
   ];

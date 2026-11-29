@@ -1,7 +1,7 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { app } from "electron";
-import { tryStorage } from "#main/storage/storage-error.ts";
+import { nullIfMissing, tryStorage } from "#main/storage/storage-error.ts";
 
 export function dataPath(name: string) {
   return path.join(app.getPath("userData"), name);
@@ -9,13 +9,6 @@ export function dataPath(name: string) {
 
 function temporaryName(name: string) {
   return `${name}.tmp`;
-}
-
-export function nullIfMissing<A>(operation: Promise<A>) {
-  return operation.catch((error: unknown) => {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT") return null;
-    throw error;
-  });
 }
 
 export function readDataFile(name: string) {
