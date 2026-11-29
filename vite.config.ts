@@ -33,7 +33,7 @@ export default defineConfig({
       {
         files: ["apps/desktop/src/main/**"],
         rules: forbidImports(
-          ["#preload", "#renderer", "react", "react-dom"],
+          ["#preload", "#renderer", "@jaquelene/ui", "react", "react-dom"],
           "The main process cannot depend on the UI or preload.",
         ),
       },
@@ -62,12 +62,15 @@ export default defineConfig({
       },
       {
         files: ["apps/desktop/src/renderer/**"],
+        rules: forbidImports(
+          ["#main", "#preload", "@jaquelene/core", "electron", "node"],
+          "The renderer reaches the backend through the bridge.",
+        ),
+      },
+      {
+        files: ["apps/desktop/src/renderer/**", "packages/ui/src/**"],
         plugins: ["typescript", "oxc", "react"],
         rules: {
-          ...forbidImports(
-            ["#main", "#preload", "@jaquelene/core", "electron", "node"],
-            "The renderer reaches the backend through the bridge.",
-          ),
           "react/rules-of-hooks": "error",
         },
       },

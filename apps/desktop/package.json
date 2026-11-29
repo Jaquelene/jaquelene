@@ -17,20 +17,19 @@
     "generate": "tsr generate"
   },
   "dependencies": {
-    "@base-ui/react": "1.9.0",
     "@jaquelene/core": "workspace:*",
+    "@jaquelene/ui": "workspace:*",
     "@tanstack/react-router": "1.170.46",
-    "cn": "0.5.2",
     "effect": "catalog:",
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react": "catalog:",
+    "react-dom": "catalog:"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",
     "@tanstack/router-cli": "1.168.1",
     "@tanstack/router-plugin": "1.170.0",
     "@types/node": "catalog:",
-    "@types/react": "19.3.3",
+    "@types/react": "catalog:",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
     "electron": "45.5.0",

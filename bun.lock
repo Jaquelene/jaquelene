@@ -14,20 +14,19 @@
       "name": "@jaquelene/desktop",
       "version": "0.0.0",
       "dependencies": {
-        "@base-ui/react": "1.9.0",
         "@jaquelene/core": "workspace:*",
+        "@jaquelene/ui": "workspace:*",
         "@tanstack/react-router": "1.170.46",
-        "cn": "0.5.2",
         "effect": "catalog:",
-        "react": "19.3.1",
-        "react-dom": "19.3.1",
+        "react": "catalog:",
+        "react-dom": "catalog:",
       },
       "devDependencies": {
         "@tailwindcss/vite": "4.3.5",
         "@tanstack/router-cli": "1.168.1",
         "@tanstack/router-plugin": "1.170.0",
         "@types/node": "catalog:",
-        "@types/react": "19.3.3",
+        "@types/react": "catalog:",
         "@types/react-dom": "19.3.0",
         "@vitejs/plugin-react": "6.3.0",
         "electron": "45.5.0",
@@ -46,13 +45,32 @@
         "@types/node": "catalog:",
       },
     },
+    "packages/ui": {
+      "name": "@jaquelene/ui",
+      "dependencies": {
+        "@base-ui/react": "1.9.0",
+        "cn": "0.5.2",
+      },
+      "devDependencies": {
+        "@types/react": "catalog:",
+        "react": "catalog:",
+        "react-dom": "catalog:",
+      },
+      "peerDependencies": {
+        "react": "catalog:",
+        "react-dom": "catalog:",
+      },
+    },
   },
   "overrides": {
     "vite": "catalog:",
   },
   "catalog": {
     "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
     "effect": "4.1.7",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
     "vite-plus": "1.8.0",
   },
@@ -112,6 +130,8 @@
     "@jaquelene/core": ["@jaquelene/core@workspace:packages/core"],
 
     "@jaquelene/desktop": ["@jaquelene/desktop@workspace:apps/desktop"],
+
+    "@jaquelene/ui": ["@jaquelene/ui@workspace:packages/ui"],
 
     "@jridgewell/gen-mapping": ["@jridgewell/gen-mapping@0.3.13", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.0", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA=="],
 

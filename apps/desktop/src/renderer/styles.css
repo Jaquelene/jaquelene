@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@jaquelene/ui/styles.css";
 
 #root {
   isolation: isolate;

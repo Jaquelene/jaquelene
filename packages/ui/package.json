@@ -1,0 +1,25 @@
+{
+  "name": "@jaquelene/ui",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#ui/*": "./src/*"
+  },
+  "exports": {
+    "./styles.css": "./src/styles.css",
+    "./*": "./src/*/index.ts"
+  },
+  "dependencies": {
+    "@base-ui/react": "1.9.0",
+    "cn": "0.5.2"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  }
+}
