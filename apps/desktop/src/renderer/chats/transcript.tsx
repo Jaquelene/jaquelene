@@ -3,10 +3,10 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
+import { messageGap } from "#renderer/chats/message-gap.ts";
 import { Message } from "#renderer/chats/message.tsx";
 
 const estimatedMessageHeight = 120;
-const messageGap = 24;
 const edgeSpace = 32;
 const endThreshold = 48;
 
@@ -42,11 +42,7 @@ export function Transcript({ messages, isReplying }: Props) {
   }, [isReplying, lastId]);
 
   return (
-    <ScrollArea
-      ref={viewport}
-      className="flex-1 select-text"
-      contentClassName="mx-auto w-full max-w-2xl px-6"
-    >
+    <ScrollArea ref={viewport} className="flex-1 select-text" contentClassName="chat-column">
       <HoldTranscriptContext value={hold}>
         <div className="relative" style={{ height: virtualizer.getTotalSize() }}>
           {virtualizer.getVirtualItems().map(({ key, index, start }) => {
@@ -57,7 +53,7 @@ export function Transcript({ messages, isReplying }: Props) {
                   key={key}
                   ref={virtualizer.measureElement}
                   data-index={index}
-                  className="absolute inset-x-0 top-0 flex flex-col"
+                  className="absolute inset-x-0 top-0"
                   style={{ transform: `translateY(${start}px)` }}
                 >
                   <Message message={message} />

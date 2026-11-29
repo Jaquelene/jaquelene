@@ -1,3 +1,7 @@
+@utility chat-column {
+  @apply mx-auto w-full max-w-2xl px-6;
+}
+
 @utility chat-text {
   font-family: var(--chat-font);
   font-size: var(--chat-text-size);

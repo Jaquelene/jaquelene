@@ -1,6 +1,8 @@
 import type { ChatMessage } from "#bridge/chats.ts";
-import { ComposerForm } from "#renderer/chats/composer-form.tsx";
+import { Composer } from "#renderer/chats/composer.tsx";
+import { messageGap } from "#renderer/chats/message-gap.ts";
 import { Message } from "#renderer/chats/message.tsx";
+import { useModelChoice } from "#renderer/models/model-choice.ts";
 
 const completed = { status: "complete", thinking: "", error: null } as const;
 
@@ -25,11 +27,17 @@ const reply: ChatMessage = {
 };
 
 export function ChatPreview() {
+  const modelSelection = useModelChoice();
+
   return (
-    <div inert className="flex flex-col gap-6 rounded-xl border border-line p-4">
+    <div
+      inert
+      className="flex flex-col rounded-xl border border-line p-4"
+      style={{ gap: messageGap }}
+    >
       <Message message={prompt} />
       <Message message={reply} />
-      <ComposerForm placeholder="Reply…" />
+      <Composer modelSelection={modelSelection} />
     </div>
   );
 }

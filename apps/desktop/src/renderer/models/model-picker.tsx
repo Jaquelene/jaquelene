@@ -4,14 +4,10 @@ import { Popover } from "@jaquelene/ui/popover";
 import { type RefObject, useRef } from "react";
 import type { ModelChoice, ModelsState, Provider } from "#bridge/providers.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
-import { useFavoriteModels } from "#renderer/models/favorite-models.ts";
 import { effortLabels } from "#renderer/models/format-model.ts";
 import { ModelBrowser } from "#renderer/models/model-browser.tsx";
-import { findOption, isSameModel, type ModelOption } from "#renderer/models/model-choice.ts";
+import type { ModelOption } from "#renderer/models/model-choice.ts";
 import { ReasoningList } from "#renderer/models/reasoning-list.tsx";
-import { useWindowKeyDown } from "#renderer/use-window-key-down.ts";
-
-const shortcutCount = 9;
 
 interface Props {
   providers: readonly Provider[];
@@ -22,18 +18,6 @@ interface Props {
 
 export function ModelPicker({ providers, selected, onChoose, finalFocus }: Props) {
   const search = useRef<HTMLInputElement>(null);
-  const { favorites } = useFavoriteModels();
-  const shortcuts = favorites
-    .flatMap((favorite) => findOption(providers, favorite)?.choice ?? [])
-    .slice(0, shortcutCount);
-
-  useWindowKeyDown((event) => {
-    if (!event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-    const choice = shortcuts[Number(event.key) - 1];
-    if (!choice) return;
-    event.preventDefault();
-    onChoose(choice);
-  });
 
   return (
     <Popover.Root>
@@ -57,10 +41,6 @@ export function ModelPicker({ providers, selected, onChoose, finalFocus }: Props
           selected={selected}
           onChoose={onChoose}
           searchRef={search}
-          getFavoriteShortcut={(choice) => {
-            const index = shortcuts.findIndex((shortcut) => isSameModel(shortcut, choice));
-            return index === -1 ? undefined : `⌘${index + 1}`;
-          }}
         />
         {selected && <ReasoningList selected={selected} onChoose={onChoose} />}
       </Popover.Content>
