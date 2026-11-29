@@ -1,0 +1,16 @@
+@import "./jaquelene-daylight.css";
+@import "./jaquelene-midnight.css";
+
+@layer base {
+  :root {
+    @apply theme-jaquelene-daylight dark:theme-jaquelene-midnight;
+  }
+
+  [data-theme="jaquelene-daylight"] {
+    @apply theme-jaquelene-daylight;
+  }
+
+  [data-theme="jaquelene-midnight"] {
+    @apply theme-jaquelene-midnight;
+  }
+}

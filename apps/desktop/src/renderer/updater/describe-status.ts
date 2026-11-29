@@ -16,15 +16,15 @@ export function describeStatus(status: UpdateStatus): StatusDescription {
     case "CheckFailed":
       return { color: "text-danger", label: "Couldn’t check" };
     case "Available":
-      return { color: "text-accent", label: `${status.version} available` };
+      return { color: "text-foreground", label: `${status.version} available` };
     case "Downloading":
-      return { color: "text-accent", label: `Downloading ${status.version}` };
+      return { color: "text-foreground", label: `Downloading ${status.version}` };
     case "DownloadFailed":
       return { color: "text-danger", label: "Download failed" };
     case "Preparing":
-      return { color: "text-accent", label: `Preparing ${status.version}` };
+      return { color: "text-foreground", label: `Preparing ${status.version}` };
     case "Ready":
-      return { color: "text-accent", label: "Ready to restart" };
+      return { color: "text-foreground", label: "Ready to restart" };
     case "InstallFailed":
       return { color: "text-danger", label: "Install failed" };
   }
