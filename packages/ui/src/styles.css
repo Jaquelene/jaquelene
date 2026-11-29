@@ -28,6 +28,10 @@
   --color-success: light-dark(oklch(0.49 0.103 165), oklch(0.72 0.13 158));
   --color-danger: light-dark(oklch(0.55 0.19 25), oklch(0.72 0.16 25));
 
+  --color-series-1: light-dark(#257de0, #338ced);
+  --color-series-2: light-dark(#f47230, #e76624);
+  --color-series-3: light-dark(#00b894, #00a888);
+
   --shadow-overlay:
     0 0 0 1px var(--color-edge), 0 4px 12px -2px light-dark(rgb(0 0 0 / 5%), rgb(0 0 0 / 30%)),
     0 16px 40px -8px light-dark(rgb(0 0 0 / 15%), rgb(0 0 0 / 60%));

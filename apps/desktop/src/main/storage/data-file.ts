@@ -15,13 +15,15 @@ function isMissing(error: unknown) {
   return error instanceof Error && "code" in error && error.code === "ENOENT";
 }
 
+export function nullIfMissing<A>(operation: Promise<A>) {
+  return operation.catch((error: unknown) => {
+    if (isMissing(error)) return null;
+    throw error;
+  });
+}
+
 export function readDataFile(name: string) {
-  return tryStorage(() =>
-    readFile(dataPath(name)).catch((error: unknown) => {
-      if (isMissing(error)) return null;
-      throw error;
-    }),
-  );
+  return tryStorage(() => nullIfMissing(readFile(dataPath(name))));
 }
 
 export function writeDataFile(name: string, data: string | Buffer) {
