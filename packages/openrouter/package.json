@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./key": "./src/key.ts"
+    "./chat": "./src/chat.ts",
+    "./key": "./src/key.ts",
+    "./models": "./src/models.ts"
   },
   "dependencies": {
     "effect": "catalog:"
