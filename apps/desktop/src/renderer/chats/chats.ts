@@ -15,12 +15,9 @@ function applyEvent(current: OpenChat | null, event: ChatEvent): OpenChat | null
   if (!current) return null;
 
   const { message } = event;
-  const isKnown = current.messages.some(({ id }) => id === message.id);
   return {
     ...current,
-    messages: isKnown
-      ? current.messages.map((known) => (known.id === message.id ? message : known))
-      : [...current.messages, message],
+    messages: current.messages.map((known) => (known.id === message.id ? message : known)),
   };
 }
 

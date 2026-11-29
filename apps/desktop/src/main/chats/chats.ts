@@ -37,19 +37,25 @@ function createMessage(
   fields: Pick<StoredMessage, "role" | "status" | "text">,
   choice: ModelChoice,
 ): StoredMessage {
+  const id = randomUUID();
   return {
     ...fields,
     ...choice,
-    id: randomUUID(),
+    id,
+    versionIds: [id],
     thinking: "",
     error: null,
   };
 }
 
+function createReply(choice: ModelChoice) {
+  return createMessage({ role: "assistant", status: "streaming", text: "" }, choice);
+}
+
 function createTurn({ text, choice }: NewMessage): Turn {
   return {
     prompt: createMessage({ role: "user", status: "complete", text }, choice),
-    reply: createMessage({ role: "assistant", status: "streaming", text: "" }, choice),
+    reply: createReply(choice),
   };
 }
 
@@ -61,8 +67,16 @@ function addChunk(reply: StoredMessage, chunk: ReplyChunk): StoredMessage {
   };
 }
 
-function toChatMessage({ id, role, status, thinking, text, error }: StoredMessage): ChatMessage {
-  return { id, role, status, thinking, text, error };
+function toChatMessage({
+  id,
+  versionIds,
+  role,
+  status,
+  thinking,
+  text,
+  error,
+}: StoredMessage): ChatMessage {
+  return { id, versionIds, role, status, thinking, text, error };
 }
 
 function getOutcome(exit: Exit.Exit<unknown, ReplyError>): Pick<StoredMessage, "status" | "error"> {
@@ -85,6 +99,14 @@ export class Chats extends Context.Service<
       chatId: string,
       message: NewMessage,
     ) => Effect.Effect<void, ChatNotFound | ChatBusy>;
+    readonly regenerate: (
+      chatId: string,
+      choice: ModelChoice,
+    ) => Effect.Effect<void, ChatNotFound | ChatBusy>;
+    readonly selectVersion: (
+      chatId: string,
+      messageId: string,
+    ) => Effect.Effect<void, ChatNotFound | ChatBusy>;
     readonly stop: (chatId: string) => Effect.Effect<void>;
     readonly delete: (chatIds: ReadonlyArray<string>) => Effect.Effect<void>;
   }
@@ -96,10 +118,12 @@ export class Chats extends Context.Service<
       yield* store.stopUnfinishedReplies;
 
       const chats = yield* SubscriptionRef.make(yield* store.list);
-      const events = yield* PubSub.unbounded<{ chatId: string; message: StoredMessage }>();
+      const events = yield* PubSub.unbounded<{ chatId: string; event: ChatEvent }>();
       const replies = new Map<string, StoredMessage>();
       const running = yield* FiberMap.make<string>();
       const lock = yield* Semaphore.make(1);
+      const runExclusively = <A, E>(effect: Effect.Effect<A, E>) =>
+        effect.pipe(Effect.uninterruptible, Semaphore.withPermit(lock));
 
       const refreshChats = Effect.flatMap(store.list, (list) => SubscriptionRef.set(chats, list));
 
@@ -109,8 +133,30 @@ export class Chats extends Context.Service<
           return chat ? Effect.succeed(chat) : new ChatNotFound();
         });
 
-      const publish = (chatId: string, message: StoredMessage) =>
-        PubSub.publish(events, { chatId, message });
+      const requireIdle = Effect.fnUntraced(function* (chatId: string) {
+        yield* findChat(chatId);
+        if (replies.has(chatId)) return yield* new ChatBusy();
+      });
+
+      const openChat = Effect.fnUntraced(function* (chatId: string) {
+        const chat = yield* findChat(chatId);
+        const stored = yield* store.messages(chatId);
+        const reply = replies.get(chatId);
+        const messages = stored.map((message) =>
+          toChatMessage(message.id === reply?.id ? reply : message),
+        );
+        const event: ChatEvent = { _tag: "Opened", chat, messages };
+        return event;
+      });
+
+      const reopenChat = (chatId: string) =>
+        Effect.flatMap(openChat(chatId), (event) => PubSub.publish(events, { chatId, event }));
+
+      const publishReply = (chatId: string, message: StoredMessage) =>
+        PubSub.publish(events, {
+          chatId,
+          event: { _tag: "MessageChanged", message: toChatMessage(message) },
+        });
 
       const updateReply = (chatId: string, chunks: ReadonlyArray<ReplyChunk>) =>
         Effect.suspend(() => {
@@ -118,7 +164,7 @@ export class Chats extends Context.Service<
           if (!reply) return Effect.void;
           const updated = chunks.reduce(addChunk, reply);
           replies.set(chatId, updated);
-          return publish(chatId, updated);
+          return publishReply(chatId, updated);
         });
 
       const saveWhileReplying = (chatId: string) => {
@@ -159,12 +205,12 @@ export class Chats extends Context.Service<
         const finished = { ...reply, ...getOutcome(exit) };
         const announce = Effect.suspend(() => {
           replies.delete(chatId);
-          return publish(chatId, finished);
+          return publishReply(chatId, finished);
         });
         yield* Effect.ensuring(store.saveReply(finished), announce);
       });
 
-      const startReply = (chatId: string, { reply }: Turn) =>
+      const startReply = (chatId: string, reply: StoredMessage) =>
         Effect.suspend(() => {
           replies.set(chatId, reply);
           return FiberMap.run(
@@ -186,52 +232,45 @@ export class Chats extends Context.Service<
           Stream.unwrap(
             Effect.gen(function* () {
               const subscription = yield* PubSub.subscribe(events);
-              const chat = yield* findChat(chatId);
-              const stored = yield* store.messages(chatId);
-              const reply = replies.get(chatId);
-              const messages = stored.map((message) =>
-                toChatMessage(message.id === reply?.id ? reply : message),
-              );
               return Stream.concat(
-                Stream.succeed<ChatEvent>({ _tag: "Opened", chat, messages }),
+                Stream.succeed(yield* openChat(chatId)),
                 Stream.fromSubscription(subscription).pipe(
-                  Stream.filter((event) => event.chatId === chatId),
-                  Stream.map(({ message }): ChatEvent => ({
-                    _tag: "MessageChanged",
-                    message: toChatMessage(message),
-                  })),
+                  Stream.filter((change) => change.chatId === chatId),
+                  Stream.map(({ event }) => event),
                 ),
               );
             }),
           ),
-        start: Effect.fnUntraced(
-          function* (message) {
-            const [firstLine = ""] = message.text.split("\n", 1);
-            const title = Array.from(firstLine).slice(0, titleLength).join("");
-            const chat: Chat = { id: randomUUID(), title, choice: message.choice };
-            const turn = createTurn(message);
-            yield* store.create(chat, turn);
-            yield* refreshChats;
-            yield* startReply(chat.id, turn);
-            return chat;
-          },
-          Effect.uninterruptible,
-          Semaphore.withPermit(lock),
-        ),
-        send: Effect.fnUntraced(
-          function* (chatId, message) {
-            yield* findChat(chatId);
-            if (replies.has(chatId)) return yield* new ChatBusy();
-            const turn = createTurn(message);
-            yield* store.append(chatId, turn);
-            yield* refreshChats;
-            yield* publish(chatId, turn.prompt);
-            yield* publish(chatId, turn.reply);
-            yield* startReply(chatId, turn);
-          },
-          Effect.uninterruptible,
-          Semaphore.withPermit(lock),
-        ),
+        start: Effect.fnUntraced(function* (message) {
+          const [firstLine = ""] = message.text.split("\n", 1);
+          const title = Array.from(firstLine).slice(0, titleLength).join("");
+          const chat: Chat = { id: randomUUID(), title, choice: message.choice };
+          const turn = createTurn(message);
+          yield* store.create(chat, turn);
+          yield* refreshChats;
+          yield* startReply(chat.id, turn.reply);
+          return chat;
+        }, runExclusively),
+        send: Effect.fnUntraced(function* (chatId, message) {
+          yield* requireIdle(chatId);
+          const turn = createTurn(message);
+          yield* store.append(chatId, turn);
+          yield* refreshChats;
+          yield* reopenChat(chatId);
+          yield* startReply(chatId, turn.reply);
+        }, runExclusively),
+        regenerate: Effect.fnUntraced(function* (chatId, choice) {
+          yield* requireIdle(chatId);
+          const reply = yield* store.addVersion(chatId, createReply(choice));
+          yield* refreshChats;
+          yield* reopenChat(chatId);
+          yield* startReply(chatId, reply);
+        }, runExclusively),
+        selectVersion: Effect.fnUntraced(function* (chatId, messageId) {
+          yield* requireIdle(chatId);
+          yield* store.selectVersion(chatId, messageId);
+          yield* reopenChat(chatId);
+        }, runExclusively),
         stop: (chatId) => FiberMap.remove(running, chatId).pipe(Semaphore.withPermit(lock)),
         delete: Effect.fnUntraced(
           function* (chatIds) {

@@ -1,7 +1,6 @@
 import StarIcon from "@hugeicons-pro/core-stroke-rounded/StarIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { IconButton } from "@jaquelene/ui/icon-button";
-import { Tooltip } from "@jaquelene/ui/tooltip";
+import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { type ReactNode, type RefObject, useState } from "react";
 import type { ModelChoice, Provider, ProviderId } from "#bridge/providers.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
@@ -107,20 +106,14 @@ interface ViewButtonProps {
 
 function ViewButton({ label, isOpen, onOpen, children }: ViewButtonProps) {
   return (
-    <Tooltip.Root>
-      <Tooltip.Trigger
-        render={
-          <IconButton
-            aria-label={label}
-            aria-pressed={isOpen}
-            className="aria-pressed:bg-selected"
-            onClick={onOpen}
-          />
-        }
-      >
-        {children}
-      </Tooltip.Trigger>
-      <Tooltip.Content side="left">{label}</Tooltip.Content>
-    </Tooltip.Root>
+    <TooltipButton
+      label={label}
+      side="left"
+      aria-pressed={isOpen}
+      className="aria-pressed:bg-selected"
+      onClick={onOpen}
+    >
+      {children}
+    </TooltipButton>
   );
 }

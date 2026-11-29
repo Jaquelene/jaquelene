@@ -11,6 +11,7 @@ export type Chat = typeof Chat.Type;
 
 export const ChatMessage = Schema.Struct({
   id: Schema.String,
+  versionIds: Schema.Array(Schema.String),
   role: Schema.Literals(["user", "assistant"]),
   status: Schema.Literals(["streaming", "complete", "stopped", "failed"]),
   thinking: Schema.String,
@@ -31,6 +32,7 @@ export class ChatBusy extends Schema.TaggedError<ChatBusy>()("ChatBusy", {}) {}
 
 const NewMessage = { text: Schema.NonEmptyString, choice: ModelChoice };
 const ChatTarget = { chatId: Schema.String };
+const ChangeError = Schema.Union([ChatNotFound, ChatBusy]);
 
 export class ChatRpcs extends RpcGroup.make(
   Rpc.make("WatchChats", { success: Schema.Array(Chat), stream: true }),
@@ -43,7 +45,15 @@ export class ChatRpcs extends RpcGroup.make(
   Rpc.make("StartChat", { payload: NewMessage, success: Chat }),
   Rpc.make("SendMessage", {
     payload: { ...ChatTarget, ...NewMessage },
-    error: Schema.Union([ChatNotFound, ChatBusy]),
+    error: ChangeError,
+  }),
+  Rpc.make("RegenerateReply", {
+    payload: { ...ChatTarget, choice: ModelChoice },
+    error: ChangeError,
+  }),
+  Rpc.make("SelectVersion", {
+    payload: { ...ChatTarget, messageId: Schema.String },
+    error: ChangeError,
   }),
   Rpc.make("StopReply", { payload: ChatTarget }),
   Rpc.make("DeleteChats", { payload: { chatIds: Schema.Array(Schema.String) } }),
