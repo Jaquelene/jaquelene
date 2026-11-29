@@ -29,17 +29,19 @@ export class Models extends Context.Service<
         Effect.tap((loaded) => SubscriptionRef.set(state, loaded)),
       );
 
-      const update = Effect.fnUntraced(function* ({ _tag }: OpenRouterConnection) {
-        if (_tag === "Disconnected" || _tag === "Failed") {
-          return yield* SubscriptionRef.set(state, { _tag });
+      const update = Effect.fnUntraced(function* (connection: OpenRouterConnection) {
+        if (connection._tag === "Disconnected") {
+          return yield* SubscriptionRef.set(state, { _tag: "Disconnected" });
+        }
+        if (connection._tag === "Failed" && connection.problem !== "CheckFailed") {
+          return yield* SubscriptionRef.set(state, { _tag: "Failed" });
         }
         yield* SubscriptionRef.set(state, { _tag: "Loading" });
-        if (_tag === "Connected") {
-          yield* Effect.repeat(load, {
-            schedule: Schedule.spaced(retryInterval),
-            while: (loaded) => loaded._tag === "Failed",
-          });
-        }
+        if (connection._tag === "Checking") return;
+        yield* Effect.repeat(load, {
+          schedule: Schedule.spaced(retryInterval),
+          while: (loaded) => loaded._tag === "Failed",
+        });
       });
 
       const keepUpdated = openRouter.changes.pipe(
