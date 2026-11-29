@@ -9,7 +9,7 @@
 @utility chat-text {
   font-family: var(--chat-font);
   font-size: var(--chat-text-size);
-  line-height: calc(22em / 15);
+  line-height: calc(1em * var(--text-base--line-height) / var(--text-base));
 }
 
 :root[data-chat-font="sans"] {
@@ -24,7 +24,7 @@
   --chat-font: var(--font-geist-mono);
 
   & .chat-text {
-    --font-mono: var(--font-geist-mono);
+    --font-mono: var(--chat-font);
   }
 }
 
@@ -37,7 +37,7 @@
 }
 
 :root[data-chat-text-size="default"] {
-  --chat-text-size: 0.9375rem;
+  --chat-text-size: var(--text-base);
 }
 
 :root[data-chat-text-size="large"] {

@@ -26,6 +26,15 @@ export function PreferenceSelectItem<Value extends string>({
 }: Props<Value>) {
   const [selected, setSelected] = usePreference(preference);
 
+  function renderOption(option: Value) {
+    return (
+      <>
+        {renderPreview?.(option)}
+        {getLabel(option)}
+      </>
+    );
+  }
+
   return (
     <Item.Root>
       <Item.Content>
@@ -37,10 +46,7 @@ export function PreferenceSelectItem<Value extends string>({
       <Item.Control>
         <Select.Root value={selected} onValueChange={(value) => value && setSelected(value)}>
           <Select.Trigger className={renderPreview && "pl-1"}>
-            <Select.Value>
-              {renderPreview?.(selected)}
-              {getLabel(selected)}
-            </Select.Value>
+            <Select.Value>{renderOption(selected)}</Select.Value>
             <Select.Icon>
               <HugeiconsIcon icon={ArrowDown01Icon} />
             </Select.Icon>
@@ -48,10 +54,7 @@ export function PreferenceSelectItem<Value extends string>({
           <Select.Content>
             {options.map((option) => (
               <Select.Item key={option} value={option} label={getLabel(option)}>
-                <Select.ItemText>
-                  {renderPreview?.(option)}
-                  {getLabel(option)}
-                </Select.ItemText>
+                <Select.ItemText>{renderOption(option)}</Select.ItemText>
                 <Select.ItemIndicator>
                   <HugeiconsIcon icon={Tick02Icon} />
                 </Select.ItemIndicator>
