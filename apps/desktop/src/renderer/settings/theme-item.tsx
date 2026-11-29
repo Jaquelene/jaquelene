@@ -6,7 +6,7 @@ import { Select } from "@jaquelene/ui/select";
 import { themes, ThemeSetting } from "#bridge/theme.ts";
 import { usePreference } from "#renderer/preferences/preference.ts";
 import { themePreference } from "#renderer/preferences/theme.ts";
-import { ThemeSwatch } from "#renderer/settings/theme-swatch.tsx";
+import { ThemePreview } from "#renderer/settings/theme-preview.tsx";
 
 function getLabel(theme: ThemeSetting) {
   return theme === "system" ? "System" : themes[theme].name;
@@ -15,7 +15,7 @@ function getLabel(theme: ThemeSetting) {
 function ThemeOption({ theme }: { theme: ThemeSetting }) {
   return (
     <>
-      <ThemeSwatch theme={theme} />
+      <ThemePreview theme={theme} />
       {getLabel(theme)}
     </>
   );
