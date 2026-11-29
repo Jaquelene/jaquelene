@@ -39,9 +39,7 @@ export class UsageStore extends Context.Service<
       const findFirstUse = SqlSchema.findAll({
         Request: Schema.Void,
         Result: Schema.Struct({ createdAt: Schema.Number }),
-        execute: () => sql`
-          SELECT created_at AS "createdAt" FROM usage ORDER BY created_at LIMIT 1
-        `,
+        execute: () => sql`SELECT created_at FROM usage ORDER BY created_at LIMIT 1`,
       });
 
       const findPeriods = SqlSchema.findAll({
@@ -68,8 +66,8 @@ export class UsageStore extends Context.Service<
             provider, model, COUNT(*) AS requests,
             COUNT(*) FILTER (
               WHERE input_tokens IS NULL OR output_tokens IS NULL OR cost IS NULL
-            ) AS "incompleteRequests",
-            SUM(input_tokens) AS "inputTokens", SUM(output_tokens) AS "outputTokens",
+            ) AS incomplete_requests,
+            SUM(input_tokens) AS input_tokens, SUM(output_tokens) AS output_tokens,
             SUM(cost) AS cost
           FROM usage
           WHERE created_at >= ${start}

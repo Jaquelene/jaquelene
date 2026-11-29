@@ -87,6 +87,7 @@ export const layerDatabase = Layer.unwrap(
     const client = SqliteClient.layer({
       filename: dataPath(databaseName),
       transformQueryNames: String.camelToSnake,
+      transformResultNames: String.snakeToCamel,
     });
     return SqliteMigrator.layer({ loader: migrations }).pipe(Layer.provideMerge(client));
   }),

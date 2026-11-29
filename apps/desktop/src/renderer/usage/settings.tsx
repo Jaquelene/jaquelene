@@ -8,7 +8,7 @@ import { useStore } from "#renderer/store.ts";
 import { CostChart } from "#renderer/usage/cost-chart.tsx";
 import { formatCost, formatReplies } from "#renderer/usage/format-usage.ts";
 import { ModelList } from "#renderer/usage/model-list.tsx";
-import { usage, usageRange } from "#renderer/usage/usage.ts";
+import { usageByRange, usageRange } from "#renderer/usage/usage.ts";
 
 const rangeLabels: Record<UsageRange, string> = {
   sevenDays: "7 days",
@@ -18,7 +18,7 @@ const rangeLabels: Record<UsageRange, string> = {
 
 export function UsageSettings() {
   const [range, setRange] = usePreference(usageRange);
-  const current = useStore(usage[range]);
+  const current = useStore(usageByRange[range]);
   const [shown, setShown] = useState(current);
   if (current !== undefined && current !== shown) setShown(current);
 
@@ -45,17 +45,21 @@ function Message({ isError, children }: { isError?: boolean; children: string })
   );
 }
 
-function addKnown(values: readonly (number | null)[]) {
+function sum(values: readonly number[]) {
+  return values.reduce((total, value) => total + value, 0);
+}
+
+function sumKnown(values: readonly (number | null)[]) {
   const known = values.filter((value) => value !== null);
-  return known.length > 0 ? known.reduce((total, value) => total + value) : null;
+  return known.length > 0 ? sum(known) : null;
 }
 
 function Summary({ summary: { range, periods, models } }: { summary: UsageSummary }) {
   if (models.length === 0) return <Message>No usage yet</Message>;
 
-  const replies = addKnown(models.map(({ requests }) => requests)) ?? 0;
-  const incomplete = addKnown(models.map(({ incompleteRequests }) => incompleteRequests)) ?? 0;
-  const tokens = addKnown(models.flatMap((model) => [model.inputTokens, model.outputTokens]));
+  const replies = sum(models.map(({ requests }) => requests));
+  const incompleteReplies = sum(models.map(({ incompleteRequests }) => incompleteRequests));
+  const tokens = sumKnown(models.flatMap((model) => [model.inputTokens, model.outputTokens]));
   const details = [formatReplies(replies)];
   if (tokens !== null) details.push(`${formatTokens(tokens)} tokens`);
 
@@ -66,7 +70,7 @@ function Summary({ summary: { range, periods, models } }: { summary: UsageSummar
           <div>
             <div className="text-muted">Total spent</div>
             <div className="text-4xl font-semibold tracking-tight">
-              {formatCost(addKnown(models.map(({ cost }) => cost)))}
+              {formatCost(sumKnown(models.map(({ cost }) => cost)))}
             </div>
             <div className="mt-1 text-xs text-muted">{details.join(" · ")}</div>
           </div>
@@ -76,7 +80,8 @@ function Summary({ summary: { range, periods, models } }: { summary: UsageSummar
       <ModelList models={models} />
       <p className="px-4 text-xs text-muted">
         Only includes usage in Jaquelene.
-        {incomplete > 0 && ` Costs or token counts are missing for ${formatReplies(incomplete)}.`}
+        {incompleteReplies > 0 &&
+          ` Costs or token counts are missing for ${formatReplies(incompleteReplies)}.`}
       </p>
     </>
   );

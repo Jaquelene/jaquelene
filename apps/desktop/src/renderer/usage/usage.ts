@@ -8,7 +8,7 @@ function watchUsage(range: UsageRange) {
   return createLiveValue((backend) => backend.WatchUsage({ range }));
 }
 
-export const usage = {
+export const usageByRange = {
   sevenDays: watchUsage("sevenDays"),
   thirtyDays: watchUsage("thirtyDays"),
   allTime: watchUsage("allTime"),
