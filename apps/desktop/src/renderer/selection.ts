@@ -8,7 +8,6 @@ interface SelectionState {
 interface SelectOptions {
   extend: boolean;
   toggle: boolean;
-  openId: string | undefined;
 }
 
 const empty: SelectionState = { ids: new Set(), anchor: undefined };
@@ -22,6 +21,7 @@ function flip(ids: ReadonlySet<string>, id: string) {
 export function createSelection() {
   const { get, set, subscribe } = createStore(empty);
   let order: readonly string[] = [];
+  let openId: string | undefined;
 
   function update(ids: ReadonlySet<string>, anchor: string | undefined) {
     set(ids.size > 0 ? { ids, anchor } : empty);
@@ -35,8 +35,9 @@ export function createSelection() {
     get,
     subscribe,
     clear,
-    setOrder(nextOrder: readonly string[]) {
+    setItems(nextOrder: readonly string[], nextOpenId: string | undefined) {
       order = nextOrder;
+      openId = order.find((id) => id === nextOpenId);
       const { ids, anchor } = get();
       const kept = order.filter((id) => ids.has(id));
       if (kept.length < ids.size) update(new Set(kept), anchor);
@@ -47,9 +48,8 @@ export function createSelection() {
     toggle(id: string) {
       update(flip(get().ids, id), id);
     },
-    select(id: string, { extend, toggle, openId }: SelectOptions) {
-      const joined =
-        openId !== undefined && openId !== id && order.includes(openId) ? openId : undefined;
+    select(id: string, { extend, toggle }: SelectOptions) {
+      const joined = openId === id ? undefined : openId;
       const current = get();
       const { ids, anchor } =
         joined !== undefined && current.ids.size === 0

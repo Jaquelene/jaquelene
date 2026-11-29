@@ -4,7 +4,6 @@ import { Menu } from "@jaquelene/ui/menu";
 import { Nav } from "@jaquelene/ui/nav";
 import { Link } from "@tanstack/react-router";
 import { memo, type MouseEvent, useSyncExternalStore } from "react";
-import type { Chat } from "#bridge/chats.ts";
 import type { Selection } from "#renderer/selection.ts";
 
 export const chatMenu = Menu.createHandle();
@@ -15,18 +14,18 @@ export function findChatId(element: EventTarget | undefined) {
 }
 
 interface Props {
-  chat: Chat;
+  id: string;
+  title: string;
   selection: Selection;
-  openChatId: string | undefined;
+  isOpen: boolean;
   menuOpen: boolean;
 }
 
-export const ChatRow = memo(function ChatRow({ chat, selection, openChatId, menuOpen }: Props) {
-  const { id, title } = chat;
+export const ChatRow = memo(function ChatRow({ id, title, selection, isOpen, menuOpen }: Props) {
   const selected = useSyncExternalStore(selection.subscribe, () => {
     const { ids } = selection.get();
     if (ids.has(id)) return true;
-    return id === openChatId && ids.size > 0 ? false : undefined;
+    return isOpen && ids.size > 0 ? false : undefined;
   });
 
   function handleClick(event: MouseEvent) {
@@ -36,7 +35,7 @@ export const ChatRow = memo(function ChatRow({ chat, selection, openChatId, menu
       return;
     }
     event.preventDefault();
-    selection.select(id, { toggle, extend, openId: openChatId });
+    selection.select(id, { toggle, extend });
   }
 
   return (

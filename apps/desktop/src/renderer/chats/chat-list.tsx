@@ -25,7 +25,7 @@ interface MenuTarget {
 export function ChatList() {
   const list = useStore(chats) ?? noChats;
   const openChatId = useParams({ strict: false, select: ({ chatId }) => chatId });
-  const selection = useChatSelection(list);
+  const selection = useChatSelection(list, openChatId);
   const [menuTarget, setMenuTarget] = useState<MenuTarget>();
   const [menuOpen, setMenuOpen] = useState(false);
   const [chatsToDelete, setChatsToDelete] = useState(noChats);
@@ -97,13 +97,14 @@ export function ChatList() {
             }}
           >
             <Nav.GroupLabel>Chats</Nav.GroupLabel>
-            {list.map((chat) => (
+            {list.map(({ id, title }) => (
               <ChatRow
-                key={chat.id}
-                chat={chat}
+                key={id}
+                id={id}
+                title={title}
                 selection={selection}
-                openChatId={openChatId}
-                menuOpen={menuOpen && menuTarget?.id === chat.id}
+                isOpen={id === openChatId}
+                menuOpen={menuOpen && menuTarget?.id === id}
               />
             ))}
           </ContextMenu.Trigger>
