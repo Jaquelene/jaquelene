@@ -11,7 +11,7 @@ const details: Record<Capability, { label: string; icon: IconSvgElement }> = {
 
 export function CapabilityIcons({ capabilities }: { capabilities: readonly Capability[] }) {
   return (
-    <span className="flex shrink-0 gap-1.5">
+    <span className="flex min-w-8.5 shrink-0 justify-end gap-1.5">
       {capabilities.map((capability) => {
         const { label, icon } = details[capability];
         return (

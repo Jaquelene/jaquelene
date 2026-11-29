@@ -155,12 +155,10 @@ export function ModelList({
 
 function ModelDetails({ model }: { model: Model }) {
   return (
-    <footer className="flex h-10 shrink-0 items-center justify-between gap-4 border-t border-edge px-3.5 text-muted">
-      <span className="flex min-w-0 items-center gap-2">
-        <span className="truncate">{model.maker.name}</span>
-        <CapabilityIcons capabilities={model.capabilities} />
-      </span>
+    <footer className="flex h-10 shrink-0 items-center gap-3 border-t border-edge px-3.5 text-muted">
+      <span className="min-w-0 flex-1 truncate">{model.maker.name}</span>
       <span className="shrink-0 tabular-nums">{formatModelDetails(model)}</span>
+      <CapabilityIcons capabilities={model.capabilities} />
     </footer>
   );
 }
