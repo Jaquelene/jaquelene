@@ -3,24 +3,26 @@ import StopIcon from "@hugeicons-pro/core-stroke-rounded/StopIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { IconButton } from "@jaquelene/ui/icon-button";
 import { Tooltip } from "@jaquelene/ui/tooltip";
-import { type KeyboardEvent, type SubmitEvent, useState } from "react";
+import { type KeyboardEvent, type SubmitEvent, useRef, useState } from "react";
+import type { ModelChoice } from "#bridge/providers.ts";
+import { useModelChoice } from "#renderer/models/model-choice.ts";
 import { ModelPicker } from "#renderer/models/model-picker.tsx";
-import { useModelChoice } from "#renderer/models/use-model-choice.ts";
 
 interface Props {
   placeholder: string;
-  chatModelId?: string;
-  onSend: (message: { text: string; model: string }) => Promise<unknown>;
+  chatChoice?: ModelChoice;
+  onSend: (message: { text: string; choice: ModelChoice }) => Promise<unknown>;
   onStop?: () => void;
 }
 
-export function Composer({ placeholder, chatModelId, onSend, onStop }: Props) {
-  const { state, model, choose } = useModelChoice(chatModelId);
+export function Composer({ placeholder, chatChoice, onSend, onStop }: Props) {
+  const { providers, selected, choose } = useModelChoice(chatChoice);
+  const textarea = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
   const message = text.trim();
-  const canSend = message !== "" && model !== undefined && !sending && !onStop;
+  const canSend = message !== "" && selected !== undefined && !sending && !onStop;
 
   async function send() {
     if (!canSend) return;
@@ -28,7 +30,7 @@ export function Composer({ placeholder, chatModelId, onSend, onStop }: Props) {
     setSending(true);
     setFailed(false);
     try {
-      await onSend({ text: message, model: model.id });
+      await onSend({ text: message, choice: selected.choice });
     } catch {
       setText((typed) => (typed === "" ? message : `${message}\n\n${typed}`));
       setFailed(true);
@@ -57,6 +59,7 @@ export function Composer({ placeholder, chatModelId, onSend, onStop }: Props) {
         onSubmit={submit}
       >
         <textarea
+          ref={textarea}
           autoFocus
           aria-label="Message"
           className="field-sizing-content max-h-[35dvh] min-h-12 resize-none bg-transparent px-1 text-base outline-none placeholder:text-muted"
@@ -66,7 +69,12 @@ export function Composer({ placeholder, chatModelId, onSend, onStop }: Props) {
           onKeyDown={handleKeyDown}
         />
         <div className="flex items-center justify-end gap-1">
-          <ModelPicker state={state} model={model} onChoose={choose} />
+          <ModelPicker
+            providers={providers}
+            selected={selected}
+            onChoose={choose}
+            finalFocus={textarea}
+          />
           <Tooltip.Root>
             <Tooltip.Trigger
               render={

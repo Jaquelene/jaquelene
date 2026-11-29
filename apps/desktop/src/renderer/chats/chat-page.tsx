@@ -15,10 +15,10 @@ export function ChatPage({ chatId }: { chatId: string }) {
 
   return (
     <div className="flex h-full flex-col">
-      <Transcript messages={messages} />
+      <Transcript messages={messages} isReplying={isReplying} />
       <Composer
         placeholder="Reply…"
-        chatModelId={chat.model}
+        chatChoice={chat.choice}
         onSend={(message) => callBackend((backend) => backend.SendMessage({ chatId, ...message }))}
         onStop={
           isReplying

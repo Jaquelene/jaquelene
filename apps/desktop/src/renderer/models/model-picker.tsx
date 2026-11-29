@@ -1,99 +1,92 @@
 import ArrowDown01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowDown01Icon";
-import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Combobox } from "@jaquelene/ui/combobox";
-import { Link } from "@tanstack/react-router";
-import type { Model, ModelsState } from "#bridge/models.ts";
+import { Popover } from "@jaquelene/ui/popover";
+import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
+import type { ModelChoice, Provider } from "#bridge/providers.ts";
+import { useFavoriteModels } from "#renderer/models/favorite-models.ts";
+import { effortLabels } from "#renderer/models/format-model.ts";
+import { ModelBrowser } from "#renderer/models/model-browser.tsx";
+import { findOption, isSameModel, type ModelOption } from "#renderer/models/model-choice.ts";
+import { ReasoningList } from "#renderer/models/reasoning-list.tsx";
+import { ProviderLogo } from "#renderer/providers/provider-logo.tsx";
 
-const shownModels = 100;
+const shortcutCount = 9;
 
-const contextFormat = new Intl.NumberFormat("en", { notation: "compact" });
-const priceFormat = new Intl.NumberFormat("en", {
-  style: "currency",
-  currency: "USD",
-  maximumSignificantDigits: 3,
-});
-
-function formatPrices({ promptPrice, completionPrice }: Model) {
-  return promptPrice === 0 && completionPrice === 0
-    ? "Free"
-    : `${priceFormat.format(promptPrice)} / ${priceFormat.format(completionPrice)}`;
+interface Props {
+  providers: readonly Provider[];
+  selected: ModelOption | undefined;
+  onChoose: (choice: ModelChoice) => void;
+  finalFocus: RefObject<HTMLElement | null>;
 }
 
-function matches({ name, id }: Model, query: string) {
-  const text = `${name} ${id}`.toLowerCase();
-  return query
-    .toLowerCase()
-    .split(/\s+/)
-    .every((word) => text.includes(word));
+export function ModelPicker({ providers, selected, onChoose, finalFocus }: Props) {
+  const search = useRef<HTMLInputElement>(null);
+  const { favorites } = useFavoriteModels();
+  const shortcuts = favorites
+    .flatMap((favorite) => findOption(providers, favorite)?.choice ?? [])
+    .slice(0, shortcutCount);
+
+  const handleShortcut = useEffectEvent((event: KeyboardEvent) => {
+    if (!event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const choice = shortcuts[Number(event.key) - 1];
+    if (!choice) return;
+    event.preventDefault();
+    onChoose(choice);
+  });
+
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => handleShortcut(event);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, []);
+
+  return (
+    <Popover.Root>
+      <Popover.Trigger
+        aria-label={selected ? `Model: ${selected.model.name}` : "Choose a model"}
+        className="flex h-7 min-w-0 items-center gap-1.5 rounded-full px-2.5 text-xs text-muted hover:bg-hover hover:text-foreground data-popup-open:bg-hover data-popup-open:text-foreground"
+      >
+        {selected ? <SelectedModel option={selected} /> : <NoModel providers={providers} />}
+        <HugeiconsIcon icon={ArrowDown01Icon} className="size-3.5 shrink-0" />
+      </Popover.Trigger>
+      <Popover.Content
+        side="top"
+        align="end"
+        aria-label="Models"
+        initialFocus={search}
+        finalFocus={finalFocus}
+        className="h-96 w-176"
+      >
+        <ModelBrowser
+          providers={providers}
+          selected={selected}
+          onChoose={onChoose}
+          searchRef={search}
+          getFavoriteShortcut={(choice) => {
+            const index = shortcuts.findIndex((shortcut) => isSameModel(shortcut, choice));
+            return index === -1 ? undefined : `⌘${index + 1}`;
+          }}
+        />
+        {selected && <ReasoningList selected={selected} onChoose={onChoose} />}
+      </Popover.Content>
+    </Popover.Root>
+  );
 }
 
-interface ChoiceProps {
-  model: Model | undefined;
-  onChoose: (model: Model) => void;
+function SelectedModel({ option: { model, choice } }: { option: ModelOption }) {
+  return (
+    <>
+      <ProviderLogo id={choice.provider} />
+      <span className="truncate">{model.name}</span>
+      {choice.effort && <span className="shrink-0 opacity-70">{effortLabels[choice.effort]}</span>}
+    </>
+  );
 }
 
-export function ModelPicker({
-  state,
-  ...choice
-}: ChoiceProps & { state: ModelsState | undefined }) {
-  switch (state?._tag) {
-    case "Ready":
-      return <ModelCombobox models={state.models} {...choice} />;
-    case "Disconnected":
-      return <ProvidersLink>Connect OpenRouter to chat</ProvidersLink>;
-    case "Failed":
-      return <ProvidersLink>Couldn’t load models</ProvidersLink>;
-    default:
-      return <span className="px-2.5 text-xs text-muted">Loading models…</span>;
+function NoModel({ providers }: { providers: readonly Provider[] }) {
+  if (providers.some(({ models }) => models._tag === "Ready")) return "Choose a model";
+  if (providers.every(({ models }) => models._tag === "Disconnected" || models._tag === "Failed")) {
+    return providers.length > 0 ? "Connect a provider" : null;
   }
-}
-
-function ProvidersLink({ children }: { children: string }) {
-  return (
-    <Link className="px-2.5 text-xs text-muted underline" to="/settings/providers">
-      {children}
-    </Link>
-  );
-}
-
-function ModelCombobox({ models, model, onChoose }: ChoiceProps & { models: readonly Model[] }) {
-  return (
-    <Combobox.Root
-      items={models}
-      value={model ?? null}
-      onValueChange={(next) => {
-        if (next) onChoose(next);
-      }}
-      itemToStringLabel={({ name }) => name}
-      isItemEqualToValue={(item, value) => item.id === value.id}
-      filter={matches}
-      limit={shownModels}
-      autoHighlight
-    >
-      <Combobox.Trigger aria-label="Model">
-        <span className="truncate">{model?.name ?? "Choose a model"}</span>
-        <HugeiconsIcon icon={ArrowDown01Icon} />
-      </Combobox.Trigger>
-      <Combobox.Content aria-label="Models">
-        <Combobox.Input aria-label="Search models" placeholder="Search models…" />
-        <Combobox.Empty>No models found</Combobox.Empty>
-        <Combobox.List>
-          {(item: Model) => (
-            <Combobox.Item key={item.id} value={item}>
-              <span className="min-w-0 flex-1 truncate">{item.name}</span>
-              <span className="shrink-0 text-xs text-muted tabular-nums">
-                {contextFormat.format(item.contextLength)} · {formatPrices(item)}
-              </span>
-              <span className="w-3.5 shrink-0">
-                <Combobox.ItemIndicator>
-                  <HugeiconsIcon icon={Tick02Icon} />
-                </Combobox.ItemIndicator>
-              </span>
-            </Combobox.Item>
-          )}
-        </Combobox.List>
-      </Combobox.Content>
-    </Combobox.Root>
-  );
+  return <span className="shimmer-text">Loading models…</span>;
 }
