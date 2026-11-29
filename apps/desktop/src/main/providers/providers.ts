@@ -1,11 +1,17 @@
-import { Effect, Layer, Stream } from "effect";
+import { Effect, Layer, Record, Stream } from "effect";
 import { type Provider, ProviderId } from "#bridge/providers.ts";
 import { ChatProviders } from "#main/providers/chat-provider.ts";
 import { makeOpenRouterProvider } from "#main/providers/openrouter/provider.ts";
+import { recordUsage } from "#main/providers/record-usage.ts";
+import { UsageStore } from "#main/usage/usage-store.ts";
 
 export const layerChatProviders = Layer.effect(ChatProviders)(
   Effect.gen(function* () {
-    return ChatProviders.of({ openrouter: yield* makeOpenRouterProvider });
+    const usageStore = yield* UsageStore;
+    const chatProviders = { openrouter: yield* makeOpenRouterProvider };
+    return ChatProviders.of(
+      Record.map(chatProviders, (chatProvider, id) => recordUsage(usageStore, id, chatProvider)),
+    );
   }),
 );
 

@@ -12,9 +12,6 @@ const ChatRow = Schema.Struct({
 const StoredMessage = Schema.Struct({
   ...ChatMessage.fields,
   ...ModelChoice.fields,
-  upstreamProvider: Schema.NullOr(Schema.String),
-  generationId: Schema.NullOr(Schema.String),
-  cost: Schema.NullOr(Schema.Number),
 });
 export type StoredMessage = typeof StoredMessage.Type;
 
@@ -62,8 +59,7 @@ export class ChatStore extends Context.Service<
             WHERE messages.parent_id IS NOT NULL
           )
           SELECT
-            messages.id, role, status, thinking, text, error, provider, model, effort,
-            upstream_provider AS "upstreamProvider", generation_id AS "generationId", cost
+            messages.id, role, status, thinking, text, error, provider, model, effort
           FROM thread
           JOIN messages ON messages.id = thread.id
           ORDER BY thread.depth DESC
@@ -73,17 +69,9 @@ export class ChatStore extends Context.Service<
       const insertMessage = (
         chatId: string,
         parentId: string | null,
-        { id, role, status, text, provider, model, effort }: StoredMessage,
+        message: StoredMessage,
         createdAt: number,
-      ) => sql`
-        INSERT INTO messages (
-          id, chat_id, parent_id, role, status, text, provider, model, effort, created_at
-        )
-        VALUES (
-          ${id}, ${chatId}, ${parentId}, ${role}, ${status}, ${text}, ${provider}, ${model},
-          ${effort}, ${createdAt}
-        )
-      `;
+      ) => sql`INSERT INTO messages ${sql.insert({ ...message, chatId, parentId, createdAt })}`;
 
       const insertTurn = Effect.fnUntraced(function* (
         chatId: string,
@@ -104,13 +92,8 @@ export class ChatStore extends Context.Service<
         create: ({ id, title, choice }, turn) =>
           Effect.gen(function* () {
             const now = Date.now();
-            yield* sql`
-              INSERT INTO chats (id, title, provider, model, effort, last_message_id, updated_at)
-              VALUES (
-                ${id}, ${title}, ${choice.provider}, ${choice.model}, ${choice.effort},
-                ${turn.reply.id}, ${now}
-              )
-            `;
+            const chat = { id, title, ...choice, lastMessageId: turn.reply.id, updatedAt: now };
+            yield* sql`INSERT INTO chats ${sql.insert(chat)}`;
             yield* insertTurn(id, null, turn, now);
           }).pipe(sql.withTransaction, dieWithoutContent),
         append: (chatId, turn) =>
@@ -128,11 +111,10 @@ export class ChatStore extends Context.Service<
               WHERE id = ${chatId}
             `;
           }).pipe(sql.withTransaction, dieWithoutContent),
-        saveReply: ({ id, status, thinking, text, error, upstreamProvider, generationId, cost }) =>
+        saveReply: ({ id, status, thinking, text, error }) =>
           sql`
             UPDATE messages
-            SET status = ${status}, thinking = ${thinking}, text = ${text}, error = ${error},
-              upstream_provider = ${upstreamProvider}, generation_id = ${generationId}, cost = ${cost}
+            SET status = ${status}, thinking = ${thinking}, text = ${text}, error = ${error}
             WHERE id = ${id}
           `.pipe(Effect.asVoid, dieWithoutContent),
         stopUnfinishedReplies:

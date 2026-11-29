@@ -1,5 +1,5 @@
 import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-node";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, String } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { dataPath } from "#main/storage/data-file.ts";
 
@@ -47,11 +47,47 @@ const migrations = Migrator.fromRecord({
     yield* sql`ALTER TABLE messages ADD COLUMN effort TEXT`;
     yield* sql`ALTER TABLE messages ADD COLUMN thinking TEXT NOT NULL DEFAULT ''`;
   }),
+  "0003_usage": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE usage (
+        id TEXT PRIMARY KEY,
+        provider TEXT NOT NULL,
+        model TEXT NOT NULL,
+        upstream_provider TEXT,
+        generation_id TEXT,
+        chat_id TEXT,
+        message_id TEXT,
+        input_tokens INTEGER,
+        cached_input_tokens INTEGER,
+        cache_write_tokens INTEGER,
+        output_tokens INTEGER,
+        reasoning_tokens INTEGER,
+        cost REAL,
+        created_at INTEGER NOT NULL
+      )
+    `;
+    yield* sql`CREATE INDEX usage_created_at ON usage (created_at)`;
+    yield* sql`
+      INSERT INTO usage (
+        id, provider, model, upstream_provider, generation_id, chat_id, message_id, cost, created_at
+      )
+      SELECT id, provider, model, upstream_provider, generation_id, chat_id, id, cost, created_at
+      FROM messages
+      WHERE generation_id IS NOT NULL OR cost IS NOT NULL
+    `;
+    yield* sql`ALTER TABLE messages DROP COLUMN upstream_provider`;
+    yield* sql`ALTER TABLE messages DROP COLUMN generation_id`;
+    yield* sql`ALTER TABLE messages DROP COLUMN cost`;
+  }),
 });
 
 export const layerDatabase = Layer.unwrap(
   Effect.sync(() => {
-    const client = SqliteClient.layer({ filename: dataPath(databaseName) });
+    const client = SqliteClient.layer({
+      filename: dataPath(databaseName),
+      transformQueryNames: String.camelToSnake,
+    });
     return SqliteMigrator.layer({ loader: migrations }).pipe(Layer.provideMerge(client));
   }),
 );
