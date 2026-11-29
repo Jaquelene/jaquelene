@@ -6,10 +6,18 @@ import { popupMotion } from "#ui/popup-motion.ts";
 export const Root = Menu.Root;
 export const Trigger = Menu.Trigger;
 
-export function Content({ className, ...props }: WithClassName<Menu.Popup.Props>) {
+type ContentProps = WithClassName<Menu.Popup.Props> & Pick<Menu.Positioner.Props, "side" | "align">;
+
+export function Content({ side, align = "start", className, ...props }: ContentProps) {
   return (
     <Menu.Portal>
-      <Menu.Positioner className="window-no-drag" align="end" sideOffset={4} collisionPadding={8}>
+      <Menu.Positioner
+        className="window-no-drag"
+        side={side}
+        align={align}
+        sideOffset={4}
+        collisionPadding={8}
+      >
         <Menu.Popup
           {...props}
           className={cn(

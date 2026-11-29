@@ -14,7 +14,7 @@ const contextFormat = new Intl.NumberFormat("en", { notation: "compact" });
 const priceFormat = new Intl.NumberFormat("en", {
   style: "currency",
   currency: "USD",
-  maximumFractionDigits: 4,
+  trailingZeroDisplay: "stripIfInteger",
 });
 
 export function formatModelDetails(model: Model) {
@@ -23,5 +23,5 @@ export function formatModelDetails(model: Model) {
 
   const promptPrice = priceFormat.format(model.promptPrice);
   const completionPrice = priceFormat.format(model.completionPrice);
-  return `${context} · ${promptPrice} in · ${completionPrice} out per 1M tokens`;
+  return `${context} · ${promptPrice} in · ${completionPrice} out`;
 }
