@@ -31,6 +31,7 @@ export const checkKey = Effect.fnUntraced(
     if (data.is_management_key) return yield* new KeyError({ reason: "ManagementKey" });
     return { label: data.label };
   },
+  Effect.provideService(HttpClient.TracerPropagationEnabled, false),
   Effect.timeout("10 seconds"),
   Effect.mapError((error) =>
     error._tag === "KeyError" ? error : new KeyError({ reason: "CheckFailed" }),
