@@ -50,6 +50,8 @@ export function ModelPicker({ providers, selected, onChoose, finalFocus }: Props
         <HugeiconsIcon icon={ArrowDown01Icon} className="size-3.5 shrink-0" />
       </Popover.Trigger>
       <Popover.Content
+        side="top"
+        align="end"
         aria-label="Models"
         initialFocus={search}
         finalFocus={finalFocus}
