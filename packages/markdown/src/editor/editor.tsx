@@ -55,9 +55,9 @@ interface Props {
   label: string;
   placeholder: string;
   className?: string;
-  openers: readonly string[];
-  renderTrigger: (trigger: Trigger) => ReactNode;
-  renderLink: (link: EditorLink) => ReactNode;
+  openers?: readonly string[];
+  renderTrigger?: (trigger: Trigger) => ReactNode;
+  renderLink?: (link: EditorLink) => ReactNode;
   onChange: (text: string) => void;
 }
 
@@ -67,7 +67,7 @@ export function MarkdownEditor({
   label,
   placeholder,
   className,
-  openers,
+  openers = [],
   renderTrigger,
   renderLink,
   onChange,
@@ -77,7 +77,7 @@ export function MarkdownEditor({
   const [chips, setChips] = useState<readonly LinkChip[]>([]);
   const [trigger, setTrigger] = useState<Trigger>();
   const handleChange = useEffectEvent(onChange);
-  const isChip = useEffectEvent((link: EditorLink) => Boolean(renderLink(link)));
+  const isChip = useEffectEvent((link: EditorLink) => Boolean(renderLink?.(link)));
 
   const createView = useEffectEvent(
     (parent: HTMLElement) =>
@@ -114,8 +114,8 @@ export function MarkdownEditor({
   return (
     <>
       <div ref={host} className={cn("markdown-editor", className)} />
-      {chips.map(({ key, link, element }) => createPortal(renderLink(link), element, key))}
-      {trigger && createPortal(renderTrigger(trigger), trigger.host)}
+      {chips.map(({ key, link, element }) => createPortal(renderLink?.(link), element, key))}
+      {trigger && createPortal(renderTrigger?.(trigger), trigger.host)}
     </>
   );
 }
