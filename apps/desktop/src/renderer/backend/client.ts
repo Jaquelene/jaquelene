@@ -32,15 +32,3 @@ export function watchBackend<A, E>(
   );
   return () => fiber.interruptUnsafe();
 }
-
-export function watchBackend<A, E>(
-  watch: (backend: BackendClient) => Stream.Stream<A, E>,
-  onValue: (value: A) => void,
-) {
-  const fiber = runtime.runFork(
-    Effect.flatMap(Backend, (backend) =>
-      Stream.runForEach(watch(backend), (value) => Effect.sync(() => onValue(value))),
-    ),
-  );
-  return () => fiber.interruptUnsafe();
-}
