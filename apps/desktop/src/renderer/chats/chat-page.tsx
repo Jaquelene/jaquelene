@@ -47,9 +47,10 @@ export function ChatPage({ loadedChat }: { loadedChat: OpenChat }) {
   function renderMessage(message: ChatMessage) {
     return (
       <>
-        <div className={`transition-opacity ${message.id === editing?.id ? "opacity-50" : ""}`}>
-          <Message key={message.id} message={message} />
-        </div>
+        <div
+          className={`absolute inset-y-0 w-0.5 rounded-full bg-accent transition-opacity ${message.role === "user" ? "-right-3" : "-left-3"} ${message.id === editing?.id ? "" : "opacity-0"}`}
+        />
+        <Message key={message.id} message={message} />
         {!isReplying && !editing && (
           <MessageActions
             message={message}
