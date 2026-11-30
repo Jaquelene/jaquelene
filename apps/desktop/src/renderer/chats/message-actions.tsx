@@ -19,7 +19,7 @@ interface Props {
 }
 
 export const MessageActions = memo(function MessageActions({
-  message: { id, role, text, versionIds },
+  message: { id, text, versionIds },
   canRegenerate,
   onEdit,
   onRegenerate,
@@ -34,9 +34,7 @@ export const MessageActions = memo(function MessageActions({
   }
 
   return (
-    <div
-      className={`absolute top-full right-0 flex items-center gap-1 pt-2 text-muted opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100 ${role === "user" ? "left-0 justify-end" : "-left-1"}`}
-    >
+    <div className="flex items-center gap-1 text-muted opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100">
       {text !== "" && <ActionButton label="Edit" icon={Edit03Icon} onClick={edit} />}
       {canRegenerate && (
         <ActionButton

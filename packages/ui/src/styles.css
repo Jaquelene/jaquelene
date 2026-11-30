@@ -50,9 +50,11 @@
   --color-line: var(--theme-line);
   --color-fill: var(--theme-fill);
   --color-selected: var(--theme-selected);
+  --color-bubble: var(--theme-bubble);
   --color-foreground: var(--theme-foreground);
   --color-muted: var(--theme-muted);
   --color-track: var(--theme-track);
+  --color-link: var(--theme-link);
   --color-accent: var(--theme-accent);
   --color-on-accent: var(--theme-on-accent);
   --color-selection: --alpha(var(--theme-accent) / 25%);
@@ -62,6 +64,7 @@
   --color-series-1: var(--theme-series-1);
   --color-series-2: var(--theme-series-2);
   --color-series-3: var(--theme-series-3);
+  --color-series-other: var(--theme-series-other);
 }
 
 @custom-variant engaged {

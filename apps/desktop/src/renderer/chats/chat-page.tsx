@@ -76,21 +76,24 @@ export function ChatPage({ loadedChat, draft }: Props) {
     const isDimmed = editing !== undefined && message !== editing;
 
     return (
-      <>
-        <div inert={isDimmed} className={`transition-opacity ${isDimmed ? "opacity-30" : ""}`}>
-          <Message key={message.id} message={message} />
-        </div>
-        {!isReplying && !editing && (
-          <MessageActions
-            message={message}
-            canRegenerate={message === latest && hasPrompt}
-            onEdit={setEditingId}
-            onRegenerate={regenerate}
-            onDelete={requestDelete}
-            onSelectVersion={selectVersion}
-          />
-        )}
-      </>
+      <div inert={isDimmed} className={`transition-opacity ${isDimmed ? "opacity-30" : ""}`}>
+        <Message
+          message={message}
+          actions={
+            !isReplying &&
+            !editing && (
+              <MessageActions
+                message={message}
+                canRegenerate={message === latest && hasPrompt}
+                onEdit={setEditingId}
+                onRegenerate={regenerate}
+                onDelete={requestDelete}
+                onSelectVersion={selectVersion}
+              />
+            )
+          }
+        />
+      </div>
     );
   }
 

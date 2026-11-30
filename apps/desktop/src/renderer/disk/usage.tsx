@@ -19,7 +19,7 @@ const kindDetails: Record<DiskTraceKind, { label: string; description: string; c
   other: {
     label: "Other",
     description: "Settings, saved API key, logs, crash reports and temporary files",
-    color: "bg-track",
+    color: "bg-series-other",
   },
 };
 

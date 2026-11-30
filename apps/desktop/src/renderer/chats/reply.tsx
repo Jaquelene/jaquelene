@@ -19,13 +19,19 @@ export function Reply({ message }: { message: ChatMessage }) {
   const isThinking = isStreaming && thinking !== "" && text === "";
 
   return (
-    <div className="flex flex-col gap-2 chat-text">
+    <div className="flex flex-col gap-chat-block chat-text">
       {thinking && (
         <Thinking id={id} isActive={isThinking}>
           <RevealedText text={thinking} isUnfinished={isUnfinished} />
         </Thinking>
       )}
-      {text && <RevealedText text={text} isUnfinished={isUnfinished} />}
+      {text && (
+        <RevealedText
+          text={text}
+          isUnfinished={isUnfinished}
+          className="[&>pre]:-mx-chat-gutter [&>pre]:px-chat-gutter"
+        />
+      )}
       {isStreaming && !isThinking && <Pause text={text} />}
       {status === "stopped" && <p className="font-sans text-sm text-muted">Stopped</p>}
       {error && <p className="font-sans text-sm text-danger">{error}</p>}
@@ -75,12 +81,14 @@ function Pause({ text }: { text: string }) {
 interface RevealedTextProps {
   text: string;
   isUnfinished: boolean;
+  className?: string;
 }
 
-function RevealedText({ text, isUnfinished }: RevealedTextProps) {
+function RevealedText({ text, isUnfinished, className }: RevealedTextProps) {
   const revealed = useRevealedText(text);
   return (
     <Markdown
+      className={className}
       text={revealed}
       isUnfinished={isUnfinished || revealed !== text}
       renderLink={renderNoteLink}
