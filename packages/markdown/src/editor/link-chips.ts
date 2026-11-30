@@ -1,9 +1,17 @@
 import { syntaxTree } from "@codemirror/language";
-import { type EditorState, RangeSetBuilder } from "@codemirror/state";
 import {
+  EditorSelection,
+  type EditorState,
+  RangeSetBuilder,
+  type SelectionRange,
+} from "@codemirror/state";
+import {
+  type Command,
   Decoration,
   type DecorationSet,
+  Direction,
   EditorView,
+  keymap,
   ViewPlugin,
   type ViewUpdate,
   WidgetType,
@@ -119,9 +127,46 @@ export function linkChips(options: Options) {
     }
   }
 
-  return ViewPlugin.fromClass(LinkChips, {
+  const plugin = ViewPlugin.fromClass(LinkChips, {
     decorations: ({ decorations }) => decorations,
-    provide: (plugin) =>
-      EditorView.atomicRanges.of((view) => view.plugin(plugin)?.decorations ?? Decoration.none),
+    provide: (self) =>
+      EditorView.atomicRanges.of((view) => view.plugin(self)?.decorations ?? Decoration.none),
   });
+
+  function isChipRange(view: EditorView, { from, to }: SelectionRange) {
+    let isMatch = false;
+    view.plugin(plugin)?.decorations.between(from, to, (chipFrom, chipTo) => {
+      isMatch ||= chipFrom === from && chipTo === to;
+    });
+    return isMatch;
+  }
+
+  function selectToward(direction: Direction): Command {
+    return (view) => {
+      const { main } = view.state.selection;
+      if (!main.empty) return false;
+      const isForward = view.textDirectionAt(main.head) === direction;
+      const crossed = EditorSelection.range(main.head, view.moveByChar(main, isForward).head);
+      if (!isChipRange(view, crossed)) return false;
+      view.dispatch({ selection: crossed, scrollIntoView: true, userEvent: "select" });
+      return true;
+    };
+  }
+
+  function clickSelected(view: EditorView) {
+    if (!isChipRange(view, view.state.selection.main)) return false;
+    view.contentDOM.querySelector<HTMLElement>(".md-chip[data-selected] > *")?.click();
+    return true;
+  }
+
+  return [
+    plugin,
+    keymap.of([
+      { key: "ArrowLeft", run: selectToward(Direction.RTL) },
+      { key: "ArrowRight", run: selectToward(Direction.LTR) },
+      { mac: "Ctrl-b", run: selectToward(Direction.RTL) },
+      { mac: "Ctrl-f", run: selectToward(Direction.LTR) },
+      { key: "Mod-Enter", run: clickSelected },
+    ]),
+  ];
 }
