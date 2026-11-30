@@ -52,6 +52,10 @@ export class ChatRpcs extends RpcGroup.make(
     payload: { ...ChatTarget, messageId: Schema.String, text: Schema.NonEmptyString },
     error: ChangeError,
   }),
+  Rpc.make("DeleteMessages", {
+    payload: { ...ChatTarget, firstId: Schema.String, lastId: Schema.String },
+    error: ChangeError,
+  }),
   Rpc.make("RegenerateReply", {
     payload: { ...ChatTarget, choice: ModelChoice },
     error: ChangeError,

@@ -1,5 +1,6 @@
 import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon";
 import ArrowRight01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowRight01Icon";
+import Delete02Icon from "@hugeicons-pro/core-stroke-rounded/Delete02Icon";
 import Edit03Icon from "@hugeicons-pro/core-stroke-rounded/Edit03Icon";
 import Refresh01Icon from "@hugeicons-pro/core-stroke-rounded/Refresh01Icon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
@@ -13,6 +14,7 @@ interface Props {
   canRegenerate: boolean;
   onEdit: (messageId: string) => void;
   onRegenerate: (() => void) | undefined;
+  onDelete: (messageId: string) => void;
   onSelectVersion: (messageId: string) => void;
 }
 
@@ -21,6 +23,7 @@ export const MessageActions = memo(function MessageActions({
   canRegenerate,
   onEdit,
   onRegenerate,
+  onDelete,
   onSelectVersion,
 }: Props) {
   const holdTranscript = use(HoldTranscriptContext);
@@ -43,6 +46,7 @@ export const MessageActions = memo(function MessageActions({
           onClick={onRegenerate}
         />
       )}
+      <ActionButton label="Delete from here" icon={Delete02Icon} onClick={() => onDelete(id)} />
       {canRegenerate && versionIds.length > 1 && (
         <VersionSwitcher id={id} versionIds={versionIds} onSelect={onSelectVersion} />
       )}
