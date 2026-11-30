@@ -98,6 +98,15 @@ const migrations = Migrator.fromRecord({
       )
     `;
   }),
+  "0006_drafts": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE drafts (
+        chat_id TEXT UNIQUE REFERENCES chats (id) ON DELETE CASCADE,
+        text TEXT NOT NULL
+      )
+    `;
+  }),
 });
 
 const eraseOldDeletedData = Effect.gen(function* () {

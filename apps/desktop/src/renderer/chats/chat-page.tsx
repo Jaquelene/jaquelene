@@ -14,9 +14,14 @@ import { Message } from "#renderer/chats/message.tsx";
 import { Transcript } from "#renderer/chats/transcript.tsx";
 import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
-import { useStore } from "#renderer/store.ts";
+import { type Store, useStore } from "#renderer/store.ts";
 
-export function ChatPage({ loadedChat }: { loadedChat: OpenChat }) {
+interface Props {
+  loadedChat: OpenChat;
+  draft: Store<string>;
+}
+
+export function ChatPage({ loadedChat, draft }: Props) {
   const chatId = loadedChat.chat.id;
   const [openChat] = useState(() => createOpenChat(chatId));
   const { chat, messages } = useStore(openChat) ?? loadedChat;
@@ -94,6 +99,7 @@ export function ChatPage({ loadedChat }: { loadedChat: OpenChat }) {
       <Activity mode={editing ? "hidden" : "visible"}>
         <ChatComposer
           ref={composer}
+          draft={draft}
           modelSelection={modelSelection}
           onSend={(message) =>
             callBackend((backend) => backend.SendMessage({ chatId, ...message }))

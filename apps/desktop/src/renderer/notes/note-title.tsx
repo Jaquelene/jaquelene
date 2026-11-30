@@ -1,6 +1,7 @@
 import { ItemTitle } from "#renderer/items/item-title.tsx";
 import { deleteNotesPrompt } from "#renderer/notes/delete-notes-dialog.tsx";
-import { getNoteName, notes } from "#renderer/notes/notes.ts";
+import { getNoteName } from "#bridge/notes.ts";
+import { notes } from "#renderer/notes/notes.ts";
 import { useOpenNoteId } from "#renderer/notes/use-open-note-id.ts";
 import { useStore } from "#renderer/store.ts";
 

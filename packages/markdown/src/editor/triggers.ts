@@ -12,7 +12,7 @@ import type { Insertion } from "#markdown/editor/insertions.ts";
 
 const triggerKeys = ["ArrowDown", "ArrowUp", "Enter", "Tab"] as const;
 export type TriggerKey = (typeof triggerKeys)[number];
-type KeyListener = (key: TriggerKey) => boolean;
+type KeyListener = (key: TriggerKey, isRepeat: boolean) => boolean;
 
 export interface Trigger {
   opener: string;
@@ -98,6 +98,18 @@ export function triggers(
     return true;
   }
 
+  function handleKey(view: EditorView, event: KeyboardEvent) {
+    if (event.key === "Escape" && close(view)) {
+      event.stopPropagation();
+      return true;
+    }
+
+    const key = triggerKeys.find((candidate) => candidate === event.key);
+    const hasModifier = event.metaKey || event.ctrlKey || event.altKey || event.shiftKey;
+    if (!key || hasModifier || !view.state.field(field)) return false;
+    return keyListener?.(key, event.repeat) ?? false;
+  }
+
   function listenForKeys(listener: KeyListener) {
     keyListener = listener;
     return () => {
@@ -108,16 +120,7 @@ export function triggers(
   return [
     field,
     tooltips({ parent: document.body }),
-    Prec.highest(
-      keymap.of([
-        ...triggerKeys.map((key) => ({
-          key,
-          run: ({ state }: EditorView) =>
-            state.field(field) !== null && (keyListener?.(key) ?? false),
-        })),
-        { key: "Escape", run: close },
-      ]),
-    ),
+    Prec.highest(keymap.of([{ any: handleKey }])),
     EditorView.domEventHandlers({
       blur: (_event, view) => {
         close(view);

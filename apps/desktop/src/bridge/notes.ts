@@ -13,7 +13,14 @@ export const Note = Schema.Struct({
 });
 export type Note = typeof Note.Type;
 
+export const defaultNoteName = "Untitled";
+
+export function getNoteName({ name }: NoteSummary) {
+  return name.trim() || defaultNoteName;
+}
+
 export const noteUrlPrefix = "note:";
+const noteLink = new RegExp(String.raw`\[((?:\\.|[^\\[\]])*)\]\(${noteUrlPrefix}([^()\s]+)\)`, "g");
 
 export function getNoteUrl(id: string) {
   return noteUrlPrefix + id;
@@ -21,6 +28,13 @@ export function getNoteUrl(id: string) {
 
 export function findNoteId(url: string) {
   return url.startsWith(noteUrlPrefix) ? url.slice(noteUrlPrefix.length) : undefined;
+}
+
+export function replaceNoteLinks(text: string, notes: readonly NoteSummary[]) {
+  return text.replace(noteLink, (_link, label: string, id: string) => {
+    const note = notes.find((candidate) => candidate.id === id);
+    return note ? getNoteName(note) : label.replace(/\\(.)/g, "$1");
+  });
 }
 
 const NoteTargets = { noteIds: Schema.Array(Schema.String) };

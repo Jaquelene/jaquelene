@@ -1,19 +1,29 @@
 import Note01Icon from "@hugeicons-pro/core-stroke-rounded/Note01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
-import type { EditorLink } from "@jaquelene/markdown/editor";
+import type { MarkdownLink } from "@jaquelene/markdown";
 import { Link } from "@tanstack/react-router";
-import { findNoteId } from "#bridge/notes.ts";
-import { getNoteName, notes } from "#renderer/notes/notes.ts";
+import { findNoteId, getNoteName } from "#bridge/notes.ts";
+import { notes } from "#renderer/notes/notes.ts";
 import { useStore } from "#renderer/store.ts";
 
 const chip = "inline-flex max-w-full items-center gap-1 rounded-md bg-fill px-1.5 indent-0";
 
-export function renderNoteLink({ url, label }: EditorLink) {
+export function renderNoteLink({ url, label }: MarkdownLink, tabIndex?: number) {
   const id = findNoteId(url);
-  return id && <NoteLink id={id} label={label} />;
+  return id && <NoteLink id={id} label={label} tabIndex={tabIndex} />;
 }
 
-function NoteLink({ id, label }: { id: string; label: string }) {
+export function renderNoteChip(link: MarkdownLink) {
+  return renderNoteLink(link, -1);
+}
+
+interface Props {
+  id: string;
+  label: string;
+  tabIndex: number | undefined;
+}
+
+function NoteLink({ id, label, tabIndex }: Props) {
   const note = useStore(notes)?.find((candidate) => candidate.id === id);
   const icon = <HugeiconsIcon icon={Note01Icon} className="size-3.5 shrink-0 text-muted" />;
 
@@ -30,9 +40,9 @@ function NoteLink({ id, label }: { id: string; label: string }) {
     <Link
       to="/library/notes/$noteId"
       params={{ noteId: id }}
-      tabIndex={-1}
+      tabIndex={tabIndex}
       draggable={false}
-      className={`${chip} interactive`}
+      className={`${chip} interactive text-inherit no-underline`}
     >
       {icon}
       <span className="truncate">{getNoteName(note)}</span>

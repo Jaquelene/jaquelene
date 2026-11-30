@@ -7,6 +7,7 @@ import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
 export class NoteStore extends Context.Service<
   NoteStore,
   {
+    readonly list: Effect.Effect<ReadonlyArray<NoteSummary>>;
     readonly changes: Stream.Stream<ReadonlyArray<NoteSummary>>;
     readonly get: (id: string) => Effect.Effect<Note | null>;
     readonly create: (note: NoteSummary) => Effect.Effect<void>;
@@ -47,6 +48,8 @@ export class NoteStore extends Context.Service<
         `,
       });
 
+      const list = runQuery(findSummaries(undefined));
+
       const write = (statement: Effect.Effect<unknown, SqlError.SqlError>) =>
         statement.pipe(
           Effect.andThen(SubscriptionRef.update(changeCount, (count) => count + 1)),
@@ -54,8 +57,9 @@ export class NoteStore extends Context.Service<
         );
 
       return NoteStore.of({
+        list,
         changes: SubscriptionRef.changes(changeCount).pipe(
-          Stream.mapEffect(() => runQuery(findSummaries(undefined))),
+          Stream.mapEffect(() => list),
           Stream.changes,
         ),
         get: (id) =>

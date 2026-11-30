@@ -8,6 +8,7 @@ import { BackendRpcs } from "#bridge/rpc.ts";
 import { Changelog } from "#main/changelog/changelog.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { Chats } from "#main/chats/chats.ts";
+import { DraftStore } from "#main/chats/draft-store.ts";
 import { diskTraces, showDiskTrace } from "#main/disk/disk-traces.ts";
 import { listen } from "#main/listen.ts";
 import { layerLog } from "#main/log.ts";
@@ -29,6 +30,7 @@ function listenForPorts(accept: (port: ServerPort) => void) {
 const layerHandlers = BackendRpcs.toLayer(
   Effect.gen(function* () {
     const changelog = yield* Changelog;
+    const draftStore = yield* DraftStore;
     const noteStore = yield* NoteStore;
     const openRouter = yield* OpenRouter;
     const chatProviders = yield* ChatProviders;
@@ -52,6 +54,8 @@ const layerHandlers = BackendRpcs.toLayer(
         chats.deleteMessages(chatId, firstId, lastId),
       RegenerateReply: ({ chatId, choice }) => chats.regenerate(chatId, choice),
       SelectVersion: ({ chatId, messageId }) => chats.selectVersion(chatId, messageId),
+      GetDraft: ({ chatId }) => draftStore.get(chatId),
+      SaveDraft: ({ chatId, text }) => draftStore.save(chatId, text),
       StopReply: ({ chatId }) => chats.stop(chatId),
       DeleteChats: ({ chatIds }) => chats.delete(chatIds),
       WatchNotes: () => noteStore.changes,
@@ -75,8 +79,8 @@ const layerHandlers = BackendRpcs.toLayer(
 
 export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: true }).pipe(
   Layer.provide(layerHandlers),
-  Layer.provide([Chats.layer, Changelog.layer, NoteStore.layer, Theme.layer, Updater.layer]),
-  Layer.provide([ChatStore.layer, layerChatProviders]),
+  Layer.provide([Chats.layer, Changelog.layer, DraftStore.layer, Theme.layer, Updater.layer]),
+  Layer.provide([ChatStore.layer, NoteStore.layer, layerChatProviders]),
   Layer.provide([OpenRouter.layer, UsageStore.layer]),
   Layer.provide(layerDatabase),
   Layer.provide(FetchHttpClient.layer),

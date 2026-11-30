@@ -1,11 +1,13 @@
 import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
+import type { MarkdownEditorHandle } from "@jaquelene/markdown/editor";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ChatBusy, type ChatMessage } from "#bridge/chats.ts";
 import { ComposerBox } from "#renderer/chats/composer-box.tsx";
 import { editMessage } from "#renderer/chats/edit-message.ts";
+import { createStore, useStore } from "#renderer/store.ts";
 import { useEscape } from "#renderer/use-escape.ts";
 
 interface Props {
@@ -15,19 +17,13 @@ interface Props {
 }
 
 export function MessageEditor({ chatId, message, onClose }: Props) {
-  const textarea = useRef<HTMLTextAreaElement>(null);
-  const [text, setText] = useState(message.text);
+  const editor = useRef<MarkdownEditorHandle>(null);
+  const [draft] = useState(() => createStore(message.text));
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string>();
-  const newText = text.trim();
+  const newText = useStore(draft).trim();
   const canSave = newText !== "" && !isSaving;
   const noun = message.role === "user" ? "message" : "reply";
-
-  useEffect(() => {
-    textarea.current?.focus();
-    textarea.current?.setSelectionRange(-1, -1);
-    textarea.current?.scrollIntoView({ block: "end" });
-  }, []);
 
   useEscape(cancel);
 
@@ -57,10 +53,10 @@ export function MessageEditor({ chatId, message, onClose }: Props) {
   return (
     <div className="chat-column pb-6">
       <ComposerBox
-        ref={textarea}
+        editor={editor}
+        draft={draft}
+        autoFocus
         label={`Edit ${noun}`}
-        text={text}
-        onTextChange={setText}
         onSubmit={() => void save()}
       >
         {error ? (
