@@ -32,21 +32,22 @@ export function NoteLinkMenu({ trigger }: { trigger: Trigger }) {
   const linkable = allNotes
     .filter(({ id }) => id !== openId)
     .map((note) => ({ id: note.id, label: getNoteName(note) }));
-  const choices = search(linkable, query).map(({ id, label }): Choice => ({
+  const matches = search(linkable, query).map(({ id, label }) => ({
     id,
     label,
     icon: <HugeiconsIcon icon={Note01Icon} />,
     choose: () => trigger.replace(insertLink(label, getNoteUrl(id))),
   }));
 
-  if (choices.length > 0 || !/\s/.test(trigger.query)) {
-    choices.push({
-      id: "new",
-      label: "New note…",
-      icon: <HugeiconsIcon icon={NoteAddIcon} />,
-      choose: () => setIsNaming(true),
-    });
-  }
+  const newNote: Choice = {
+    id: "new",
+    label: "New note…",
+    icon: <HugeiconsIcon icon={NoteAddIcon} />,
+    isFallback: true,
+    choose: () => setIsNaming(true),
+  };
 
-  return <TriggerMenu trigger={trigger} groups={[{ label: "Notes", choices }]} />;
+  return (
+    <TriggerMenu trigger={trigger} groups={[{ label: "Notes", choices: [...matches, newNote] }]} />
+  );
 }

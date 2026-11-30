@@ -1,16 +1,17 @@
 import type { Trigger, TriggerKey } from "@jaquelene/markdown/editor";
 import { OptionMenu } from "@jaquelene/ui/option-menu";
-import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useState } from "react";
 
 export interface Choice {
   id: string;
   label: string;
   detail?: string;
   icon: ReactNode;
+  isFallback?: boolean;
   choose: () => void;
 }
 
-export interface ChoiceGroup {
+interface ChoiceGroup {
   label: string;
   choices: readonly Choice[];
 }
@@ -25,6 +26,11 @@ export function TriggerMenu({ trigger, groups }: Props) {
   const [highlight, setHighlight] = useState({ query, index: 0 });
   const choices = groups.flatMap((group) => group.choices);
   const index = highlight.query === query ? Math.min(highlight.index, choices.length - 1) : 0;
+  const isUnmatched = /\s/.test(query) && choices.every(({ isFallback }) => isFallback);
+
+  useLayoutEffect(() => {
+    if (isUnmatched) trigger.close();
+  }, [isUnmatched, trigger]);
 
   const handleKey = useEffectEvent((key: TriggerKey) => {
     const highlighted = choices[index];

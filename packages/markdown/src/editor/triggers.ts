@@ -19,6 +19,7 @@ export interface Trigger {
   query: string;
   host: HTMLElement;
   replace: (insertion: Insertion) => void;
+  close: () => void;
   listenForKeys: (listener: KeyListener) => () => void;
 }
 
@@ -132,6 +133,7 @@ export function triggers(
               query: trigger.query,
               host: trigger.host,
               listenForKeys,
+              close: () => close(view),
               replace: (insertion) =>
                 view.dispatch(insertion(view.state, trigger.from, view.state.selection.main.head), {
                   effects: closed.of(null),
