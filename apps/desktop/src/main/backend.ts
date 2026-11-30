@@ -48,6 +48,7 @@ const layerHandlers = BackendRpcs.toLayer(
       StartChat: (message) => chats.start(message),
       SendMessage: ({ chatId, ...message }) => chats.send(chatId, message),
       EditMessage: ({ chatId, messageId, text }) => chats.edit(chatId, messageId, text),
+      DeleteMessagesFrom: ({ chatId, messageId }) => chats.deleteFrom(chatId, messageId),
       RegenerateReply: ({ chatId, choice }) => chats.regenerate(chatId, choice),
       SelectVersion: ({ chatId, messageId }) => chats.selectVersion(chatId, messageId),
       StopReply: ({ chatId }) => chats.stop(chatId),

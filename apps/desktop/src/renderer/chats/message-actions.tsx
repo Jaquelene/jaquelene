@@ -1,5 +1,6 @@
 import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon";
 import ArrowRight01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowRight01Icon";
+import Delete02Icon from "@hugeicons-pro/core-stroke-rounded/Delete02Icon";
 import Edit03Icon from "@hugeicons-pro/core-stroke-rounded/Edit03Icon";
 import Refresh01Icon from "@hugeicons-pro/core-stroke-rounded/Refresh01Icon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
@@ -13,6 +14,7 @@ interface Props {
   isLatest: boolean;
   onEdit: (messageId: string) => void;
   onRegenerate: (() => void) | undefined;
+  onDelete: (messageId: string) => void;
   onSelectVersion: (messageId: string) => void;
 }
 
@@ -21,10 +23,10 @@ export const MessageActions = memo(function MessageActions({
   isLatest,
   onEdit,
   onRegenerate,
+  onDelete,
   onSelectVersion,
 }: Props) {
   const holdTranscript = use(HoldTranscriptContext);
-  const isLatestReply = isLatest && role === "assistant";
 
   function edit() {
     holdTranscript();
@@ -36,7 +38,7 @@ export const MessageActions = memo(function MessageActions({
       className={`absolute top-full right-0 flex items-center gap-1 pt-2 text-muted opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100 ${role === "user" ? "left-0 justify-end" : "-left-1"}`}
     >
       {text !== "" && <ActionButton label="Edit" icon={Edit03Icon} onClick={edit} />}
-      {isLatestReply && (
+      {isLatest && (
         <ActionButton
           label="Regenerate"
           icon={Refresh01Icon}
@@ -44,7 +46,8 @@ export const MessageActions = memo(function MessageActions({
           onClick={onRegenerate}
         />
       )}
-      {isLatestReply && versionIds.length > 1 && (
+      <ActionButton label="Delete from here" icon={Delete02Icon} onClick={() => onDelete(id)} />
+      {isLatest && versionIds.length > 1 && (
         <VersionSwitcher id={id} versionIds={versionIds} onSelect={onSelectVersion} />
       )}
     </div>

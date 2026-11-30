@@ -31,7 +31,8 @@ export class ChatStore extends Context.Service<
     readonly create: (chat: Chat, turn: Turn) => Effect.Effect<void>;
     readonly append: (chatId: string, turn: Turn) => Effect.Effect<void>;
     readonly editMessage: (chatId: string, messageId: string, text: string) => Effect.Effect<void>;
-    readonly addVersion: (chatId: string, reply: StoredMessage) => Effect.Effect<StoredMessage>;
+    readonly deleteFrom: (chatId: string, messageId: string) => Effect.Effect<void>;
+    readonly addReply: (chatId: string, reply: StoredMessage) => Effect.Effect<StoredMessage>;
     readonly selectVersion: (chatId: string, messageId: string) => Effect.Effect<void>;
     readonly saveReply: (reply: StoredMessage) => Effect.Effect<void>;
     readonly delete: (chatIds: ReadonlyArray<string>) => Effect.Effect<void>;
@@ -128,20 +129,40 @@ export class ChatStore extends Context.Service<
           sql`
             UPDATE messages SET text = ${text} WHERE id = ${messageId} AND chat_id = ${chatId}
           `.pipe(Effect.asVoid, dieWithoutContent),
-        addVersion: (chatId, reply) =>
+        deleteFrom: (chatId, messageId) =>
+          Effect.gen(function* () {
+            const [message] = yield* sql<{ parentId: string | null }>`
+              SELECT parent_id FROM messages WHERE id = ${messageId} AND chat_id = ${chatId}
+            `;
+            if (!message?.parentId) {
+              return yield* Effect.die(new Error(`Nothing comes before message ${messageId}`));
+            }
+            yield* sql`
+              UPDATE chats SET last_message_id = ${message.parentId} WHERE id = ${chatId}
+            `;
+            yield* sql`
+              WITH RECURSIVE deleted (id) AS (
+                SELECT id FROM messages WHERE parent_id = ${message.parentId}
+                UNION ALL
+                SELECT messages.id FROM deleted JOIN messages ON messages.parent_id = deleted.id
+              )
+              DELETE FROM messages WHERE id IN (SELECT id FROM deleted)
+            `;
+          }).pipe(sql.withTransaction, Effect.andThen(emptyWriteAheadLog(sql)), dieWithoutContent),
+        addReply: (chatId, reply) =>
           Effect.gen(function* () {
             const now = Date.now();
-            const versions = yield* sql<{ id: string; parentId: string }>`
-              SELECT version.id, version.parent_id
+            const [prompt] = yield* sql<{ id: string }>`
+              SELECT IIF(latest.role = 'user', latest.id, latest.parent_id) AS id
               FROM chats
               JOIN messages AS latest ON latest.id = chats.last_message_id
-              JOIN messages AS version ON version.parent_id = latest.parent_id
               WHERE chats.id = ${chatId}
-              ORDER BY version.created_at, version.rowid
             `;
-            const [first] = versions;
-            if (!first) return yield* Effect.die(new Error(`Chat ${chatId} has no reply`));
-            yield* insertMessage(chatId, first.parentId, reply, now);
+            if (!prompt) return yield* Effect.die(new Error(`Chat ${chatId} has no messages`));
+            const versions = yield* sql<{ id: string }>`
+              SELECT id FROM messages WHERE parent_id = ${prompt.id} ORDER BY created_at, rowid
+            `;
+            yield* insertMessage(chatId, prompt.id, reply, now);
             yield* continueFrom(chatId, reply, now);
             return { ...reply, versionIds: [...versions.map(({ id }) => id), reply.id] };
           }).pipe(sql.withTransaction, dieWithoutContent),

@@ -104,6 +104,10 @@ export class Chats extends Context.Service<
       messageId: string,
       text: string,
     ) => Effect.Effect<void, ChatNotFound | ChatBusy>;
+    readonly deleteFrom: (
+      chatId: string,
+      messageId: string,
+    ) => Effect.Effect<void, ChatNotFound | ChatBusy>;
     readonly regenerate: (
       chatId: string,
       choice: ModelChoice,
@@ -269,9 +273,14 @@ export class Chats extends Context.Service<
           yield* store.editMessage(chatId, messageId, text);
           yield* reopenChat(chatId);
         }, runExclusively),
+        deleteFrom: Effect.fnUntraced(function* (chatId, messageId) {
+          yield* requireIdle(chatId);
+          yield* store.deleteFrom(chatId, messageId);
+          yield* reopenChat(chatId);
+        }, runExclusively),
         regenerate: Effect.fnUntraced(function* (chatId, choice) {
           yield* requireIdle(chatId);
-          const reply = yield* store.addVersion(chatId, createReply(choice));
+          const reply = yield* store.addReply(chatId, createReply(choice));
           yield* refreshChats;
           yield* reopenChat(chatId);
           yield* startReply(chatId, reply);
