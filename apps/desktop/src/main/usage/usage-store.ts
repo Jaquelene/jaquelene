@@ -3,6 +3,7 @@ import { SqlClient, type SqlError, SqlSchema } from "effect/sql";
 import type { ModelChoice } from "#bridge/providers.ts";
 import { ModelUsage, UsagePeriod, type UsageRange, type UsageSummary } from "#bridge/usage.ts";
 import { logFailure } from "#main/log.ts";
+import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 import { getPeriodStarts } from "#main/usage/period-starts.ts";
 
 export interface Usage {
@@ -96,11 +97,13 @@ export class UsageStore extends Context.Service<
         save: ({ usage, ...details }) =>
           sql`INSERT OR REPLACE INTO usage ${sql.insert({ ...details, ...usage })}`.pipe(
             Effect.andThen(SubscriptionRef.update(saveCount, (count) => count + 1)),
+            waitWhileBusy,
           ),
         watch: (range) =>
           SubscriptionRef.changes(saveCount).pipe(
             Stream.mapEffect(() =>
               summarize(range).pipe(
+                waitWhileBusy,
                 Effect.catch((error) => Effect.as(logFailure("Couldn't load usage", error), null)),
               ),
             ),
