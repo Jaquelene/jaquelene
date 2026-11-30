@@ -1,5 +1,13 @@
 import { cn } from "cn";
-import { useId, useRef, type ComponentProps, type CSSProperties } from "react";
+import {
+  useId,
+  useRef,
+  useState,
+  type ComponentProps,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
 import { IconButton, type IconButtonProps } from "#ui/icon-button/icon-button.tsx";
 import { ScrollArea } from "#ui/scroll-area/scroll-area.tsx";
 import { ShellContext, useShell, type SidebarState } from "#ui/shell/context.ts";
@@ -17,13 +25,16 @@ interface RootProps extends Omit<ComponentProps<"div">, "ref" | "style"> {
 export function Root({ sidebar, className, ...props }: RootProps) {
   const sidebarId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
+  const [headerActions, setHeaderActions] = useState<HTMLElement | null>(null);
   const width = clampSidebarWidth(sidebar.width);
   const style: CSSProperties & Record<typeof sidebarWidthProperty, string> = {
     [sidebarWidthProperty]: `${width}px`,
   };
 
   return (
-    <ShellContext value={{ ...sidebar, width, sidebarId, rootRef }}>
+    <ShellContext
+      value={{ ...sidebar, width, sidebarId, rootRef, headerActions, setHeaderActions }}
+    >
       <div
         {...props}
         ref={rootRef}
@@ -106,7 +117,9 @@ export function Panel({ className, ...props }: ComponentProps<"main">) {
   );
 }
 
-export function PanelHeader({ className, ...props }: ComponentProps<"header">) {
+export function PanelHeader({ className, children, ...props }: ComponentProps<"header">) {
+  const { setHeaderActions } = useShell();
+
   return (
     <header
       {...props}
@@ -115,8 +128,16 @@ export function PanelHeader({ className, ...props }: ComponentProps<"header">) {
         "window-drag flex h-11 shrink-0 items-center gap-2 border-b border-line px-2 group-data-collapsed/shell:pl-[max(0.5rem,calc(env(titlebar-area-x,0px)-0.5rem))]",
         className,
       )}
-    />
+    >
+      {children}
+      <div ref={setHeaderActions} className="ml-auto flex shrink-0 items-center" />
+    </header>
   );
+}
+
+export function PanelHeaderActions({ children }: { children: ReactNode }) {
+  const { headerActions } = useShell();
+  return headerActions && createPortal(children, headerActions);
 }
 
 export function PanelContent({ className, ...props }: ComponentProps<"div">) {
