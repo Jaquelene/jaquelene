@@ -3,7 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Menu } from "@jaquelene/ui/menu";
 import { Nav } from "@jaquelene/ui/nav";
 import { Link, type LinkProps } from "@tanstack/react-router";
-import { type ComponentProps, memo, type MouseEvent, useSyncExternalStore } from "react";
+import { type ComponentProps, memo, type MouseEvent, type Ref, useSyncExternalStore } from "react";
 import type { Selection } from "#renderer/items/selection.ts";
 
 export function findItemId(element: EventTarget | undefined) {
@@ -16,6 +16,7 @@ export function findItemLink(container: Element, id: string) {
 }
 
 interface Props {
+  ref: Ref<HTMLDivElement>;
   id: string;
   name: string;
   selection: Selection;
@@ -26,6 +27,7 @@ interface Props {
 }
 
 export const SelectableRow = memo(function SelectableRow({
+  ref,
   id,
   name,
   selection,
@@ -51,7 +53,7 @@ export const SelectableRow = memo(function SelectableRow({
   }
 
   return (
-    <Nav.Row active={menuOpen} data-item-id={id}>
+    <Nav.Row ref={ref} active={menuOpen} data-item-id={id}>
       <Nav.Item render={<Link {...getLink(id)} />} selected={selected} onClick={handleClick}>
         <span className="truncate">{name}</span>
       </Nav.Item>

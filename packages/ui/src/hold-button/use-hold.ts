@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type MouseEvent, type PointerEvent, useEffect, useRef } from "react";
+import { isPressKey } from "#ui/press-key.ts";
 
 const holdDuration = 700;
 const rewindRate = -4;
@@ -39,7 +40,7 @@ export function useHold() {
     onPointerLeave: release,
     onPointerCancel: release,
     onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-      if (event.key !== "Enter" && event.key !== " ") {
+      if (!isPressKey(event.key)) {
         release();
         return;
       }
