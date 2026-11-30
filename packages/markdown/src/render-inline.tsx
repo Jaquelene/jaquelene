@@ -1,7 +1,7 @@
 import type { SyntaxNode } from "@lezer/common";
-import { createElement, Fragment, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { CustomLink } from "./custom-link.tsx";
-import { getHref, getLinkParts, readAddress, readLink } from "./syntax.ts";
+import { getAddress, getHref, getLinkParts, readLink } from "./syntax.ts";
 
 const formats: Partial<Record<string, "em" | "strong" | "del">> = {
   Emphasis: "em",
@@ -92,10 +92,5 @@ function renderLink(node: SyntaxNode, text: string, insideLink: boolean): ReactN
     );
   }
 
-  if (text.slice(from, to) === url) return content;
-  return (
-    <Fragment key={node.from}>
-      {content} ({readAddress(url)})
-    </Fragment>
-  );
+  return text.slice(from, to) === url ? content : [...content, ` (${getAddress(url)})`];
 }

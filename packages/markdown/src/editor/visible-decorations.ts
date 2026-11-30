@@ -1,7 +1,14 @@
 import { syntaxTree } from "@codemirror/language";
 import { type DecorationSet, type EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 
-export function visibleDecorations(decorate: (view: EditorView) => DecorationSet) {
+interface Options {
+  dependsOnSelection?: boolean;
+}
+
+export function visibleDecorations(
+  decorate: (view: EditorView) => DecorationSet,
+  { dependsOnSelection = false }: Options = {},
+) {
   class VisibleDecorations {
     decorations: DecorationSet;
 
@@ -9,8 +16,10 @@ export function visibleDecorations(decorate: (view: EditorView) => DecorationSet
       this.decorations = decorate(view);
     }
 
-    update({ docChanged, viewportChanged, startState, state, view }: ViewUpdate) {
-      if (docChanged || viewportChanged || syntaxTree(startState) !== syntaxTree(state)) {
+    update({ docChanged, viewportChanged, selectionSet, startState, state, view }: ViewUpdate) {
+      const isReparsed = syntaxTree(startState) !== syntaxTree(state);
+      const isReselected = dependsOnSelection && selectionSet;
+      if (docChanged || viewportChanged || isReparsed || isReselected) {
         this.decorations = decorate(view);
       }
     }

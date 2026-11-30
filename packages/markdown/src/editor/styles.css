@@ -32,13 +32,13 @@
     @apply text-muted;
   }
 
-  & :is(.md-mark, .md-code, .md-quote) {
-    @apply text-muted;
-  }
-
   & .md-link,
   & .md-link :not(.md-mark, .md-mark *) {
     @apply text-link;
+  }
+
+  & :is(.md-mark, .md-code, .md-quote) {
+    @apply text-muted;
   }
 
   & :is(.md-heading, .md-strong) {

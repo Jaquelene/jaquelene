@@ -1,4 +1,4 @@
-import { type SyntaxNode, type Tree, TreeFragment } from "@lezer/common";
+import { type SyntaxNode, type SyntaxNodeRef, type Tree, TreeFragment } from "@lezer/common";
 import { Autolink, parser as commonMark, Strikethrough, Table } from "@lezer/markdown";
 
 export const markdownSyntax = [
@@ -31,18 +31,18 @@ export function createParser(): Parse {
   };
 }
 
-export function readAddress(url: string) {
+function removeEscapes(text: string) {
+  return text.replace(/\\([!-/:-@[-`{-~])/g, "$1");
+}
+
+export function getAddress(url: string) {
   return removeEscapes(url.replace(/^<|>$/g, ""));
 }
 
 export function getHref(url: string) {
-  const address = readAddress(url);
+  const address = getAddress(url);
   const href = /^www\./i.test(address) ? `https://${address}` : address;
   return /^https:\/\//i.test(href) ? href : undefined;
-}
-
-export function removeEscapes(text: string) {
-  return text.replace(/\\([!-/:-@[-`{-~])/g, "$1");
 }
 
 export interface MarkdownLink {
@@ -55,19 +55,19 @@ interface LinkParts {
   url: { from: number; to: number };
 }
 
-export function getLinkParts(node: SyntaxNode): LinkParts | undefined {
-  switch (node.name) {
+export function getLinkParts(ref: SyntaxNodeRef): LinkParts | undefined {
+  switch (ref.name) {
     case "URL":
-      return { text: node, url: node };
+      return { text: ref.node, url: ref.node };
     case "Autolink": {
-      const url = node.getChild("URL");
+      const url = ref.node.getChild("URL");
       return url ? { text: url, url } : undefined;
     }
     case "Image":
     case "Link": {
-      const [open, close] = node.getChildren("LinkMark");
+      const [open, close] = ref.node.getChildren("LinkMark");
       if (!open || !close) return undefined;
-      const url = node.getChildren("URL").find(({ from }) => from >= close.to);
+      const url = ref.node.getChildren("URL").find(({ from }) => from >= close.to);
       if (!url) return undefined;
       return { text: open.to === close.from ? url : { from: open.to, to: close.from }, url };
     }
@@ -77,10 +77,10 @@ export function getLinkParts(node: SyntaxNode): LinkParts | undefined {
 }
 
 export function readLink(
-  node: SyntaxNode,
+  ref: SyntaxNodeRef,
   read: (from: number, to: number) => string,
 ): MarkdownLink | undefined {
-  const parts = getLinkParts(node);
+  const parts = getLinkParts(ref);
   if (!parts) return undefined;
   return {
     url: read(parts.url.from, parts.url.to),

@@ -19,7 +19,7 @@ import type { RenderLink } from "#markdown/custom-link.tsx";
 import { formattingKeymap } from "#markdown/editor/formatting.ts";
 import { hangingIndents } from "#markdown/editor/hanging-indents.ts";
 import { type LinkChip, linkChips } from "#markdown/editor/link-chips.ts";
-import { links } from "#markdown/editor/links.ts";
+import { linkStyles } from "#markdown/editor/link-styles.ts";
 import { type Trigger, triggers } from "#markdown/editor/triggers.ts";
 import { type MarkdownLink, markdownSyntax } from "#markdown/syntax.ts";
 
@@ -43,7 +43,7 @@ const writing = [
   keymap.of([...formattingKeymap, ...defaultKeymap, ...historyKeymap]),
   markdown({ extensions: [markdownSyntax, unstyledLinkMarks], completeHTMLTags: false }),
   syntaxHighlighting(highlighter),
-  links,
+  linkStyles,
   EditorView.lineWrapping,
 ];
 
