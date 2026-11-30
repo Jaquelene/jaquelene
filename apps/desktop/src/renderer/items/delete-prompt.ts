@@ -1,7 +1,7 @@
 import { Dialog } from "@jaquelene/ui/dialog";
 import type { ListItem } from "#renderer/items/list-item.ts";
 
-export type FinalFocus = () => HTMLElement | true | null;
+export type FinalFocus = () => HTMLElement | boolean | null;
 
 export interface DeleteRequest {
   items: readonly ListItem[];
