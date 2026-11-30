@@ -21,14 +21,21 @@ export function chooseNote(
   setups: readonly CampaignSetup[],
 ): CampaignDraft {
   const chosen = { ...draft, [slot]: noteId };
-  const saved =
-    slot === "premiseId" ? setups.find(({ premiseId }) => premiseId === noteId) : undefined;
-  if (!saved) return chosen;
+  if (slot !== "premiseId") return chosen;
 
+  const previous = setups.find(({ premiseId }) => premiseId === draft.premiseId);
+  const next = setups.find(({ premiseId }) => premiseId === noteId);
+  const firstSceneId = draft.firstSceneId === previous?.firstSceneId ? null : draft.firstSceneId;
   const instructionsId =
-    chosen.instructionsId ??
-    (saved.instructionsId === chosen.firstSceneId ? null : saved.instructionsId);
-  const firstSceneId =
-    chosen.firstSceneId ?? (saved.firstSceneId === instructionsId ? null : saved.firstSceneId);
-  return { ...chosen, instructionsId, firstSceneId };
+    draft.instructionsId === previous?.instructionsId ? null : draft.instructionsId;
+
+  return {
+    ...chosen,
+    firstSceneId: firstSceneId ?? findUnused(next?.firstSceneId, instructionsId),
+    instructionsId: instructionsId ?? findUnused(next?.instructionsId, firstSceneId),
+  };
+}
+
+function findUnused(noteId: string | null | undefined, usedId: string | null) {
+  return noteId && noteId !== usedId ? noteId : null;
 }
