@@ -4,19 +4,18 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import type { ChatMessage } from "#bridge/chats.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 import { messageGap } from "#renderer/chats/message-gap.ts";
-import { Message } from "#renderer/chats/message.tsx";
 
 const estimatedMessageHeight = 120;
-const edgeSpace = 32;
+const startSpace = 32;
 const endThreshold = 48;
 
 interface Props {
   messages: readonly ChatMessage[];
   isReplying: boolean;
-  latestActions: ReactNode;
+  renderMessage: (message: ChatMessage) => ReactNode;
 }
 
-export function Transcript({ messages, isReplying, latestActions }: Props) {
+export function Transcript({ messages, isReplying, renderMessage }: Props) {
   const viewport = useRef<HTMLDivElement>(null);
   const [scrollId] = useState(() => crypto.randomUUID());
   const lastId = messages.at(-1)?.id;
@@ -29,8 +28,8 @@ export function Transcript({ messages, isReplying, latestActions }: Props) {
     getItemKey: (index) => messages[index]?.versionIds[0] ?? index,
     estimateSize: () => estimatedMessageHeight,
     gap: messageGap,
-    paddingStart: edgeSpace,
-    paddingEnd: edgeSpace,
+    paddingStart: startSpace,
+    paddingEnd: messageGap,
     overscan: 4,
     anchorTo: heldAtId === lastId ? "start" : "end",
     followOnAppend: true,
@@ -63,8 +62,7 @@ export function Transcript({ messages, isReplying, latestActions }: Props) {
                   className="group/message absolute inset-x-0 top-0"
                   style={{ transform: `translateY(${start}px)` }}
                 >
-                  <Message key={message.id} message={message} />
-                  {index === messages.length - 1 && latestActions}
+                  {renderMessage(message)}
                 </div>
               )
             );

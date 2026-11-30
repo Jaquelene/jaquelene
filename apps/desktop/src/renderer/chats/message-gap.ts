@@ -1,1 +1,1 @@
-export const messageGap = 24;
+export const messageGap = 48;
