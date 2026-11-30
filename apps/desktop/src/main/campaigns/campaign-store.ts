@@ -6,7 +6,7 @@ import { runQuery } from "#main/storage/run-query.ts";
 
 export const CampaignNote = Schema.Struct({
   ...Note.fields,
-  role: Schema.Literals(["instructions", "premise", "linked"]),
+  role: Schema.Literals(["instructions", "scenario", "linked"]),
 });
 export type CampaignNote = typeof CampaignNote.Type;
 
@@ -29,7 +29,8 @@ export class CampaignStore extends Context.Service<
       const findSetups = SqlSchema.findAll({
         Request: Schema.Void,
         Result: CampaignSetup,
-        execute: () => sql`SELECT premise_id, instructions_id, first_scene_id FROM campaign_setups`,
+        execute: () =>
+          sql`SELECT scenario_id, instructions_id, first_scene_id FROM campaign_setups`,
       });
 
       const findNotes = SqlSchema.findAll({
@@ -54,10 +55,10 @@ export class CampaignStore extends Context.Service<
                 sql`INSERT INTO campaign_notes ${sql.insert({ ...note, chatId, noteId: id, position })}`,
               { discard: true },
             );
-            if (setup.premiseId === null) return;
+            if (setup.scenarioId === null) return;
             yield* sql`
               INSERT INTO campaign_setups ${sql.insert(setup)}
-              ON CONFLICT (premise_id) DO UPDATE SET
+              ON CONFLICT (scenario_id) DO UPDATE SET
                 instructions_id = excluded.instructions_id,
                 first_scene_id = excluded.first_scene_id
             `;

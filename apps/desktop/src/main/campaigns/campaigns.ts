@@ -14,7 +14,7 @@ import { runQuery } from "#main/storage/run-query.ts";
 
 function getRole(id: string, setup: CampaignSetup): CampaignNote["role"] {
   if (id === setup.instructionsId) return "instructions";
-  return id === setup.premiseId ? "premise" : "linked";
+  return id === setup.scenarioId ? "scenario" : "linked";
 }
 
 export class Campaigns extends Context.Service<
@@ -33,8 +33,8 @@ export class Campaigns extends Context.Service<
       const noteStore = yield* NoteStore;
 
       const prepare = Effect.fnUntraced(function* (setup: CampaignSetup) {
-        const { premiseId, instructionsId, firstSceneId } = setup;
-        const chosenIds = [instructionsId, premiseId, firstSceneId].filter((id) => id !== null);
+        const { scenarioId, instructionsId, firstSceneId } = setup;
+        const chosenIds = [instructionsId, scenarioId, firstSceneId].filter((id) => id !== null);
         const included = yield* noteStore.followLinks(chosenIds);
         const missingId = chosenIds.find((chosenId) => !included.some(({ id }) => id === chosenId));
         if (missingId) return yield* Effect.die(new Error(`Note ${missingId} does not exist`));

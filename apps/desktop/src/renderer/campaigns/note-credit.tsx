@@ -1,3 +1,5 @@
+import ArrowDown01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowDown01Icon";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { useState } from "react";
@@ -15,12 +17,13 @@ export function NoteCredit({ label, selected, ...options }: Props) {
   return (
     <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
       <Dialog.Trigger
-        render={
-          <Button variant="ghost" className="h-auto max-w-60 min-w-32 flex-col gap-0.5 px-3 py-2" />
-        }
+        render={<Button variant="ghost" className="h-auto min-w-0 flex-col gap-0.5 p-2" />}
       >
         <span className="text-muted">{label}</span>
-        <span className="max-w-full truncate">{selected ? getNoteName(selected) : "Choose"}</span>
+        <span className="relative max-w-full px-5">
+          <span className="block truncate">{selected ? getNoteName(selected) : "None"}</span>
+          <HugeiconsIcon icon={ArrowDown01Icon} className="absolute top-0.5 right-0 text-muted" />
+        </span>
       </Dialog.Trigger>
       <Dialog.Content aria-label={label} className="w-160">
         <NoteOptions

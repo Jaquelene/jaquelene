@@ -7,7 +7,7 @@ interface CampaignDraft extends CampaignSetup {
 
 export const emptyCampaignDraft: CampaignDraft = {
   title: "",
-  premiseId: null,
+  scenarioId: null,
   firstSceneId: null,
   instructionsId: null,
 };
@@ -21,10 +21,10 @@ export function chooseNote(
   setups: readonly CampaignSetup[],
 ): CampaignDraft {
   const chosen = { ...draft, [slot]: noteId };
-  if (slot !== "premiseId") return chosen;
+  if (slot !== "scenarioId") return chosen;
 
-  const previous = setups.find(({ premiseId }) => premiseId === draft.premiseId);
-  const next = setups.find(({ premiseId }) => premiseId === noteId);
+  const previous = setups.find(({ scenarioId }) => scenarioId === draft.scenarioId);
+  const next = setups.find(({ scenarioId }) => scenarioId === noteId);
   const firstSceneId = draft.firstSceneId === previous?.firstSceneId ? null : draft.firstSceneId;
   const instructionsId =
     draft.instructionsId === previous?.instructionsId ? null : draft.instructionsId;

@@ -127,7 +127,7 @@ const migrations = Migrator.fromRecord({
     `;
     yield* sql`
       CREATE TABLE campaign_setups (
-        premise_id TEXT PRIMARY KEY REFERENCES notes (id) ON DELETE CASCADE,
+        scenario_id TEXT PRIMARY KEY REFERENCES notes (id) ON DELETE CASCADE,
         instructions_id TEXT REFERENCES notes (id) ON DELETE SET NULL,
         first_scene_id TEXT REFERENCES notes (id) ON DELETE SET NULL
       )

@@ -23,9 +23,9 @@ import { useStore } from "#renderer/store.ts";
 const charactersPerToken = 4;
 
 const slots = [
-  { key: "premiseId", label: "Premise" },
-  { key: "firstSceneId", label: "First scene" },
   { key: "instructionsId", label: "Instructions" },
+  { key: "scenarioId", label: "Scenario" },
+  { key: "firstSceneId", label: "First scene" },
 ] as const;
 
 function formatPreview({ noteCount, characterCount }: CampaignPreview) {
@@ -40,14 +40,14 @@ export function NewCampaignPage({ setups }: { setups: readonly CampaignSetup[] }
   const [isStarting, setIsStarting] = useState(false);
 
   const findNote = (noteId: string | null) => allNotes.find(({ id }) => id === noteId);
-  const premise = findNote(draft.premiseId);
+  const scenario = findNote(draft.scenarioId);
   const setup: CampaignSetup = {
-    premiseId: premise?.id ?? null,
+    scenarioId: scenario?.id ?? null,
     firstSceneId: findNote(draft.firstSceneId)?.id ?? null,
     instructionsId: findNote(draft.instructionsId)?.id ?? null,
   };
   const chosenIds = Object.values(setup);
-  const name = draft.title || (premise && getNoteName(premise));
+  const name = draft.title || (scenario && getNoteName(scenario));
   const title = name || "Untitled campaign";
   const preview = useCampaignPreview(setup);
 
@@ -75,47 +75,57 @@ export function NewCampaignPage({ setups }: { setups: readonly CampaignSetup[] }
       data-entrance="stage"
       data-scroll-restoration-id={pageScrollId}
       className="story-glow h-full"
-      contentClassName="grid grid-cols-1 justify-items-center gap-6 pt-[12vh] pb-6"
+      contentClassName="flex min-h-full flex-col justify-center py-6"
     >
-      <RenameButton
-        className={`h-auto max-w-full px-3.5 py-1 story-title wrap-anywhere ${name ? "" : "text-muted"}`}
-        noun="campaign"
-        name={title}
-        onRename={(newTitle) => campaignDraft.set({ ...draft, title: newTitle })}
-      />
-      {setup.firstSceneId ? (
-        <OpeningScene noteId={setup.firstSceneId} />
-      ) : (
-        <p className="px-4 text-center chat-text text-muted">
-          Choose how it starts, or begin with a blank page.
-        </p>
-      )}
-      <div className="flex flex-wrap justify-center gap-2">
-        {slots.map(({ key, label }) => (
-          <NoteCredit
-            key={key}
-            label={label}
-            selected={findNote(setup[key])}
-            notes={allNotes.filter(({ id }) => id === setup[key] || !chosenIds.includes(id))}
-            usedIds={new Set(setups.map((saved) => saved[key]))}
-            onSelect={(noteId) =>
-              campaignDraft.set(
-                chooseNote({ ...campaignDraft.get(), ...setup }, key, noteId, setups),
-              )
-            }
-          />
-        ))}
-      </div>
-      <div className="grid justify-items-center gap-2">
-        <Button
-          variant="primary"
-          className="h-9 px-5"
-          disabled={isStarting}
-          onClick={() => void start()}
-        >
-          Begin
-        </Button>
-        {preview && preview.noteCount > 0 && <p className="text-muted">{formatPreview(preview)}</p>}
+      <div className="chat-column">
+        <div className="mx-chat-gutter grid grid-cols-1 justify-items-center gap-6">
+          <div className="grid w-full grid-cols-1 justify-items-center gap-4">
+            <RenameButton
+              className={`h-auto max-w-full px-3.5 py-1 story-title wrap-anywhere ${name ? "" : "text-muted"}`}
+              noun="campaign"
+              name={title}
+              onRename={(newTitle) => campaignDraft.set({ ...draft, title: newTitle })}
+            />
+            <div className="grid w-full grid-cols-3 gap-2">
+              {slots.map(({ key, label }) => (
+                <NoteCredit
+                  key={key}
+                  label={label}
+                  selected={findNote(setup[key])}
+                  notes={allNotes.filter(({ id }) => id === setup[key] || !chosenIds.includes(id))}
+                  usedIds={new Set(setups.map((saved) => saved[key]))}
+                  onSelect={(noteId) =>
+                    campaignDraft.set(
+                      chooseNote({ ...campaignDraft.get(), ...setup }, key, noteId, setups),
+                    )
+                  }
+                />
+              ))}
+            </div>
+          </div>
+          <div className="grid h-48 w-full grid-cols-1 content-center">
+            {setup.firstSceneId ? (
+              <OpeningScene noteId={setup.firstSceneId} />
+            ) : (
+              <p className="text-center chat-text text-balance text-muted">
+                Choose a first scene, or begin with a blank page.
+              </p>
+            )}
+          </div>
+          <div className="grid justify-items-center gap-2">
+            <Button
+              variant="primary"
+              className="h-9 px-5"
+              disabled={isStarting}
+              onClick={() => void start()}
+            >
+              Begin
+            </Button>
+            <p className="min-h-5 text-muted">
+              {preview && preview.noteCount > 0 && formatPreview(preview)}
+            </p>
+          </div>
+        </div>
       </div>
     </ScrollArea>
   );

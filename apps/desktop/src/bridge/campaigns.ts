@@ -3,7 +3,7 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { Chat } from "#bridge/chats.ts";
 
 export const CampaignSetup = Schema.Struct({
-  premiseId: Schema.NullOr(Schema.String),
+  scenarioId: Schema.NullOr(Schema.String),
   firstSceneId: Schema.NullOr(Schema.String),
   instructionsId: Schema.NullOr(Schema.String),
 });

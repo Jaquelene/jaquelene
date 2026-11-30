@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import type { CampaignPreview, CampaignSetup } from "#bridge/campaigns.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 
-export function useCampaignPreview({ premiseId, firstSceneId, instructionsId }: CampaignSetup) {
+export function useCampaignPreview({ scenarioId, firstSceneId, instructionsId }: CampaignSetup) {
   const [preview, setPreview] = useState<CampaignPreview>();
 
   useEffect(() => {
     const controller = new AbortController();
-    const setup = { premiseId, firstSceneId, instructionsId };
+    const setup = { scenarioId, firstSceneId, instructionsId };
     callBackend((backend) => backend.PreviewCampaign(setup), controller.signal).then(
       setPreview,
       () => {
@@ -15,7 +15,7 @@ export function useCampaignPreview({ premiseId, firstSceneId, instructionsId }: 
       },
     );
     return () => controller.abort();
-  }, [premiseId, firstSceneId, instructionsId]);
+  }, [scenarioId, firstSceneId, instructionsId]);
 
   return preview;
 }

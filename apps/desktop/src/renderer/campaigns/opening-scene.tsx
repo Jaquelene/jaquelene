@@ -21,23 +21,21 @@ export function OpeningScene({ noteId }: { noteId: string }) {
   if (!note) return null;
 
   return (
-    <div className="chat-column select-text">
-      <div data-entrance="opening" className="mx-chat-gutter">
-        <ScrollArea className="max-h-56 [--scroll-fade:7rem]">
-          <Reply
-            key={note.id}
-            message={{
-              id: note.id,
-              versionIds: [],
-              role: "assistant",
-              status: "complete",
-              thinking: "",
-              text: replaceNoteLinks(note.text, namedNotes).trim(),
-              error: null,
-            }}
-          />
-        </ScrollArea>
-      </div>
+    <div data-entrance="opening" className="select-text">
+      <ScrollArea className="max-h-48 [--scroll-fade:6rem]">
+        <Reply
+          key={note.id}
+          message={{
+            id: note.id,
+            versionIds: [],
+            role: "assistant",
+            status: "complete",
+            thinking: "",
+            text: replaceNoteLinks(note.text, namedNotes).trim(),
+            error: null,
+          }}
+        />
+      </ScrollArea>
     </div>
   );
 }
