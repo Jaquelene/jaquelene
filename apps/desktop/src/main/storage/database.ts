@@ -117,10 +117,7 @@ const layerSecureDelete = Layer.effectDiscard(
 );
 
 const layerNonBlocking = Layer.effectDiscard(
-  Effect.gen(function* () {
-    const sql = yield* SqlClient.SqlClient;
-    yield* sql`PRAGMA busy_timeout = 0`;
-  }),
+  Effect.flatMap(SqlClient.SqlClient, (sql) => sql`PRAGMA busy_timeout = 0`),
 );
 
 export const layerDatabase = Layer.unwrap(

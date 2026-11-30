@@ -165,7 +165,7 @@ export class ChatStore extends Context.Service<
           `.pipe(Effect.asVoid, runQuery),
         delete: (chatIds) =>
           sql`DELETE FROM chats WHERE ${sql.in("id", chatIds)}`.pipe(
-            Effect.andThen(writeAheadLog.empty),
+            Effect.andThen(writeAheadLog.truncate),
             runQuery,
           ),
         stopUnfinishedReplies:

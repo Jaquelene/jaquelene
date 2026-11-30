@@ -80,7 +80,7 @@ export class NoteStore extends Context.Service<
         delete: (noteIds) =>
           write(
             sql`DELETE FROM notes WHERE ${sql.in("id", noteIds)}`.pipe(
-              Effect.andThen(writeAheadLog.empty),
+              Effect.andThen(writeAheadLog.truncate),
             ),
           ),
       });
