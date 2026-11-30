@@ -50,6 +50,7 @@
   --color-line: var(--theme-line);
   --color-fill: var(--theme-fill);
   --color-selected: var(--theme-selected);
+  --color-bubble: var(--theme-bubble);
   --color-foreground: var(--theme-foreground);
   --color-muted: var(--theme-muted);
   --color-track: var(--theme-track);
