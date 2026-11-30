@@ -1,5 +1,5 @@
 import { EditorView, keymap, ViewPlugin } from "@codemirror/view";
-import { linkStyles } from "#markdown/editor/link-styles.ts";
+import { findHrefAtCursor, findHrefAtElement } from "#markdown/editor/link-decorations.ts";
 
 function openLink(href: string) {
   window.open(href, "_blank", "noreferrer");
@@ -7,16 +7,7 @@ function openLink(href: string) {
 
 function findClickedHref({ button, metaKey, target }: MouseEvent) {
   if (button !== 0 || !metaKey || !(target instanceof Element)) return undefined;
-  return target.closest<HTMLElement>("[data-href]")?.dataset.href;
-}
-
-function findHrefAtCursor(view: EditorView): string | undefined {
-  const { head } = view.state.selection.main;
-  let href: string | undefined;
-  view.plugin(linkStyles)?.decorations.between(head, head, (_from, _to, { spec }) => {
-    href ??= spec.attributes?.["data-href"];
-  });
-  return href;
+  return findHrefAtElement(target);
 }
 
 function openAtCursor(view: EditorView, event: KeyboardEvent) {
