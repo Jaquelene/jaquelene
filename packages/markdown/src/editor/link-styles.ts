@@ -1,6 +1,7 @@
 import { syntaxTree } from "@codemirror/language";
 import type { Range } from "@codemirror/state";
 import { Decoration, type EditorView } from "@codemirror/view";
+import { styleTags } from "@lezer/highlight";
 import { visibleDecorations } from "#markdown/editor/visible-decorations.ts";
 import { getHref, getLinkParts } from "#markdown/syntax.ts";
 
@@ -33,5 +34,7 @@ function decorate({ state, visibleRanges }: EditorView) {
   }
   return Decoration.set(decorations, true);
 }
+
+export const unstyledLinkMarks = { props: [styleTags({ LinkMark: [] })] };
 
 export const linkStyles = visibleDecorations(decorate);

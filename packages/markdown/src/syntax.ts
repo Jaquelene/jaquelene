@@ -36,13 +36,13 @@ function removeEscapes(text: string) {
 }
 
 export function getAddress(url: string) {
-  return removeEscapes(url.replace(/^<|>$/g, ""));
+  return removeEscapes(url.replace(/^<(.*)>$/, "$1"));
 }
 
 export function getHref(url: string) {
   const address = getAddress(url);
   const href = /^www\./i.test(address) ? `https://${address}` : address;
-  return /^https:\/\//i.test(href) ? href : undefined;
+  return /^https:\/\//i.test(href) && URL.canParse(href) ? href : undefined;
 }
 
 export interface MarkdownLink {

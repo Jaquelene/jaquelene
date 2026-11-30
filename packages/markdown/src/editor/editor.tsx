@@ -3,7 +3,7 @@ import { insertNewlineContinueMarkup, markdown } from "@codemirror/lang-markdown
 import { syntaxHighlighting } from "@codemirror/language";
 import { EditorState, Prec, Text } from "@codemirror/state";
 import { EditorView, keymap, placeholder as showPlaceholder } from "@codemirror/view";
-import { styleTags, tagHighlighter, tags } from "@lezer/highlight";
+import { tagHighlighter, tags } from "@lezer/highlight";
 import { cn } from "cn";
 import {
   type ComponentType,
@@ -19,7 +19,7 @@ import type { RenderLink } from "#markdown/custom-link.tsx";
 import { formattingKeymap } from "#markdown/editor/formatting.ts";
 import { hangingIndents } from "#markdown/editor/hanging-indents.ts";
 import { type LinkChip, linkChips } from "#markdown/editor/link-chips.ts";
-import { linkStyles } from "#markdown/editor/link-styles.ts";
+import { linkStyles, unstyledLinkMarks } from "#markdown/editor/link-styles.ts";
 import { type Trigger, triggers } from "#markdown/editor/triggers.ts";
 import { type MarkdownLink, markdownSyntax } from "#markdown/syntax.ts";
 
@@ -35,8 +35,6 @@ const highlighter = tagHighlighter([
   { tag: tags.monospace, class: "md-code" },
   { tag: tags.quote, class: "md-quote" },
 ]);
-
-const unstyledLinkMarks = { props: [styleTags({ LinkMark: [] })] };
 
 const writing = [
   history(),
