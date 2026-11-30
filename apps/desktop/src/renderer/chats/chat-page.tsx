@@ -44,7 +44,7 @@ export function ChatPage({ loadedChat }: { loadedChat: OpenChat }) {
     );
   }
 
-  function confirmDelete(messageId: string) {
+  function requestDelete(messageId: string) {
     const index = messages.findIndex(({ id }) => id === messageId);
     const focusComposer = () => {
       composer.current?.focus();
@@ -80,7 +80,7 @@ export function ChatPage({ loadedChat }: { loadedChat: OpenChat }) {
             isLatest={message === latest}
             onEdit={setEditingId}
             onRegenerate={regenerate}
-            onDelete={confirmDelete}
+            onDelete={requestDelete}
             onSelectVersion={selectVersion}
           />
         )}

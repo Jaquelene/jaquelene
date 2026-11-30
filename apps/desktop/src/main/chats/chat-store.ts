@@ -31,7 +31,11 @@ export class ChatStore extends Context.Service<
     readonly create: (chat: Chat, turn: Turn) => Effect.Effect<void>;
     readonly append: (chatId: string, turn: Turn) => Effect.Effect<void>;
     readonly editMessage: (chatId: string, messageId: string, text: string) => Effect.Effect<void>;
-    readonly deleteFrom: (chatId: string, messageId: string) => Effect.Effect<void>;
+    readonly deleteMessages: (
+      chatId: string,
+      firstId: string,
+      lastId: string,
+    ) => Effect.Effect<void>;
     readonly addReply: (chatId: string, reply: StoredMessage) => Effect.Effect<StoredMessage>;
     readonly selectVersion: (chatId: string, messageId: string) => Effect.Effect<void>;
     readonly saveReply: (reply: StoredMessage) => Effect.Effect<void>;
@@ -126,23 +130,32 @@ export class ChatStore extends Context.Service<
             yield* continueFrom(chatId, turn.reply, now);
           }).pipe(sql.withTransaction, dieWithoutContent),
         editMessage: (chatId, messageId, text) =>
-          sql`
-            UPDATE messages SET text = ${text} WHERE id = ${messageId} AND chat_id = ${chatId}
-          `.pipe(Effect.asVoid, dieWithoutContent),
-        deleteFrom: (chatId, messageId) =>
           Effect.gen(function* () {
-            const [message] = yield* sql<{ parentId: string | null }>`
-              SELECT parent_id FROM messages WHERE id = ${messageId} AND chat_id = ${chatId}
+            const [message] = yield* sql`
+              UPDATE messages SET text = ${text}
+              WHERE id = ${messageId} AND chat_id = ${chatId}
+              RETURNING id
             `;
-            if (!message?.parentId) {
-              return yield* Effect.die(new Error(`Nothing comes before message ${messageId}`));
+            if (!message) yield* Effect.die(new Error(`Message ${messageId} does not exist`));
+          }).pipe(dieWithoutContent),
+        deleteMessages: (chatId, firstId, lastId) =>
+          Effect.gen(function* () {
+            const [first] = yield* sql<{ parentId: string }>`
+              SELECT messages.parent_id
+              FROM chats
+              JOIN messages ON messages.chat_id = chats.id
+              WHERE chats.id = ${chatId} AND chats.last_message_id = ${lastId}
+                AND messages.id = ${firstId} AND messages.parent_id IS NOT NULL
+            `;
+            if (!first) {
+              return yield* Effect.die(
+                new Error(`Can't delete messages ${firstId} to ${lastId} from chat ${chatId}`),
+              );
             }
-            yield* sql`
-              UPDATE chats SET last_message_id = ${message.parentId} WHERE id = ${chatId}
-            `;
+            yield* sql`UPDATE chats SET last_message_id = ${first.parentId} WHERE id = ${chatId}`;
             yield* sql`
               WITH RECURSIVE deleted (id) AS (
-                SELECT id FROM messages WHERE parent_id = ${message.parentId}
+                SELECT id FROM messages WHERE parent_id = ${first.parentId}
                 UNION ALL
                 SELECT messages.id FROM deleted JOIN messages ON messages.parent_id = deleted.id
               )

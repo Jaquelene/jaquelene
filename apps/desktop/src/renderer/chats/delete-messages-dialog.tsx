@@ -14,8 +14,10 @@ export function DeleteMessagesDialog({ chatId, messages, deletePrompt }: Props) 
   return (
     <DeleteDialog
       deletePrompt={deletePrompt}
-      onDelete={([messageId]) =>
-        callBackend((backend) => backend.DeleteMessagesFrom({ chatId, messageId }))
+      onDelete={(ids) =>
+        callBackend((backend) =>
+          backend.DeleteMessages({ chatId, firstId: ids[0], lastId: ids[ids.length - 1] }),
+        )
       }
       renderWarning={(items) => <OtherVersionsWarning messages={messages.slice(-items.length)} />}
     />
@@ -28,7 +30,5 @@ function OtherVersionsWarning({ messages }: Pick<Props, "messages">) {
   );
 
   if (count === 0) return null;
-  return count === 1
-    ? " 1 other version will be deleted too."
-    : ` ${count} other versions will be deleted too.`;
+  return ` ${count} other ${count === 1 ? "version" : "versions"} will be deleted too.`;
 }
