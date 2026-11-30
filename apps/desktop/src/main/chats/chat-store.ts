@@ -2,8 +2,8 @@ import { Context, Effect, Layer, Schema, Struct } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { type Chat, ChatMessage } from "#bridge/chats.ts";
 import { ModelChoice } from "#bridge/providers.ts";
-import { emptyWriteAheadLog } from "#main/storage/database.ts";
-import { dieWithoutContent } from "#main/storage/die-without-content.ts";
+import { runQuery } from "#main/storage/run-query.ts";
+import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
 
 const ChatRow = Schema.Struct({
   id: Schema.String,
@@ -41,6 +41,7 @@ export class ChatStore extends Context.Service<
   static readonly layer = Layer.effect(ChatStore)(
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
+      const writeAheadLog = yield* WriteAheadLog;
 
       const findChats = SqlSchema.findAll({
         Request: Schema.Void,
@@ -104,16 +105,16 @@ export class ChatStore extends Context.Service<
       return ChatStore.of({
         list: findChats(undefined).pipe(
           Effect.map((rows) => rows.map(({ id, title, ...choice }) => ({ id, title, choice }))),
-          dieWithoutContent,
+          runQuery,
         ),
-        messages: (chatId) => findMessages(chatId).pipe(dieWithoutContent),
+        messages: (chatId) => findMessages(chatId).pipe(runQuery),
         create: ({ id, title, choice }, turn) =>
           Effect.gen(function* () {
             const now = Date.now();
             const chat = { id, title, ...choice, lastMessageId: turn.reply.id, updatedAt: now };
             yield* sql`INSERT INTO chats ${sql.insert(chat)}`;
             yield* insertTurn(id, null, turn, now);
-          }).pipe(sql.withTransaction, dieWithoutContent),
+          }).pipe(sql.withTransaction, runQuery),
         append: (chatId, turn) =>
           Effect.gen(function* () {
             const now = Date.now();
@@ -123,11 +124,11 @@ export class ChatStore extends Context.Service<
             if (!chat) return yield* Effect.die(new Error(`Chat ${chatId} does not exist`));
             yield* insertTurn(chatId, chat.lastMessageId, turn, now);
             yield* continueFrom(chatId, turn.reply, now);
-          }).pipe(sql.withTransaction, dieWithoutContent),
+          }).pipe(sql.withTransaction, runQuery),
         editMessage: (chatId, messageId, text) =>
           sql`
             UPDATE messages SET text = ${text} WHERE id = ${messageId} AND chat_id = ${chatId}
-          `.pipe(Effect.asVoid, dieWithoutContent),
+          `.pipe(Effect.asVoid, runQuery),
         addVersion: (chatId, reply) =>
           Effect.gen(function* () {
             const now = Date.now();
@@ -144,7 +145,7 @@ export class ChatStore extends Context.Service<
             yield* insertMessage(chatId, first.parentId, reply, now);
             yield* continueFrom(chatId, reply, now);
             return { ...reply, versionIds: [...versions.map(({ id }) => id), reply.id] };
-          }).pipe(sql.withTransaction, dieWithoutContent),
+          }).pipe(sql.withTransaction, runQuery),
         selectVersion: (chatId, messageId) =>
           sql`
             UPDATE chats
@@ -155,22 +156,22 @@ export class ChatStore extends Context.Service<
               JOIN messages AS latest ON latest.parent_id = version.parent_id
               WHERE version.id = ${messageId} AND latest.id = chats.last_message_id
             )
-          `.pipe(Effect.asVoid, dieWithoutContent),
+          `.pipe(Effect.asVoid, runQuery),
         saveReply: ({ id, status, thinking, text, error }) =>
           sql`
             UPDATE messages
             SET status = ${status}, thinking = ${thinking}, text = ${text}, error = ${error}
             WHERE id = ${id}
-          `.pipe(Effect.asVoid, dieWithoutContent),
+          `.pipe(Effect.asVoid, runQuery),
         delete: (chatIds) =>
           sql`DELETE FROM chats WHERE ${sql.in("id", chatIds)}`.pipe(
-            Effect.andThen(emptyWriteAheadLog(sql)),
-            dieWithoutContent,
+            Effect.andThen(writeAheadLog.empty),
+            runQuery,
           ),
         stopUnfinishedReplies:
           sql`UPDATE messages SET status = 'stopped' WHERE status = 'streaming'`.pipe(
             Effect.asVoid,
-            dieWithoutContent,
+            runQuery,
           ),
       });
     }),
