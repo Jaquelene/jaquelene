@@ -25,7 +25,7 @@ export function RenameButton({ className, noun, name, onRename }: Props & { clas
         render={<Button variant="ghost" className={className} />}
         aria-label={`Rename ${name}`}
       >
-        {name}
+        <span className="truncate">{name}</span>
       </Dialog.Trigger>
       <Dialog.Content>
         <Dialog.Title className="sr-only">{`Rename ${noun}`}</Dialog.Title>

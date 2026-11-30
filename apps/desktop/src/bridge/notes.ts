@@ -13,6 +13,12 @@ export const Note = Schema.Struct({
 });
 export type Note = typeof Note.Type;
 
+export const NoteExcerpt = Schema.Struct({
+  id: Schema.String,
+  excerpt: Schema.String,
+});
+export type NoteExcerpt = typeof NoteExcerpt.Type;
+
 export const defaultNoteName = "Untitled";
 
 export function getNoteName({ name }: NoteSummary) {
@@ -50,6 +56,7 @@ const NoteTargets = { noteIds: Schema.Array(Schema.String) };
 export class NoteRpcs extends RpcGroup.make(
   Rpc.make("WatchNotes", { success: Schema.Array(NoteSummary), stream: true }),
   Rpc.make("GetNote", { payload: { id: Schema.String }, success: Schema.NullOr(Note) }),
+  Rpc.make("GetNoteExcerpts", { success: Schema.Array(NoteExcerpt) }),
   Rpc.make("CreateNote", { payload: NoteSummary.fields }),
   Rpc.make("SaveNote", { payload: Note.fields }),
   Rpc.make("CountLinkingNotes", { payload: NoteTargets, success: Schema.Number }),

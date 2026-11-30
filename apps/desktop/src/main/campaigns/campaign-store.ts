@@ -29,8 +29,11 @@ export class CampaignStore extends Context.Service<
       const findSetups = SqlSchema.findAll({
         Request: Schema.Void,
         Result: CampaignSetup,
-        execute: () =>
-          sql`SELECT scenario_id, instructions_id, first_scene_id FROM campaign_setups`,
+        execute: () => sql`
+          SELECT scenario_id, instructions_id, first_scene_id
+          FROM campaign_setups
+          ORDER BY id DESC
+        `,
       });
 
       const findNotes = SqlSchema.findAll({
@@ -55,13 +58,7 @@ export class CampaignStore extends Context.Service<
                 sql`INSERT INTO campaign_notes ${sql.insert({ ...note, chatId, noteId: id, position })}`,
               { discard: true },
             );
-            if (setup.scenarioId === null) return;
-            yield* sql`
-              INSERT INTO campaign_setups ${sql.insert(setup)}
-              ON CONFLICT (scenario_id) DO UPDATE SET
-                instructions_id = excluded.instructions_id,
-                first_scene_id = excluded.first_scene_id
-            `;
+            yield* sql`INSERT INTO campaign_setups ${sql.insert(setup)}`;
           }).pipe(sql.withTransaction, runQuery),
       });
     }),

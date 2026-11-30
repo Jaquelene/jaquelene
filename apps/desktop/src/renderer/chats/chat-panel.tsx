@@ -36,11 +36,10 @@ export function ChatPanel({ fits, isOpen, onOpenChange, children }: Props) {
         <Toggle aria-controls={id} aria-expanded={isOpen} onClick={() => onOpenChange(!isOpen)} />
       </Shell.PanelHeaderActions>
       <aside
-        data-entrance="panel"
         id={id}
         aria-label={label}
         inert={!isOpen}
-        className={`pointer-events-none chat-cards transition-transform duration-200 ease-out ${isOpen ? "" : "translate-x-chat-inset"} [&_button]:pointer-events-auto`}
+        className={`pointer-events-none absolute top-3 right-3 grid w-chat-panel gap-2 transition-transform duration-200 ease-out ${isOpen ? "" : "translate-x-chat-inset"} [&_button]:pointer-events-auto`}
       >
         {children}
       </aside>

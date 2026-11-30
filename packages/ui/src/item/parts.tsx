@@ -49,6 +49,18 @@ export function Root({ className, ...props }: WithClassName<Field.Root.Props>) {
   );
 }
 
+export function Choice({ className, ...props }: ComponentProps<"label">) {
+  return (
+    <label
+      {...props}
+      className={cn(
+        "interactive relative -mx-4 flex min-h-16 items-center justify-between gap-6 px-4 py-2 -outline-offset-2 outline-accent first:rounded-t-xl last:rounded-b-xl has-focus-visible:outline-2",
+        className,
+      )}
+    />
+  );
+}
+
 export function Content({ className, ...props }: ComponentProps<"div">) {
   return <div {...props} className={cn("grid min-w-0 gap-0.5", className)} />;
 }

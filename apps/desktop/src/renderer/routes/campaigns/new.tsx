@@ -8,15 +8,16 @@ export const Route = createFileRoute("/campaigns/new")({
   preload: false,
   gcTime: 0,
   loader: async ({ abortController: { signal } }) => {
-    const [setups] = await Promise.all([
+    const [pastSetups, excerpts] = await Promise.all([
       callBackend((backend) => backend.GetCampaignSetups(), signal),
+      callBackend((backend) => backend.GetNoteExcerpts(), signal),
       notes.load(),
     ]);
-    return setups;
+    return { pastSetups, excerpts };
   },
   component: NewCampaign,
 });
 
 function NewCampaign() {
-  return <NewCampaignPage setups={Route.useLoaderData()} />;
+  return <NewCampaignPage {...Route.useLoaderData()} />;
 }

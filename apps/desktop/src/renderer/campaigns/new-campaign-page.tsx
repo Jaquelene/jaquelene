@@ -1,61 +1,89 @@
+import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
+import { Item } from "@jaquelene/ui/item";
+import { ScrollArea } from "@jaquelene/ui/scroll-area";
+import { Tabs } from "@jaquelene/ui/tabs";
 import { toasts } from "@jaquelene/ui/toast";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
-import type { CampaignPreview, CampaignSetup } from "#bridge/campaigns.ts";
-import { getNoteName } from "#bridge/notes.ts";
+import { useRef, useState } from "react";
+import type { CampaignSetup } from "#bridge/campaigns.ts";
+import { getNoteName, type NoteExcerpt, replaceNoteLinks } from "#bridge/notes.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import {
   campaignDraft,
-  chooseNote,
+  type CampaignStep,
   emptyCampaignDraft,
+  fillSetup,
 } from "#renderer/campaigns/campaign-draft.ts";
-import { NoteExcerpt } from "#renderer/campaigns/note-excerpt.tsx";
-import { OpeningScene } from "#renderer/campaigns/opening-scene.tsx";
-import { SetupCard } from "#renderer/campaigns/setup-card.tsx";
-import { useCampaignPreview } from "#renderer/campaigns/use-campaign-preview.ts";
-import { ChatFooter } from "#renderer/chats/chat-footer.tsx";
-import { ChatLayout } from "#renderer/chats/chat-layout.tsx";
-import { formatTokens } from "#renderer/format-tokens.ts";
-import { RenameButton } from "#renderer/items/rename-button.tsx";
+import { CampaignReview } from "#renderer/campaigns/campaign-review.tsx";
+import { NoteChoices } from "#renderer/campaigns/note-choices.tsx";
 import { notes, saveNotes } from "#renderer/notes/notes.ts";
 import { useStore } from "#renderer/store.ts";
 
-const charactersPerToken = 4;
-
-const slots = [
-  { key: "instructionsId", label: "Instructions", description: "How the model should write" },
+const choices = [
+  {
+    key: "instructionsId",
+    label: "Instructions",
+    question: "How should the story be told?",
+    description: "You can reuse instructions in any campaign",
+  },
   {
     key: "scenarioId",
     label: "Scenario",
-    description: "The world, its people and what’s going on",
+    question: "What’s the story about?",
+    description: "Notes your scenario links to are included",
   },
-  { key: "firstSceneId", label: "First scene", description: "How the story opens" },
+  {
+    key: "firstSceneId",
+    label: "First scene",
+    question: "How does it open?",
+    description: "This is the first thing you’ll read",
+  },
 ] as const;
 
-function formatPreview({ noteCount, characterCount }: CampaignPreview) {
-  if (noteCount === 0) return "No notes included";
-  const tokens = formatTokens(Math.ceil(characterCount / charactersPerToken));
-  return `${noteCount} ${noteCount === 1 ? "note" : "notes"} · about ${tokens} tokens`;
+const steps: readonly CampaignStep[] = [...choices.map(({ key }) => key), "review"];
+
+interface Props {
+  pastSetups: readonly CampaignSetup[];
+  excerpts: readonly NoteExcerpt[];
 }
 
-export function NewCampaignPage({ setups }: { setups: readonly CampaignSetup[] }) {
+export function NewCampaignPage({ pastSetups, excerpts }: Props) {
   const navigate = useNavigate();
   const draft = useStore(campaignDraft);
   const allNotes = useStore(notes) ?? [];
   const [isStarting, setIsStarting] = useState(false);
+  const viewport = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
 
-  const findNote = (noteId: string | null) => allNotes.find(({ id }) => id === noteId);
-  const scenario = findNote(draft.scenarioId);
-  const setup: CampaignSetup = {
-    scenarioId: scenario?.id ?? null,
-    firstSceneId: findNote(draft.firstSceneId)?.id ?? null,
-    instructionsId: findNote(draft.instructionsId)?.id ?? null,
-  };
+  const setup = fillSetup(draft, pastSetups, allNotes);
   const chosenIds = Object.values(setup);
-  const name = draft.title || (scenario && getNoteName(scenario));
-  const title = name || "Untitled campaign";
-  const preview = useCampaignPreview(setup);
+  const stepIndex = steps.indexOf(draft.step);
+  const choice = choices.find(({ key }) => key === draft.step);
+
+  function findName(noteId: string | null) {
+    const note = allNotes.find(({ id }) => id === noteId);
+    return note && getNoteName(note);
+  }
+
+  const title = draft.title || findName(setup.scenarioId) || "Untitled campaign";
+
+  function update(changes: Partial<typeof draft>) {
+    campaignDraft.set({ ...campaignDraft.get(), ...changes });
+  }
+
+  function openStep(step: CampaignStep) {
+    update({ step });
+    viewport.current?.scrollTo({ top: 0 });
+  }
+
+  function moveBy(offset: number) {
+    const step = steps[stepIndex + offset];
+    if (!step) return;
+    openStep(step);
+    panel.current?.focus({ preventScroll: true });
+  }
 
   async function start() {
     setIsStarting(true);
@@ -64,11 +92,7 @@ export function NewCampaignPage({ setups }: { setups: readonly CampaignSetup[] }
       const { id: campaignId } = await callBackend((backend) =>
         backend.StartCampaign({ ...setup, title }),
       );
-      await navigate({
-        to: "/campaigns/$campaignId",
-        params: { campaignId },
-        viewTransition: { types: ["begin"] },
-      });
+      await navigate({ to: "/campaigns/$campaignId", params: { campaignId } });
       campaignDraft.set(emptyCampaignDraft);
     } catch {
       setIsStarting(false);
@@ -76,71 +100,109 @@ export function NewCampaignPage({ setups }: { setups: readonly CampaignSetup[] }
     }
   }
 
-  const cards = slots.map(({ key, ...slot }) => {
-    const selected = findNote(setup[key]);
-    return (
-      <SetupCard
-        key={key}
-        {...slot}
-        selected={selected}
-        notes={allNotes.filter(({ id }) => id === setup[key] || !chosenIds.includes(id))}
-        usedIds={new Set(setups.map((saved) => saved[key]))}
-        onSelect={(noteId) =>
-          campaignDraft.set(chooseNote({ ...campaignDraft.get(), ...setup }, key, noteId, setups))
-        }
-      >
-        {selected && key !== "firstSceneId" && <NoteExcerpt noteId={selected.id} />}
-      </SetupCard>
-    );
-  });
+  const footer = (
+    <div className="border-t border-line">
+      <div className="mx-auto flex h-11 max-w-2xl items-center justify-end gap-2 px-6">
+        {stepIndex > 0 && (
+          <Button variant="ghost" className="mr-auto -ml-2.5" onClick={() => moveBy(-1)}>
+            Back
+          </Button>
+        )}
+        {choice ? (
+          <>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                update({ [choice.key]: null });
+                moveBy(1);
+              }}
+            >
+              Skip
+            </Button>
+            <Button
+              variant="primary"
+              disabled={setup[choice.key] === null}
+              onClick={() => moveBy(1)}
+            >
+              Continue
+            </Button>
+          </>
+        ) : (
+          <Button
+            variant="primary"
+            disabled={isStarting}
+            onClick={({ detail: clickCount }) => {
+              if (clickCount <= 1) void start();
+            }}
+          >
+            Begin
+          </Button>
+        )}
+      </div>
+    </div>
+  );
 
   return (
-    <div className="story-glow h-full">
-      <ChatLayout
-        isPanelOpen
-        renderPanel={(fits) =>
-          fits && (
-            <aside data-entrance="panel" aria-label="Setup" className="chat-cards">
-              {cards}
-            </aside>
-          )
-        }
-        footer={
-          <ChatFooter>
-            <div className="chat-box flex items-center justify-between gap-4">
-              <p className="pl-1 text-muted">{preview && formatPreview(preview)}</p>
-              <Button variant="primary" disabled={isStarting} onClick={() => void start()}>
-                Begin
-              </Button>
-            </div>
-          </ChatFooter>
-        }
+    <Tabs.Root value={draft.step} onValueChange={openStep} className="h-full">
+      <ScrollArea
+        ref={viewport}
+        className="h-full"
+        contentClassName="mx-auto grid max-w-2xl grid-cols-1 gap-6 px-6 py-8"
+        footer={footer}
       >
-        {(panelFits) => (
-          <div className="chat-column select-text">
-            <div className="mx-chat-gutter grid grid-cols-1 gap-6 py-8">
-              {!panelFits && (
-                <aside aria-label="Setup" className="grid w-full grid-cols-1 gap-2">
-                  {cards}
-                </aside>
+        <Tabs.List aria-label="Steps" className="@container w-full whitespace-nowrap">
+          {choices.map(({ key, label }) => (
+            <Tabs.Tab key={key} value={key} className="flex-1 justify-center gap-1.5 px-0">
+              {label}
+              {setup[key] && (
+                <HugeiconsIcon
+                  role="img"
+                  aria-label="Chosen"
+                  icon={Tick02Icon}
+                  className="hidden size-3.5 @sm:block"
+                />
               )}
-              <RenameButton
-                className={`-mx-3.5 h-auto max-w-full justify-self-start px-3.5 py-1 text-left story-title wrap-anywhere ${name ? "" : "text-muted"}`}
-                noun="campaign"
-                name={title}
-                onRename={(newTitle) => campaignDraft.set({ ...draft, title: newTitle })}
-              />
-              {setup.firstSceneId ? (
-                <OpeningScene key={setup.firstSceneId} noteId={setup.firstSceneId} />
-              ) : (
-                <p className="chat-text text-muted">
-                  Choose a first scene, or begin with a blank page.
-                </p>
+            </Tabs.Tab>
+          ))}
+          <Tabs.Tab value="review" className="flex-1 justify-center px-0">
+            Review
+          </Tabs.Tab>
+          <Tabs.Indicator />
+        </Tabs.List>
+        <Tabs.Panel
+          ref={panel}
+          value={draft.step}
+          tabIndex={-1}
+          className="outline-none"
+          render={<Item.Sections />}
+        >
+          {choice ? (
+            <NoteChoices
+              key={choice.key}
+              question={choice.question}
+              description={choice.description}
+              notes={allNotes.filter(
+                ({ id }) => id === setup[choice.key] || !chosenIds.includes(id),
               )}
-            </div>
-          </div>
-        )}
-      </ChatLayout>
-    </div>
+              usedIds={new Set(pastSetups.map((past) => past[choice.key]))}
+              excerpts={
+                new Map(
+                  excerpts.map(({ id, excerpt }) => [id, replaceNoteLinks(excerpt, allNotes)]),
+                )
+              }
+              selectedId={setup[choice.key]}
+              onSelect={(noteId) => update({ [choice.key]: noteId })}
+            />
+          ) : (
+            <CampaignReview
+              title={title}
+              setup={setup}
+              choices={choices.map(({ key, label }) => ({ label, name: findName(setup[key]) }))}
+              onRename={(newTitle) => update({ title: newTitle })}
+            />
+          )}
+        </Tabs.Panel>
+      </ScrollArea>
+    </Tabs.Root>
   );
 }

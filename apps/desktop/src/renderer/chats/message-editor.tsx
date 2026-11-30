@@ -5,7 +5,6 @@ import type { MarkdownEditorHandle } from "@jaquelene/markdown/editor";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { useRef, useState } from "react";
 import { ChatBusy, type ChatMessage } from "#bridge/chats.ts";
-import { ChatFooter } from "#renderer/chats/chat-footer.tsx";
 import { ComposerBox } from "#renderer/chats/composer-box.tsx";
 import { editMessage } from "#renderer/chats/edit-message.ts";
 import { createStore, useStore } from "#renderer/store.ts";
@@ -52,7 +51,7 @@ export function MessageEditor({ chatId, message, onClose }: Props) {
   }
 
   return (
-    <ChatFooter>
+    <div className="chat-column pb-6">
       <ComposerBox
         editor={editor}
         draft={draft}
@@ -74,6 +73,6 @@ export function MessageEditor({ chatId, message, onClose }: Props) {
           <HugeiconsIcon icon={Tick02Icon} />
         </TooltipButton>
       </ComposerBox>
-    </ChatFooter>
+    </div>
   );
 }

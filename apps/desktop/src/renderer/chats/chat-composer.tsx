@@ -1,4 +1,3 @@
-import { ChatFooter } from "#renderer/chats/chat-footer.tsx";
 import { Composer, type ComposerProps } from "#renderer/chats/composer.tsx";
 import { useKeepsFocus } from "#renderer/items/use-keeps-focus.ts";
 import { useFavoriteShortcuts } from "#renderer/models/favorite-shortcuts.ts";
@@ -10,8 +9,8 @@ export function ChatComposer(props: Props) {
   useFavoriteShortcuts(props.modelSelection);
 
   return (
-    <ChatFooter>
+    <div className="chat-column pb-6">
       <Composer {...props} autoFocus={!keepsFocus} />
-    </ChatFooter>
+    </div>
   );
 }

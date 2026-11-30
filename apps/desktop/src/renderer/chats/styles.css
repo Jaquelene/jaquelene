@@ -21,14 +21,6 @@
   width: min(100% - var(--spacing-chat-margins), var(--spacing-chat-column));
 }
 
-@utility chat-box {
-  @apply surface-raised -mx-px rounded-2xl p-chat-gutter;
-}
-
-@utility chat-cards {
-  @apply absolute top-3 right-3 grid w-chat-panel gap-2;
-}
-
 @utility chat-text {
   font-family: var(--chat-font);
   font-size: var(--chat-text-size);
@@ -72,56 +64,4 @@
 
 :root[data-chat-text-size="larger"] {
   --chat-text-size: 1.0625rem;
-}
-
-:root:active-view-transition-type(begin) {
-  & [data-entrance="stage"] {
-    view-transition-name: chat-stage;
-    view-transition-group: contain;
-  }
-
-  & [data-entrance="opening"] {
-    view-transition-name: chat-opening;
-  }
-
-  & [data-entrance="composer"] {
-    view-transition-name: chat-composer;
-  }
-
-  & [data-entrance="panel"]:not([inert]) {
-    view-transition-name: chat-panel;
-  }
-
-  &::view-transition-group(*) {
-    animation-delay: 200ms;
-    animation-duration: 600ms;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  &::view-transition-old(*),
-  &::view-transition-new(*) {
-    animation-delay: 0s;
-    animation-duration: var(--default-transition-duration);
-  }
-
-  &::view-transition-old(chat-panel):only-child {
-    animation: 300ms ease-in both chat-panel-exit;
-  }
-}
-
-::view-transition-group-children(chat-stage) {
-  overflow: clip;
-  mask-image: linear-gradient(to top, transparent, black 2rem);
-}
-
-::view-transition-old(chat-composer),
-::view-transition-new(chat-composer) {
-  inset-block: auto 0;
-}
-
-@keyframes chat-panel-exit {
-  to {
-    opacity: 0;
-    translate: var(--spacing-chat-inset);
-  }
 }

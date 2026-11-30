@@ -6,9 +6,6 @@ import { callBackend } from "#renderer/backend/client.ts";
 import { ChatComposer } from "#renderer/chats/chat-composer.tsx";
 import { ChatDetails } from "#renderer/chats/chat-details.tsx";
 import { ChatLayout } from "#renderer/chats/chat-layout.tsx";
-import { ChatPanel } from "#renderer/chats/chat-panel.tsx";
-import { panelPreference } from "#renderer/chats/panel-preference.ts";
-import { usePreference } from "#renderer/preferences/preference.ts";
 import type { ChatUsage } from "#renderer/chats/chat-usage.ts";
 import { createOpenChat, type OpenChat } from "#renderer/chats/chats.ts";
 import type { ComposerHandle } from "#renderer/chats/composer.tsx";
@@ -33,7 +30,6 @@ export function ChatPage({ loadedChat, draft, usage, onDeleteAll }: Props) {
   const [openChat] = useState(() => createOpenChat(chatId));
   const { chat, messages } = useStore(openChat) ?? loadedChat;
   const modelSelection = useModelSelection(chat.choice);
-  const [isPanelOpen, setPanelOpen] = usePreference(panelPreference);
   const composer = useRef<ComposerHandle>(null);
   const [deletePrompt] = useState(() => createDeletePrompt("message"));
   const [editingId, setEditingId] = useState<string>();
@@ -128,20 +124,15 @@ export function ChatPage({ loadedChat, draft, usage, onDeleteAll }: Props) {
             {editing && <MessageEditor chatId={chatId} message={editing} onClose={closeEditor} />}
           </>
         }
-        isPanelOpen={isPanelOpen}
-        renderPanel={(fits) => (
-          <ChatPanel fits={fits} isOpen={isPanelOpen} onOpenChange={setPanelOpen}>
-            <ChatDetails
-              messages={messages}
-              usage={usage}
-              contextLimit={modelSelection.selected?.model.contextLength}
-            />
-          </ChatPanel>
-        )}
+        details={
+          <ChatDetails
+            messages={messages}
+            usage={usage}
+            contextLimit={modelSelection.selected?.model.contextLength}
+          />
+        }
       >
-        {() => (
-          <Transcript messages={messages} isReplying={isReplying} renderMessage={renderMessage} />
-        )}
+        <Transcript messages={messages} isReplying={isReplying} renderMessage={renderMessage} />
       </ChatLayout>
       <DeleteMessagesDialog chatId={chatId} deletePrompt={deletePrompt} />
     </>

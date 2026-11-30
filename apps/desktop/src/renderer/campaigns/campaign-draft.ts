@@ -1,41 +1,40 @@
 import type { CampaignSetup } from "#bridge/campaigns.ts";
+import type { NoteSummary } from "#bridge/notes.ts";
 import { createStore } from "#renderer/store.ts";
 
-interface CampaignDraft extends CampaignSetup {
+export type CampaignStep = keyof CampaignSetup | "review";
+
+interface CampaignDraft extends Partial<CampaignSetup> {
+  step: CampaignStep;
   title: string;
 }
 
-export const emptyCampaignDraft: CampaignDraft = {
-  title: "",
-  scenarioId: null,
-  firstSceneId: null,
-  instructionsId: null,
-};
+export const emptyCampaignDraft: CampaignDraft = { step: "instructionsId", title: "" };
 
 export const campaignDraft = createStore(emptyCampaignDraft);
 
-export function chooseNote(
-  draft: CampaignDraft,
-  slot: keyof CampaignSetup,
-  noteId: string | null,
-  setups: readonly CampaignSetup[],
-): CampaignDraft {
-  const chosen = { ...draft, [slot]: noteId };
-  if (slot !== "scenarioId") return chosen;
+export function fillSetup(
+  draft: Partial<CampaignSetup>,
+  pastSetups: readonly CampaignSetup[],
+  notes: readonly NoteSummary[],
+): CampaignSetup {
+  function findUnused(noteId: string | null | undefined, ...usedIds: unknown[]) {
+    const isAvailable = !usedIds.includes(noteId) && notes.some(({ id }) => id === noteId);
+    return noteId && isAvailable ? noteId : null;
+  }
 
-  const previous = setups.find(({ scenarioId }) => scenarioId === draft.scenarioId);
-  const next = setups.find(({ scenarioId }) => scenarioId === noteId);
-  const firstSceneId = draft.firstSceneId === previous?.firstSceneId ? null : draft.firstSceneId;
+  const scenarioId = findUnused(draft.scenarioId);
+  const lastSetup = pastSetups.at(0);
+  const lastScenarioSetup = pastSetups.find((past) => past.scenarioId === scenarioId);
+
   const instructionsId =
-    draft.instructionsId === previous?.instructionsId ? null : draft.instructionsId;
+    draft.instructionsId === undefined
+      ? findUnused(lastSetup?.instructionsId, scenarioId, draft.firstSceneId)
+      : findUnused(draft.instructionsId);
+  const firstSceneId =
+    draft.firstSceneId === undefined
+      ? findUnused(scenarioId && lastScenarioSetup?.firstSceneId, scenarioId, instructionsId)
+      : findUnused(draft.firstSceneId);
 
-  return {
-    ...chosen,
-    firstSceneId: firstSceneId ?? findUnused(next?.firstSceneId, instructionsId),
-    instructionsId: instructionsId ?? findUnused(next?.instructionsId, firstSceneId),
-  };
-}
-
-function findUnused(noteId: string | null | undefined, usedId: string | null) {
-  return noteId && noteId !== usedId ? noteId : null;
+  return { scenarioId, instructionsId, firstSceneId };
 }

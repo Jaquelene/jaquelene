@@ -45,7 +45,6 @@ export class Campaigns extends Context.Service<
           .map((note): CampaignNote => ({ ...note, role: getRole(note.id, setup) }));
 
         return {
-          noteCount: included.length,
           notes,
           background: buildBackground(notes, included),
           opening: replaceNoteLinks(firstScene?.text ?? "", included).trim(),
@@ -54,8 +53,8 @@ export class Campaigns extends Context.Service<
 
       return Campaigns.of({
         preview: Effect.fnUntraced(function* (setup) {
-          const { noteCount, background, opening } = yield* prepare(setup);
-          return { noteCount, characterCount: background.length + opening.length };
+          const { notes, background, opening } = yield* prepare(setup);
+          return { noteCount: notes.length, characterCount: background.length, opening };
         }),
         start: Effect.fnUntraced(function* (title, setup) {
           const { notes, opening } = yield* prepare(setup);
