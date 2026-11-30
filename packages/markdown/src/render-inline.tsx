@@ -1,6 +1,6 @@
 import type { SyntaxNode } from "@lezer/common";
 import { createElement, Fragment, type ReactNode } from "react";
-import { getLinkParts, unescape } from "./syntax.ts";
+import { getLinkParts, removeEscapes } from "./syntax.ts";
 
 const formats: Partial<Record<string, "em" | "strong" | "del">> = {
   Emphasis: "em",
@@ -88,7 +88,7 @@ function renderLink(node: SyntaxNode, text: string, insideLink: boolean) {
 }
 
 function getHref(url: string) {
-  const address = unescape(url.replace(/^<|>$/g, ""));
+  const address = removeEscapes(url.replace(/^<|>$/g, ""));
   const href = /^www\./i.test(address) ? `https://${address}` : address;
   return /^https:\/\//i.test(href) ? href : undefined;
 }

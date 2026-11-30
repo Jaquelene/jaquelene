@@ -31,7 +31,7 @@ export function createParser(): Parse {
   };
 }
 
-export function unescape(text: string) {
+export function removeEscapes(text: string) {
   return text.replace(/\\([!-/:-@[-`{-~])/g, "$1");
 }
 

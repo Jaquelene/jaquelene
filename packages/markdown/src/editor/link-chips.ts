@@ -9,7 +9,7 @@ import {
   WidgetType,
 } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
-import { getLinkParts, unescape } from "#markdown/syntax.ts";
+import { getLinkParts, removeEscapes } from "#markdown/syntax.ts";
 
 export interface EditorLink {
   url: string;
@@ -33,7 +33,7 @@ function readLink(state: EditorState, node: SyntaxNode): EditorLink | undefined 
   if (!parts?.url) return undefined;
   return {
     url: state.sliceDoc(parts.url.from, parts.url.to),
-    label: unescape(state.sliceDoc(parts.label.from, parts.label.to)),
+    label: removeEscapes(state.sliceDoc(parts.label.from, parts.label.to)),
   };
 }
 
@@ -86,7 +86,8 @@ function decorate({ state, visibleRanges }: EditorView, options: Options) {
       to,
       enter({ name, node }) {
         if (name !== "Link") return true;
-        const link = readLink(state, node);
+        const isOnOneLine = node.to <= state.doc.lineAt(node.from).to;
+        const link = isOnOneLine && readLink(state, node);
         if (link && node.from >= end && options.isChip(link)) {
           const isSelected = state.selection.ranges.some(
             (range) => range.from <= node.from && range.to >= node.to,

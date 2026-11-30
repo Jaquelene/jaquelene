@@ -10,8 +10,6 @@ import { useOpenNoteId } from "#renderer/notes/use-open-note-id.ts";
 import { search } from "#renderer/search.ts";
 import { useStore } from "#renderer/store.ts";
 
-export const noteLinkOpener = "@";
-
 export function NoteLinkMenu({ trigger }: { trigger: Trigger }) {
   const [isNaming, setIsNaming] = useState(false);
   const openId = useOpenNoteId();

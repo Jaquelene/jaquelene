@@ -5,6 +5,7 @@ import { EditorView, keymap, placeholder as showPlaceholder } from "@codemirror/
 import { tagHighlighter, tags } from "@lezer/highlight";
 import { cn } from "cn";
 import {
+  type ComponentType,
   type ReactNode,
   type Ref,
   useEffect,
@@ -55,8 +56,7 @@ interface Props {
   label: string;
   placeholder: string;
   className?: string;
-  openers?: readonly string[];
-  renderTrigger?: (trigger: Trigger) => ReactNode;
+  triggerMenus?: Readonly<Record<string, ComponentType<{ trigger: Trigger }>>>;
   renderLink?: (link: EditorLink) => ReactNode;
   onChange: (text: string) => void;
 }
@@ -67,8 +67,7 @@ export function MarkdownEditor({
   label,
   placeholder,
   className,
-  openers = [],
-  renderTrigger,
+  triggerMenus = {},
   renderLink,
   onChange,
 }: Props) {
@@ -76,6 +75,7 @@ export function MarkdownEditor({
   const editor = useRef<EditorView>(null);
   const [chips, setChips] = useState<readonly LinkChip[]>([]);
   const [trigger, setTrigger] = useState<Trigger>();
+  const TriggerMenu = trigger && triggerMenus[trigger.opener];
   const handleChange = useEffectEvent(onChange);
   const isChip = useEffectEvent((link: EditorLink) => Boolean(renderLink?.(link)));
 
@@ -85,7 +85,7 @@ export function MarkdownEditor({
         parent,
         doc: defaultValue,
         extensions: [
-          triggers(openers, setTrigger),
+          triggers(Object.keys(triggerMenus), setTrigger),
           linkChips({
             isChip: (link) => isChip(link),
             onMount: (chip) => setChips((current) => [...current, chip]),
@@ -115,7 +115,7 @@ export function MarkdownEditor({
     <>
       <div ref={host} className={cn("markdown-editor", className)} />
       {chips.map(({ key, link, element }) => createPortal(renderLink?.(link), element, key))}
-      {trigger && createPortal(renderTrigger?.(trigger), trigger.host)}
+      {TriggerMenu && createPortal(<TriggerMenu trigger={trigger} />, trigger.host)}
     </>
   );
 }
