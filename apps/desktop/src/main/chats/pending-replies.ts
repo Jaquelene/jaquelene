@@ -14,7 +14,7 @@ export const makePendingReplies = Effect.gen(function* () {
     Effect.suspend(() => {
       const reply = replies.get(chatId);
       if (!reply || saved.has(reply)) return Effect.void;
-      return Effect.map(store.saveReply(reply), () => {
+      return Effect.map(store.trySaveReply(reply), () => {
         saved.add(reply);
         if (reply.status !== "streaming" && replies.get(chatId) === reply) replies.delete(chatId);
       });
@@ -30,10 +30,7 @@ export const makePendingReplies = Effect.gen(function* () {
           log: "Error",
           message: "Couldn't save a reply before quitting",
         }),
-      {
-        concurrency: "unbounded",
-        discard: true,
-      },
+      { concurrency: "unbounded", discard: true },
     ),
   );
   const saving = yield* FiberMap.make<string>();
