@@ -4,7 +4,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import type { ChatMessage } from "#bridge/chats.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 
-const estimatedMessageHeight = 152;
+const estimatedMessageHeight = 168;
 const startSpace = 32;
 const endThreshold = 48;
 

@@ -2,7 +2,8 @@
   --leading-chat: 1.6;
   --spacing-chat-line: calc(var(--chat-text-size) * var(--leading-chat));
   --spacing-chat-block: calc(var(--spacing-chat-line) * 2 / 3);
-  --spacing-chat-turn: calc(var(--spacing-chat-line) * 5 / 3);
+  --spacing-chat-prompt: calc(var(--spacing-chat-line) * 5 / 3);
+  --spacing-chat-turn: calc(var(--spacing-chat-line) * 7 / 3);
   --spacing-chat-gutter: var(--spacing-chat-block);
 }
 
