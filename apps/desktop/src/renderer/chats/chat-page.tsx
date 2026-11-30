@@ -45,11 +45,11 @@ export function ChatPage({ loadedChat }: { loadedChat: OpenChat }) {
   }
 
   function renderMessage(message: ChatMessage) {
+    const isDimmed = editing !== undefined && message.id !== editing.id;
+
     return (
       <>
-        <div
-          className={`transition-opacity ${editing && message.id !== editing.id ? "opacity-30" : ""}`}
-        >
+        <div inert={isDimmed} className={`transition-opacity ${isDimmed ? "opacity-30" : ""}`}>
           <Message key={message.id} message={message} />
         </div>
         {!isReplying && !editing && (
