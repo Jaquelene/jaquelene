@@ -10,6 +10,8 @@ export interface SidebarState {
 interface ShellContextValue extends SidebarState {
   sidebarId: string;
   rootRef: RefObject<HTMLDivElement | null>;
+  headerActions: HTMLElement | null;
+  setHeaderActions: (element: HTMLElement | null) => void;
 }
 
 export const ShellContext = createContext<ShellContextValue | null>(null);

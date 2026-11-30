@@ -27,7 +27,7 @@
         "@tanstack/router-plugin": "1.170.0",
         "@types/node": "catalog:",
         "@types/react": "catalog:",
-        "@types/react-dom": "19.3.0",
+        "@types/react-dom": "catalog:",
         "@vitejs/plugin-react": "6.3.0",
         "effect": "catalog:",
         "electron": "45.5.0",
@@ -88,6 +88,7 @@
       },
       "devDependencies": {
         "@types/react": "catalog:",
+        "@types/react-dom": "catalog:",
       },
       "peerDependencies": {
         "react": "catalog:",
@@ -101,6 +102,7 @@
   "catalog": {
     "@types/node": "24.19.4",
     "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "effect": "4.1.7",
     "react": "19.3.1",
     "react-dom": "19.3.1",

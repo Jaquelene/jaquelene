@@ -1,7 +1,13 @@
 import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { SqlClient, type SqlError, SqlSchema } from "effect/sql";
 import type { ModelChoice } from "#bridge/providers.ts";
-import { ModelUsage, UsagePeriod, type UsageRange, type UsageSummary } from "#bridge/usage.ts";
+import {
+  ModelUsage,
+  ReplyUsage,
+  UsagePeriod,
+  type UsageRange,
+  type UsageSummary,
+} from "#bridge/usage.ts";
 import { logFailure } from "#main/log.ts";
 import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 import { getPeriodStarts } from "#main/usage/period-starts.ts";
@@ -30,6 +36,7 @@ export class UsageStore extends Context.Service<
   {
     readonly save: (record: UsageRecord) => Effect.Effect<void, SqlError.SqlError>;
     readonly watch: (range: UsageRange) => Stream.Stream<UsageSummary | null>;
+    readonly watchChat: (chatId: string) => Stream.Stream<ReadonlyArray<ReplyUsage> | null>;
   }
 >()("@jaquelene/desktop/UsageStore") {
   static readonly layer = Layer.effect(UsageStore)(
@@ -85,6 +92,14 @@ export class UsageStore extends Context.Service<
         `,
       });
 
+      const findReplies = SqlSchema.findAll({
+        Request: Schema.String,
+        Result: ReplyUsage,
+        execute: (chatId) => sql`
+          SELECT message_id, input_tokens, output_tokens, cost FROM usage WHERE chat_id = ${chatId}
+        `,
+      });
+
       const summarize = Effect.fnUntraced(function* (range: UsageRange) {
         const [first] = yield* findFirstUse(undefined);
         const starts = getPeriodStarts(range, first?.createdAt ?? Date.now());
@@ -93,21 +108,24 @@ export class UsageStore extends Context.Service<
         return { range, periods, models };
       });
 
+      const reloadAfterSaves = <A, E>(load: Effect.Effect<A, E>) =>
+        SubscriptionRef.changes(saveCount).pipe(
+          Stream.mapEffect(() =>
+            load.pipe(
+              waitWhileBusy,
+              Effect.catch((error) => Effect.as(logFailure("Couldn't load usage", error), null)),
+            ),
+          ),
+        );
+
       return UsageStore.of({
         save: ({ usage, ...details }) =>
           sql`INSERT OR REPLACE INTO usage ${sql.insert({ ...details, ...usage })}`.pipe(
             Effect.andThen(SubscriptionRef.update(saveCount, (count) => count + 1)),
             waitWhileBusy,
           ),
-        watch: (range) =>
-          SubscriptionRef.changes(saveCount).pipe(
-            Stream.mapEffect(() =>
-              summarize(range).pipe(
-                waitWhileBusy,
-                Effect.catch((error) => Effect.as(logFailure("Couldn't load usage", error), null)),
-              ),
-            ),
-          ),
+        watch: (range) => reloadAfterSaves(summarize(range)),
+        watchChat: (chatId) => reloadAfterSaves(findReplies(chatId)),
       });
     }),
   );

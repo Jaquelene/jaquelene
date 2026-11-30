@@ -1,0 +1,47 @@
+import { Meter } from "@jaquelene/ui/meter";
+import { Schema } from "effect";
+import { formatTokens } from "#renderer/format-tokens.ts";
+import { PanelCard, PanelRow } from "#renderer/panel-card.tsx";
+import { createPreference } from "#renderer/preferences/preference.ts";
+
+const openPreference = createPreference("chat.panel.context", Schema.Boolean, true);
+const almostFull = 0.9;
+const percentFormat = new Intl.NumberFormat("en", { style: "percent" });
+
+function formatShare(share: number) {
+  return share < 0.01 ? "<1%" : percentFormat.format(share);
+}
+
+function formatUse(tokens: number | undefined, limit: number | undefined) {
+  if (tokens === undefined) return limit ? `Up to ${formatTokens(limit)}` : "–";
+  return limit ? `${formatTokens(tokens)} of ${formatTokens(limit)}` : formatTokens(tokens);
+}
+
+interface Props {
+  tokens: number | undefined;
+  limit: number | undefined;
+}
+
+export function ContextCard({ tokens, limit }: Props) {
+  const share = tokens !== undefined && limit ? tokens / limit : undefined;
+  const used = share === undefined ? "–" : formatShare(share);
+  const color = share !== undefined && share >= almostFull ? "text-danger" : undefined;
+
+  return (
+    <PanelCard title="Context" openPreference={openPreference}>
+      <Meter
+        aria-label="Context used"
+        max={1}
+        value={Math.min(share ?? 0, 1)}
+        getAriaValueText={() => (share === undefined ? "Unknown" : used)}
+        className={color}
+      />
+      <dl className="grid gap-2">
+        <PanelRow label="Used" className={color}>
+          {used}
+        </PanelRow>
+        <PanelRow label="Tokens">{formatUse(tokens, limit)}</PanelRow>
+      </dl>
+    </PanelCard>
+  );
+}
