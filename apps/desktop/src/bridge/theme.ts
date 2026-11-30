@@ -11,7 +11,7 @@ export const themes = {
   "jaquelene-daylight": {
     name: "Jaquelene Daylight",
     scheme: "light",
-    background: "#eff2f9",
+    background: "#f7f1e9",
   },
   "jaquelene-midnight": {
     name: "Jaquelene Midnight",

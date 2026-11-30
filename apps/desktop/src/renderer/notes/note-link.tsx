@@ -1,7 +1,8 @@
 import Note01Icon from "@hugeicons-pro/core-stroke-rounded/Note01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { MarkdownLink } from "@jaquelene/markdown";
-import { Link } from "@tanstack/react-router";
+import { Link, linkOptions, useNavigate } from "@tanstack/react-router";
+import type { MouseEvent } from "react";
 import { findNoteId, getNoteName } from "#bridge/notes.ts";
 import { notes } from "#renderer/notes/notes.ts";
 import { useStore } from "#renderer/store.ts";
@@ -24,6 +25,7 @@ interface Props {
 }
 
 function NoteLink({ id, label, tabIndex }: Props) {
+  const navigate = useNavigate();
   const note = useStore(notes)?.find((candidate) => candidate.id === id);
   const icon = <HugeiconsIcon icon={Note01Icon} className="size-3.5 shrink-0 text-muted" />;
 
@@ -36,12 +38,20 @@ function NoteLink({ id, label, tabIndex }: Props) {
     );
   }
 
+  const link = linkOptions({ to: "/library/notes/$noteId", params: { noteId: id } });
+
+  function handleClick(event: MouseEvent) {
+    if (!event.metaKey) return;
+    event.preventDefault();
+    void navigate(link);
+  }
+
   return (
     <Link
-      to="/library/notes/$noteId"
-      params={{ noteId: id }}
+      {...link}
       tabIndex={tabIndex}
       draggable={false}
+      onClick={handleClick}
       className={`${chip} interactive text-inherit no-underline`}
     >
       {icon}

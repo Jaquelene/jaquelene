@@ -3,14 +3,12 @@ import { EditorSelection, Prec, RangeSetBuilder, type SelectionRange } from "@co
 import {
   type Command,
   Decoration,
-  type DecorationSet,
   Direction,
   EditorView,
   keymap,
-  ViewPlugin,
-  type ViewUpdate,
   WidgetType,
 } from "@codemirror/view";
+import { visibleDecorations } from "#markdown/editor/visible-decorations.ts";
 import { type MarkdownLink, readLink } from "#markdown/syntax.ts";
 
 export interface LinkChip {
@@ -73,8 +71,8 @@ function decorate({ state, visibleRanges }: EditorView, options: Options) {
     syntaxTree(state).iterate({
       from,
       to,
-      enter({ name, node }) {
-        if (name !== "Link") return true;
+      enter(node) {
+        if (node.name !== "Link") return true;
         const isOnOneLine = node.to <= state.doc.lineAt(node.from).to;
         const link = isOnOneLine && readLink(node, (start, end) => state.sliceDoc(start, end));
         if (link && node.from >= chipEnd && options.isChip(link)) {
@@ -91,25 +89,8 @@ function decorate({ state, visibleRanges }: EditorView, options: Options) {
 }
 
 export function linkChips(options: Options) {
-  class LinkChips {
-    decorations: DecorationSet;
-
-    constructor(view: EditorView) {
-      this.decorations = decorate(view, options);
-    }
-
-    update({ docChanged, viewportChanged, selectionSet, startState, state, view }: ViewUpdate) {
-      const isReparsed = syntaxTree(startState) !== syntaxTree(state);
-      if (docChanged || viewportChanged || selectionSet || isReparsed) {
-        this.decorations = decorate(view, options);
-      }
-    }
-  }
-
-  const plugin = ViewPlugin.fromClass(LinkChips, {
-    decorations: ({ decorations }) => decorations,
-    provide: (self) =>
-      EditorView.atomicRanges.of((view) => view.plugin(self)?.decorations ?? Decoration.none),
+  const plugin = visibleDecorations((view) => decorate(view, options), {
+    dependsOnSelection: true,
   });
 
   function isChipRange(view: EditorView, { from, to }: SelectionRange) {
@@ -140,6 +121,7 @@ export function linkChips(options: Options) {
 
   return [
     plugin,
+    EditorView.atomicRanges.of((view) => view.plugin(plugin)?.decorations ?? Decoration.none),
     Prec.high(
       keymap.of([
         { key: "ArrowLeft", run: selectToward(Direction.RTL) },

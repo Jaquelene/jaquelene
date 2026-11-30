@@ -1,15 +1,33 @@
 import { Markdown } from "@jaquelene/markdown";
-import { memo } from "react";
+import type { ReactNode } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { Reply } from "#renderer/chats/reply.tsx";
 import { renderNoteLink } from "#renderer/notes/note-link.tsx";
 
-export const Message = memo(function Message({ message }: { message: ChatMessage }) {
-  if (message.role === "assistant") return <Reply message={message} />;
+interface Props {
+  message: ChatMessage;
+  actions?: ReactNode;
+}
+
+export function Message({ message, actions }: Props) {
+  const isPrompt = message.role === "user";
 
   return (
-    <div className="ml-auto w-fit max-w-[80%] rounded-2xl bg-fill px-3.5 py-2 chat-text">
-      <Markdown text={message.text} renderLink={renderNoteLink} />
+    <div className={isPrompt ? "pb-chat-prompt" : "pb-chat-turn"}>
+      <div className="group/message relative">
+        {isPrompt ? (
+          <div className="ml-auto w-fit max-w-[80%] rounded-2xl bg-fill px-3.5 py-2 chat-text">
+            <Markdown text={message.text} renderLink={renderNoteLink} />
+          </div>
+        ) : (
+          <Reply key={message.id} message={message} />
+        )}
+        <div
+          className={`absolute top-full right-0 pt-2 ${isPrompt ? "left-0 flex justify-end" : "-left-1"}`}
+        >
+          {actions}
+        </div>
+      </div>
     </div>
   );
-});
+}

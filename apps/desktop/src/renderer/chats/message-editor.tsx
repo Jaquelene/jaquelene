@@ -60,11 +60,11 @@ export function MessageEditor({ chatId, message, onClose }: Props) {
         onSubmit={() => void save()}
       >
         {error ? (
-          <p role="alert" className="mr-auto px-1 text-danger">
+          <p role="alert" className="mr-auto text-danger">
             {error}
           </p>
         ) : (
-          <p className="mr-auto px-1 text-muted">{`Editing ${noun}`}</p>
+          <p className="mr-auto text-muted">{`Editing ${noun}`}</p>
         )}
         <TooltipButton label="Cancel" shortcut="Esc" onClick={cancel}>
           <HugeiconsIcon icon={Cancel01Icon} />
