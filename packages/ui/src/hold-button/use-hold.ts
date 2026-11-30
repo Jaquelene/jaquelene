@@ -46,7 +46,10 @@ export function useHold() {
       event.preventDefault();
       if (!event.repeat) press(event.currentTarget);
     },
-    onKeyUp: release,
+    onKeyUp(event: KeyboardEvent<HTMLButtonElement>) {
+      event.preventDefault();
+      release();
+    },
     onBlur: release,
     onContextMenu(event: MouseEvent) {
       event.preventDefault();
