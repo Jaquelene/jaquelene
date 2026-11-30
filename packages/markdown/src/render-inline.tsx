@@ -60,6 +60,8 @@ function renderNode(node: SyntaxNode, text: string, insideLink: boolean): ReactN
         </CustomLink>
       );
     }
+    case "LiteralBrackets":
+      return renderInline(node, text, { insideLink });
     case "InlineCode":
       return (
         <code key={node.from}>
