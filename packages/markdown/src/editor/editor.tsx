@@ -19,6 +19,7 @@ import type { RenderLink } from "#markdown/custom-link.tsx";
 import { formattingKeymap } from "#markdown/editor/formatting.ts";
 import { hangingIndents } from "#markdown/editor/hanging-indents.ts";
 import { type LinkChip, linkChips } from "#markdown/editor/link-chips.ts";
+import { linkStyles, unstyledLinkMarks } from "#markdown/editor/link-styles.ts";
 import { type Trigger, triggers } from "#markdown/editor/triggers.ts";
 import { type MarkdownLink, markdownSyntax } from "#markdown/syntax.ts";
 
@@ -31,8 +32,6 @@ const highlighter = tagHighlighter([
   { tag: tags.strong, class: "md-strong" },
   { tag: tags.emphasis, class: "md-emphasis" },
   { tag: tags.strikethrough, class: "md-strikethrough" },
-  { tag: tags.link, class: "md-link" },
-  { tag: tags.url, class: "md-url" },
   { tag: tags.monospace, class: "md-code" },
   { tag: tags.quote, class: "md-quote" },
 ]);
@@ -40,8 +39,9 @@ const highlighter = tagHighlighter([
 const writing = [
   history(),
   keymap.of([...formattingKeymap, ...defaultKeymap, ...historyKeymap]),
-  markdown({ extensions: markdownSyntax, completeHTMLTags: false }),
+  markdown({ extensions: [markdownSyntax, unstyledLinkMarks], completeHTMLTags: false }),
   syntaxHighlighting(highlighter),
+  linkStyles,
   EditorView.lineWrapping,
 ];
 

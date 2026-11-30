@@ -1,12 +1,7 @@
 import { syntaxTree } from "@codemirror/language";
 import { type EditorState, type Line, RangeSetBuilder } from "@codemirror/state";
-import {
-  Decoration,
-  type DecorationSet,
-  type EditorView,
-  ViewPlugin,
-  type ViewUpdate,
-} from "@codemirror/view";
+import { Decoration, type EditorView } from "@codemirror/view";
+import { visibleDecorations } from "#markdown/editor/visible-decorations.ts";
 
 const hangingMarks = new Set(["HeaderMark", "ListMark", "QuoteMark"]);
 
@@ -48,20 +43,4 @@ function decorate({ state, visibleRanges }: EditorView) {
   return builder.finish();
 }
 
-class HangingIndents {
-  decorations: DecorationSet;
-
-  constructor(view: EditorView) {
-    this.decorations = decorate(view);
-  }
-
-  update({ docChanged, viewportChanged, startState, state, view }: ViewUpdate) {
-    if (docChanged || viewportChanged || syntaxTree(startState) !== syntaxTree(state)) {
-      this.decorations = decorate(view);
-    }
-  }
-}
-
-export const hangingIndents = ViewPlugin.fromClass(HangingIndents, {
-  decorations: ({ decorations }) => decorations,
-});
+export const hangingIndents = visibleDecorations(decorate);
