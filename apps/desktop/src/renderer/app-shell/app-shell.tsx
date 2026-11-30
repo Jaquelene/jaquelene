@@ -3,6 +3,7 @@ import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import PanelLeftIcon from "@hugeicons-pro/core-stroke-rounded/PanelLeftIcon";
 import Settings01Icon from "@hugeicons-pro/core-stroke-rounded/Settings01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { useConfineHeldPress } from "@jaquelene/ui/held-press";
 import { Nav } from "@jaquelene/ui/nav";
 import { Shell } from "@jaquelene/ui/shell";
 import { Toaster } from "@jaquelene/ui/toast";
@@ -23,6 +24,7 @@ import { UpdateButton } from "#renderer/updater/update-button.tsx";
 
 export function AppShell() {
   useAnnounceReady();
+  useConfineHeldPress();
   useApplyPointerCursors();
   useApplyChatTextStyle();
   const sidebar = useSidebar();
