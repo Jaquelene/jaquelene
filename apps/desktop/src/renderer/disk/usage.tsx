@@ -5,7 +5,7 @@ import { formatBytes } from "#renderer/disk/format-bytes.ts";
 import { SeriesItem } from "#renderer/series-item.tsx";
 
 const kindDetails: Record<DiskTraceKind, { label: string; description: string; color: string }> = {
-  chats: { label: "Chats", description: "Your saved chats", color: "bg-series-1" },
+  chats: { label: "Campaigns", description: "Your campaigns and notes", color: "bg-series-1" },
   updates: {
     label: "Updates",
     description: "Update downloads and leftover files",

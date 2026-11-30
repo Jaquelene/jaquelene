@@ -3,7 +3,7 @@ import { Context, Effect, Layer } from "effect";
 import { SqlClient } from "effect/sql";
 import type { CampaignPreview, CampaignSetup } from "#bridge/campaigns.ts";
 import type { Chat } from "#bridge/chats.ts";
-import { getNoteName, replaceNoteLinks } from "#bridge/notes.ts";
+import { replaceNoteLinks } from "#bridge/notes.ts";
 import { buildBackground } from "#main/campaigns/build-background.ts";
 import { type CampaignNote, CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
@@ -21,7 +21,7 @@ export class Campaigns extends Context.Service<
   Campaigns,
   {
     readonly preview: (setup: CampaignSetup) => Effect.Effect<CampaignPreview>;
-    readonly start: (setup: CampaignSetup) => Effect.Effect<Chat>;
+    readonly start: (title: string, setup: CampaignSetup) => Effect.Effect<Chat>;
   }
 >()("@jaquelene/desktop/Campaigns") {
   static readonly layer = Layer.effect(Campaigns)(
@@ -34,10 +34,10 @@ export class Campaigns extends Context.Service<
 
       const prepare = Effect.fnUntraced(function* (setup: CampaignSetup) {
         const { premiseId, instructionsId, firstSceneId } = setup;
-        const startIds = [instructionsId, premiseId, firstSceneId].filter((id) => id !== null);
-        const included = yield* noteStore.followLinks(startIds);
-        const premise = included.find(({ id }) => id === premiseId);
-        if (!premise) return yield* Effect.die(new Error(`Note ${premiseId} does not exist`));
+        const chosenIds = [instructionsId, premiseId, firstSceneId].filter((id) => id !== null);
+        const included = yield* noteStore.followLinks(chosenIds);
+        const missingId = chosenIds.find((chosenId) => !included.some(({ id }) => id === chosenId));
+        if (missingId) return yield* Effect.die(new Error(`Note ${missingId} does not exist`));
 
         const firstScene = included.find(({ id }) => id === firstSceneId);
         const notes = included
@@ -45,7 +45,7 @@ export class Campaigns extends Context.Service<
           .map((note): CampaignNote => ({ ...note, role: getRole(note.id, setup) }));
 
         return {
-          title: getNoteName(premise),
+          noteCount: included.length,
           notes,
           background: buildBackground(notes, included),
           opening: replaceNoteLinks(firstScene?.text ?? "", included).trim(),
@@ -54,11 +54,11 @@ export class Campaigns extends Context.Service<
 
       return Campaigns.of({
         preview: Effect.fnUntraced(function* (setup) {
-          const { notes, background, opening } = yield* prepare(setup);
-          return { notes, characterCount: background.length + opening.length };
+          const { noteCount, background, opening } = yield* prepare(setup);
+          return { noteCount, characterCount: background.length + opening.length };
         }),
-        start: Effect.fnUntraced(function* (setup) {
-          const { title, notes, opening } = yield* prepare(setup);
+        start: Effect.fnUntraced(function* (title, setup) {
+          const { notes, opening } = yield* prepare(setup);
           const chat: Chat = { id: randomUUID(), title, choice: null };
           const messages =
             opening === ""

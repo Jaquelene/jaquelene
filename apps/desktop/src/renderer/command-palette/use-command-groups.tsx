@@ -1,5 +1,5 @@
-import BubbleChatAddIcon from "@hugeicons-pro/core-stroke-rounded/BubbleChatAddIcon";
-import BubbleChatIcon from "@hugeicons-pro/core-stroke-rounded/BubbleChatIcon";
+import Add01Icon from "@hugeicons-pro/core-stroke-rounded/Add01Icon";
+import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
 import Note01Icon from "@hugeicons-pro/core-stroke-rounded/Note01Icon";
 import NoteAddIcon from "@hugeicons-pro/core-stroke-rounded/NoteAddIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -25,18 +25,18 @@ export function useCommandGroups(query: string): CommandGroup[] {
     icon: <HugeiconsIcon icon={Note01Icon} />,
     run: () => void navigate({ to: "/library/notes/$noteId", params: { noteId: note.id } }),
   }));
-  const chatCommands = (useStore(chats) ?? []).map((chat) => ({
-    id: chat.id,
-    label: chat.title,
-    icon: <HugeiconsIcon icon={BubbleChatIcon} />,
-    run: () => void navigate({ to: "/chats/$chatId", params: { chatId: chat.id } }),
+  const campaignCommands = (useStore(chats) ?? []).map((campaign) => ({
+    id: campaign.id,
+    label: campaign.title,
+    icon: <HugeiconsIcon icon={CompassIcon} />,
+    run: () => void navigate({ to: "/campaigns/$campaignId", params: { campaignId: campaign.id } }),
   }));
   const actions = [
     {
-      id: "new-chat",
-      label: "New chat",
-      icon: <HugeiconsIcon icon={BubbleChatAddIcon} />,
-      run: () => void navigate({ to: "/" }),
+      id: "new-campaign",
+      label: "New campaign",
+      icon: <HugeiconsIcon icon={Add01Icon} />,
+      run: () => void navigate({ to: "/campaigns/new" }),
     },
     {
       id: "new-note",
@@ -58,12 +58,12 @@ export function useCommandGroups(query: string): CommandGroup[] {
     query === ""
       ? [
           { label: "Recent notes", items: noteCommands.slice(0, recentLimit) },
-          { label: "Recent chats", items: chatCommands.slice(0, recentLimit) },
+          { label: "Recent campaigns", items: campaignCommands.slice(0, recentLimit) },
           { label: "Actions", items: actions },
         ]
       : [
           { label: "Notes", items: search(noteCommands, query) },
-          { label: "Chats", items: search(chatCommands, query) },
+          { label: "Campaigns", items: search(campaignCommands, query) },
           { label: "Actions", items: search(actions, query) },
           { label: "Settings", items: search(settings, query) },
         ];

@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import {
   Cause,
   Context,
@@ -26,7 +25,6 @@ import { ChatStore } from "#main/chats/chat-store.ts";
 import { createMessage } from "#main/chats/create-message.ts";
 import { ChatProviders, type ReplyChunk, ReplyError } from "#main/providers/chat-provider.ts";
 
-const titleLength = 80;
 const updateInterval = "33 millis";
 const maxChunksPerUpdate = 256;
 const saveInterval = "1 second";
@@ -68,7 +66,6 @@ export class Chats extends Context.Service<
     readonly changes: Stream.Stream<ReadonlyArray<Chat>>;
     readonly refresh: Effect.Effect<void>;
     readonly watch: (chatId: string) => Stream.Stream<ChatEvent, ChatNotFound>;
-    readonly start: (message: NewMessage) => Effect.Effect<Chat>;
     readonly send: (
       chatId: string,
       message: NewMessage,
@@ -224,18 +221,6 @@ export class Chats extends Context.Service<
               );
             }),
           ),
-        start: Effect.fnUntraced(function* ({ text, choice }) {
-          const id = randomUUID();
-          const { replaceLinks } = yield* contexts.get(id);
-          const [firstLine = ""] = replaceLinks(text).split("\n", 1);
-          const title = Array.from(firstLine).slice(0, titleLength).join("");
-          const chat: Chat = { id, title, choice };
-          const reply = createReply();
-          yield* store.create(chat, [createPrompt(text), reply]);
-          yield* refreshChats;
-          yield* startReply(id, reply, choice);
-          return chat;
-        }, runExclusively),
         send: Effect.fnUntraced(function* (chatId, { text, choice }) {
           yield* requireIdle(chatId);
           const reply = createReply();

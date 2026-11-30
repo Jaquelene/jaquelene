@@ -54,6 +54,7 @@ export class CampaignStore extends Context.Service<
                 sql`INSERT INTO campaign_notes ${sql.insert({ ...note, chatId, noteId: id, position })}`,
               { discard: true },
             );
+            if (setup.premiseId === null) return;
             yield* sql`
               INSERT INTO campaign_setups ${sql.insert(setup)}
               ON CONFLICT (premise_id) DO UPDATE SET

@@ -13,7 +13,7 @@ export function ZeroDataRetentionItem({ enabled }: { enabled: boolean }) {
           {error ? (
             <span className="text-danger">{error}</span>
           ) : (
-            "Avoid models that store your chats"
+            "Avoid models that store your campaigns"
           )}
         </Item.Description>
       </Item.Content>

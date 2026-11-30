@@ -5,8 +5,8 @@ import { runQuery } from "#main/storage/run-query.ts";
 export class DraftStore extends Context.Service<
   DraftStore,
   {
-    readonly get: (chatId: string | null) => Effect.Effect<string>;
-    readonly save: (chatId: string | null, text: string) => Effect.Effect<void>;
+    readonly get: (chatId: string) => Effect.Effect<string>;
+    readonly save: (chatId: string, text: string) => Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/DraftStore") {
   static readonly layer = Layer.effect(DraftStore)(
@@ -14,9 +14,9 @@ export class DraftStore extends Context.Service<
       const sql = yield* SqlClient.SqlClient;
 
       const findDrafts = SqlSchema.findAll({
-        Request: Schema.NullOr(Schema.String),
+        Request: Schema.String,
         Result: Schema.Struct({ text: Schema.String }),
-        execute: (chatId) => sql`SELECT text FROM drafts WHERE chat_id IS ${chatId}`,
+        execute: (chatId) => sql`SELECT text FROM drafts WHERE chat_id = ${chatId}`,
       });
 
       return DraftStore.of({
@@ -27,12 +27,11 @@ export class DraftStore extends Context.Service<
           ),
         save: (chatId, text) =>
           Effect.gen(function* () {
-            yield* sql`DELETE FROM drafts WHERE chat_id IS ${chatId}`;
+            yield* sql`DELETE FROM drafts WHERE chat_id = ${chatId}`;
             if (text === "") return;
             yield* sql`
               INSERT INTO drafts (chat_id, text)
-              SELECT ${chatId}, ${text}
-              WHERE ${chatId} IS NULL OR EXISTS (SELECT 1 FROM chats WHERE id = ${chatId})
+              SELECT id, ${text} FROM chats WHERE id = ${chatId}
             `;
           }).pipe(sql.withTransaction, runQuery),
       });
