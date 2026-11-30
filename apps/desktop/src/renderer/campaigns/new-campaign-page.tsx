@@ -1,21 +1,21 @@
 import { Button } from "@jaquelene/ui/button";
 import { Item } from "@jaquelene/ui/item";
-import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { toasts } from "@jaquelene/ui/toast";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { CampaignPreview, CampaignSetup } from "#bridge/campaigns.ts";
 import { getNoteName } from "#bridge/notes.ts";
-import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
+import { ItemPage } from "#renderer/app-shell/item-page.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
 import {
   campaignDraft,
   chooseNote,
   emptyCampaignDraft,
 } from "#renderer/campaigns/campaign-draft.ts";
-import { NoteSlot } from "#renderer/campaigns/note-slot.tsx";
+import { NoteItem } from "#renderer/campaigns/note-item.tsx";
 import { useCampaignPreview } from "#renderer/campaigns/use-campaign-preview.ts";
 import { formatTokens } from "#renderer/format-tokens.ts";
+import { RenameButton } from "#renderer/items/rename-button.tsx";
 import { notes, saveNotes } from "#renderer/notes/notes.ts";
 import { useStore } from "#renderer/store.ts";
 
@@ -46,7 +46,7 @@ export function NewCampaignPage({ setups }: { setups: readonly CampaignSetup[] }
     instructionsId: findNote(draft.instructionsId)?.id ?? null,
   };
   const chosenIds = Object.values(setup);
-  const defaultTitle = premise ? getNoteName(premise) : "Untitled campaign";
+  const title = draft.title || (premise ? getNoteName(premise) : "Untitled campaign");
   const preview = useCampaignPreview(setup);
 
   async function start() {
@@ -54,7 +54,7 @@ export function NewCampaignPage({ setups }: { setups: readonly CampaignSetup[] }
     try {
       await saveNotes();
       const { id: campaignId } = await callBackend((backend) =>
-        backend.StartCampaign({ ...setup, title: draft.title.trim() || defaultTitle }),
+        backend.StartCampaign({ ...setup, title }),
       );
       await navigate({ to: "/campaigns/$campaignId", params: { campaignId } });
       campaignDraft.set(emptyCampaignDraft);
@@ -65,40 +65,41 @@ export function NewCampaignPage({ setups }: { setups: readonly CampaignSetup[] }
   }
 
   return (
-    <ScrollArea
-      className="h-full"
-      contentClassName="mx-auto grid w-full max-w-2xl grid-cols-1 gap-6 px-6 pt-[12vh] pb-6"
-      data-scroll-restoration-id={pageScrollId}
-    >
-      <input
-        aria-label="Name"
-        className="bg-transparent px-4 font-medium outline-none placeholder:text-muted"
-        placeholder={defaultTitle}
-        value={draft.title}
-        onChange={(event) => campaignDraft.set({ ...draft, title: event.currentTarget.value })}
-      />
-      <Item.Group className="overflow-hidden px-0">
-        {slots.map(({ key, ...slot }) => (
-          <NoteSlot
-            key={key}
-            {...slot}
-            selected={findNote(setup[key])}
-            notes={allNotes.filter(({ id }) => id === setup[key] || !chosenIds.includes(id))}
-            usedIds={new Set(setups.map((saved) => saved[key]))}
-            onSelect={(noteId) =>
-              campaignDraft.set(
-                chooseNote({ ...campaignDraft.get(), ...setup }, key, noteId, setups),
-              )
-            }
-          />
-        ))}
-      </Item.Group>
-      <div className="grid justify-items-start gap-2 px-4">
-        <Button disabled={isStarting} onClick={() => void start()}>
-          Start campaign
-        </Button>
-        {preview && preview.noteCount > 0 && <p className="text-muted">{formatPreview(preview)}</p>}
-      </div>
-    </ScrollArea>
+    <ItemPage>
+      <Item.Sections>
+        <Item.Group>
+          <Item.Root>
+            <div>Name</div>
+            <Item.Control>
+              <RenameButton
+                noun="campaign"
+                name={title}
+                onRename={(newTitle) => campaignDraft.set({ ...draft, title: newTitle })}
+              />
+            </Item.Control>
+          </Item.Root>
+          {slots.map(({ key, ...slot }) => (
+            <NoteItem
+              key={key}
+              {...slot}
+              selected={findNote(setup[key])}
+              notes={allNotes.filter(({ id }) => id === setup[key] || !chosenIds.includes(id))}
+              usedIds={new Set(setups.map((saved) => saved[key]))}
+              onSelect={(noteId) =>
+                campaignDraft.set(
+                  chooseNote({ ...campaignDraft.get(), ...setup }, key, noteId, setups),
+                )
+              }
+            />
+          ))}
+        </Item.Group>
+        <div className="flex items-center justify-between gap-6 px-4">
+          <p className="text-muted">{preview && preview.noteCount > 0 && formatPreview(preview)}</p>
+          <Button disabled={isStarting} onClick={() => void start()}>
+            Start campaign
+          </Button>
+        </div>
+      </Item.Sections>
+    </ItemPage>
   );
 }

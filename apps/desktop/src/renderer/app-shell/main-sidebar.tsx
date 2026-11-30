@@ -4,7 +4,6 @@ import { Nav } from "@jaquelene/ui/nav";
 import { Link } from "@tanstack/react-router";
 import { useRef } from "react";
 import { CampaignList } from "#renderer/campaigns/campaign-list.tsx";
-import { SearchItem } from "#renderer/command-palette/search-item.tsx";
 
 export function MainSidebar() {
   const newCampaign = useRef<HTMLAnchorElement>(null);
@@ -15,7 +14,6 @@ export function MainSidebar() {
         <HugeiconsIcon icon={Add01Icon} />
         New campaign
       </Nav.Item>
-      <SearchItem />
       <CampaignList focusWhenEmpty={newCampaign} />
     </Nav.Root>
   );
