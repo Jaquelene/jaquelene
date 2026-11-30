@@ -35,7 +35,7 @@ export const MessageActions = memo(function MessageActions({
 
   return (
     <div
-      className={`absolute top-full right-0 flex items-center gap-1 pt-2 text-muted opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100 ${role === "user" ? "left-0 justify-end" : "-left-1"}`}
+      className={`absolute flex items-center gap-1 text-muted opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100 ${role === "user" ? "right-full bottom-2 h-chat-line pr-1" : "top-full right-0 -left-1 pt-2"}`}
     >
       {text !== "" && <ActionButton label="Edit" icon={Edit03Icon} onClick={edit} />}
       {isLatest && (

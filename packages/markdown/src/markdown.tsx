@@ -1,4 +1,5 @@
 import type { SyntaxNode } from "@lezer/common";
+import { cn } from "cn";
 import { memo, useState } from "react";
 import { completeFormatting } from "./complete-formatting.ts";
 import { type RenderLink, RenderLinkContext } from "./custom-link.tsx";
@@ -24,18 +25,19 @@ const Block = memo(function Block({ node, text }: BlockProps) {
 }, isSameBlock);
 
 interface Props {
+  className?: string;
   text: string;
   isUnfinished?: boolean;
   renderLink?: RenderLink;
 }
 
-export function Markdown({ text, isUnfinished = false, renderLink }: Props) {
+export function Markdown({ className, text, isUnfinished = false, renderLink }: Props) {
   const [parse] = useState(createParser);
   const shown = isUnfinished ? completeFormatting(text, parse) : text;
 
   return (
     <RenderLinkContext value={renderLink}>
-      <div className="markdown">
+      <div className={cn("markdown", className)}>
         {getChildren(parse(shown).topNode).map((node) => (
           <Block key={node.from} node={node} text={shown} />
         ))}

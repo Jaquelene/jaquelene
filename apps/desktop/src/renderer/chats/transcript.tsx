@@ -3,9 +3,8 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
-import { messageGap } from "#renderer/chats/message-gap.ts";
 
-const estimatedMessageHeight = 120;
+const estimatedMessageHeight = 152;
 const startSpace = 32;
 const endThreshold = 48;
 
@@ -27,9 +26,7 @@ export function Transcript({ messages, isReplying, renderMessage }: Props) {
     getScrollElement: () => viewport.current,
     getItemKey: (index) => messages[index]?.versionIds[0] ?? index,
     estimateSize: () => estimatedMessageHeight,
-    gap: messageGap,
     paddingStart: startSpace,
-    paddingEnd: messageGap,
     overscan: 4,
     anchorTo: heldAtId === lastId ? "start" : "end",
     followOnAppend: true,
@@ -50,7 +47,7 @@ export function Transcript({ messages, isReplying, renderMessage }: Props) {
       contentClassName="chat-column"
     >
       <HoldTranscriptContext value={hold}>
-        <div className="relative" style={{ height: virtualizer.getTotalSize() }}>
+        <div className="relative mx-chat-gutter" style={{ height: virtualizer.getTotalSize() }}>
           {virtualizer.getVirtualItems().map(({ key, index, start }) => {
             const message = messages[index];
             return (
@@ -59,7 +56,7 @@ export function Transcript({ messages, isReplying, renderMessage }: Props) {
                   key={key}
                   ref={virtualizer.measureElement}
                   data-index={index}
-                  className="group/message absolute inset-x-0 top-0"
+                  className="absolute inset-x-0 top-0"
                   style={{ transform: `translateY(${start}px)` }}
                 >
                   {renderMessage(message)}
