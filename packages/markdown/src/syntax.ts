@@ -35,12 +35,29 @@ export function removeEscapes(text: string) {
   return text.replace(/\\([!-/:-@[-`{-~])/g, "$1");
 }
 
+export interface MarkdownLink {
+  url: string;
+  label: string;
+}
+
 export function getLinkParts(node: SyntaxNode) {
   const [open, close] = node.getChildren("LinkMark");
   if (!open || !close) return undefined;
   return {
     label: { from: open.to, to: close.from },
     url: node.getChildren("URL").find(({ from }) => from >= close.to),
+  };
+}
+
+export function readLink(
+  node: SyntaxNode,
+  read: (from: number, to: number) => string,
+): MarkdownLink | undefined {
+  const parts = getLinkParts(node);
+  if (!parts?.url) return undefined;
+  return {
+    url: read(parts.url.from, parts.url.to),
+    label: removeEscapes(read(parts.label.from, parts.label.to)),
   };
 }
 

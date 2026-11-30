@@ -1,7 +1,7 @@
 import ArrowDown01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowDown01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Popover } from "@jaquelene/ui/popover";
-import { type RefObject, useRef } from "react";
+import { useRef } from "react";
 import type { ModelsState, Provider } from "#bridge/providers.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
 import { effortLabels } from "#renderer/models/format-model.ts";
@@ -11,10 +11,10 @@ import { ReasoningList } from "#renderer/models/reasoning-list.tsx";
 
 interface Props {
   modelSelection: ModelSelection;
-  finalFocus: RefObject<HTMLElement | null>;
+  returnFocus: () => void;
 }
 
-export function ModelPicker({ modelSelection, finalFocus }: Props) {
+export function ModelPicker({ modelSelection, returnFocus }: Props) {
   const { providers, selected, choose } = modelSelection;
   const search = useRef<HTMLInputElement>(null);
 
@@ -32,7 +32,7 @@ export function ModelPicker({ modelSelection, finalFocus }: Props) {
         align="end"
         aria-label="Models"
         initialFocus={search}
-        finalFocus={finalFocus}
+        finalFocus={returnFocus}
         className="flex h-96 max-h-(--available-height) w-152 max-w-(--available-width) gap-0 overflow-hidden p-0"
       >
         <ModelBrowser

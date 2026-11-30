@@ -32,6 +32,7 @@ export class ChatBusy extends Schema.TaggedError<ChatBusy>()("ChatBusy", {}) {}
 
 const NewMessage = { text: Schema.NonEmptyString, choice: ModelChoice };
 const ChatTarget = { chatId: Schema.String };
+const DraftTarget = { chatId: Schema.NullOr(Schema.String) };
 const ChangeError = Schema.Union([ChatNotFound, ChatBusy]);
 
 export class ChatRpcs extends RpcGroup.make(
@@ -59,6 +60,8 @@ export class ChatRpcs extends RpcGroup.make(
     payload: { ...ChatTarget, messageId: Schema.String },
     error: ChangeError,
   }),
+  Rpc.make("GetDraft", { payload: DraftTarget, success: Schema.String }),
+  Rpc.make("SaveDraft", { payload: { ...DraftTarget, text: Schema.String } }),
   Rpc.make("StopReply", { payload: ChatTarget }),
   Rpc.make("DeleteChats", { payload: { chatIds: Schema.Array(Schema.String) } }),
 ) {}

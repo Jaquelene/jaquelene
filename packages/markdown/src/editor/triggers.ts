@@ -98,6 +98,12 @@ export function triggers(
     return true;
   }
 
+  function closeOnEscape(view: EditorView, event: KeyboardEvent) {
+    if (event.key !== "Escape" || !close(view)) return false;
+    event.stopPropagation();
+    return true;
+  }
+
   function listenForKeys(listener: KeyListener) {
     keyListener = listener;
     return () => {
@@ -115,7 +121,7 @@ export function triggers(
           run: ({ state }: EditorView) =>
             state.field(field) !== null && (keyListener?.(key) ?? false),
         })),
-        { key: "Escape", run: close },
+        { any: closeOnEscape },
       ]),
     ),
     EditorView.domEventHandlers({

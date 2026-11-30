@@ -1,6 +1,7 @@
 import type { SyntaxNode } from "@lezer/common";
 import { createElement, Fragment, type ReactNode } from "react";
-import { getLinkParts, removeEscapes } from "./syntax.ts";
+import { CustomLink } from "./custom-link.tsx";
+import { getLinkParts, readLink, removeEscapes } from "./syntax.ts";
 
 const formats: Partial<Record<string, "em" | "strong" | "del">> = {
   Emphasis: "em",
@@ -48,8 +49,17 @@ function renderNode(node: SyntaxNode, text: string, insideLink: boolean): ReactN
     case "HardBreak":
       return <br key={node.from} />;
     case "Image":
-    case "Link":
       return renderLink(node, text, insideLink);
+    case "Link": {
+      const link = insideLink ? undefined : readLink(node, (from, to) => text.slice(from, to));
+      const content = renderLink(node, text, insideLink);
+      if (!link) return content;
+      return (
+        <CustomLink key={node.from} link={link}>
+          {content}
+        </CustomLink>
+      );
+    }
     case "InlineCode":
       return (
         <code key={node.from}>
