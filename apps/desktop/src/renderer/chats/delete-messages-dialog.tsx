@@ -19,16 +19,14 @@ export function DeleteMessagesDialog({ chatId, messages, deletePrompt }: Props) 
           backend.DeleteMessages({ chatId, firstId: ids[0], lastId: ids[ids.length - 1] }),
         )
       }
-      renderWarning={(items) => <OtherVersionsWarning messages={messages.slice(-items.length)} />}
+      renderWarning={(items) => <VersionsWarning messages={messages.slice(-items.length)} />}
     />
   );
 }
 
-function OtherVersionsWarning({ messages }: Pick<Props, "messages">) {
-  const [count] = useState(
-    () => messages.flatMap(({ versionIds }) => versionIds).length - messages.length,
-  );
+function VersionsWarning({ messages }: Pick<Props, "messages">) {
+  const [replies] = useState(() => messages.filter(({ role }) => role === "assistant"));
 
-  if (count === 0) return null;
-  return ` ${count} other ${count === 1 ? "version" : "versions"} will be deleted too.`;
+  if (replies.every(({ versionIds }) => versionIds.length === 1)) return null;
+  return ` You’ll lose every version of ${replies.length === 1 ? "the" : "each"} reply.`;
 }
