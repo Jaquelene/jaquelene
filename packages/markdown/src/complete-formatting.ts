@@ -1,7 +1,7 @@
 import type { Tree } from "@lezer/common";
 import { isHeading, type Parse } from "./syntax.ts";
 
-const unfinishedLink = /!?\[([^[\]\n]*)\]\([^()\s]*$/;
+const unfinishedLink = /!?\[((?:[^[\]\n]|\[[^[\]\n]*\])*)\]\([^()\s]*$/;
 const unfinishedMark = /(?<![*_`\\])[*_`\\]+$/;
 const marks = /\*+|_+|`+/g;
 const canPrecedeOpening = /[\s\p{Ps}\p{Pi}"'–—….,!?:*_]/u;

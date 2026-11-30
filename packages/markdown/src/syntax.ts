@@ -1,10 +1,12 @@
 import { type SyntaxNode, type SyntaxNodeRef, type Tree, TreeFragment } from "@lezer/common";
 import { Autolink, parser as commonMark, Strikethrough, Table } from "@lezer/markdown";
+import { literalBrackets } from "./literal-brackets.ts";
 
 export const markdownSyntax = [
   Autolink,
   Strikethrough,
   Table,
+  literalBrackets,
   { remove: ["HTMLBlock", "IndentedCode", "LinkReference", "SetextHeading"] },
 ];
 
