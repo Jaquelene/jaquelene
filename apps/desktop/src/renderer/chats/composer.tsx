@@ -83,7 +83,10 @@ export function Composer({
         placeholder={placeholder}
         onSubmit={() => void send()}
       >
-        <ModelPicker modelSelection={modelSelection} returnFocus={() => editor.current?.focus()} />
+        <ModelPicker
+          modelSelection={modelSelection}
+          getFinalFocus={() => editor.current?.getElement() ?? null}
+        />
         {onStop ? (
           <TooltipButton
             label={isStopping ? "Stopping…" : "Stop"}

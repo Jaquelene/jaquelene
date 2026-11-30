@@ -8,20 +8,19 @@ import { useStore } from "#renderer/store.ts";
 
 const chip = "inline-flex max-w-full items-center gap-1 rounded-md bg-fill px-1.5 indent-0";
 
-export function renderNoteLink({ url, label }: MarkdownLink) {
+export function renderNoteLink({ url, label }: MarkdownLink, tabIndex?: number) {
   const id = findNoteId(url);
-  return id && <NoteLink id={id} label={label} />;
+  return id && <NoteLink id={id} label={label} tabIndex={tabIndex} />;
 }
 
-export function renderNoteChip({ url, label }: MarkdownLink) {
-  const id = findNoteId(url);
-  return id && <NoteLink id={id} label={label} tabIndex={-1} />;
+export function renderNoteChip(link: MarkdownLink) {
+  return renderNoteLink(link, -1);
 }
 
 interface Props {
   id: string;
   label: string;
-  tabIndex?: number;
+  tabIndex: number | undefined;
 }
 
 function NoteLink({ id, label, tabIndex }: Props) {

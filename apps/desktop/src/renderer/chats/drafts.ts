@@ -18,6 +18,10 @@ export async function loadDraft(chatId: string | null, signal: AbortSignal) {
   return draft;
 }
 
+export function forgetDrafts(chatIds: readonly string[]) {
+  for (const chatId of chatIds) drafts.delete(chatId);
+}
+
 export function returnToDraft(draft: Store<string>, text: string) {
   const typed = draft.get();
   draft.set(typed === "" ? text : `${text}\n\n${typed}`);

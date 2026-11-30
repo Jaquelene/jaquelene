@@ -65,6 +65,7 @@ function toDocument(text: string) {
 }
 
 export interface MarkdownEditorHandle {
+  getElement: () => HTMLElement | null;
   focus: () => void;
   setText: (text: string) => void;
 }
@@ -89,7 +90,7 @@ export function MarkdownEditor({
   label,
   variant,
   placeholder,
-  autoFocus = false,
+  autoFocus,
   className,
   triggerMenus = {},
   renderLink,
@@ -106,45 +107,43 @@ export function MarkdownEditor({
   const handleSubmit = useEffectEvent(() => onSubmit?.());
   const isChip = useEffectEvent((link: MarkdownLink) => Boolean(renderLink?.(link)));
 
-  const createState = useEffectEvent(() => {
+  const createView = useEffectEvent((parent: HTMLElement) => {
     const doc = toDocument(defaultValue);
-    return EditorState.create({
-      doc,
-      selection: { anchor: variant === "message" ? doc.length : 0 },
-      extensions: [
-        triggers(Object.keys(triggerMenus), setTrigger),
-        linkChips({
-          isChip: (link) => isChip(link),
-          onMount: (chip) => setChips((current) => [...current, chip]),
-          onUnmount: (element) =>
-            setChips((current) => current.filter((chip) => chip.element !== element)),
-        }),
-        onSubmit ? submitOnEnter(() => handleSubmit()) : [],
-        variants[variant],
-        writing,
-        placeholder ? showPlaceholder(placeholder) : [],
-        EditorView.contentAttributes.of({ "aria-label": label, spellcheck: "true" }),
-        EditorView.updateListener.of(({ docChanged, state }) => {
-          if (docChanged) handleChange(state.doc.toString());
-        }),
-      ],
-    });
-  });
-
-  const focusOnMount = useEffectEvent((view: EditorView) => {
-    if (!autoFocus) return;
-    view.focus();
-    view.dispatch({ scrollIntoView: true });
+    const state =
+      lastState.current ??
+      EditorState.create({
+        doc,
+        selection: { anchor: variant === "message" ? doc.length : 0 },
+        extensions: [
+          triggers(Object.keys(triggerMenus), setTrigger),
+          linkChips({
+            isChip: (link) => isChip(link),
+            onMount: (chip) => setChips((current) => [...current, chip]),
+            onUnmount: (element) =>
+              setChips((current) => current.filter((chip) => chip.element !== element)),
+          }),
+          onSubmit ? submitOnEnter(() => handleSubmit()) : [],
+          variants[variant],
+          writing,
+          placeholder ? showPlaceholder(placeholder) : [],
+          EditorView.contentAttributes.of({ "aria-label": label, spellcheck: "true" }),
+          EditorView.updateListener.of((update) => {
+            if (update.docChanged) handleChange(update.state.doc.toString());
+          }),
+        ],
+      });
+    const view = new EditorView({ parent, state });
+    if (autoFocus) {
+      view.focus();
+      view.dispatch({ scrollIntoView: true });
+    }
+    return view;
   });
 
   useEffect(() => {
     if (!host.current) return;
-    const view = new EditorView({
-      parent: host.current,
-      state: lastState.current ?? createState(),
-    });
+    const view = createView(host.current);
     editor.current = view;
-    focusOnMount(view);
     return () => {
       lastState.current = view.state;
       editor.current = null;
@@ -163,7 +162,15 @@ export function MarkdownEditor({
     });
   }
 
-  useImperativeHandle(ref, () => ({ focus: () => editor.current?.focus(), setText }), []);
+  useImperativeHandle(
+    ref,
+    () => ({
+      getElement: () => editor.current?.contentDOM ?? null,
+      focus: () => editor.current?.focus(),
+      setText,
+    }),
+    [],
+  );
 
   return (
     <>

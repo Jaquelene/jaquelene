@@ -11,10 +11,10 @@ import { ReasoningList } from "#renderer/models/reasoning-list.tsx";
 
 interface Props {
   modelSelection: ModelSelection;
-  returnFocus: () => void;
+  getFinalFocus: () => HTMLElement | null;
 }
 
-export function ModelPicker({ modelSelection, returnFocus }: Props) {
+export function ModelPicker({ modelSelection, getFinalFocus }: Props) {
   const { providers, selected, choose } = modelSelection;
   const search = useRef<HTMLInputElement>(null);
 
@@ -32,7 +32,7 @@ export function ModelPicker({ modelSelection, returnFocus }: Props) {
         align="end"
         aria-label="Models"
         initialFocus={search}
-        finalFocus={returnFocus}
+        finalFocus={getFinalFocus}
         className="flex h-96 max-h-(--available-height) w-152 max-w-(--available-width) gap-0 overflow-hidden p-0"
       >
         <ModelBrowser
