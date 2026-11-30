@@ -1,5 +1,5 @@
 import { linkOptions } from "@tanstack/react-router";
-import type { ComponentProps } from "react";
+import type { RefObject } from "react";
 import { SelectableList } from "#renderer/items/selectable-list.tsx";
 import { deleteNotesPrompt } from "#renderer/notes/delete-notes-dialog.tsx";
 import { getNoteName, notes } from "#renderer/notes/notes.ts";
@@ -12,7 +12,9 @@ function getLink(noteId: string) {
   return linkOptions({ to: "/library/notes/$noteId", params: { noteId } });
 }
 
-type Props = Pick<ComponentProps<typeof SelectableList>, "focusWhenEmpty">;
+interface Props {
+  focusWhenEmpty: RefObject<HTMLElement | null>;
+}
 
 export function NoteList({ focusWhenEmpty }: Props) {
   const list = useStore(notes) ?? [];

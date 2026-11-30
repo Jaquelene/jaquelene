@@ -7,7 +7,7 @@ import { DeleteMenuItem } from "#renderer/items/delete-menu-item.tsx";
 import type { DeletePrompt } from "#renderer/items/delete-prompt.ts";
 import type { ListItem } from "#renderer/items/list-item.ts";
 import { findItemId, findItemLink, SelectableRow } from "#renderer/items/selectable-row.tsx";
-import { useFocusAfterRemoval } from "#renderer/items/use-focus-after-removal.ts";
+import { useListFocus } from "#renderer/items/use-list-focus.ts";
 import { useSelection } from "#renderer/items/use-selection.ts";
 
 interface MenuTarget {
@@ -36,7 +36,7 @@ export function SelectableList({
 }: Props) {
   const navigate = useNavigate();
   const selection = useSelection(items, openId);
-  const { listRef, rowRef } = useFocusAfterRemoval(items, focusWhenEmpty);
+  const { listRef, rowRef, createFinalFocus } = useListFocus(items, focusWhenEmpty);
   const [menu] = useState(() => Menu.createHandle());
   const [menuTarget, setMenuTarget] = useState<MenuTarget>();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -70,13 +70,14 @@ export function SelectableList({
     const isCommand = event.metaKey && !hasModifier;
     const isArrow = event.key === "ArrowUp" || event.key === "ArrowDown";
     const hasSelection = selection.get().ids.size > 0;
+    const focusedId = findItemId(event.target);
 
     if (isArrow && !event.metaKey && !hasModifier && event.target instanceof HTMLAnchorElement) {
       openNeighbor(event, event.key === "ArrowUp" ? -1 : 1);
     } else if (isCommand && event.key.toLowerCase() === "a") {
       selection.selectAll();
-    } else if (isCommand && event.key === "Backspace" && hasSelection) {
-      deletePrompt.open(getSelectedItems());
+    } else if (isCommand && event.key === "Backspace" && hasSelection && focusedId) {
+      deletePrompt.open(getSelectedItems(), createFinalFocus(focusedId));
     } else if (event.key === "Escape" && hasSelection) {
       selection.clear();
     } else {
@@ -88,7 +89,11 @@ export function SelectableList({
   }
 
   const menuItems = menuTarget && (
-    <DeleteMenuItem deletePrompt={deletePrompt} items={menuTarget.items} />
+    <DeleteMenuItem
+      deletePrompt={deletePrompt}
+      items={menuTarget.items}
+      finalFocus={createFinalFocus(menuTarget.id)}
+    />
   );
 
   return (
