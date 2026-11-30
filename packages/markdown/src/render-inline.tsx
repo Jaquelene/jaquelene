@@ -1,7 +1,7 @@
 import type { SyntaxNode } from "@lezer/common";
 import { createElement, Fragment, type ReactNode } from "react";
 import { CustomLink } from "./custom-link.tsx";
-import { getLinkParts, readLink, removeEscapes } from "./syntax.ts";
+import { getHref, getLinkParts, readAddress, readLink } from "./syntax.ts";
 
 const formats: Partial<Record<string, "em" | "strong" | "del">> = {
   Emphasis: "em",
@@ -42,13 +42,13 @@ function renderNode(node: SyntaxNode, text: string, insideLink: boolean): ReactN
 
   const source = text.slice(node.from, node.to);
   switch (node.name) {
-    case "Autolink":
-      return renderInline(node, text, { from: node.from + 1, to: node.to - 1, insideLink });
     case "Escape":
       return source.slice(1);
     case "HardBreak":
       return <br key={node.from} />;
+    case "Autolink":
     case "Image":
+    case "URL":
       return renderLink(node, text, insideLink);
     case "Link": {
       const link = insideLink ? undefined : readLink(node, (from, to) => text.slice(from, to));
@@ -69,47 +69,33 @@ function renderNode(node: SyntaxNode, text: string, insideLink: boolean): ReactN
             .trim()}
         </code>
       );
-    case "URL":
-      return renderAnchor(node, source, source, insideLink);
     default:
       return source;
   }
 }
 
-function renderLink(node: SyntaxNode, text: string, insideLink: boolean) {
+function renderLink(node: SyntaxNode, text: string, insideLink: boolean): ReactNode {
   const parts = getLinkParts(node);
-  if (!parts) return text.slice(node.from, node.to);
+  if (!parts) return renderInline(node, text, { insideLink });
 
-  const { label } = parts;
-  if (parts.url) {
-    const url = text.slice(parts.url.from, parts.url.to);
-    const content =
-      label.from === label.to ? url : renderInline(node, text, { ...label, insideLink: true });
-    return renderAnchor(node, url, content, insideLink);
+  const { from, to } = parts.text;
+  const content = renderInline(node, text, { from, to, insideLink: true });
+  if (insideLink) return content;
+
+  const url = text.slice(parts.url.from, parts.url.to);
+  const href = getHref(url);
+  if (href) {
+    return (
+      <a key={node.from} href={href} title={href} target="_blank" rel="noreferrer">
+        {content}
+      </a>
+    );
   }
 
+  if (text.slice(from, to) === url) return content;
   return (
     <Fragment key={node.from}>
-      {text.slice(node.from, label.from)}
-      {renderInline(node, text, { ...label, insideLink })}
-      {text.slice(label.to, node.to)}
+      {content} ({readAddress(url)})
     </Fragment>
-  );
-}
-
-function getHref(url: string) {
-  const address = removeEscapes(url.replace(/^<|>$/g, ""));
-  const href = /^www\./i.test(address) ? `https://${address}` : address;
-  return /^https:\/\//i.test(href) ? href : undefined;
-}
-
-function renderAnchor(node: SyntaxNode, url: string, label: ReactNode, insideLink: boolean) {
-  const href = insideLink ? undefined : getHref(url);
-  return href ? (
-    <a key={node.from} href={href} title={href} target="_blank" rel="noreferrer">
-      {label}
-    </a>
-  ) : (
-    <Fragment key={node.from}>{label}</Fragment>
   );
 }

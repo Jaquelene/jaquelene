@@ -3,7 +3,7 @@ import { insertNewlineContinueMarkup, markdown } from "@codemirror/lang-markdown
 import { syntaxHighlighting } from "@codemirror/language";
 import { EditorState, Prec, Text } from "@codemirror/state";
 import { EditorView, keymap, placeholder as showPlaceholder } from "@codemirror/view";
-import { tagHighlighter, tags } from "@lezer/highlight";
+import { styleTags, tagHighlighter, tags } from "@lezer/highlight";
 import { cn } from "cn";
 import {
   type ComponentType,
@@ -19,6 +19,7 @@ import type { RenderLink } from "#markdown/custom-link.tsx";
 import { formattingKeymap } from "#markdown/editor/formatting.ts";
 import { hangingIndents } from "#markdown/editor/hanging-indents.ts";
 import { type LinkChip, linkChips } from "#markdown/editor/link-chips.ts";
+import { links } from "#markdown/editor/links.ts";
 import { type Trigger, triggers } from "#markdown/editor/triggers.ts";
 import { type MarkdownLink, markdownSyntax } from "#markdown/syntax.ts";
 
@@ -31,17 +32,18 @@ const highlighter = tagHighlighter([
   { tag: tags.strong, class: "md-strong" },
   { tag: tags.emphasis, class: "md-emphasis" },
   { tag: tags.strikethrough, class: "md-strikethrough" },
-  { tag: tags.link, class: "md-link" },
-  { tag: tags.url, class: "md-url" },
   { tag: tags.monospace, class: "md-code" },
   { tag: tags.quote, class: "md-quote" },
 ]);
 
+const unstyledLinkMarks = { props: [styleTags({ LinkMark: [] })] };
+
 const writing = [
   history(),
   keymap.of([...formattingKeymap, ...defaultKeymap, ...historyKeymap]),
-  markdown({ extensions: markdownSyntax, completeHTMLTags: false }),
+  markdown({ extensions: [markdownSyntax, unstyledLinkMarks], completeHTMLTags: false }),
   syntaxHighlighting(highlighter),
+  links,
   EditorView.lineWrapping,
 ];
 

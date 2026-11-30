@@ -31,6 +31,16 @@ export function createParser(): Parse {
   };
 }
 
+export function readAddress(url: string) {
+  return removeEscapes(url.replace(/^<|>$/g, ""));
+}
+
+export function getHref(url: string) {
+  const address = readAddress(url);
+  const href = /^www\./i.test(address) ? `https://${address}` : address;
+  return /^https:\/\//i.test(href) ? href : undefined;
+}
+
 export function removeEscapes(text: string) {
   return text.replace(/\\([!-/:-@[-`{-~])/g, "$1");
 }
@@ -40,13 +50,30 @@ export interface MarkdownLink {
   label: string;
 }
 
-export function getLinkParts(node: SyntaxNode) {
-  const [open, close] = node.getChildren("LinkMark");
-  if (!open || !close) return undefined;
-  return {
-    label: { from: open.to, to: close.from },
-    url: node.getChildren("URL").find(({ from }) => from >= close.to),
-  };
+interface LinkParts {
+  text: { from: number; to: number };
+  url: { from: number; to: number };
+}
+
+export function getLinkParts(node: SyntaxNode): LinkParts | undefined {
+  switch (node.name) {
+    case "URL":
+      return { text: node, url: node };
+    case "Autolink": {
+      const url = node.getChild("URL");
+      return url ? { text: url, url } : undefined;
+    }
+    case "Image":
+    case "Link": {
+      const [open, close] = node.getChildren("LinkMark");
+      if (!open || !close) return undefined;
+      const url = node.getChildren("URL").find(({ from }) => from >= close.to);
+      if (!url) return undefined;
+      return { text: open.to === close.from ? url : { from: open.to, to: close.from }, url };
+    }
+    default:
+      return undefined;
+  }
 }
 
 export function readLink(
@@ -54,10 +81,10 @@ export function readLink(
   read: (from: number, to: number) => string,
 ): MarkdownLink | undefined {
   const parts = getLinkParts(node);
-  if (!parts?.url) return undefined;
+  if (!parts) return undefined;
   return {
     url: read(parts.url.from, parts.url.to),
-    label: removeEscapes(read(parts.label.from, parts.label.to)),
+    label: removeEscapes(read(parts.text.from, parts.text.to)),
   };
 }
 

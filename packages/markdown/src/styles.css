@@ -30,7 +30,7 @@
     }
 
     & a {
-      @apply text-accent underline underline-offset-2;
+      @apply text-link underline underline-offset-2;
     }
 
     & :is(ul, ol) {

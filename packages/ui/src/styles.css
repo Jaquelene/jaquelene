@@ -53,6 +53,7 @@
   --color-foreground: var(--theme-foreground);
   --color-muted: var(--theme-muted);
   --color-track: var(--theme-track);
+  --color-link: var(--theme-link);
   --color-accent: var(--theme-accent);
   --color-on-accent: var(--theme-on-accent);
   --color-selection: --alpha(var(--theme-accent) / 25%);
