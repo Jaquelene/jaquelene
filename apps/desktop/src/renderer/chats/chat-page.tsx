@@ -109,7 +109,7 @@ export function ChatPage({ loadedChat, draft }: Props) {
           }
         />
       </Activity>
-      <DeleteMessagesDialog chatId={chatId} messages={messages} deletePrompt={deletePrompt} />
+      <DeleteMessagesDialog chatId={chatId} deletePrompt={deletePrompt} />
       {editing && <MessageEditor chatId={chatId} message={editing} onClose={closeEditor} />}
     </div>
   );
