@@ -30,6 +30,7 @@ export class ChatStore extends Context.Service<
     readonly messages: (chatId: string) => Effect.Effect<ReadonlyArray<StoredMessage>>;
     readonly create: (chat: Chat, turn: Turn) => Effect.Effect<void>;
     readonly append: (chatId: string, turn: Turn) => Effect.Effect<void>;
+    readonly editMessage: (chatId: string, messageId: string, text: string) => Effect.Effect<void>;
     readonly addVersion: (chatId: string, reply: StoredMessage) => Effect.Effect<StoredMessage>;
     readonly selectVersion: (chatId: string, messageId: string) => Effect.Effect<void>;
     readonly saveReply: (reply: StoredMessage) => Effect.Effect<void>;
@@ -123,6 +124,10 @@ export class ChatStore extends Context.Service<
             yield* insertTurn(chatId, chat.lastMessageId, turn, now);
             yield* continueFrom(chatId, turn.reply, now);
           }).pipe(sql.withTransaction, dieWithoutContent),
+        editMessage: (chatId, messageId, text) =>
+          sql`
+            UPDATE messages SET text = ${text} WHERE id = ${messageId} AND chat_id = ${chatId}
+          `.pipe(Effect.asVoid, dieWithoutContent),
         addVersion: (chatId, reply) =>
           Effect.gen(function* () {
             const now = Date.now();

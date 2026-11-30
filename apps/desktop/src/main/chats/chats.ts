@@ -99,6 +99,11 @@ export class Chats extends Context.Service<
       chatId: string,
       message: NewMessage,
     ) => Effect.Effect<void, ChatNotFound | ChatBusy>;
+    readonly edit: (
+      chatId: string,
+      messageId: string,
+      text: string,
+    ) => Effect.Effect<void, ChatNotFound | ChatBusy>;
     readonly regenerate: (
       chatId: string,
       choice: ModelChoice,
@@ -258,6 +263,11 @@ export class Chats extends Context.Service<
           yield* refreshChats;
           yield* reopenChat(chatId);
           yield* startReply(chatId, turn.reply);
+        }, runExclusively),
+        edit: Effect.fnUntraced(function* (chatId, messageId, text) {
+          yield* requireIdle(chatId);
+          yield* store.editMessage(chatId, messageId, text);
+          yield* reopenChat(chatId);
         }, runExclusively),
         regenerate: Effect.fnUntraced(function* (chatId, choice) {
           yield* requireIdle(chatId);
