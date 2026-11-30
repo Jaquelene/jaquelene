@@ -29,7 +29,7 @@ export function insertMarkup(placement: Placement, before: string, after = ""): 
 }
 
 export function insertLink(label: string, url: string): Insertion {
-  const link = `[${label.replace(/[\\[\]]/g, "\\$&")}](${url})`;
+  const link = `[${label.replace(/[\\[\]`<*_~]/g, "\\$&")}](${url})`;
 
   return (state, from, to) => ({
     changes: { from, to, insert: state.sliceDoc(to, to + 1) === " " ? link : `${link} ` },
