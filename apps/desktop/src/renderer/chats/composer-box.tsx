@@ -30,7 +30,7 @@ export function ComposerBox({
   function handleKeyDown(event: KeyboardEvent) {
     if (event.nativeEvent.isComposing || event.key !== "Enter" || event.shiftKey) return;
     event.preventDefault();
-    onSubmit();
+    if (!event.repeat) onSubmit();
   }
 
   return (

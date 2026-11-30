@@ -8,7 +8,7 @@ import { ComposerBox } from "#renderer/chats/composer-box.tsx";
 import { useStop } from "#renderer/chats/use-stop.ts";
 import type { ModelSelection } from "#renderer/models/model-choice.ts";
 import { ModelPicker } from "#renderer/models/model-picker.tsx";
-import { useWindowKeyDown } from "#renderer/use-window-key-down.ts";
+import { useEscape } from "#renderer/use-escape.ts";
 
 export interface ComposerHandle {
   focus: () => void;
@@ -65,9 +65,8 @@ export function Composer({
     void stop();
   }
 
-  useWindowKeyDown((event) => {
-    if (!onStop || event.key !== "Escape" || event.isComposing || event.repeat) return;
-    stopAndFocus();
+  useEscape(() => {
+    if (onStop) stopAndFocus();
   });
 
   return (

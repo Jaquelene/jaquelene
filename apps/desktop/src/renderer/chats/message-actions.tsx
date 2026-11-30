@@ -11,25 +11,24 @@ import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 interface Props {
   message: ChatMessage;
   isLatest: boolean;
-  onEdit: (message: ChatMessage) => void;
+  onEdit: (messageId: string) => void;
   onRegenerate: (() => void) | undefined;
   onSelectVersion: (messageId: string) => void;
 }
 
 export const MessageActions = memo(function MessageActions({
-  message,
+  message: { id, role, text, versionIds },
   isLatest,
   onEdit,
   onRegenerate,
   onSelectVersion,
 }: Props) {
-  const { id, role, text, versionIds } = message;
   const holdTranscript = use(HoldTranscriptContext);
   const isLatestReply = isLatest && role === "assistant";
 
   function edit() {
     holdTranscript();
-    onEdit(message);
+    onEdit(id);
   }
 
   return (

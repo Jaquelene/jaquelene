@@ -2,28 +2,29 @@ import { toasts } from "@jaquelene/ui/toast";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 
+const undoToast = "undo-edit";
 const undoTimeout = 10_000;
 
-let undoToast: string | undefined;
-
-export async function editMessage(chatId: string, message: ChatMessage, newText: string) {
+export async function editMessage(
+  chatId: string,
+  { id: messageId, text: oldText }: ChatMessage,
+  newText: string,
+) {
   const save = (text: string) =>
-    callBackend((backend) => backend.EditMessage({ chatId, messageId: message.id, text }));
+    callBackend((backend) => backend.EditMessage({ chatId, messageId, text }));
 
   await save(newText);
-  if (undoToast) toasts.close(undoToast);
-
-  const toast = toasts.add({
+  toasts.add({
+    id: undoToast,
     title: "Message edited",
     timeout: undoTimeout,
     actionProps: {
       children: "Undo",
       onClick: () =>
-        void save(message.text).then(
-          () => toasts.close(toast),
+        void save(oldText).then(
+          () => toasts.close(undoToast),
           () => toasts.add({ title: "Couldn’t undo the edit" }),
         ),
     },
   });
-  undoToast = toast;
 }

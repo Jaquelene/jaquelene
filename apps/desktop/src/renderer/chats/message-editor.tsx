@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChatBusy, type ChatMessage } from "#bridge/chats.ts";
 import { ComposerBox } from "#renderer/chats/composer-box.tsx";
 import { editMessage } from "#renderer/chats/edit-message.ts";
-import { useWindowKeyDown } from "#renderer/use-window-key-down.ts";
+import { useEscape } from "#renderer/use-escape.ts";
 
 interface Props {
   chatId: string;
@@ -29,13 +29,15 @@ export function MessageEditor({ chatId, message, onClose }: Props) {
     textarea.current?.scrollIntoView({ block: "end" });
   }, []);
 
-  useWindowKeyDown((event) => {
-    if (event.key === "Escape" && !event.isComposing) onClose();
-  });
+  useEscape(cancel);
+
+  function cancel() {
+    if (!isSaving) onClose();
+  }
 
   async function save() {
     if (!canSave) return;
-    if (text === message.text) return onClose();
+    if (newText === message.text.trim()) return onClose();
 
     setIsSaving(true);
     setError(undefined);
@@ -61,16 +63,14 @@ export function MessageEditor({ chatId, message, onClose }: Props) {
         onTextChange={setText}
         onSubmit={() => void save()}
       >
-        <div className="mr-auto px-1">
-          {error ? (
-            <p role="alert" className="text-danger">
-              {error}
-            </p>
-          ) : (
-            <p className="text-muted">{`Editing ${noun}`}</p>
-          )}
-        </div>
-        <TooltipButton label="Cancel" shortcut="Esc" onClick={onClose}>
+        {error ? (
+          <p role="alert" className="mr-auto px-1 text-danger">
+            {error}
+          </p>
+        ) : (
+          <p className="mr-auto px-1 text-muted">{`Editing ${noun}`}</p>
+        )}
+        <TooltipButton label="Cancel" shortcut="Esc" onClick={cancel}>
           <HugeiconsIcon icon={Cancel01Icon} />
         </TooltipButton>
         <TooltipButton type="submit" label="Save" shortcut="↵" disabled={!canSave}>

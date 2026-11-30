@@ -19,7 +19,8 @@ export function ChatPage({ loadedChat }: { loadedChat: OpenChat }) {
   const { chat, messages } = useStore(openChat) ?? loadedChat;
   const modelSelection = useModelSelection(chat.choice);
   const composer = useRef<ComposerHandle>(null);
-  const [editing, setEditing] = useState<ChatMessage>();
+  const [editingId, setEditingId] = useState<string>();
+  const editing = messages.find(({ id }) => id === editingId);
   const latest = messages.at(-1);
   const isReplying = latest?.status === "streaming";
   const choice = modelSelection.selected?.choice;
@@ -40,12 +41,12 @@ export function ChatPage({ loadedChat }: { loadedChat: OpenChat }) {
   }
 
   function closeEditor() {
-    flushSync(() => setEditing(undefined));
+    flushSync(() => setEditingId(undefined));
     composer.current?.focus();
   }
 
   function renderMessage(message: ChatMessage) {
-    const isDimmed = editing !== undefined && message.id !== editing.id;
+    const isDimmed = editing !== undefined && message !== editing;
 
     return (
       <>
@@ -56,7 +57,7 @@ export function ChatPage({ loadedChat }: { loadedChat: OpenChat }) {
           <MessageActions
             message={message}
             isLatest={message === latest}
-            onEdit={setEditing}
+            onEdit={setEditingId}
             onRegenerate={regenerate}
             onSelectVersion={selectVersion}
           />
