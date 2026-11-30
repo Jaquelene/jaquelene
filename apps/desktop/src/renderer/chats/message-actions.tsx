@@ -19,7 +19,7 @@ interface Props {
 }
 
 export const MessageActions = memo(function MessageActions({
-  message: { id, role, text, versionIds },
+  message: { id, text, versionIds },
   isLatest,
   onEdit,
   onRegenerate,
@@ -34,9 +34,7 @@ export const MessageActions = memo(function MessageActions({
   }
 
   return (
-    <div
-      className={`absolute flex items-center gap-1 text-muted opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100 ${role === "user" ? "right-full bottom-2 h-chat-line pr-1" : "top-full right-0 -left-1 pt-2"}`}
-    >
+    <div className="flex items-center gap-1 text-muted opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100">
       {text !== "" && <ActionButton label="Edit" icon={Edit03Icon} onClick={edit} />}
       {isLatest && (
         <ActionButton

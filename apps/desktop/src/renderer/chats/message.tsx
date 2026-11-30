@@ -15,7 +15,7 @@ export function Message({ message, actions }: Props) {
       <div className="pb-chat-turn">
         <div className="group/message relative">
           <Reply key={message.id} message={message} />
-          {actions}
+          <div className="absolute top-full right-0 -left-1 pt-2">{actions}</div>
         </div>
       </div>
     );
@@ -27,7 +27,9 @@ export function Message({ message, actions }: Props) {
         <div className="chat-text">
           <Markdown text={message.text} renderLink={renderNoteLink} />
         </div>
-        {actions}
+        <div className="absolute right-full bottom-2 flex h-chat-line items-center pr-1">
+          {actions}
+        </div>
       </div>
     </div>
   );
