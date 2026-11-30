@@ -16,7 +16,7 @@ export const themes = {
   "jaquelene-midnight": {
     name: "Jaquelene Midnight",
     scheme: "dark",
-    background: "#0b0f17",
+    background: "#0f0e17",
   },
 } satisfies Record<string, ThemeDefinition>;
 
