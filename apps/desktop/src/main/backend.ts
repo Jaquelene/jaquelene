@@ -80,6 +80,7 @@ const layerHandlers = BackendRpcs.toLayer(
       DownloadUpdate: () => updater.download,
       InstallUpdate: () => updater.install,
       WatchUsage: ({ range }) => usageStore.watch(range),
+      WatchChatUsage: ({ chatId }) => usageStore.watchChat(chatId),
     });
   }),
 );

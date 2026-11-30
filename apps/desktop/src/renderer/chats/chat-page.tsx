@@ -4,6 +4,9 @@ import { flushSync } from "react-dom";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { ChatComposer } from "#renderer/chats/chat-composer.tsx";
+import { ChatDetails } from "#renderer/chats/chat-details.tsx";
+import { ChatLayout } from "#renderer/chats/chat-layout.tsx";
+import type { ChatUsage } from "#renderer/chats/chat-usage.ts";
 import { createOpenChat, type OpenChat } from "#renderer/chats/chats.ts";
 import type { ComposerHandle } from "#renderer/chats/composer.tsx";
 import { DeleteMessagesDialog } from "#renderer/chats/delete-messages-dialog.tsx";
@@ -18,10 +21,11 @@ import { type Store, useStore } from "#renderer/store.ts";
 interface Props {
   loadedChat: OpenChat;
   draft: Store<string>;
+  usage: ChatUsage;
   onDeleteAll: (finalFocus: FinalFocus) => void;
 }
 
-export function ChatPage({ loadedChat, draft, onDeleteAll }: Props) {
+export function ChatPage({ loadedChat, draft, usage, onDeleteAll }: Props) {
   const chatId = loadedChat.chat.id;
   const [openChat] = useState(() => createOpenChat(chatId));
   const { chat, messages } = useStore(openChat) ?? loadedChat;
@@ -98,23 +102,39 @@ export function ChatPage({ loadedChat, draft, onDeleteAll }: Props) {
   }
 
   return (
-    <div className="flex h-full flex-col">
-      <Transcript messages={messages} isReplying={isReplying} renderMessage={renderMessage} />
-      <Activity mode={editing ? "hidden" : "visible"}>
-        <ChatComposer
-          ref={composer}
-          draft={draft}
-          modelSelection={modelSelection}
-          onSend={(message) =>
-            callBackend((backend) => backend.SendMessage({ chatId, ...message }))
-          }
-          onStop={
-            isReplying ? () => callBackend((backend) => backend.StopReply({ chatId })) : undefined
-          }
-        />
-      </Activity>
+    <>
+      <ChatLayout
+        footer={
+          <>
+            <Activity mode={editing ? "hidden" : "visible"}>
+              <ChatComposer
+                ref={composer}
+                draft={draft}
+                modelSelection={modelSelection}
+                onSend={(message) =>
+                  callBackend((backend) => backend.SendMessage({ chatId, ...message }))
+                }
+                onStop={
+                  isReplying
+                    ? () => callBackend((backend) => backend.StopReply({ chatId }))
+                    : undefined
+                }
+              />
+            </Activity>
+            {editing && <MessageEditor chatId={chatId} message={editing} onClose={closeEditor} />}
+          </>
+        }
+        details={
+          <ChatDetails
+            messages={messages}
+            usage={usage}
+            contextLimit={modelSelection.selected?.model.contextLength}
+          />
+        }
+      >
+        <Transcript messages={messages} isReplying={isReplying} renderMessage={renderMessage} />
+      </ChatLayout>
       <DeleteMessagesDialog chatId={chatId} deletePrompt={deletePrompt} />
-      {editing && <MessageEditor chatId={chatId} message={editing} onClose={closeEditor} />}
-    </div>
+    </>
   );
 }

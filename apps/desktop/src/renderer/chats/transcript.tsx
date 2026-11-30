@@ -1,7 +1,7 @@
-import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, use, useCallback, useEffect, useState } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
+import { ChatViewportContext } from "#renderer/chats/chat-viewport.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 
 const estimatedMessageHeight = 168;
@@ -15,15 +15,14 @@ interface Props {
 }
 
 export function Transcript({ messages, isReplying, renderMessage }: Props) {
-  const viewport = useRef<HTMLDivElement>(null);
-  const [scrollId] = useState(() => crypto.randomUUID());
+  const viewport = use(ChatViewportContext);
   const lastId = messages.at(-1)?.id;
   const lastPromptId = messages.findLast(({ role }) => role === "user")?.id;
   const [heldAtId, setHeldAtId] = useState<string>();
 
   const virtualizer = useVirtualizer({
     count: messages.length,
-    getScrollElement: () => viewport.current,
+    getScrollElement: () => viewport,
     getItemKey: (index) => messages[index]?.versionIds[0] ?? index,
     estimateSize: () => estimatedMessageHeight,
     paddingStart: startSpace,
@@ -42,13 +41,8 @@ export function Transcript({ messages, isReplying, renderMessage }: Props) {
   }, [isReplying, lastId]);
 
   return (
-    <ScrollArea
-      ref={viewport}
-      data-scroll-restoration-id={scrollId}
-      className="flex-1 select-text"
-      contentClassName="chat-column"
-    >
-      <HoldTranscriptContext value={hold}>
+    <HoldTranscriptContext value={hold}>
+      <div className="chat-column select-text">
         <div className="relative mx-chat-gutter" style={{ height: virtualizer.getTotalSize() }}>
           {virtualizer.getVirtualItems().map(({ key, index, start }) => {
             const message = messages[index];
@@ -67,7 +61,7 @@ export function Transcript({ messages, isReplying, renderMessage }: Props) {
             );
           })}
         </div>
-      </HoldTranscriptContext>
-    </ScrollArea>
+      </div>
+    </HoldTranscriptContext>
   );
 }

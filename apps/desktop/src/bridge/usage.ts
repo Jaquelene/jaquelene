@@ -34,10 +34,23 @@ export const UsageSummary = Schema.Struct({
 });
 export type UsageSummary = typeof UsageSummary.Type;
 
+export const ReplyUsage = Schema.Struct({
+  messageId: Schema.String,
+  inputTokens: Schema.NullOr(Schema.Number),
+  outputTokens: Schema.NullOr(Schema.Number),
+  cost: Schema.NullOr(Schema.Number),
+});
+export type ReplyUsage = typeof ReplyUsage.Type;
+
 export class UsageRpcs extends RpcGroup.make(
   Rpc.make("WatchUsage", {
     payload: { range: UsageRange },
     success: Schema.NullOr(UsageSummary),
+    stream: true,
+  }),
+  Rpc.make("WatchChatUsage", {
+    payload: { chatId: Schema.String },
+    success: Schema.NullOr(Schema.Array(ReplyUsage)),
     stream: true,
   }),
 ) {}
