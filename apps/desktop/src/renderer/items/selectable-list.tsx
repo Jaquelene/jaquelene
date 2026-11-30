@@ -70,14 +70,19 @@ export function SelectableList({
     const isCommand = event.metaKey && !hasModifier;
     const isArrow = event.key === "ArrowUp" || event.key === "ArrowDown";
     const hasSelection = selection.get().ids.size > 0;
-    const focusedId = findItemId(event.target);
 
     if (isArrow && !event.metaKey && !hasModifier && event.target instanceof HTMLAnchorElement) {
       openNeighbor(event, event.key === "ArrowUp" ? -1 : 1);
     } else if (isCommand && event.key.toLowerCase() === "a") {
       selection.selectAll();
-    } else if (isCommand && event.key === "Backspace" && hasSelection && focusedId) {
-      deletePrompt.open(getSelectedItems(), createFinalFocus(focusedId));
+    } else if (isCommand && event.key === "Backspace") {
+      const target = getMenuTarget(event.target);
+      if (target) {
+        deletePrompt.open(
+          hasSelection ? getSelectedItems() : target.items,
+          createFinalFocus(target.id),
+        );
+      }
     } else if (event.key === "Escape" && hasSelection) {
       selection.clear();
     } else {

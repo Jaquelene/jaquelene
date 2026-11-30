@@ -13,10 +13,23 @@ export const Note = Schema.Struct({
 });
 export type Note = typeof Note.Type;
 
+export const noteUrlPrefix = "note:";
+
+export function getNoteUrl(id: string) {
+  return noteUrlPrefix + id;
+}
+
+export function findNoteId(url: string) {
+  return url.startsWith(noteUrlPrefix) ? url.slice(noteUrlPrefix.length) : undefined;
+}
+
+const NoteTargets = { noteIds: Schema.Array(Schema.String) };
+
 export class NoteRpcs extends RpcGroup.make(
   Rpc.make("WatchNotes", { success: Schema.Array(NoteSummary), stream: true }),
   Rpc.make("GetNote", { payload: { id: Schema.String }, success: Schema.NullOr(Note) }),
-  Rpc.make("CreateNote", { success: Schema.String }),
+  Rpc.make("CreateNote", { payload: NoteSummary.fields }),
   Rpc.make("SaveNote", { payload: Note.fields }),
-  Rpc.make("DeleteNotes", { payload: { noteIds: Schema.Array(Schema.String) } }),
+  Rpc.make("CountLinkingNotes", { payload: NoteTargets, success: Schema.Number }),
+  Rpc.make("DeleteNotes", { payload: NoteTargets }),
 ) {}

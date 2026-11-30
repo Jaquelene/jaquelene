@@ -51,4 +51,21 @@
   & .md-strikethrough {
     text-decoration: line-through;
   }
+
+  & .md-chip[data-selected] > * {
+    @apply bg-selection;
+  }
+
+  & .md-chip[data-selected] ::selection {
+    @apply bg-transparent;
+  }
+
+  & .cm-focused .md-chip[data-selected] > * {
+    @apply ring-2 ring-accent;
+  }
+}
+
+body .cm-tooltip.markdown-editor-trigger {
+  border: none;
+  background: none;
 }

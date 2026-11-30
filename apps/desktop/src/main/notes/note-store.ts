@@ -1,7 +1,6 @@
-import { randomUUID } from "node:crypto";
 import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { SqlClient, type SqlError, SqlSchema } from "effect/sql";
-import { Note, NoteSummary } from "#bridge/notes.ts";
+import { Note, noteUrlPrefix, NoteSummary } from "#bridge/notes.ts";
 import { emptyWriteAheadLog } from "#main/storage/database.ts";
 import { dieWithoutContent } from "#main/storage/die-without-content.ts";
 
@@ -10,8 +9,9 @@ export class NoteStore extends Context.Service<
   {
     readonly changes: Stream.Stream<ReadonlyArray<NoteSummary>>;
     readonly get: (id: string) => Effect.Effect<Note | null>;
-    readonly create: Effect.Effect<string>;
+    readonly create: (note: NoteSummary) => Effect.Effect<void>;
     readonly save: (note: Note) => Effect.Effect<void>;
+    readonly countLinkingNotes: (noteIds: ReadonlyArray<string>) => Effect.Effect<number>;
     readonly delete: (noteIds: ReadonlyArray<string>) => Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/NoteStore") {
@@ -32,6 +32,20 @@ export class NoteStore extends Context.Service<
         execute: (id) => sql`SELECT id, name, text FROM notes WHERE id = ${id}`,
       });
 
+      const countLinks = SqlSchema.findAll({
+        Request: Schema.fromJsonString(Schema.Array(Schema.String)),
+        Result: Schema.Struct({ count: Schema.Number }),
+        execute: (noteIds) => sql`
+          WITH targets AS (SELECT value AS id FROM json_each(${noteIds}))
+          SELECT COUNT(*) AS count
+          FROM notes
+          WHERE id NOT IN (SELECT id FROM targets) AND EXISTS (
+            SELECT 1 FROM targets
+            WHERE instr(notes.text, '](' || ${noteUrlPrefix} || targets.id || ')') > 0
+          )
+        `,
+      });
+
       const write = (statement: Effect.Effect<unknown, SqlError.SqlError>) =>
         statement.pipe(
           Effect.andThen(SubscriptionRef.update(changeCount, (count) => count + 1)),
@@ -48,15 +62,20 @@ export class NoteStore extends Context.Service<
             Effect.map(([note]) => note ?? null),
             dieWithoutContent,
           ),
-        create: Effect.suspend(() => {
-          const note = { id: randomUUID(), name: "", text: "", updatedAt: Date.now() };
-          return Effect.as(write(sql`INSERT INTO notes ${sql.insert(note)}`), note.id);
-        }),
+        create: ({ id, name }) =>
+          write(
+            sql`INSERT INTO notes ${sql.insert({ id, name, text: "", updatedAt: Date.now() })}`,
+          ),
         save: ({ id, name, text }) =>
           write(sql`
             UPDATE notes SET name = ${name}, text = ${text}, updated_at = ${Date.now()}
             WHERE id = ${id}
           `),
+        countLinkingNotes: (noteIds) =>
+          countLinks(noteIds).pipe(
+            Effect.map(([{ count }]) => count),
+            dieWithoutContent,
+          ),
         delete: (noteIds) =>
           write(
             sql`DELETE FROM notes WHERE ${sql.in("id", noteIds)}`.pipe(
