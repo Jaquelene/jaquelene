@@ -7,7 +7,6 @@ import {
   FiberMap,
   Layer,
   PubSub,
-  Schedule,
   Semaphore,
   Stream,
   SubscriptionRef,
@@ -22,13 +21,13 @@ import {
 import { replaceNoteLinks } from "#bridge/notes.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
 import { ChatStore, type StoredMessage, type Turn } from "#main/chats/chat-store.ts";
+import { makePendingReplies } from "#main/chats/pending-replies.ts";
 import { NoteStore } from "#main/notes/note-store.ts";
 import { ChatProviders, type ReplyChunk, ReplyError } from "#main/providers/chat-provider.ts";
 
 const titleLength = 80;
 const updateInterval = "33 millis";
 const maxChunksPerUpdate = 256;
-const saveInterval = "1 second";
 
 interface NewMessage {
   readonly text: string;
@@ -132,7 +131,7 @@ export class Chats extends Context.Service<
 
       const chats = yield* SubscriptionRef.make(yield* store.list);
       const events = yield* PubSub.unbounded<{ chatId: string; event: ChatEvent }>();
-      const replies = new Map<string, StoredMessage>();
+      const replies = yield* makePendingReplies;
       const running = yield* FiberMap.make<string>();
       const lock = yield* Semaphore.make(1);
       const runExclusively = <A, E>(effect: Effect.Effect<A, E>) =>
@@ -146,15 +145,16 @@ export class Chats extends Context.Service<
           return chat ? Effect.succeed(chat) : new ChatNotFound();
         });
 
-      const requireIdle = Effect.fnUntraced(function* (chatId: string) {
+      const prepareChange = Effect.fnUntraced(function* (chatId: string) {
         yield* findChat(chatId);
-        if (replies.has(chatId)) return yield* new ChatBusy();
+        if (replies.get(chatId)?.status === "streaming") return yield* new ChatBusy();
+        yield* replies.save(chatId);
       });
 
       const openChat = Effect.fnUntraced(function* (chatId: string) {
         const chat = yield* findChat(chatId);
-        const stored = yield* store.messages(chatId);
         const reply = replies.get(chatId);
+        const stored = yield* store.messages(chatId);
         const messages = stored.map((message) =>
           toChatMessage(message.id === reply?.id ? reply : message),
         );
@@ -165,31 +165,17 @@ export class Chats extends Context.Service<
       const reopenChat = (chatId: string) =>
         Effect.flatMap(openChat(chatId), (event) => PubSub.publish(events, { chatId, event }));
 
-      const publishReply = (chatId: string, message: StoredMessage) =>
-        PubSub.publish(events, {
-          chatId,
-          event: { _tag: "MessageChanged", message: toChatMessage(message) },
-        });
-
-      const updateReply = (chatId: string, chunks: ReadonlyArray<ReplyChunk>) =>
+      const changeReply = (chatId: string, change: (reply: StoredMessage) => StoredMessage) =>
         Effect.suspend(() => {
           const reply = replies.get(chatId);
           if (!reply) return Effect.void;
-          const updated = chunks.reduce(addChunk, reply);
-          replies.set(chatId, updated);
-          return publishReply(chatId, updated);
+          const message = change(reply);
+          const event: ChatEvent = { _tag: "MessageChanged", message: toChatMessage(message) };
+          return Effect.andThen(
+            replies.set(chatId, message),
+            PubSub.publish(events, { chatId, event }),
+          );
         });
-
-      const saveWhileReplying = (chatId: string) => {
-        let saved: StoredMessage | undefined;
-        return Effect.suspend(() => {
-          const reply = replies.get(chatId);
-          if (!reply || reply === saved) return Effect.void;
-          return Effect.map(store.saveReply(reply), () => {
-            saved = reply;
-          });
-        }).pipe(Effect.ignoreCause({ log: true }), Effect.repeat(Schedule.spaced(saveInterval)));
-      };
 
       const generate = Effect.fnUntraced(function* (
         chatId: string,
@@ -203,42 +189,31 @@ export class Chats extends Context.Service<
 
         yield* providers[provider].reply({ chatId, messageId, model, effort, messages }).pipe(
           Stream.groupedWithin(maxChunksPerUpdate, updateInterval),
-          Stream.runForEach((chunks) => updateReply(chatId, chunks)),
+          Stream.runForEach((chunks) =>
+            changeReply(chatId, (reply) => chunks.reduce(addChunk, reply)),
+          ),
         );
         if (!replies.get(chatId)?.text) {
           return yield* new ReplyError({ message: "The model didn’t write a reply." });
         }
       });
 
-      const finishReply = Effect.fnUntraced(function* (
-        chatId: string,
-        exit: Exit.Exit<unknown, ReplyError>,
-      ) {
-        const reply = replies.get(chatId);
-        if (!reply) return;
-        const finished = { ...reply, ...getOutcome(exit) };
-        const announce = Effect.suspend(() => {
-          replies.delete(chatId);
-          return publishReply(chatId, finished);
-        });
-        yield* Effect.ensuring(store.saveReply(finished), announce);
-      });
-
       const startReply = (chatId: string, reply: StoredMessage) =>
-        Effect.suspend(() => {
-          replies.set(chatId, reply);
-          return FiberMap.run(
+        Effect.andThen(
+          replies.set(chatId, reply),
+          FiberMap.run(
             running,
             chatId,
             generate(chatId, reply).pipe(
-              Effect.raceFirst(saveWhileReplying(chatId)),
-              Effect.onExit((exit) => finishReply(chatId, exit)),
+              Effect.onExit((exit) =>
+                changeReply(chatId, (latest) => ({ ...latest, ...getOutcome(exit) })),
+              ),
               Effect.catchCause((cause) =>
                 Cause.hasDies(cause) ? Effect.logError("A reply crashed", cause) : Effect.void,
               ),
             ),
-          );
-        });
+          ),
+        );
 
       return Chats.of({
         changes: SubscriptionRef.changes(chats),
@@ -267,7 +242,7 @@ export class Chats extends Context.Service<
           return chat;
         }, runExclusively),
         send: Effect.fnUntraced(function* (chatId, message) {
-          yield* requireIdle(chatId);
+          yield* prepareChange(chatId);
           const turn = createTurn(message);
           yield* store.append(chatId, turn);
           yield* refreshChats;
@@ -275,24 +250,24 @@ export class Chats extends Context.Service<
           yield* startReply(chatId, turn.reply);
         }, runExclusively),
         edit: Effect.fnUntraced(function* (chatId, messageId, text) {
-          yield* requireIdle(chatId);
+          yield* prepareChange(chatId);
           yield* store.editMessage(chatId, messageId, text);
           yield* reopenChat(chatId);
         }, runExclusively),
         deleteMessages: Effect.fnUntraced(function* (chatId, firstId, lastId) {
-          yield* requireIdle(chatId);
+          yield* prepareChange(chatId);
           yield* store.deleteMessages(chatId, firstId, lastId);
           yield* reopenChat(chatId);
         }, runExclusively),
         regenerate: Effect.fnUntraced(function* (chatId, choice) {
-          yield* requireIdle(chatId);
+          yield* prepareChange(chatId);
           const reply = yield* store.addReply(chatId, createReply(choice));
           yield* refreshChats;
           yield* reopenChat(chatId);
           yield* startReply(chatId, reply);
         }, runExclusively),
         selectVersion: Effect.fnUntraced(function* (chatId, messageId) {
-          yield* requireIdle(chatId);
+          yield* prepareChange(chatId);
           yield* store.selectVersion(chatId, messageId);
           yield* reopenChat(chatId);
         }, runExclusively),
