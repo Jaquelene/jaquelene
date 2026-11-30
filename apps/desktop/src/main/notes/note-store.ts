@@ -1,17 +1,14 @@
 import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { SqlClient, type SqlError, SqlSchema } from "effect/sql";
-import { findLinkedNoteIds, Note, NoteExcerpt, noteUrlPrefix, NoteSummary } from "#bridge/notes.ts";
+import { findLinkedNoteIds, Note, noteUrlPrefix, NoteSummary } from "#bridge/notes.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
-
-const excerptLength = 200;
 
 export class NoteStore extends Context.Service<
   NoteStore,
   {
     readonly list: Effect.Effect<ReadonlyArray<NoteSummary>>;
     readonly changes: Stream.Stream<ReadonlyArray<NoteSummary>>;
-    readonly excerpts: Effect.Effect<ReadonlyArray<NoteExcerpt>>;
     readonly get: (id: string) => Effect.Effect<Note | null>;
     readonly followLinks: (startIds: ReadonlyArray<string>) => Effect.Effect<ReadonlyArray<Note>>;
     readonly create: (note: NoteSummary) => Effect.Effect<void>;
@@ -30,12 +27,6 @@ export class NoteStore extends Context.Service<
         Request: Schema.Void,
         Result: NoteSummary,
         execute: () => sql`SELECT id, name FROM notes ORDER BY updated_at DESC`,
-      });
-
-      const findExcerpts = SqlSchema.findAll({
-        Request: Schema.Void,
-        Result: NoteExcerpt,
-        execute: () => sql`SELECT id, substr(text, 1, ${excerptLength}) AS excerpt FROM notes`,
       });
 
       const findNotes = SqlSchema.findAll({
@@ -78,7 +69,6 @@ export class NoteStore extends Context.Service<
           Stream.mapEffect(() => list),
           Stream.changes,
         ),
-        excerpts: runQuery(findExcerpts(undefined)),
         get,
         followLinks: Effect.fnUntraced(function* (startIds) {
           const ids = new Set(startIds);

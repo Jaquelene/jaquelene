@@ -67,7 +67,6 @@ const layerHandlers = BackendRpcs.toLayer(
       DeleteChats: ({ chatIds }) => chats.delete(chatIds),
       WatchNotes: () => noteStore.changes,
       GetNote: ({ id }) => noteStore.get(id),
-      GetNoteExcerpts: () => noteStore.excerpts,
       CreateNote: (note) => noteStore.create(note),
       SaveNote: (note) => noteStore.save(note),
       CountLinkingNotes: ({ noteIds }) => noteStore.countLinkingNotes(noteIds),

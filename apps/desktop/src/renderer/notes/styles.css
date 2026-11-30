@@ -1,6 +1,10 @@
+.note-viewport {
+  container-type: size;
+}
+
 .note {
   --note-margin: max(8ch, calc((100% - 64ch) / 2));
-  --markdown-editor-padding: 0 var(--note-margin) 40vh;
+  --markdown-editor-padding: 0 var(--note-margin) 40cqh;
 
   @apply font-geist-mono;
   font-size: 1rem;
@@ -8,5 +12,5 @@
 }
 
 .note-name {
-  padding: 12vh var(--note-margin) 1lh;
+  padding: 12cqh var(--note-margin) 1lh;
 }

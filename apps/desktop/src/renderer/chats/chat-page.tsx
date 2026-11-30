@@ -14,7 +14,8 @@ import { MessageActions } from "#renderer/chats/message-actions.tsx";
 import { MessageEditor } from "#renderer/chats/message-editor.tsx";
 import { Message } from "#renderer/chats/message.tsx";
 import { Transcript } from "#renderer/chats/transcript.tsx";
-import { createDeletePrompt, type FinalFocus } from "#renderer/items/delete-prompt.ts";
+import type { FinalFocus } from "#renderer/final-focus.ts";
+import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
 import { type Store, useStore } from "#renderer/store.ts";
 

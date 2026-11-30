@@ -22,7 +22,7 @@ function createOpenNote(note: Note) {
   return openNote;
 }
 
-export async function loadNote(id: string, signal: AbortSignal) {
+export async function loadNote(id: string, signal?: AbortSignal) {
   const unsaved = unsavedNotes.get(id);
   if (unsaved) return unsaved;
 

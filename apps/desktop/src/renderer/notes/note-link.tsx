@@ -4,7 +4,9 @@ import type { MarkdownLink } from "@jaquelene/markdown";
 import { Link, linkOptions, useNavigate } from "@tanstack/react-router";
 import type { MouseEvent } from "react";
 import { findNoteId, getNoteName } from "#bridge/notes.ts";
+import { openNoteDialog } from "#renderer/notes/note-dialog-state.ts";
 import { notes } from "#renderer/notes/notes.ts";
+import { useOpenNoteId } from "#renderer/notes/use-open-note-id.ts";
 import { useStore } from "#renderer/store.ts";
 
 const chip = "inline-flex max-w-full items-center gap-1 rounded-md bg-fill px-1.5 indent-0";
@@ -26,6 +28,7 @@ interface Props {
 
 function NoteLink({ id, label, tabIndex }: Props) {
   const navigate = useNavigate();
+  const isInLibrary = useOpenNoteId() !== undefined;
   const note = useStore(notes)?.find((candidate) => candidate.id === id);
   const icon = <HugeiconsIcon icon={Note01Icon} className="size-3.5 shrink-0 text-muted" />;
 
@@ -40,10 +43,16 @@ function NoteLink({ id, label, tabIndex }: Props) {
 
   const link = linkOptions({ to: "/library/notes/$noteId", params: { noteId: id } });
 
-  function handleClick(event: MouseEvent) {
-    if (!event.metaKey) return;
+  function handleClick(event: MouseEvent<HTMLElement>) {
+    if (isInLibrary && !event.metaKey) return;
     event.preventDefault();
-    void navigate(link);
+    if (isInLibrary) {
+      void navigate(link);
+      return;
+    }
+    const { currentTarget } = event;
+    const editor = currentTarget.closest<HTMLElement>("[contenteditable=true]");
+    void openNoteDialog(id, () => editor ?? currentTarget);
   }
 
   return (

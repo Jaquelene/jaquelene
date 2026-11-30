@@ -1,88 +1,55 @@
-import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { Markdown } from "@jaquelene/markdown";
 import { Button } from "@jaquelene/ui/button";
 import { Item } from "@jaquelene/ui/item";
-import { ScrollArea } from "@jaquelene/ui/scroll-area";
-import { Tabs } from "@jaquelene/ui/tabs";
 import { toasts } from "@jaquelene/ui/toast";
 import { useNavigate } from "@tanstack/react-router";
-import { useRef, useState } from "react";
-import type { CampaignSetup } from "#bridge/campaigns.ts";
-import { getNoteName, type NoteExcerpt, replaceNoteLinks } from "#bridge/notes.ts";
+import { useState } from "react";
+import type { CampaignPreview, CampaignSetup } from "#bridge/campaigns.ts";
+import { getNoteName } from "#bridge/notes.ts";
+import { ItemPage } from "#renderer/app-shell/item-page.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
 import {
   campaignDraft,
-  type CampaignStep,
   emptyCampaignDraft,
   fillSetup,
 } from "#renderer/campaigns/campaign-draft.ts";
-import { CampaignReview } from "#renderer/campaigns/campaign-review.tsx";
-import { NoteChoices } from "#renderer/campaigns/note-choices.tsx";
+import { NoteItem } from "#renderer/campaigns/note-item.tsx";
+import { useCampaignPreview } from "#renderer/campaigns/use-campaign-preview.ts";
+import { formatTokens } from "#renderer/format-tokens.ts";
+import { RenameButton } from "#renderer/items/rename-button.tsx";
 import { notes, saveNotes } from "#renderer/notes/notes.ts";
 import { useStore } from "#renderer/store.ts";
 
-const choices = [
-  {
-    key: "instructionsId",
-    label: "Instructions",
-    question: "How should the story be told?",
-    description: "You can reuse instructions in any campaign",
-  },
-  {
-    key: "scenarioId",
-    label: "Scenario",
-    question: "What’s the story about?",
-    description: "Notes your scenario links to are included",
-  },
-  {
-    key: "firstSceneId",
-    label: "First scene",
-    question: "How does it open?",
-    description: "This is the first thing you’ll read",
-  },
-] as const;
+const charactersPerToken = 4;
 
-const steps: readonly CampaignStep[] = [...choices.map(({ key }) => key), "review"];
-
-interface Props {
-  pastSetups: readonly CampaignSetup[];
-  excerpts: readonly NoteExcerpt[];
+function formatSize({ noteCount, characterCount }: CampaignPreview) {
+  const tokens = formatTokens(Math.ceil(characterCount / charactersPerToken));
+  return `${noteCount} ${noteCount === 1 ? "note" : "notes"} · about ${tokens} tokens`;
 }
 
-export function NewCampaignPage({ pastSetups, excerpts }: Props) {
+export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignSetup[] }) {
   const navigate = useNavigate();
   const draft = useStore(campaignDraft);
   const allNotes = useStore(notes) ?? [];
   const [isStarting, setIsStarting] = useState(false);
-  const viewport = useRef<HTMLDivElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
 
   const setup = fillSetup(draft, pastSetups, allNotes);
   const chosenIds = Object.values(setup);
-  const stepIndex = steps.indexOf(draft.step);
-  const choice = choices.find(({ key }) => key === draft.step);
-
-  function findName(noteId: string | null) {
-    const note = allNotes.find(({ id }) => id === noteId);
-    return note && getNoteName(note);
-  }
-
-  const title = draft.title || findName(setup.scenarioId) || "Untitled campaign";
+  const preview = useCampaignPreview(setup);
+  const scenario = allNotes.find(({ id }) => id === setup.scenarioId);
+  const title = draft.title || (scenario ? getNoteName(scenario) : "Untitled campaign");
 
   function update(changes: Partial<typeof draft>) {
     campaignDraft.set({ ...campaignDraft.get(), ...changes });
   }
 
-  function openStep(step: CampaignStep) {
-    update({ step });
-    viewport.current?.scrollTo({ top: 0 });
-  }
-
-  function moveBy(offset: number) {
-    const step = steps[stepIndex + offset];
-    if (!step) return;
-    openStep(step);
-    panel.current?.focus({ preventScroll: true });
+  function getNoteProps(key: keyof CampaignSetup) {
+    return {
+      selected: allNotes.find(({ id }) => id === setup[key]),
+      notes: allNotes.filter(({ id }) => id === setup[key] || !chosenIds.includes(id)),
+      usedIds: new Set(pastSetups.map((past) => past[key])),
+      onSelect: (noteId: string | null) => update({ [key]: noteId }),
+    };
   }
 
   async function start() {
@@ -100,109 +67,64 @@ export function NewCampaignPage({ pastSetups, excerpts }: Props) {
     }
   }
 
-  const footer = (
-    <div className="border-t border-line">
-      <div className="mx-auto flex h-11 max-w-2xl items-center justify-end gap-2 px-6">
-        {stepIndex > 0 && (
-          <Button variant="ghost" className="mr-auto -ml-2.5" onClick={() => moveBy(-1)}>
-            Back
-          </Button>
-        )}
-        {choice ? (
-          <>
-            <Button
-              variant="ghost"
-              onClick={() => {
-                update({ [choice.key]: null });
-                moveBy(1);
-              }}
-            >
-              Skip
-            </Button>
-            <Button
-              variant="primary"
-              disabled={setup[choice.key] === null}
-              onClick={() => moveBy(1)}
-            >
-              Continue
-            </Button>
-          </>
-        ) : (
-          <Button
-            variant="primary"
-            disabled={isStarting}
-            onClick={({ detail: clickCount }) => {
-              if (clickCount <= 1) void start();
-            }}
-          >
-            Begin
-          </Button>
-        )}
-      </div>
-    </div>
-  );
-
   return (
-    <Tabs.Root value={draft.step} onValueChange={openStep} className="h-full">
-      <ScrollArea
-        ref={viewport}
-        className="h-full"
-        contentClassName="mx-auto grid max-w-2xl grid-cols-1 gap-6 px-6 py-8"
-        footer={footer}
-      >
-        <Tabs.List aria-label="Steps" className="@container w-full whitespace-nowrap">
-          {choices.map(({ key, label }) => (
-            <Tabs.Tab key={key} value={key} className="flex-1 justify-center gap-1.5 px-0">
-              {label}
-              {setup[key] && (
-                <HugeiconsIcon
-                  role="img"
-                  aria-label="Chosen"
-                  icon={Tick02Icon}
-                  className="hidden size-3.5 @sm:block"
-                />
-              )}
-            </Tabs.Tab>
-          ))}
-          <Tabs.Tab value="review" className="flex-1 justify-center px-0">
-            Review
-          </Tabs.Tab>
-          <Tabs.Indicator />
-        </Tabs.List>
-        <Tabs.Panel
-          ref={panel}
-          value={draft.step}
-          tabIndex={-1}
-          className="outline-none"
-          render={<Item.Sections />}
-        >
-          {choice ? (
-            <NoteChoices
-              key={choice.key}
-              question={choice.question}
-              description={choice.description}
-              notes={allNotes.filter(
-                ({ id }) => id === setup[choice.key] || !chosenIds.includes(id),
-              )}
-              usedIds={new Set(pastSetups.map((past) => past[choice.key]))}
-              excerpts={
-                new Map(
-                  excerpts.map(({ id, excerpt }) => [id, replaceNoteLinks(excerpt, allNotes)]),
-                )
-              }
-              selectedId={setup[choice.key]}
-              onSelect={(noteId) => update({ [choice.key]: noteId })}
-            />
-          ) : (
-            <CampaignReview
-              title={title}
-              setup={setup}
-              choices={choices.map(({ key, label }) => ({ label, name: findName(setup[key]) }))}
+    <ItemPage>
+      <Item.Sections>
+        <Item.Group>
+          <Item.Root>
+            <div>Name</div>
+            <RenameButton
+              className="-mr-2.5 min-w-0"
+              noun="campaign"
+              name={title}
               onRename={(newTitle) => update({ title: newTitle })}
             />
-          )}
-        </Tabs.Panel>
-      </ScrollArea>
-    </Tabs.Root>
+          </Item.Root>
+        </Item.Group>
+        <Item.Section>
+          <Item.Header className="px-4">
+            <Item.Title>Background</Item.Title>
+            {preview && preview.noteCount > 0 && (
+              <Item.Subtitle className="text-right">{formatSize(preview)}</Item.Subtitle>
+            )}
+          </Item.Header>
+          <Item.Group>
+            <NoteItem
+              label="Instructions"
+              description="How the story is told"
+              {...getNoteProps("instructionsId")}
+            />
+            <NoteItem
+              label="Scenario"
+              description="What the story is about"
+              {...getNoteProps("scenarioId")}
+            />
+          </Item.Group>
+        </Item.Section>
+        <Item.Section>
+          <Item.SectionTitle>Opening</Item.SectionTitle>
+          <Item.Group>
+            <NoteItem
+              label="First scene"
+              description="What you read first"
+              {...getNoteProps("firstSceneId")}
+            />
+            {preview?.opening && (
+              <Item.Body>
+                <Markdown className="line-clamp-8 chat-text" text={preview.opening} />
+              </Item.Body>
+            )}
+          </Item.Group>
+        </Item.Section>
+        <Button
+          variant="primary"
+          className="justify-self-end"
+          disabled={isStarting}
+          onClick={() => void start()}
+        >
+          Begin
+        </Button>
+      </Item.Sections>
+    </ItemPage>
   );
 }
