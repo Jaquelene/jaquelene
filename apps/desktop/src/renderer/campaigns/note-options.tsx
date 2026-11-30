@@ -52,21 +52,14 @@ export function NoteOptions({ notes, usedIds, placeholder, canClear, onSelect, o
     run: () => onSelect(null),
   };
 
+  function findChoices(isUsed: boolean) {
+    const candidates = choices.filter(({ id }) => usedIds.has(id) === isUsed);
+    return search(candidates, name);
+  }
+
   const groups = [
-    {
-      label: "Used before",
-      items: search(
-        choices.filter(({ id }) => usedIds.has(id)),
-        name,
-      ),
-    },
-    {
-      label: "Notes",
-      items: search(
-        choices.filter(({ id }) => !usedIds.has(id)),
-        name,
-      ),
-    },
+    { label: "Used before", items: findChoices(true) },
+    { label: "Notes", items: findChoices(false) },
     { label: "Actions", items: canClear && name === "" ? [none, newNote] : [newNote] },
   ];
 
