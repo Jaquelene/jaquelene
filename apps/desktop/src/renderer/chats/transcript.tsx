@@ -1,7 +1,7 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { type CSSProperties, type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, use, useCallback, useEffect, useState } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
-import { useChatScroll } from "#renderer/chats/chat-layout.tsx";
+import { ChatViewportContext } from "#renderer/chats/chat-viewport.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 
 const estimatedMessageHeight = 168;
@@ -15,7 +15,7 @@ interface Props {
 }
 
 export function Transcript({ messages, isReplying, renderMessage }: Props) {
-  const { viewport, footerHeight } = useChatScroll();
+  const viewport = use(ChatViewportContext);
   const lastId = messages.at(-1)?.id;
   const lastPromptId = messages.findLast(({ role }) => role === "user")?.id;
   const [heldAtId, setHeldAtId] = useState<string>();
@@ -26,7 +26,6 @@ export function Transcript({ messages, isReplying, renderMessage }: Props) {
     getItemKey: (index) => messages[index]?.versionIds[0] ?? index,
     estimateSize: () => estimatedMessageHeight,
     paddingStart: startSpace,
-    paddingEnd: footerHeight,
     overscan: 4,
     anchorTo: heldAtId === lastId ? "start" : "end",
     followOnAppend: true,
@@ -39,18 +38,10 @@ export function Transcript({ messages, isReplying, renderMessage }: Props) {
     if (!isReplying) setHeldAtId(lastId);
   }, [isReplying, lastId]);
 
-  const style: CSSProperties & Record<"--footer-height", string> = {
-    height: virtualizer.getTotalSize(),
-    "--footer-height": `${footerHeight}px`,
-  };
-
   return (
     <HoldTranscriptContext value={hold}>
       <div className="chat-column select-text">
-        <div
-          className="relative mx-chat-gutter [&_:is(a,button)]:scroll-mb-(--footer-height)"
-          style={style}
-        >
+        <div className="relative mx-chat-gutter" style={{ height: virtualizer.getTotalSize() }}>
           {virtualizer.getVirtualItems().map(({ key, index, start }) => {
             const message = messages[index];
             return (

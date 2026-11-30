@@ -1,36 +1,11 @@
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { Schema } from "effect";
-import {
-  createContext,
-  type ReactNode,
-  use,
-  useCallback,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { ChatPanel } from "#renderer/chats/chat-panel.tsx";
-import { observeSize } from "#renderer/observe-size.ts";
+import { ChatViewportContext } from "#renderer/chats/chat-viewport.ts";
 import { createPreference, usePreference } from "#renderer/preferences/preference.ts";
 
 const panelPreference = createPreference("chat.panel", Schema.Boolean, false);
-
-const layer = "col-start-1 row-start-1";
-const edgeFade =
-  "pointer-events-none absolute inset-x-0 h-8 from-surface opacity-0 transition-opacity";
-
-interface ChatScroll {
-  viewport: HTMLElement;
-  footerHeight: number;
-}
-
-const ChatScrollContext = createContext<ChatScroll | null>(null);
-
-export function useChatScroll() {
-  const scroll = use(ChatScrollContext);
-  if (!scroll) throw new Error("The transcript must be rendered inside ChatLayout");
-  return scroll;
-}
 
 interface Props {
   footer: ReactNode;
@@ -43,64 +18,41 @@ export function ChatLayout({ footer, details, children }: Props) {
   const requiredSpace = useRef<HTMLDivElement>(null);
   const [panelFits, setPanelFits] = useState<boolean>();
   const [isPanelOpen, setPanelOpen] = usePreference(panelPreference);
-  const [scrollId] = useState(() => crypto.randomUUID());
   const [viewport, setViewport] = useState<HTMLElement | null>(null);
-  const [footerHeight, setFooterHeight] = useState(0);
-  const inset = `transition-[padding] duration-200 ease-out ${panelFits && isPanelOpen ? "pr-chat-panel" : ""}`;
+  const [scrollId] = useState(() => crypto.randomUUID());
+  const inset = `transition-[padding] duration-200 ease-out ${panelFits && isPanelOpen ? "pr-chat-inset" : ""}`;
 
   useLayoutEffect(() => {
     const { current: available } = page;
     const { current: required } = requiredSpace;
     if (!available || !required) return;
-    return observeSize([available, required], () =>
-      setPanelFits(required.offsetWidth <= available.offsetWidth),
-    );
-  }, []);
 
-  const footerRef = useCallback((element: HTMLElement | null) => {
-    if (!element) return;
-    return observeSize([element], () => setFooterHeight(element.offsetHeight));
+    const measure = () => setPanelFits(required.offsetWidth <= available.offsetWidth);
+    const observer = new ResizeObserver(measure);
+    observer.observe(available);
+    observer.observe(required);
+    measure();
+    return () => observer.disconnect();
   }, []);
 
   return (
     <div ref={page} className="relative h-full overflow-hidden">
-      <div
-        ref={requiredSpace}
-        className="invisible absolute w-[calc(var(--spacing-chat-column)+--spacing(8)+var(--spacing-chat-panel))]"
-      />
+      <div ref={requiredSpace} className="invisible absolute w-chat-with-panel" />
       {panelFits !== undefined && (
-        <ScrollArea
-          ref={setViewport}
-          fade={false}
-          data-scroll-restoration-id={scrollId}
-          className="group/chat h-full hide-edge-pixels"
-          contentClassName="grid min-h-full grid-cols-1 overflow-x-clip"
-        >
-          <div className={`${layer} ${inset}`}>
-            {viewport && (
-              <ChatScrollContext value={{ viewport, footerHeight }}>{children}</ChatScrollContext>
-            )}
-          </div>
-          <div className={`${layer} pointer-events-none sticky top-0 self-start`}>
-            <div
-              className={`${edgeFade} bg-linear-to-b group-data-overflow-y-start/chat:opacity-100`}
-            />
-          </div>
-          <div ref={footerRef} className={`${layer} ${inset} sticky bottom-0 self-end bg-surface`}>
-            <div
-              className={`${edgeFade} bottom-full bg-linear-to-t group-data-overflow-y-end/chat:opacity-100`}
-            />
-            {footer}
-          </div>
-          <ChatPanel
-            fits={panelFits}
-            isOpen={isPanelOpen}
-            onOpenChange={setPanelOpen}
-            className={`${layer} sticky top-0 self-start justify-self-end`}
+        <>
+          <ScrollArea
+            ref={setViewport}
+            data-scroll-restoration-id={scrollId}
+            className="h-full"
+            contentClassName={inset}
+            footer={<div className={inset}>{footer}</div>}
           >
+            {viewport && <ChatViewportContext value={viewport}>{children}</ChatViewportContext>}
+          </ScrollArea>
+          <ChatPanel fits={panelFits} isOpen={isPanelOpen} onOpenChange={setPanelOpen}>
             {details}
           </ChatPanel>
-        </ScrollArea>
+        </>
       )}
     </div>
   );

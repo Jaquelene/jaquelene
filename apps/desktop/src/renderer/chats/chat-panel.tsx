@@ -11,11 +11,10 @@ interface Props {
   fits: boolean;
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  className: string;
   children: ReactNode;
 }
 
-export function ChatPanel({ fits, isOpen, onOpenChange, className, children }: Props) {
+export function ChatPanel({ fits, isOpen, onOpenChange, children }: Props) {
   const id = useId();
 
   if (!fits) {
@@ -24,7 +23,7 @@ export function ChatPanel({ fits, isOpen, onOpenChange, className, children }: P
         <Shell.PanelHeaderActions>
           <Popover.Trigger render={<Toggle />} />
         </Shell.PanelHeaderActions>
-        <Popover.Cards align="end" sideOffset={16} aria-label={label} className="w-62">
+        <Popover.Cards align="end" sideOffset={16} aria-label={label} className="w-chat-panel">
           {children}
         </Popover.Cards>
       </Popover.Root>
@@ -40,7 +39,7 @@ export function ChatPanel({ fits, isOpen, onOpenChange, className, children }: P
         id={id}
         aria-label={label}
         inert={!isOpen}
-        className={`grid w-chat-panel gap-2 py-3 pr-3 transition-transform duration-200 ease-out ${isOpen ? "" : "translate-x-full"} ${className}`}
+        className={`pointer-events-none absolute top-3 right-3 grid w-chat-panel gap-2 transition-transform duration-200 ease-out ${isOpen ? "" : "translate-x-chat-inset"} [&_button]:pointer-events-auto`}
       >
         {children}
       </aside>

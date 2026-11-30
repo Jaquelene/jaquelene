@@ -6,7 +6,7 @@ import { createPreference } from "#renderer/preferences/preference.ts";
 
 const openPreference = createPreference("chat.panel.context", Schema.Boolean, true);
 const almostFull = 0.9;
-const percentFormat = new Intl.NumberFormat("en", { style: "percent" });
+const percentFormat = new Intl.NumberFormat("en", { style: "percent", roundingMode: "floor" });
 
 function formatShare(share: number) {
   return share < 0.01 ? "<1%" : percentFormat.format(share);
