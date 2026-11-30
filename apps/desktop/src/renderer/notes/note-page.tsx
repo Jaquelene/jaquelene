@@ -54,7 +54,7 @@ export function NotePage({ loadedNote }: { loadedNote: OpenNote }) {
           ref={editor}
           className="flex-1"
           label="Text"
-          placeholder="Start writing, type [[ to link a note or / for commands…"
+          placeholder={`Start writing, type ${noteLinkOpener} to link a note or ${slashOpener} for commands…`}
           openers={openers}
           renderTrigger={renderTrigger}
           renderLink={renderNoteLink}

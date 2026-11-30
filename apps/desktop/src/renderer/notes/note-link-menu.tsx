@@ -9,11 +9,11 @@ import { useOpenNoteId } from "#renderer/notes/use-open-note-id.ts";
 import { search } from "#renderer/search.ts";
 import { useStore } from "#renderer/store.ts";
 
-export const noteLinkOpener = "[[";
+export const noteLinkOpener = "@";
 
 export function NoteLinkMenu({ trigger }: { trigger: Trigger }) {
   const openId = useOpenNoteId();
-  const query = trigger.query.replace(/\]+$/, "").trim();
+  const query = trigger.query.trim();
 
   const linkable = (useStore(notes) ?? [])
     .filter(({ id }) => id !== openId)
@@ -40,6 +40,7 @@ export function NoteLinkMenu({ trigger }: { trigger: Trigger }) {
                 id: "new",
                 label: `Create “${query}”`,
                 icon: <HugeiconsIcon icon={NoteAddIcon} />,
+                skipsAutoHighlight: true,
                 choose: () => trigger.replace(insertLink(query, getNoteUrl(createNote(query).id))),
               },
             ],

@@ -12,6 +12,7 @@ import Table01Icon from "@hugeicons-pro/core-stroke-rounded/Table01Icon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { type Insertion, insertMarkup, type Trigger } from "@jaquelene/markdown/editor";
 import { TriggerMenu } from "#renderer/editor/trigger-menu.tsx";
+import { noteLinkOpener } from "#renderer/notes/note-link-menu.tsx";
 import { search } from "#renderer/search.ts";
 
 export const slashOpener = "/";
@@ -82,9 +83,9 @@ const commandGroups: readonly { label: string; commands: readonly SlashCommand[]
       {
         label: "Note",
         keywords: ["link", "mention"],
-        detail: "[[",
+        detail: noteLinkOpener,
         icon: Note01Icon,
-        insertion: insertMarkup("inline", "[["),
+        insertion: insertMarkup("inline", noteLinkOpener),
       },
       {
         label: "Web link",

@@ -7,6 +7,7 @@ export interface Choice {
   label: string;
   detail?: string;
   icon: ReactNode;
+  skipsAutoHighlight?: boolean;
   choose: () => void;
 }
 
@@ -22,19 +23,21 @@ interface Props {
 
 export function TriggerMenu({ trigger, groups }: Props) {
   const { query, listenForKeys } = trigger;
-  const [highlight, setHighlight] = useState({ query, index: 0 });
+  const [highlight, setHighlight] = useState<{ query: string; index: number }>();
   const choices = groups.flatMap((group) => group.choices);
-  const index = highlight.query === query ? Math.min(highlight.index, choices.length - 1) : 0;
+  const initialIndex = choices[0]?.skipsAutoHighlight ? -1 : 0;
+  const index =
+    highlight?.query === query ? Math.min(highlight.index, choices.length - 1) : initialIndex;
 
   const handleKey = useEffectEvent((key: TriggerKey) => {
-    const highlighted = choices[index];
-    if (!highlighted) return false;
+    if (choices.length === 0) return false;
     if (key === "Enter" || key === "Tab") {
-      highlighted.choose();
-    } else {
-      const step = key === "ArrowDown" ? 1 : -1;
-      setHighlight({ query, index: (index + step + choices.length) % choices.length });
+      const highlighted = choices[index];
+      highlighted?.choose();
+      return highlighted !== undefined;
     }
+    const next = key === "ArrowDown" ? index + 1 : Math.max(index, 0) - 1;
+    setHighlight({ query, index: (next + choices.length) % choices.length });
     return true;
   });
 
