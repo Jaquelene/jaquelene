@@ -1,10 +1,11 @@
-import { Dialog } from "@jaquelene/ui/dialog";
 import { toasts } from "@jaquelene/ui/toast";
-import { useRef, useState } from "react";
+import { Activity, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { ChatComposer } from "#renderer/chats/chat-composer.tsx";
 import { createOpenChat, type OpenChat } from "#renderer/chats/chats.ts";
+import type { ComposerHandle } from "#renderer/chats/composer.tsx";
 import { MessageActions } from "#renderer/chats/message-actions.tsx";
 import { MessageEditor } from "#renderer/chats/message-editor.tsx";
 import { Message } from "#renderer/chats/message.tsx";
@@ -17,8 +18,8 @@ export function ChatPage({ loadedChat }: { loadedChat: OpenChat }) {
   const [openChat] = useState(() => createOpenChat(chatId));
   const { chat, messages } = useStore(openChat) ?? loadedChat;
   const modelSelection = useModelSelection(chat.choice);
-  const composer = useRef<HTMLTextAreaElement>(null);
-  const [editor] = useState(() => Dialog.createHandle<ChatMessage>());
+  const composer = useRef<ComposerHandle>(null);
+  const [editing, setEditing] = useState<ChatMessage>();
   const latest = messages.at(-1);
   const isReplying = latest?.status === "streaming";
   const choice = modelSelection.selected?.choice;
@@ -38,15 +39,22 @@ export function ChatPage({ loadedChat }: { loadedChat: OpenChat }) {
     );
   }
 
+  function closeEditor() {
+    flushSync(() => setEditing(undefined));
+    composer.current?.focus();
+  }
+
   function renderMessage(message: ChatMessage) {
     return (
       <>
-        <Message key={message.id} message={message} />
-        {!isReplying && (
+        <div className={`transition-opacity ${message.id === editing?.id ? "opacity-50" : ""}`}>
+          <Message key={message.id} message={message} />
+        </div>
+        {!isReplying && !editing && (
           <MessageActions
             message={message}
             isLatest={message === latest}
-            onEdit={(edited) => editor.openWithPayload(edited)}
+            onEdit={setEditing}
             onRegenerate={regenerate}
             onSelectVersion={selectVersion}
           />
@@ -58,15 +66,19 @@ export function ChatPage({ loadedChat }: { loadedChat: OpenChat }) {
   return (
     <div className="flex h-full flex-col">
       <Transcript messages={messages} isReplying={isReplying} renderMessage={renderMessage} />
-      <ChatComposer
-        ref={composer}
-        modelSelection={modelSelection}
-        onSend={(message) => callBackend((backend) => backend.SendMessage({ chatId, ...message }))}
-        onStop={
-          isReplying ? () => callBackend((backend) => backend.StopReply({ chatId })) : undefined
-        }
-      />
-      <MessageEditor handle={editor} chatId={chatId} finalFocus={composer} />
+      <Activity mode={editing ? "hidden" : "visible"}>
+        <ChatComposer
+          ref={composer}
+          modelSelection={modelSelection}
+          onSend={(message) =>
+            callBackend((backend) => backend.SendMessage({ chatId, ...message }))
+          }
+          onStop={
+            isReplying ? () => callBackend((backend) => backend.StopReply({ chatId })) : undefined
+          }
+        />
+      </Activity>
+      {editing && <MessageEditor chatId={chatId} message={editing} onClose={closeEditor} />}
     </div>
   );
 }

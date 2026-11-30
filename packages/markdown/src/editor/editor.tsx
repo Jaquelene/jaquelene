@@ -1,7 +1,6 @@
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { markdown } from "@codemirror/lang-markdown";
 import { syntaxHighlighting } from "@codemirror/language";
-import { Text } from "@codemirror/state";
 import { EditorView, keymap, placeholder as showPlaceholder } from "@codemirror/view";
 import { tagHighlighter, tags } from "@lezer/highlight";
 import { cn } from "cn";
@@ -22,8 +21,6 @@ const highlighter = tagHighlighter([
   { tag: tags.quote, class: "md-quote" },
 ]);
 
-const scrollFade = 32;
-
 const writing = [
   history(),
   keymap.of([...formattingKeymap, ...defaultKeymap, ...historyKeymap]),
@@ -31,7 +28,6 @@ const writing = [
   syntaxHighlighting(highlighter),
   hangingIndents,
   EditorView.lineWrapping,
-  EditorView.cursorScrollMargin.of(scrollFade),
 ];
 
 export interface MarkdownEditorHandle {
@@ -44,7 +40,6 @@ interface Props {
   label: string;
   placeholder: string;
   className?: string;
-  autoFocus?: boolean;
   onChange: (text: string) => void;
 }
 
@@ -54,34 +49,27 @@ export function MarkdownEditor({
   label,
   placeholder,
   className,
-  autoFocus = false,
   onChange,
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView>(null);
   const handleChange = useEffectEvent(onChange);
 
-  const createView = useEffectEvent((parent: HTMLElement) => {
-    const doc = Text.of(defaultValue.split(/\r\n?|\n/));
-    const view = new EditorView({
-      parent,
-      doc,
-      ...(autoFocus && {
-        selection: { anchor: doc.length },
-        scrollTo: EditorView.scrollIntoView(doc.length, { yMargin: scrollFade }),
+  const createView = useEffectEvent(
+    (parent: HTMLElement) =>
+      new EditorView({
+        parent,
+        doc: defaultValue,
+        extensions: [
+          writing,
+          showPlaceholder(placeholder),
+          EditorView.contentAttributes.of({ "aria-label": label, spellcheck: "true" }),
+          EditorView.updateListener.of(({ docChanged, state }) => {
+            if (docChanged) handleChange(state.doc.toString());
+          }),
+        ],
       }),
-      extensions: [
-        writing,
-        showPlaceholder(placeholder),
-        EditorView.contentAttributes.of({ "aria-label": label, spellcheck: "true" }),
-        EditorView.updateListener.of(({ docChanged, state }) => {
-          if (docChanged) handleChange(state.doc.toString());
-        }),
-      ],
-    });
-    if (autoFocus) view.focus();
-    return view;
-  });
+  );
 
   useEffect(() => {
     if (!host.current) return;
