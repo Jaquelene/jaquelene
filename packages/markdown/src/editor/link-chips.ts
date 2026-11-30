@@ -85,6 +85,7 @@ class ChipWidget extends WidgetType {
 }
 
 function decorate({ state, visibleRanges }: EditorView, options: Options) {
+  const { main } = state.selection;
   const builder = new RangeSetBuilder<Decoration>();
   let end = 0;
 
@@ -97,9 +98,7 @@ function decorate({ state, visibleRanges }: EditorView, options: Options) {
         const isOnOneLine = node.to <= state.doc.lineAt(node.from).to;
         const link = isOnOneLine && readLink(state, node);
         if (link && node.from >= end && options.isChip(link)) {
-          const isSelected = state.selection.ranges.some(
-            (range) => range.from <= node.from && range.to >= node.to,
-          );
+          const isSelected = main.from <= node.from && main.to >= node.to;
           const widget = new ChipWidget(link, isSelected, options);
           builder.add(node.from, node.to, Decoration.replace({ widget }));
           end = node.to;

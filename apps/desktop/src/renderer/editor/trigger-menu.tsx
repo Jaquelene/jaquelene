@@ -22,15 +22,15 @@ interface Props {
 }
 
 export function TriggerMenu({ trigger, groups }: Props) {
-  const { query, listenForKeys } = trigger;
+  const { query, close, listenForKeys } = trigger;
   const [highlight, setHighlight] = useState({ query, index: 0 });
   const choices = groups.flatMap((group) => group.choices);
   const index = highlight.query === query ? Math.min(highlight.index, choices.length - 1) : 0;
   const isUnmatched = /\s/.test(query) && choices.every(({ isFallback }) => isFallback);
 
   useLayoutEffect(() => {
-    if (isUnmatched) trigger.close();
-  }, [isUnmatched, trigger]);
+    if (isUnmatched) close();
+  }, [isUnmatched, close]);
 
   const handleKey = useEffectEvent((key: TriggerKey) => {
     const highlighted = choices[index];
