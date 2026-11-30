@@ -6,7 +6,7 @@ export function ItemPage({ children }: { children: ReactNode }) {
   return (
     <ScrollArea
       className="h-full"
-      contentClassName="mx-auto max-w-2xl px-6 py-8"
+      contentClassName="mx-auto flex min-h-full max-w-2xl flex-col px-6 py-8"
       data-scroll-restoration-id={pageScrollId}
     >
       {children}

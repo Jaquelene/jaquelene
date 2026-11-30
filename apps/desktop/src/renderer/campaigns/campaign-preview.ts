@@ -5,27 +5,32 @@ import { noteDialog } from "#renderer/notes/note-dialog-state.ts";
 import { saveNotes } from "#renderer/notes/notes.ts";
 import { useStore } from "#renderer/store.ts";
 
-export function useCampaignPreview({ scenarioId, instructionsId, firstSceneId }: CampaignSetup) {
+export async function loadCampaignPreview(setup: CampaignSetup, signal: AbortSignal) {
+  try {
+    await saveNotes();
+    return await callBackend((backend) => backend.PreviewCampaign(setup), signal);
+  } catch {
+    return undefined;
+  }
+}
+
+export function useCampaignPreview(
+  { scenarioId, instructionsId, firstSceneId }: CampaignSetup,
+  loadedPreview: CampaignPreview | undefined,
+) {
   const { isOpen: isEditing } = useStore(noteDialog);
-  const [preview, setPreview] = useState<CampaignPreview>();
+  const [preview, setPreview] = useState(loadedPreview);
 
   useEffect(() => {
     if (isEditing) return undefined;
 
     const controller = new AbortController();
     const { signal } = controller;
-
-    async function load() {
-      try {
-        await saveNotes();
-        const setup = { scenarioId, instructionsId, firstSceneId };
-        setPreview(await callBackend((backend) => backend.PreviewCampaign(setup), signal));
-      } catch {
-        if (!signal.aborted) setPreview(undefined);
-      }
-    }
-
-    void load();
+    void loadCampaignPreview({ scenarioId, instructionsId, firstSceneId }, signal).then(
+      (newPreview) => {
+        if (!signal.aborted) setPreview(newPreview);
+      },
+    );
     return () => controller.abort();
   }, [scenarioId, instructionsId, firstSceneId, isEditing]);
 

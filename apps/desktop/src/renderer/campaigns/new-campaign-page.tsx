@@ -14,7 +14,7 @@ import {
   fillSetup,
 } from "#renderer/campaigns/campaign-draft.ts";
 import { NoteItem } from "#renderer/campaigns/note-item.tsx";
-import { useCampaignPreview } from "#renderer/campaigns/use-campaign-preview.ts";
+import { useCampaignPreview } from "#renderer/campaigns/campaign-preview.ts";
 import { formatTokens } from "#renderer/format-tokens.ts";
 import { RenameButton } from "#renderer/items/rename-button.tsx";
 import { notes, saveNotes } from "#renderer/notes/notes.ts";
@@ -27,7 +27,12 @@ function formatSize({ noteCount, characterCount }: CampaignPreview) {
   return `${noteCount} ${noteCount === 1 ? "note" : "notes"} · about ${tokens} tokens`;
 }
 
-export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignSetup[] }) {
+interface Props {
+  pastSetups: readonly CampaignSetup[];
+  loadedPreview: CampaignPreview | undefined;
+}
+
+export function NewCampaignPage({ pastSetups, loadedPreview }: Props) {
   const navigate = useNavigate();
   const draft = useStore(campaignDraft);
   const allNotes = useStore(notes) ?? [];
@@ -35,7 +40,7 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
 
   const setup = fillSetup(draft, pastSetups, allNotes);
   const chosenIds = Object.values(setup);
-  const preview = useCampaignPreview(setup);
+  const preview = useCampaignPreview(setup, loadedPreview);
   const scenario = allNotes.find(({ id }) => id === setup.scenarioId);
   const title = draft.title || (scenario ? getNoteName(scenario) : "Untitled campaign");
 
@@ -69,12 +74,11 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
 
   return (
     <ItemPage>
-      <Item.Sections>
+      <Item.Sections className="my-auto">
         <Item.Group>
           <Item.Root>
             <div>Name</div>
             <RenameButton
-              className="-mr-2.5 min-w-0"
               noun="campaign"
               name={title}
               onRename={(newTitle) => update({ title: newTitle })}

@@ -11,7 +11,7 @@ interface Props {
   onRename: (name: string) => void;
 }
 
-export function RenameButton({ className, noun, name, onRename }: Props & { className?: string }) {
+export function RenameButton({ noun, name, onRename }: Props) {
   const [isOpen, setIsOpen] = useState(false);
 
   function rename(newName: string) {
@@ -22,7 +22,7 @@ export function RenameButton({ className, noun, name, onRename }: Props & { clas
   return (
     <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
       <Dialog.Trigger
-        render={<Button variant="ghost" className={className} />}
+        render={<Button variant="ghost" className="min-w-0" />}
         aria-label={`Rename ${name}`}
       >
         <span className="truncate">{name}</span>

@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { callBackend } from "#renderer/backend/client.ts";
+import { campaignDraft, fillSetup } from "#renderer/campaigns/campaign-draft.ts";
+import { loadCampaignPreview } from "#renderer/campaigns/campaign-preview.ts";
 import { NewCampaignPage } from "#renderer/campaigns/new-campaign-page.tsx";
 import { notes } from "#renderer/notes/notes.ts";
 
@@ -12,11 +14,12 @@ export const Route = createFileRoute("/campaigns/new")({
       callBackend((backend) => backend.GetCampaignSetups(), signal),
       notes.load(),
     ]);
-    return pastSetups;
+    const setup = fillSetup(campaignDraft.get(), pastSetups, notes.get() ?? []);
+    return { pastSetups, loadedPreview: await loadCampaignPreview(setup, signal) };
   },
   component: NewCampaign,
 });
 
 function NewCampaign() {
-  return <NewCampaignPage pastSetups={Route.useLoaderData()} />;
+  return <NewCampaignPage {...Route.useLoaderData()} />;
 }
