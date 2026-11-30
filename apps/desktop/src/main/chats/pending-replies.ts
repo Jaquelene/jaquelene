@@ -23,10 +23,18 @@ export const makePendingReplies = Effect.gen(function* () {
   const save = (chatId: string) => runQuery(trySave(chatId));
 
   yield* Effect.addFinalizer(() =>
-    Effect.forEach(replies.keys(), (chatId) => Effect.ignoreCause(save(chatId), { log: true }), {
-      concurrency: "unbounded",
-      discard: true,
-    }),
+    Effect.forEach(
+      replies.keys(),
+      (chatId) =>
+        Effect.ignoreCause(save(chatId), {
+          log: "Error",
+          message: "Couldn't save a reply before quitting",
+        }),
+      {
+        concurrency: "unbounded",
+        discard: true,
+      },
+    ),
   );
   const saving = yield* FiberMap.make<string>();
 
