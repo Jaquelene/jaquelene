@@ -12,7 +12,7 @@
   --theme-fill: oklch(0.86 0.04 290 / 9%);
   --theme-hover: oklch(0.86 0.04 290 / 6%);
   --theme-selected: oklch(0.86 0.04 290 / 11%);
-  --theme-bubble: oklch(0.31 0.08 300);
+  --theme-bubble: oklch(0.3 0.045 297);
   --theme-foreground: oklch(0.945 0.012 290);
   --theme-muted: oklch(0.73 0.03 290);
   --theme-track: oklch(0.56 0.032 290);
