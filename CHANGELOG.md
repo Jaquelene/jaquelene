@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.3.0](https://github.com/Jaquelene/jaquelene/compare/v0.2.0...v0.3.0) (2026-11-30)
+
+
+### Features
+
+* **chats:** delete a message and everything after it ([#46](https://github.com/Jaquelene/jaquelene/issues/46)) ([2e69e32](https://github.com/Jaquelene/jaquelene/commit/2e69e324321835fed294ad6422a40440c3518cd9))
+* **chats:** edit messages and replies ([#38](https://github.com/Jaquelene/jaquelene/issues/38)) ([7c7a5d9](https://github.com/Jaquelene/jaquelene/commit/7c7a5d9c626ba4a08e7409969c439b52718a68f4))
+* **chats:** make chats easier to read ([#47](https://github.com/Jaquelene/jaquelene/issues/47)) ([ee7c14c](https://github.com/Jaquelene/jaquelene/commit/ee7c14ced07ddc326fe59c1feb7308e5a6204830))
+* **chats:** make message bubbles stand out more ([#54](https://github.com/Jaquelene/jaquelene/issues/54)) ([0ca41c8](https://github.com/Jaquelene/jaquelene/commit/0ca41c80b3692a1d7610f7318ca47f7717dcc72b))
+* **chats:** make stopping a reply clearer and easier ([#32](https://github.com/Jaquelene/jaquelene/issues/32)) ([3ffab6d](https://github.com/Jaquelene/jaquelene/commit/3ffab6dc78a9bde9f13adbdf952e66209a16ab6c))
+* **chats:** regenerate replies and switch between versions ([#36](https://github.com/Jaquelene/jaquelene/issues/36)) ([c8cf39b](https://github.com/Jaquelene/jaquelene/commit/c8cf39b9640227f30c48d2f0a0e84ab058a5c41e))
+* **chats:** select and delete chats ([#35](https://github.com/Jaquelene/jaquelene/issues/35)) ([a60c4ff](https://github.com/Jaquelene/jaquelene/commit/a60c4ffd8f19c22ef8b1861cbe87866f64ffd196))
+* **chats:** show context and usage in a side panel ([#51](https://github.com/Jaquelene/jaquelene/issues/51)) ([e846cf7](https://github.com/Jaquelene/jaquelene/commit/e846cf76afe96d78f8037b666fcd200eb0a39925))
+* **chats:** write with the Markdown editor and save drafts ([#44](https://github.com/Jaquelene/jaquelene/issues/44)) ([a52e3da](https://github.com/Jaquelene/jaquelene/commit/a52e3da4a71bde8adca723b7e8d4023da819ece2))
+* **library:** link notes with @ and add / commands ([#39](https://github.com/Jaquelene/jaquelene/issues/39)) ([854c17f](https://github.com/Jaquelene/jaquelene/commit/854c17fe48d0f0ee68c6f48e0d26e9ab5e774749))
+* **library:** write Markdown notes and search with ⌘K ([#33](https://github.com/Jaquelene/jaquelene/issues/33)) ([2efbc66](https://github.com/Jaquelene/jaquelene/commit/2efbc6655bdafa55e4e3132014915c986100ce18))
+* **markdown:** open links from the editor with ⌘-click and ⌘Enter ([#53](https://github.com/Jaquelene/jaquelene/issues/53)) ([e1b670d](https://github.com/Jaquelene/jaquelene/commit/e1b670dcb7999f3435033eb31d6b34184c25761b))
+
+
+### Bug Fixes
+
+* **items:** keep focus in the list after deleting ([#41](https://github.com/Jaquelene/jaquelene/issues/41)) ([49e6497](https://github.com/Jaquelene/jaquelene/commit/49e649729c5a4289efd37ec13e409ac82bf39e54))
+* **markdown:** style only links that open and keep other destinations visible ([#50](https://github.com/Jaquelene/jaquelene/issues/50)) ([ca629b5](https://github.com/Jaquelene/jaquelene/commit/ca629b54116fc606f76c121730438b02bc290fb5))
+* **markdown:** support brackets in link text ([#56](https://github.com/Jaquelene/jaquelene/issues/56)) ([1dcd863](https://github.com/Jaquelene/jaquelene/commit/1dcd863615f70eab1e24c45963047c127569c187))
+* **settings:** show the Disk skeleton while scanning ([#37](https://github.com/Jaquelene/jaquelene/issues/37)) ([77df5be](https://github.com/Jaquelene/jaquelene/commit/77df5bea66399067ed588249ac04031b57dd87b9))
+* **storage:** keep the app responsive while the database is busy ([#43](https://github.com/Jaquelene/jaquelene/issues/43)) ([474f53c](https://github.com/Jaquelene/jaquelene/commit/474f53c009c808234eb16d999347fc5893d29be5))
+* **themes:** bring chart colors closer to Rosé Pine ([#49](https://github.com/Jaquelene/jaquelene/issues/49)) ([7398b9c](https://github.com/Jaquelene/jaquelene/commit/7398b9cd4788a8f09ffc7dcdd8efb6a9a4f6d7f9))
+* **themes:** shift Midnight from slate blue to Rosé Pine violet ([#45](https://github.com/Jaquelene/jaquelene/issues/45)) ([b2e1aa4](https://github.com/Jaquelene/jaquelene/commit/b2e1aa4b187ca8f6d093c742149392a1b1b55df0))
+* **themes:** warm up Daylight with Rosé Pine Dawn tones ([#52](https://github.com/Jaquelene/jaquelene/issues/52)) ([9c62a0c](https://github.com/Jaquelene/jaquelene/commit/9c62a0cc950840f385cf1438de24a1ec9364f620))
+* **ui:** keep notifications out of the way ([#42](https://github.com/Jaquelene/jaquelene/issues/42)) ([c636887](https://github.com/Jaquelene/jaquelene/commit/c6368877fc3a0ff384c3cb2d9e4e4a0e5c349b1c))
+* **ui:** stop a Space tap from skipping the hold ([#40](https://github.com/Jaquelene/jaquelene/issues/40)) ([317e44a](https://github.com/Jaquelene/jaquelene/commit/317e44ad6f666cdde156269087196713599f9ad0))
+
 ## [0.2.0](https://github.com/Jaquelene/jaquelene/compare/v0.1.0...v0.2.0) (2026-11-29)
 
 
