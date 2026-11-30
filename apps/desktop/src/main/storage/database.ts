@@ -109,6 +109,14 @@ const migrations = Migrator.fromRecord({
   }),
   "0007_campaigns": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
+    yield* sql`DELETE FROM chats`;
+    yield* sql`DROP TABLE drafts`;
+    yield* sql`
+      CREATE TABLE drafts (
+        chat_id TEXT PRIMARY KEY REFERENCES chats (id) ON DELETE CASCADE,
+        text TEXT NOT NULL
+      )
+    `;
     yield* sql`ALTER TABLE chats ALTER COLUMN provider DROP NOT NULL`;
     yield* sql`ALTER TABLE chats ALTER COLUMN model DROP NOT NULL`;
     yield* sql`ALTER TABLE chats ALTER COLUMN last_message_id DROP NOT NULL`;
