@@ -20,7 +20,11 @@ export function getNoteName({ name }: NoteSummary) {
 }
 
 export const noteUrlPrefix = "note:";
-const noteLink = new RegExp(String.raw`\[((?:\\.|[^\\[\]])*)\]\(${noteUrlPrefix}([^()\s]+)\)`, "g");
+const linkText = String.raw`(?:\\.|[^\\[\]])*`;
+const noteLink = new RegExp(
+  String.raw`\[(${linkText}(?:\[${linkText}\]${linkText})*)\]\(${noteUrlPrefix}([^()\s]+)\)`,
+  "g",
+);
 
 export function getNoteUrl(id: string) {
   return noteUrlPrefix + id;
