@@ -32,11 +32,11 @@ export function TriggerMenu({ trigger, groups }: Props) {
     if (isUnmatched) close();
   }, [isUnmatched, close]);
 
-  const handleKey = useEffectEvent((key: TriggerKey) => {
+  const handleKey = useEffectEvent((key: TriggerKey, isRepeat: boolean) => {
     const highlighted = choices[index];
     if (!highlighted) return false;
     if (key === "Enter" || key === "Tab") {
-      highlighted.choose();
+      if (!isRepeat) highlighted.choose();
     } else {
       const step = key === "ArrowDown" ? 1 : -1;
       setHighlight({ query, index: (index + step + choices.length) % choices.length });
@@ -44,7 +44,7 @@ export function TriggerMenu({ trigger, groups }: Props) {
     return true;
   });
 
-  useEffect(() => listenForKeys((key) => handleKey(key)), [listenForKeys]);
+  useEffect(() => listenForKeys((key, isRepeat) => handleKey(key, isRepeat)), [listenForKeys]);
 
   if (choices.length === 0) return null;
 
