@@ -1,0 +1,58 @@
+import { Effect, FiberMap, Schedule } from "effect";
+import { ChatStore, type StoredMessage } from "#main/chats/chat-store.ts";
+import { logFailure } from "#main/log.ts";
+import { runQuery } from "#main/storage/run-query.ts";
+
+const saveInterval = "1 second";
+
+export const makePendingReplies = Effect.gen(function* () {
+  const store = yield* ChatStore;
+  const replies = new Map<string, StoredMessage>();
+  const saved = new WeakSet<StoredMessage>();
+
+  const trySave = (chatId: string) =>
+    Effect.suspend(() => {
+      const reply = replies.get(chatId);
+      if (!reply || saved.has(reply)) return Effect.void;
+      return Effect.map(store.saveReply(reply), () => {
+        saved.add(reply);
+        if (reply.status !== "streaming" && replies.get(chatId) === reply) replies.delete(chatId);
+      });
+    });
+
+  const save = (chatId: string) => runQuery(trySave(chatId));
+
+  yield* Effect.addFinalizer(() =>
+    Effect.forEach(replies.keys(), (chatId) => Effect.ignoreCause(save(chatId), { log: true }), {
+      concurrency: "unbounded",
+      discard: true,
+    }),
+  );
+  const saving = yield* FiberMap.make<string>();
+
+  const keepSaving = (chatId: string) =>
+    trySave(chatId).pipe(
+      Effect.catch((error) =>
+        Effect.andThen(
+          logFailure("Couldn't save a reply, so it will be retried", error),
+          Effect.retry(trySave(chatId), Schedule.spaced(saveInterval)),
+        ),
+      ),
+      Effect.repeat({
+        schedule: Schedule.spaced(saveInterval),
+        while: () => replies.has(chatId),
+      }),
+    );
+
+  return {
+    get: (chatId: string) => replies.get(chatId),
+    set: (chatId: string, reply: StoredMessage) =>
+      Effect.suspend(() => {
+        replies.set(chatId, reply);
+        return FiberMap.run(saving, chatId, keepSaving(chatId), {
+          onlyIfMissing: reply.status === "streaming",
+        });
+      }),
+    save,
+  };
+});
