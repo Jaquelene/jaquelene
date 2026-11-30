@@ -24,4 +24,5 @@
   --theme-series-1: #c6903b;
   --theme-series-2: #3dadb9;
   --theme-series-3: #9f75e1;
+  --theme-series-other: oklch(0.56 0.032 290);
 }
