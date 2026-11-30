@@ -41,8 +41,8 @@ export function ComposerBox({
   }
 
   return (
-    <form className="surface-raised grid gap-2 rounded-2xl p-3" onSubmit={submit}>
-      <ScrollArea tabIndex={-1} className="-my-0.5 max-h-[35dvh]" contentClassName="px-1 py-0.5">
+    <form className="surface-raised -mx-px grid gap-2 rounded-2xl p-chat-gutter" onSubmit={submit}>
+      <ScrollArea tabIndex={-1} className="-m-1 max-h-[35dvh]" contentClassName="p-1">
         <MarkdownEditor
           ref={editor}
           autoFocus={autoFocus}

@@ -113,7 +113,7 @@ export function Composer({
 
 function ComposerError({ children }: { children: string }) {
   return (
-    <p role="alert" className="text-danger">
+    <p role="alert" className="px-chat-gutter text-danger">
       {children}
     </p>
   );

@@ -1,6 +1,5 @@
 import type { ChatMessage } from "#bridge/chats.ts";
 import { Composer } from "#renderer/chats/composer.tsx";
-import { messageGap } from "#renderer/chats/message-gap.ts";
 import { Message } from "#renderer/chats/message.tsx";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
 import { createStore } from "#renderer/store.ts";
@@ -33,13 +32,11 @@ export function ChatPreview() {
   const modelSelection = useModelSelection();
 
   return (
-    <div
-      inert
-      className="flex flex-col rounded-xl border border-line p-4"
-      style={{ gap: messageGap }}
-    >
-      <Message message={prompt} />
-      <Message message={reply} />
+    <div inert className="rounded-xl border border-line p-4">
+      <div className="mx-chat-gutter">
+        <Message message={prompt} />
+        <Message message={reply} />
+      </div>
       <Composer draft={draft} modelSelection={modelSelection} />
     </div>
   );
