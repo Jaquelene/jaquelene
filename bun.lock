@@ -58,9 +58,11 @@
       },
       "devDependencies": {
         "@types/react": "catalog:",
+        "@types/react-dom": "19.3.0",
       },
       "peerDependencies": {
         "react": "catalog:",
+        "react-dom": "catalog:",
       },
     },
     "packages/openrouter": {

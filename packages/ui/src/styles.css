@@ -55,6 +55,7 @@
   --color-track: var(--theme-track);
   --color-accent: var(--theme-accent);
   --color-on-accent: var(--theme-on-accent);
+  --color-selection: --alpha(var(--theme-accent) / 25%);
   --color-favorite: var(--theme-favorite);
   --color-success: var(--theme-success);
   --color-danger: var(--theme-danger);
@@ -229,6 +230,6 @@
   }
 
   ::selection {
-    @apply bg-accent/25;
+    @apply bg-selection;
   }
 }

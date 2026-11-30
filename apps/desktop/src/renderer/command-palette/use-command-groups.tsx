@@ -3,29 +3,20 @@ import BubbleChatIcon from "@hugeicons-pro/core-stroke-rounded/BubbleChatIcon";
 import Note01Icon from "@hugeicons-pro/core-stroke-rounded/Note01Icon";
 import NoteAddIcon from "@hugeicons-pro/core-stroke-rounded/NoteAddIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
-import type { Command, CommandGroup } from "@jaquelene/ui/command-list";
+import type { CommandGroup } from "@jaquelene/ui/command-list";
 import { useNavigate } from "@tanstack/react-router";
-import { matchSorter, rankings } from "match-sorter";
 import { chats } from "#renderer/chats/chats.ts";
 import { getNoteName, notes } from "#renderer/notes/notes.ts";
-import { useCreateNote } from "#renderer/notes/use-create-note.ts";
+import { useOpenNewNote } from "#renderer/notes/use-open-new-note.ts";
+import { search } from "#renderer/search.ts";
 import { settingsSections } from "#renderer/settings/settings-sections.ts";
 import { useStore } from "#renderer/store.ts";
 
 const recentLimit = 5;
-const resultLimit = 50;
-
-function search(commands: readonly Command[], query: string) {
-  return matchSorter(commands, query, {
-    keys: ["label"],
-    threshold: rankings.CONTAINS,
-    baseSort: () => 0,
-  }).slice(0, resultLimit);
-}
 
 export function useCommandGroups(query: string): CommandGroup[] {
   const navigate = useNavigate();
-  const createNote = useCreateNote();
+  const openNewNote = useOpenNewNote();
 
   const noteCommands = (useStore(notes) ?? []).map((note) => ({
     id: note.id,
@@ -50,7 +41,7 @@ export function useCommandGroups(query: string): CommandGroup[] {
       id: "new-note",
       label: "New note",
       icon: <HugeiconsIcon icon={NoteAddIcon} />,
-      run: () => void createNote(),
+      run: () => void openNewNote(),
     },
   ];
   const settings = settingsSections.flatMap(({ pages }) =>

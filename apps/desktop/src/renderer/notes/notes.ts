@@ -1,3 +1,4 @@
+import { toasts } from "@jaquelene/ui/toast";
 import { Option, Stream } from "effect";
 import type { Note, NoteSummary } from "#bridge/notes.ts";
 import { type AutosavedStore, createAutosavedStore } from "#renderer/autosave.ts";
@@ -38,6 +39,18 @@ export async function loadNote(id: string, signal: AbortSignal) {
 export async function loadLatestNote(signal: AbortSignal) {
   const list = await callBackend((backend) => Stream.runHead(backend.WatchNotes()), signal);
   return Option.getOrUndefined(list)?.at(0);
+}
+
+export function createNote(name: string) {
+  const id = crypto.randomUUID();
+  const saved = callBackend((backend) => backend.CreateNote({ id, name })).then(
+    () => true,
+    () => {
+      toasts.add({ title: "Couldn’t create the note" });
+      return false;
+    },
+  );
+  return { id, saved };
 }
 
 export async function deleteNotes(noteIds: string[]) {
