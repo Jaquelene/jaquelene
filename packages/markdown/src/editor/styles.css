@@ -37,7 +37,7 @@
     @apply text-link;
   }
 
-  & [data-opening-links] {
+  & [data-command-held] {
     & [data-href] {
       cursor: var(--control-cursor);
     }
