@@ -42,6 +42,7 @@ export function ChatLayout({ footer, details, children }: Props) {
         <>
           <ScrollArea
             ref={setViewport}
+            data-entrance="stage"
             data-scroll-restoration-id={scrollId}
             className="h-full"
             contentClassName={inset}

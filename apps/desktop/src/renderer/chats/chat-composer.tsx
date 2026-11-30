@@ -9,7 +9,7 @@ export function ChatComposer(props: Props) {
   useFavoriteShortcuts(props.modelSelection);
 
   return (
-    <div className="chat-column pb-6">
+    <div data-entrance="composer" className="chat-column pb-6">
       <Composer {...props} autoFocus={!keepsFocus} />
     </div>
   );

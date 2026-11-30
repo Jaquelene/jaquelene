@@ -1,0 +1,11 @@
+@utility story-title {
+  @apply font-medium text-balance;
+  font-family: var(--chat-font);
+  font-size: 2.25rem;
+  line-height: 1.2;
+}
+
+@utility story-glow {
+  --glow: light-dark(--alpha(var(--theme-accent) / 6%), --alpha(var(--theme-accent) / 13%));
+  background-image: radial-gradient(90% 75% at 50% -12%, var(--glow), transparent 70%);
+}

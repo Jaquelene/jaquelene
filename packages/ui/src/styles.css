@@ -125,12 +125,11 @@
 }
 
 @utility scroll-fade-y {
-  --scroll-fade: 2rem;
   mask-image: linear-gradient(
     to bottom,
     transparent,
-    black min(var(--scroll-fade), var(--scroll-area-overflow-y-start, 0px)),
-    black calc(100% - min(var(--scroll-fade), var(--scroll-area-overflow-y-end, 0px))),
+    black min(var(--scroll-fade, 2rem), var(--scroll-area-overflow-y-start, 0px)),
+    black calc(100% - min(var(--scroll-fade, 2rem), var(--scroll-area-overflow-y-end, 0px))),
     transparent
   );
 }
@@ -194,6 +193,12 @@
     ::after {
       animation: none !important;
       transition-duration: 0s !important;
+    }
+
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none !important;
     }
   }
 

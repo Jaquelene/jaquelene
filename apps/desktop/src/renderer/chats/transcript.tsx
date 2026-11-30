@@ -52,6 +52,7 @@ export function Transcript({ messages, isReplying, renderMessage }: Props) {
                   key={key}
                   ref={virtualizer.measureElement}
                   data-index={index}
+                  data-entrance={index === 0 ? "opening" : undefined}
                   className="absolute inset-x-0 top-0"
                   style={{ transform: `translateY(${start}px)` }}
                 >

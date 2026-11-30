@@ -11,6 +11,7 @@
 
 - Each text style changes only one thing from body text: titles change weight, secondary text color, small text size.
 - Use small text only where space is tight.
+- Story titles are the exception: they're larger and use the chat font.
 - Space titles and their descriptions 2px apart, related items 8px, card content 16px and sections 24px.
 
 ## Motion

@@ -65,3 +65,32 @@
 :root[data-chat-text-size="larger"] {
   --chat-text-size: 1.0625rem;
 }
+
+:root:active-view-transition-type(begin) {
+  & [data-entrance="stage"] {
+    view-transition-name: chat-stage;
+    view-transition-group: contain;
+  }
+
+  & [data-entrance="opening"] {
+    view-transition-name: chat-opening;
+  }
+
+  & [data-entrance="composer"] {
+    view-transition-name: chat-composer;
+  }
+}
+
+::view-transition-group-children(chat-stage) {
+  overflow: clip;
+  mask-image: linear-gradient(to top, transparent, black 2rem);
+}
+
+::view-transition-group(chat-opening) {
+  animation-duration: 700ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-new(chat-composer) {
+  animation-delay: 350ms;
+}
