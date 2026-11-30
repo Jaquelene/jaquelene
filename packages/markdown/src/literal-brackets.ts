@@ -24,6 +24,7 @@ const linkOpener = findOpenerType("[");
 const imageOpener = findOpenerType("![");
 
 export const literalBrackets: MarkdownConfig = {
+  defineNodes: ["LiteralBrackets"],
   parseInline: [
     {
       name: "LiteralBrackets",
@@ -32,12 +33,13 @@ export const literalBrackets: MarkdownConfig = {
         const end = position + 1;
         if (character !== closingBracket || context.slice(end, end + 1) === "(") return -1;
 
-        const link = context.findOpeningDelimiter(linkOpener);
-        const image = context.findOpeningDelimiter(imageOpener);
-        if (link === null || (image !== null && image > link)) return -1;
+        const link = context.findOpeningDelimiter(linkOpener) ?? -1;
+        const image = context.findOpeningDelimiter(imageOpener) ?? -1;
+        const opener = link > image && context.getDelimiterAt(link);
+        if (!opener) return -1;
 
-        for (const element of context.takeContent(link)) context.addElement(element);
-        return end;
+        const content = context.takeContent(link);
+        return context.addElement(context.elt("LiteralBrackets", opener.from, end, content));
       },
     },
   ],
