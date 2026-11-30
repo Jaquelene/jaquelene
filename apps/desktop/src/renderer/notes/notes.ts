@@ -30,6 +30,14 @@ export async function loadNote(id: string, signal: AbortSignal) {
   return note && createOpenNote(note);
 }
 
+export async function saveNotes() {
+  const unsaved = Array.from(unsavedNotes.values());
+  await Promise.all(unsaved.map((note) => note.save()));
+  if (unsaved.some(({ saveStatus }) => saveStatus.get() === "failed")) {
+    throw new Error("Some notes couldn’t be saved");
+  }
+}
+
 export async function loadLatestNote(signal: AbortSignal) {
   const list = await callBackend((backend) => Stream.runHead(backend.WatchNotes()), signal);
   return Option.getOrUndefined(list)?.at(0);

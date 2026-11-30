@@ -80,7 +80,7 @@ export function PlayForm({ premiseId, setups, playRef }: Props) {
             </p>
           </div>
           <ScrollArea className="max-h-40">
-            <ul className="flex flex-wrap gap-1">
+            <ul className="flex flex-wrap gap-2">
               {preview.notes.map((note) => (
                 <li key={note.id} className="max-w-full truncate rounded-full bg-fill px-2 py-0.5">
                   {getNoteName(note)}

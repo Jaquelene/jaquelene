@@ -15,11 +15,9 @@ export function createAutosavedStore<Value>(
 ): AutosavedStore<Value> {
   const store = createStore(initialValue);
   const saveStatus = createStore<SaveStatus>("saved");
-  let isSaving = false;
+  let saving: Promise<void> | undefined;
 
-  async function save() {
-    if (isSaving) return;
-    isSaving = true;
+  async function saveLatest() {
     if (saveStatus.get() === "saved") saveStatus.set("saving");
 
     let value: Value;
@@ -32,8 +30,13 @@ export function createAutosavedStore<Value>(
       );
     } while (value !== store.get());
 
-    isSaving = false;
+    saving = undefined;
     saveStatus.set(result);
+  }
+
+  function save() {
+    saving ??= saveLatest();
+    return saving;
   }
 
   return {

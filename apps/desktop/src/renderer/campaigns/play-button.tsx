@@ -8,6 +8,7 @@ import type { CampaignSetup } from "#bridge/campaigns.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { PlayForm } from "#renderer/campaigns/play-form.tsx";
 import type { ListItem } from "#renderer/items/list-item.ts";
+import { saveNotes } from "#renderer/notes/notes.ts";
 
 export function PlayButton({ id, name }: ListItem) {
   const [isOpen, setIsOpen] = useState(false);
@@ -16,6 +17,13 @@ export function PlayButton({ id, name }: ListItem) {
   const play = useRef<HTMLButtonElement>(null);
 
   async function open() {
+    try {
+      await saveNotes();
+    } catch {
+      toasts.add({ title: "Couldn’t save your notes. Try again." });
+      return;
+    }
+
     try {
       setSetups(await callBackend((backend) => backend.GetCampaignSetups()));
       setIsOpen(true);

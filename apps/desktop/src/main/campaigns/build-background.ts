@@ -6,12 +6,11 @@ export function buildBackground(
   namedNotes: readonly NoteSummary[],
 ) {
   return campaignNotes
-    .map((note) => ({ ...note, text: replaceNoteLinks(note.text, namedNotes).trim() }))
-    .filter(({ text }) => text !== "")
-    .map((note) =>
-      note.role === "instructions"
-        ? note.text
-        : `<note name=${JSON.stringify(getNoteName(note))}>\n${note.text}\n</note>`,
-    )
+    .flatMap((note) => {
+      const text = replaceNoteLinks(note.text, namedNotes).trim();
+      if (text === "") return [];
+      if (note.role === "instructions") return text;
+      return `<note name=${JSON.stringify(getNoteName(note))}>\n${text}\n</note>`;
+    })
     .join("\n\n");
 }
