@@ -5,6 +5,7 @@ import { styleTags } from "@lezer/highlight";
 import { visibleDecorations } from "#markdown/editor/visible-decorations.ts";
 import { getHref, getLinkParts } from "#markdown/syntax.ts";
 
+const hrefAttribute = "data-href";
 const linkText = Decoration.mark({ class: "md-link" });
 const markup = Decoration.mark({ class: "md-mark" });
 
@@ -25,8 +26,10 @@ function decorate({ state, visibleRanges }: EditorView) {
         if (text.to < node.to) decorations.push(markup.range(text.to, node.to));
         if (node.from < linkEnd) return;
 
-        if (getHref(state.sliceDoc(url.from, url.to))) {
-          decorations.push(linkText.range(text.from, text.to));
+        const href = getHref(state.sliceDoc(url.from, url.to));
+        if (href) {
+          const link = Decoration.mark({ attributes: { [hrefAttribute]: href } });
+          decorations.push(link.range(node.from, node.to), linkText.range(text.from, text.to));
         }
         linkEnd = node.to;
       },
@@ -37,4 +40,17 @@ function decorate({ state, visibleRanges }: EditorView) {
 
 export const unstyledLinkMarks = { props: [styleTags({ LinkMark: [] })] };
 
-export const linkStyles = visibleDecorations(decorate);
+export const linkDecorations = visibleDecorations(decorate);
+
+export function findHrefAtElement(element: Element) {
+  return element.closest(`[${hrefAttribute}]`)?.getAttribute(hrefAttribute);
+}
+
+export function findHrefAtCursor(view: EditorView): string | undefined {
+  const { head } = view.state.selection.main;
+  let href: string | undefined;
+  view.plugin(linkDecorations)?.decorations.between(head, head, (_from, _to, { spec }) => {
+    href ??= spec.attributes?.[hrefAttribute];
+  });
+  return href;
+}

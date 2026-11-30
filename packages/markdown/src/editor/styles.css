@@ -37,6 +37,16 @@
     @apply text-link;
   }
 
+  & [data-command-held] {
+    & [data-href] {
+      cursor: var(--control-cursor);
+    }
+
+    & .md-link {
+      @apply underline underline-offset-2;
+    }
+  }
+
   & :is(.md-mark, .md-code, .md-quote) {
     @apply text-muted;
   }
