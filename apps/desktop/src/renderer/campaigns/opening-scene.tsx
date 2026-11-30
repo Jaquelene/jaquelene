@@ -1,41 +1,23 @@
-import { ScrollArea } from "@jaquelene/ui/scroll-area";
-import { useEffect, useState } from "react";
-import { type Note, replaceNoteLinks } from "#bridge/notes.ts";
 import { Reply } from "#renderer/chats/reply.tsx";
-import { loadNote, notes } from "#renderer/notes/notes.ts";
-import { useStore } from "#renderer/store.ts";
+import { useNoteText } from "#renderer/notes/use-note-text.ts";
 
 export function OpeningScene({ noteId }: { noteId: string }) {
-  const namedNotes = useStore(notes) ?? [];
-  const [note, setNote] = useState<Note>();
-
-  useEffect(() => {
-    const controller = new AbortController();
-    loadNote(noteId, controller.signal).then(
-      (openNote) => setNote(openNote?.get()),
-      () => undefined,
-    );
-    return () => controller.abort();
-  }, [noteId]);
-
-  if (!note) return null;
+  const text = useNoteText(noteId);
+  if (text === "") return null;
 
   return (
-    <div data-entrance="opening" className="select-text">
-      <ScrollArea className="max-h-48 [--scroll-fade:6rem]">
-        <Reply
-          key={note.id}
-          message={{
-            id: note.id,
-            versionIds: [],
-            role: "assistant",
-            status: "complete",
-            thinking: "",
-            text: replaceNoteLinks(note.text, namedNotes).trim(),
-            error: null,
-          }}
-        />
-      </ScrollArea>
+    <div data-entrance="opening">
+      <Reply
+        message={{
+          id: noteId,
+          versionIds: [],
+          role: "assistant",
+          status: "complete",
+          thinking: "",
+          text,
+          error: null,
+        }}
+      />
     </div>
   );
 }

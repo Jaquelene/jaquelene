@@ -7,5 +7,5 @@
 
 @utility story-glow {
   --glow: light-dark(--alpha(var(--theme-accent) / 5%), --alpha(var(--theme-accent) / 8%));
-  background-image: radial-gradient(60% 65% at 50% 25%, var(--glow), transparent);
+  background-image: radial-gradient(90% 70% at 30% 0%, var(--glow), transparent);
 }

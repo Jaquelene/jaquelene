@@ -1,23 +1,18 @@
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
-import { Schema } from "effect";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import { ChatPanel } from "#renderer/chats/chat-panel.tsx";
 import { ChatViewportContext } from "#renderer/chats/chat-viewport.ts";
-import { createPreference, usePreference } from "#renderer/preferences/preference.ts";
-
-const panelPreference = createPreference("chat.panel", Schema.Boolean, false);
 
 interface Props {
   footer: ReactNode;
-  details: ReactNode;
-  children: ReactNode;
+  isPanelOpen: boolean;
+  renderPanel: (fits: boolean) => ReactNode;
+  children: (panelFits: boolean) => ReactNode;
 }
 
-export function ChatLayout({ footer, details, children }: Props) {
+export function ChatLayout({ footer, isPanelOpen, renderPanel, children }: Props) {
   const page = useRef<HTMLDivElement>(null);
   const requiredSpace = useRef<HTMLDivElement>(null);
   const [panelFits, setPanelFits] = useState<boolean>();
-  const [isPanelOpen, setPanelOpen] = usePreference(panelPreference);
   const [viewport, setViewport] = useState<HTMLElement | null>(null);
   const [scrollId] = useState(() => crypto.randomUUID());
   const inset = `transition-[padding] duration-200 ease-out ${panelFits && isPanelOpen ? "pr-chat-inset" : ""}`;
@@ -48,11 +43,11 @@ export function ChatLayout({ footer, details, children }: Props) {
             contentClassName={inset}
             footer={<div className={inset}>{footer}</div>}
           >
-            {viewport && <ChatViewportContext value={viewport}>{children}</ChatViewportContext>}
+            {viewport && (
+              <ChatViewportContext value={viewport}>{children(panelFits)}</ChatViewportContext>
+            )}
           </ScrollArea>
-          <ChatPanel fits={panelFits} isOpen={isPanelOpen} onOpenChange={setPanelOpen}>
-            {details}
-          </ChatPanel>
+          {renderPanel(panelFits)}
         </>
       )}
     </div>

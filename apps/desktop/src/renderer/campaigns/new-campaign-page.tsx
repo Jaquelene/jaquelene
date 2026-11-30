@@ -1,20 +1,21 @@
 import { Button } from "@jaquelene/ui/button";
-import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { toasts } from "@jaquelene/ui/toast";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { CampaignPreview, CampaignSetup } from "#bridge/campaigns.ts";
 import { getNoteName } from "#bridge/notes.ts";
-import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import {
   campaignDraft,
   chooseNote,
   emptyCampaignDraft,
 } from "#renderer/campaigns/campaign-draft.ts";
-import { NoteCredit } from "#renderer/campaigns/note-credit.tsx";
+import { NoteExcerpt } from "#renderer/campaigns/note-excerpt.tsx";
 import { OpeningScene } from "#renderer/campaigns/opening-scene.tsx";
+import { SetupCard } from "#renderer/campaigns/setup-card.tsx";
 import { useCampaignPreview } from "#renderer/campaigns/use-campaign-preview.ts";
+import { ChatFooter } from "#renderer/chats/chat-footer.tsx";
+import { ChatLayout } from "#renderer/chats/chat-layout.tsx";
 import { formatTokens } from "#renderer/format-tokens.ts";
 import { RenameButton } from "#renderer/items/rename-button.tsx";
 import { notes, saveNotes } from "#renderer/notes/notes.ts";
@@ -23,14 +24,19 @@ import { useStore } from "#renderer/store.ts";
 const charactersPerToken = 4;
 
 const slots = [
-  { key: "instructionsId", label: "Instructions" },
-  { key: "scenarioId", label: "Scenario" },
-  { key: "firstSceneId", label: "First scene" },
+  { key: "instructionsId", label: "Instructions", description: "How the model should write" },
+  {
+    key: "scenarioId",
+    label: "Scenario",
+    description: "The world, its people and what’s going on",
+  },
+  { key: "firstSceneId", label: "First scene", description: "How the story opens" },
 ] as const;
 
 function formatPreview({ noteCount, characterCount }: CampaignPreview) {
+  if (noteCount === 0) return "No notes included";
   const tokens = formatTokens(Math.ceil(characterCount / charactersPerToken));
-  return `${noteCount} ${noteCount === 1 ? "note" : "notes"} included · about ${tokens} tokens`;
+  return `${noteCount} ${noteCount === 1 ? "note" : "notes"} · about ${tokens} tokens`;
 }
 
 export function NewCampaignPage({ setups }: { setups: readonly CampaignSetup[] }) {
@@ -70,63 +76,71 @@ export function NewCampaignPage({ setups }: { setups: readonly CampaignSetup[] }
     }
   }
 
+  const cards = slots.map(({ key, ...slot }) => {
+    const selected = findNote(setup[key]);
+    return (
+      <SetupCard
+        key={key}
+        {...slot}
+        selected={selected}
+        notes={allNotes.filter(({ id }) => id === setup[key] || !chosenIds.includes(id))}
+        usedIds={new Set(setups.map((saved) => saved[key]))}
+        onSelect={(noteId) =>
+          campaignDraft.set(chooseNote({ ...campaignDraft.get(), ...setup }, key, noteId, setups))
+        }
+      >
+        {selected && key !== "firstSceneId" && <NoteExcerpt noteId={selected.id} />}
+      </SetupCard>
+    );
+  });
+
   return (
-    <ScrollArea
-      data-entrance="stage"
-      data-scroll-restoration-id={pageScrollId}
-      className="story-glow h-full"
-      contentClassName="flex min-h-full flex-col justify-center py-6"
-    >
-      <div className="chat-column">
-        <div className="mx-chat-gutter grid grid-cols-1 justify-items-center gap-6">
-          <div className="grid w-full grid-cols-1 justify-items-center gap-4">
-            <RenameButton
-              className={`h-auto max-w-full px-3.5 py-1 story-title wrap-anywhere ${name ? "" : "text-muted"}`}
-              noun="campaign"
-              name={title}
-              onRename={(newTitle) => campaignDraft.set({ ...draft, title: newTitle })}
-            />
-            <div className="grid w-full grid-cols-3 gap-2">
-              {slots.map(({ key, label }) => (
-                <NoteCredit
-                  key={key}
-                  label={label}
-                  selected={findNote(setup[key])}
-                  notes={allNotes.filter(({ id }) => id === setup[key] || !chosenIds.includes(id))}
-                  usedIds={new Set(setups.map((saved) => saved[key]))}
-                  onSelect={(noteId) =>
-                    campaignDraft.set(
-                      chooseNote({ ...campaignDraft.get(), ...setup }, key, noteId, setups),
-                    )
-                  }
-                />
-              ))}
+    <div className="story-glow h-full">
+      <ChatLayout
+        isPanelOpen
+        renderPanel={(fits) =>
+          fits && (
+            <aside data-entrance="panel" aria-label="Setup" className="chat-cards">
+              {cards}
+            </aside>
+          )
+        }
+        footer={
+          <ChatFooter>
+            <div className="chat-box flex items-center justify-between gap-4">
+              <p className="pl-1 text-muted">{preview && formatPreview(preview)}</p>
+              <Button variant="primary" disabled={isStarting} onClick={() => void start()}>
+                Begin
+              </Button>
+            </div>
+          </ChatFooter>
+        }
+      >
+        {(panelFits) => (
+          <div className="chat-column select-text">
+            <div className="mx-chat-gutter grid grid-cols-1 gap-6 py-8">
+              {!panelFits && (
+                <aside aria-label="Setup" className="grid w-full grid-cols-1 gap-2">
+                  {cards}
+                </aside>
+              )}
+              <RenameButton
+                className={`-mx-3.5 h-auto max-w-full justify-self-start px-3.5 py-1 text-left story-title wrap-anywhere ${name ? "" : "text-muted"}`}
+                noun="campaign"
+                name={title}
+                onRename={(newTitle) => campaignDraft.set({ ...draft, title: newTitle })}
+              />
+              {setup.firstSceneId ? (
+                <OpeningScene key={setup.firstSceneId} noteId={setup.firstSceneId} />
+              ) : (
+                <p className="chat-text text-muted">
+                  Choose a first scene, or begin with a blank page.
+                </p>
+              )}
             </div>
           </div>
-          <div className="grid h-48 w-full grid-cols-1 content-center">
-            {setup.firstSceneId ? (
-              <OpeningScene noteId={setup.firstSceneId} />
-            ) : (
-              <p className="text-center chat-text text-balance text-muted">
-                Choose a first scene, or begin with a blank page.
-              </p>
-            )}
-          </div>
-          <div className="grid justify-items-center gap-2">
-            <Button
-              variant="primary"
-              className="h-9 px-5"
-              disabled={isStarting}
-              onClick={() => void start()}
-            >
-              Begin
-            </Button>
-            <p className="min-h-5 text-muted">
-              {preview && preview.noteCount > 0 && formatPreview(preview)}
-            </p>
-          </div>
-        </div>
-      </div>
-    </ScrollArea>
+        )}
+      </ChatLayout>
+    </div>
   );
 }
