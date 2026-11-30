@@ -33,12 +33,12 @@ export const literalBrackets: MarkdownConfig = {
         const end = position + 1;
         if (character !== closingBracket || context.slice(end, end + 1) === "(") return -1;
 
-        const link = context.findOpeningDelimiter(linkOpener) ?? -1;
-        const image = context.findOpeningDelimiter(imageOpener) ?? -1;
-        const opener = link > image && context.getDelimiterAt(link);
+        const linkIndex = context.findOpeningDelimiter(linkOpener) ?? -1;
+        const imageIndex = context.findOpeningDelimiter(imageOpener) ?? -1;
+        const opener = linkIndex > imageIndex && context.getDelimiterAt(linkIndex);
         if (!opener) return -1;
 
-        const content = context.takeContent(link);
+        const content = context.takeContent(linkIndex);
         return context.addElement(context.elt("LiteralBrackets", opener.from, end, content));
       },
     },
