@@ -4,8 +4,8 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { HoldButton } from "@jaquelene/ui/hold-button";
 import { toasts } from "@jaquelene/ui/toast";
-import type { ReactNode } from "react";
-import type { DeletePrompt } from "#renderer/items/delete-prompt.ts";
+import { type ReactNode, useRef } from "react";
+import type { DeletePrompt, DeleteRequest } from "#renderer/items/delete-prompt.ts";
 import type { ListItem } from "#renderer/items/list-item.ts";
 
 interface Props {
@@ -17,18 +17,23 @@ interface Props {
 export function DeleteDialog({ deletePrompt, ...content }: Props) {
   return (
     <Dialog.AlertRoot handle={deletePrompt.handle}>
-      {({ payload: items }) =>
-        items && <DeleteDialogContent deletePrompt={deletePrompt} items={items} {...content} />
+      {({ payload: request }) =>
+        request && <DeleteDialogContent deletePrompt={deletePrompt} {...request} {...content} />
       }
     </Dialog.AlertRoot>
   );
 }
 
-interface ContentProps extends Props {
-  items: readonly ListItem[];
-}
+type ContentProps = Props & DeleteRequest;
 
-function DeleteDialogContent({ deletePrompt, items, onDelete, renderWarning }: ContentProps) {
+function DeleteDialogContent({
+  deletePrompt,
+  items,
+  finalFocus,
+  onDelete,
+  renderWarning,
+}: ContentProps) {
+  const popup = useRef<HTMLDivElement>(null);
   const noun = deletePrompt.getNoun(items.length);
   const subject = items.length === 1 ? items[0].name : `${items.length} ${noun}`;
 
@@ -40,8 +45,14 @@ function DeleteDialogContent({ deletePrompt, items, onDelete, renderWarning }: C
     }
   }
 
+  function getFinalFocus() {
+    const { activeElement, body } = document;
+    const hasMoved = activeElement !== body && !popup.current?.contains(activeElement);
+    return hasMoved ? false : finalFocus();
+  }
+
   return (
-    <Dialog.Content>
+    <Dialog.Content ref={popup} finalFocus={getFinalFocus}>
       <Dialog.Title className="sr-only">{`Delete ${subject}`}</Dialog.Title>
       <Dialog.Subject>{subject}</Dialog.Subject>
       <Dialog.Description>

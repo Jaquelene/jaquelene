@@ -2,11 +2,12 @@ import { ContextMenu } from "@jaquelene/ui/context-menu";
 import { Menu } from "@jaquelene/ui/menu";
 import { Nav } from "@jaquelene/ui/nav";
 import { type LinkProps, useNavigate } from "@tanstack/react-router";
-import { type KeyboardEvent, useState } from "react";
+import { type KeyboardEvent, type RefObject, useState } from "react";
 import { DeleteMenuItem } from "#renderer/items/delete-menu-item.tsx";
 import type { DeletePrompt } from "#renderer/items/delete-prompt.ts";
 import type { ListItem } from "#renderer/items/list-item.ts";
 import { findItemId, findItemLink, SelectableRow } from "#renderer/items/selectable-row.tsx";
+import { useListFocus } from "#renderer/items/use-list-focus.ts";
 import { useSelection } from "#renderer/items/use-selection.ts";
 
 interface MenuTarget {
@@ -21,6 +22,7 @@ interface Props {
   openId: string | undefined;
   getLink: (id: string) => LinkProps;
   deletePrompt: DeletePrompt;
+  focusWhenEmpty: RefObject<HTMLElement | null>;
 }
 
 export function SelectableList({
@@ -30,9 +32,11 @@ export function SelectableList({
   openId,
   getLink,
   deletePrompt,
+  focusWhenEmpty,
 }: Props) {
   const navigate = useNavigate();
   const selection = useSelection(items, openId);
+  const { listRef, rowRef, createFinalFocus } = useListFocus(items, focusWhenEmpty);
   const [menu] = useState(() => Menu.createHandle());
   const [menuTarget, setMenuTarget] = useState<MenuTarget>();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -72,8 +76,13 @@ export function SelectableList({
     } else if (isCommand && event.key.toLowerCase() === "a") {
       selection.selectAll();
     } else if (isCommand && event.key === "Backspace") {
-      const targets = hasSelection ? getSelectedItems() : getMenuTarget(event.target)?.items;
-      if (targets) deletePrompt.open(targets);
+      const target = getMenuTarget(event.target);
+      if (target) {
+        deletePrompt.open(
+          hasSelection ? getSelectedItems() : target.items,
+          createFinalFocus(target.id),
+        );
+      }
     } else if (event.key === "Escape" && hasSelection) {
       selection.clear();
     } else {
@@ -85,7 +94,11 @@ export function SelectableList({
   }
 
   const menuItems = menuTarget && (
-    <DeleteMenuItem deletePrompt={deletePrompt} items={menuTarget.items} />
+    <DeleteMenuItem
+      deletePrompt={deletePrompt}
+      items={menuTarget.items}
+      finalFocus={createFinalFocus(menuTarget.id)}
+    />
   );
 
   return (
@@ -93,6 +106,7 @@ export function SelectableList({
       {items.length > 0 && (
         <ContextMenu.Root onOpenChange={setMenuOpen}>
           <ContextMenu.Trigger
+            ref={listRef}
             render={<Nav.Group aria-label={label} />}
             onKeyDown={handleKeyDown}
             onContextMenu={(event) => {
@@ -105,6 +119,7 @@ export function SelectableList({
             {items.map(({ id, name }) => (
               <SelectableRow
                 key={id}
+                ref={rowRef}
                 id={id}
                 name={name}
                 selection={selection}

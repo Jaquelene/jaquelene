@@ -1,4 +1,5 @@
 import { linkOptions } from "@tanstack/react-router";
+import type { RefObject } from "react";
 import { chats } from "#renderer/chats/chats.ts";
 import { deleteChatsPrompt } from "#renderer/chats/delete-chats-dialog.tsx";
 import { useOpenChatId } from "#renderer/chats/use-open-chat-id.ts";
@@ -9,7 +10,11 @@ function getLink(chatId: string) {
   return linkOptions({ to: "/chats/$chatId", params: { chatId } });
 }
 
-export function ChatList() {
+interface Props {
+  focusWhenEmpty: RefObject<HTMLElement | null>;
+}
+
+export function ChatList({ focusWhenEmpty }: Props) {
   const list = useStore(chats) ?? [];
 
   return (
@@ -19,6 +24,7 @@ export function ChatList() {
       items={list.map(({ id, title }) => ({ id, name: title }))}
       openId={useOpenChatId()}
       getLink={getLink}
+      focusWhenEmpty={focusWhenEmpty}
       deletePrompt={deleteChatsPrompt}
     />
   );
