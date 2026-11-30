@@ -27,6 +27,7 @@ export function ChatPage({ loadedChat, draft }: Props) {
   const [editingId, setEditingId] = useState<string>();
   const editing = messages.find(({ id }) => id === editingId);
   const latest = messages.at(-1);
+  const hasPrompt = messages.some(({ role }) => role === "user");
   const isReplying = latest?.status === "streaming";
   const choice = modelSelection.selected?.choice;
 
@@ -61,7 +62,7 @@ export function ChatPage({ loadedChat, draft }: Props) {
         {!isReplying && !editing && (
           <MessageActions
             message={message}
-            isLatest={message === latest}
+            canRegenerate={message === latest && hasPrompt}
             onEdit={setEditingId}
             onRegenerate={regenerate}
             onSelectVersion={selectVersion}

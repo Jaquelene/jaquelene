@@ -31,12 +31,14 @@ export function Transcript({ messages, isReplying, renderMessage }: Props) {
     paddingStart: startSpace,
     paddingEnd: messageGap,
     overscan: 4,
-    anchorTo: heldAtId === lastId ? "start" : "end",
+    anchorTo: !lastPromptId || heldAtId === lastId ? "start" : "end",
     followOnAppend: true,
     scrollEndThreshold: endThreshold,
   });
 
-  useEffect(() => virtualizer.scrollToEnd(), [virtualizer, lastPromptId]);
+  useEffect(() => {
+    if (lastPromptId) virtualizer.scrollToEnd();
+  }, [virtualizer, lastPromptId]);
 
   const hold = useCallback(() => {
     if (!isReplying) setHeldAtId(lastId);

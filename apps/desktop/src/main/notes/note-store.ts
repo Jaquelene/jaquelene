@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { SqlClient, type SqlError, SqlSchema } from "effect/sql";
-import { Note, noteUrlPrefix, NoteSummary } from "#bridge/notes.ts";
+import { findLinkedNoteIds, Note, noteUrlPrefix, NoteSummary } from "#bridge/notes.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
 
@@ -10,6 +10,7 @@ export class NoteStore extends Context.Service<
     readonly list: Effect.Effect<ReadonlyArray<NoteSummary>>;
     readonly changes: Stream.Stream<ReadonlyArray<NoteSummary>>;
     readonly get: (id: string) => Effect.Effect<Note | null>;
+    readonly followLinks: (startIds: ReadonlyArray<string>) => Effect.Effect<ReadonlyArray<Note>>;
     readonly create: (note: NoteSummary) => Effect.Effect<void>;
     readonly save: (note: Note) => Effect.Effect<void>;
     readonly countLinkingNotes: (noteIds: ReadonlyArray<string>) => Effect.Effect<number>;
@@ -50,6 +51,12 @@ export class NoteStore extends Context.Service<
 
       const list = runQuery(findSummaries(undefined));
 
+      const get = (id: string) =>
+        findNotes(id).pipe(
+          Effect.map(([note]) => note ?? null),
+          runQuery,
+        );
+
       const write = (statement: Effect.Effect<unknown, SqlError.SqlError>) =>
         statement.pipe(
           Effect.andThen(SubscriptionRef.update(changeCount, (count) => count + 1)),
@@ -62,11 +69,18 @@ export class NoteStore extends Context.Service<
           Stream.mapEffect(() => list),
           Stream.changes,
         ),
-        get: (id) =>
-          findNotes(id).pipe(
-            Effect.map(([note]) => note ?? null),
-            runQuery,
-          ),
+        get,
+        followLinks: Effect.fnUntraced(function* (startIds) {
+          const ids = new Set(startIds);
+          const followed: Note[] = [];
+          for (const id of ids) {
+            const note = yield* get(id);
+            if (!note) continue;
+            followed.push(note);
+            for (const linkedId of findLinkedNoteIds(note.text)) ids.add(linkedId);
+          }
+          return followed;
+        }),
         create: ({ id, name }) =>
           write(
             sql`INSERT INTO notes ${sql.insert({ id, name, text: "", updatedAt: Date.now() })}`,

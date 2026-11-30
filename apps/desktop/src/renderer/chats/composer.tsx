@@ -31,7 +31,7 @@ export function Composer({
   ref,
   draft,
   modelSelection,
-  placeholder = "Reply…",
+  placeholder = "Write a message…",
   autoFocus,
   onSend,
   onStop,

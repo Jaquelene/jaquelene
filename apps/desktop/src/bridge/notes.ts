@@ -30,6 +30,10 @@ export function findNoteId(url: string) {
   return url.startsWith(noteUrlPrefix) ? url.slice(noteUrlPrefix.length) : undefined;
 }
 
+export function findLinkedNoteIds(text: string) {
+  return Array.from(text.matchAll(noteLink), ([, , id]) => id);
+}
+
 export function replaceNoteLinks(text: string, notes: readonly NoteSummary[]) {
   return text.replace(noteLink, (_link, label: string, id: string) => {
     const note = notes.find((candidate) => candidate.id === id);

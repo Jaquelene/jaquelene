@@ -5,7 +5,7 @@ import { ModelChoice } from "#bridge/providers.ts";
 export const Chat = Schema.Struct({
   id: Schema.String,
   title: Schema.String,
-  choice: ModelChoice,
+  choice: Schema.NullOr(ModelChoice),
 });
 export type Chat = typeof Chat.Type;
 

@@ -10,7 +10,7 @@ import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 
 interface Props {
   message: ChatMessage;
-  isLatest: boolean;
+  canRegenerate: boolean;
   onEdit: (messageId: string) => void;
   onRegenerate: (() => void) | undefined;
   onSelectVersion: (messageId: string) => void;
@@ -18,13 +18,12 @@ interface Props {
 
 export const MessageActions = memo(function MessageActions({
   message: { id, role, text, versionIds },
-  isLatest,
+  canRegenerate,
   onEdit,
   onRegenerate,
   onSelectVersion,
 }: Props) {
   const holdTranscript = use(HoldTranscriptContext);
-  const isLatestReply = isLatest && role === "assistant";
 
   function edit() {
     holdTranscript();
@@ -36,7 +35,7 @@ export const MessageActions = memo(function MessageActions({
       className={`absolute top-full right-0 flex items-center gap-1 pt-2 text-muted opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100 ${role === "user" ? "left-0 justify-end" : "-left-1"}`}
     >
       {text !== "" && <ActionButton label="Edit" icon={Edit03Icon} onClick={edit} />}
-      {isLatestReply && (
+      {canRegenerate && (
         <ActionButton
           label="Regenerate"
           icon={Refresh01Icon}
@@ -44,7 +43,7 @@ export const MessageActions = memo(function MessageActions({
           onClick={onRegenerate}
         />
       )}
-      {isLatestReply && versionIds.length > 1 && (
+      {canRegenerate && versionIds.length > 1 && (
         <VersionSwitcher id={id} versionIds={versionIds} onSelect={onSelectVersion} />
       )}
     </div>

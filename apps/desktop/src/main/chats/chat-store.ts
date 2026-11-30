@@ -1,39 +1,41 @@
 import { Context, Effect, Layer, Schema, Struct } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
-import { type Chat, ChatMessage } from "#bridge/chats.ts";
+import { Chat, ChatMessage } from "#bridge/chats.ts";
 import { ModelChoice } from "#bridge/providers.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
 
 const ChatRow = Schema.Struct({
-  id: Schema.String,
-  title: Schema.String,
-  ...ModelChoice.fields,
+  ...Chat.fields,
+  choice: Schema.NullOr(Schema.fromJsonString(ModelChoice)),
 });
 
-const StoredMessage = Schema.Struct({
+const MessageRow = Schema.Struct({
   ...ChatMessage.fields,
-  ...ModelChoice.fields,
   versionIds: Schema.fromJsonString(ChatMessage.fields.versionIds),
 });
-export type StoredMessage = typeof StoredMessage.Type;
 
-export interface Turn {
-  readonly prompt: StoredMessage;
-  readonly reply: StoredMessage;
-}
+const noChoice = { provider: null, model: null, effort: null };
 
 export class ChatStore extends Context.Service<
   ChatStore,
   {
     readonly list: Effect.Effect<ReadonlyArray<Chat>>;
-    readonly messages: (chatId: string) => Effect.Effect<ReadonlyArray<StoredMessage>>;
-    readonly create: (chat: Chat, turn: Turn) => Effect.Effect<void>;
-    readonly append: (chatId: string, turn: Turn) => Effect.Effect<void>;
+    readonly messages: (chatId: string) => Effect.Effect<ReadonlyArray<ChatMessage>>;
+    readonly create: (chat: Chat, messages: ReadonlyArray<ChatMessage>) => Effect.Effect<void>;
+    readonly append: (
+      chatId: string,
+      messages: ReadonlyArray<ChatMessage>,
+      choice: ModelChoice,
+    ) => Effect.Effect<void>;
     readonly editMessage: (chatId: string, messageId: string, text: string) => Effect.Effect<void>;
-    readonly addVersion: (chatId: string, reply: StoredMessage) => Effect.Effect<StoredMessage>;
+    readonly addVersion: (
+      chatId: string,
+      reply: ChatMessage,
+      choice: ModelChoice,
+    ) => Effect.Effect<ChatMessage>;
     readonly selectVersion: (chatId: string, messageId: string) => Effect.Effect<void>;
-    readonly saveReply: (reply: StoredMessage) => Effect.Effect<void>;
+    readonly saveReply: (reply: ChatMessage) => Effect.Effect<void>;
     readonly delete: (chatIds: ReadonlyArray<string>) => Effect.Effect<void>;
     readonly stopUnfinishedReplies: Effect.Effect<void>;
   }
@@ -47,13 +49,21 @@ export class ChatStore extends Context.Service<
         Request: Schema.Void,
         Result: ChatRow,
         execute: () => sql`
-          SELECT id, title, provider, model, effort FROM chats ORDER BY updated_at DESC
+          SELECT
+            id, title,
+            IIF(
+              model IS NULL,
+              NULL,
+              json_object('provider', provider, 'model', model, 'effort', effort)
+            ) AS choice
+          FROM chats
+          ORDER BY updated_at DESC
         `,
       });
 
       const findMessages = SqlSchema.findAll({
         Request: Schema.String,
-        Result: StoredMessage,
+        Result: MessageRow,
         execute: (chatId) => sql`
           WITH RECURSIVE thread (id, depth) AS (
             SELECT last_message_id, 0 FROM chats WHERE id = ${chatId}
@@ -65,7 +75,7 @@ export class ChatStore extends Context.Service<
           )
           SELECT
             messages.id, messages.role, messages.status, messages.thinking, messages.text,
-            messages.error, messages.provider, messages.model, messages.effort,
+            messages.error,
             json_group_array(
               IFNULL(version.id, messages.id) ORDER BY version.created_at, version.rowid
             ) AS version_ids
@@ -77,61 +87,69 @@ export class ChatStore extends Context.Service<
         `,
       });
 
-      const insertMessage = (
+      const insertMessages = Effect.fnUntraced(function* (
         chatId: string,
         parentId: string | null,
-        message: StoredMessage,
-        createdAt: number,
-      ) =>
-        sql`INSERT INTO messages ${sql.insert({ ...Struct.omit(message, ["versionIds"]), chatId, parentId, createdAt })}`;
-
-      const insertTurn = Effect.fnUntraced(function* (
-        chatId: string,
-        parentId: string | null,
-        { prompt, reply }: Turn,
+        messages: ReadonlyArray<ChatMessage>,
+        choice: ModelChoice | null,
         createdAt: number,
       ) {
-        yield* insertMessage(chatId, parentId, prompt, createdAt);
-        yield* insertMessage(chatId, prompt.id, reply, createdAt);
+        let lastId = parentId;
+        for (const message of messages) {
+          const row = {
+            ...Struct.omit(message, ["versionIds"]),
+            ...(choice ?? noChoice),
+            chatId,
+            parentId: lastId,
+            createdAt,
+          };
+          yield* sql`INSERT INTO messages ${sql.insert(row)}`;
+          lastId = message.id;
+        }
+        return lastId;
       });
 
-      const continueFrom = (chatId: string, reply: StoredMessage, updatedAt: number) => sql`
-        UPDATE chats
-        SET provider = ${reply.provider}, model = ${reply.model}, effort = ${reply.effort},
-          last_message_id = ${reply.id}, updated_at = ${updatedAt}
-        WHERE id = ${chatId}
-      `;
+      const continueChat = Effect.fnUntraced(function* (
+        chatId: string,
+        parentId: string | null,
+        messages: ReadonlyArray<ChatMessage>,
+        choice: ModelChoice,
+      ) {
+        const now = Date.now();
+        const lastMessageId = yield* insertMessages(chatId, parentId, messages, choice, now);
+        yield* sql`
+          UPDATE chats
+          SET provider = ${choice.provider}, model = ${choice.model}, effort = ${choice.effort},
+            last_message_id = ${lastMessageId}, updated_at = ${now}
+          WHERE id = ${chatId}
+        `;
+      });
 
       return ChatStore.of({
-        list: findChats(undefined).pipe(
-          Effect.map((rows) => rows.map(({ id, title, ...choice }) => ({ id, title, choice }))),
-          runQuery,
-        ),
+        list: runQuery(findChats(undefined)),
         messages: (chatId) => findMessages(chatId).pipe(runQuery),
-        create: ({ id, title, choice }, turn) =>
+        create: ({ id, title, choice }, messages) =>
           Effect.gen(function* () {
             const now = Date.now();
-            const chat = { id, title, ...choice, lastMessageId: turn.reply.id, updatedAt: now };
-            yield* sql`INSERT INTO chats ${sql.insert(chat)}`;
-            yield* insertTurn(id, null, turn, now);
+            const lastMessageId = messages.at(-1)?.id ?? null;
+            const row = { id, title, ...(choice ?? noChoice), lastMessageId, updatedAt: now };
+            yield* sql`INSERT INTO chats ${sql.insert(row)}`;
+            yield* insertMessages(id, null, messages, choice, now);
           }).pipe(sql.withTransaction, runQuery),
-        append: (chatId, turn) =>
+        append: (chatId, messages, choice) =>
           Effect.gen(function* () {
-            const now = Date.now();
-            const [chat] = yield* sql<{ lastMessageId: string }>`
+            const [chat] = yield* sql<{ lastMessageId: string | null }>`
               SELECT last_message_id FROM chats WHERE id = ${chatId}
             `;
             if (!chat) return yield* Effect.die(new Error(`Chat ${chatId} does not exist`));
-            yield* insertTurn(chatId, chat.lastMessageId, turn, now);
-            yield* continueFrom(chatId, turn.reply, now);
+            yield* continueChat(chatId, chat.lastMessageId, messages, choice);
           }).pipe(sql.withTransaction, runQuery),
         editMessage: (chatId, messageId, text) =>
           sql`
             UPDATE messages SET text = ${text} WHERE id = ${messageId} AND chat_id = ${chatId}
           `.pipe(Effect.asVoid, runQuery),
-        addVersion: (chatId, reply) =>
+        addVersion: (chatId, reply, choice) =>
           Effect.gen(function* () {
-            const now = Date.now();
             const versions = yield* sql<{ id: string; parentId: string }>`
               SELECT version.id, version.parent_id
               FROM chats
@@ -142,8 +160,7 @@ export class ChatStore extends Context.Service<
             `;
             const [first] = versions;
             if (!first) return yield* Effect.die(new Error(`Chat ${chatId} has no reply`));
-            yield* insertMessage(chatId, first.parentId, reply, now);
-            yield* continueFrom(chatId, reply, now);
+            yield* continueChat(chatId, first.parentId, [reply], choice);
             return { ...reply, versionIds: [...versions.map(({ id }) => id), reply.id] };
           }).pipe(sql.withTransaction, runQuery),
         selectVersion: (chatId, messageId) =>
