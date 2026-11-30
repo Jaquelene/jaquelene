@@ -5,6 +5,7 @@ import type { ChatMessage } from "#bridge/chats.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { ChatComposer } from "#renderer/chats/chat-composer.tsx";
 import { ChatDetails } from "#renderer/chats/chat-details.tsx";
+import { ChatLayout } from "#renderer/chats/chat-layout.tsx";
 import type { ChatUsage } from "#renderer/chats/chat-usage.ts";
 import { createOpenChat, type OpenChat } from "#renderer/chats/chats.ts";
 import type { ComposerHandle } from "#renderer/chats/composer.tsx";
@@ -100,30 +101,39 @@ export function ChatPage({ loadedChat, draft, usage }: Props) {
   }
 
   return (
-    <div className="flex h-full overflow-hidden">
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Transcript messages={messages} isReplying={isReplying} renderMessage={renderMessage} />
-        <Activity mode={editing ? "hidden" : "visible"}>
-          <ChatComposer
-            ref={composer}
-            draft={draft}
-            modelSelection={modelSelection}
-            onSend={(message) =>
-              callBackend((backend) => backend.SendMessage({ chatId, ...message }))
-            }
-            onStop={
-              isReplying ? () => callBackend((backend) => backend.StopReply({ chatId })) : undefined
-            }
+    <>
+      <ChatLayout
+        footer={
+          <>
+            <Activity mode={editing ? "hidden" : "visible"}>
+              <ChatComposer
+                ref={composer}
+                draft={draft}
+                modelSelection={modelSelection}
+                onSend={(message) =>
+                  callBackend((backend) => backend.SendMessage({ chatId, ...message }))
+                }
+                onStop={
+                  isReplying
+                    ? () => callBackend((backend) => backend.StopReply({ chatId }))
+                    : undefined
+                }
+              />
+            </Activity>
+            {editing && <MessageEditor chatId={chatId} message={editing} onClose={closeEditor} />}
+          </>
+        }
+        details={
+          <ChatDetails
+            messages={messages}
+            usage={usage}
+            contextLimit={modelSelection.selected?.model.contextLength}
           />
-        </Activity>
-        <DeleteMessagesDialog chatId={chatId} deletePrompt={deletePrompt} />
-        {editing && <MessageEditor chatId={chatId} message={editing} onClose={closeEditor} />}
-      </div>
-      <ChatDetails
-        messages={messages}
-        usage={usage}
-        contextLimit={modelSelection.selected?.model.contextLength}
-      />
-    </div>
+        }
+      >
+        <Transcript messages={messages} isReplying={isReplying} renderMessage={renderMessage} />
+      </ChatLayout>
+      <DeleteMessagesDialog chatId={chatId} deletePrompt={deletePrompt} />
+    </>
   );
 }

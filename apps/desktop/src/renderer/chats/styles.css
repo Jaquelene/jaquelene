@@ -5,13 +5,22 @@
   --spacing-chat-prompt: calc(var(--spacing-chat-line) * 5 / 3);
   --spacing-chat-turn: calc(var(--spacing-chat-line) * 7 / 3);
   --spacing-chat-gutter: var(--spacing-chat-block);
+  --spacing-chat-column: calc(
+    var(--chat-text-size) * var(--chat-measure-ems) + 2 * var(--spacing-chat-gutter)
+  );
+  --spacing-chat-panel: 16.25rem;
 }
 
 @utility chat-column {
   @apply mx-auto;
-  width: min(
-    100% - --spacing(8),
-    var(--chat-text-size) * var(--chat-measure-ems) + 2 * var(--spacing-chat-gutter)
+  width: min(100% - --spacing(8), var(--spacing-chat-column));
+}
+
+@utility hide-edge-pixels {
+  mask-image: linear-gradient(
+    transparent 2px,
+    black 2px calc(100% - 2px),
+    transparent calc(100% - 2px)
   );
 }
 

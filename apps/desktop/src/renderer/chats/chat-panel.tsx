@@ -1,28 +1,24 @@
 import PanelRightIcon from "@hugeicons-pro/core-stroke-rounded/PanelRightIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Popover } from "@jaquelene/ui/popover";
-import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { Shell } from "@jaquelene/ui/shell";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
-import { Schema } from "effect";
-import { type ComponentProps, type ReactNode, useId, useSyncExternalStore } from "react";
-import { createPreference, usePreference } from "#renderer/preferences/preference.ts";
+import { type ComponentProps, type ReactNode, useId } from "react";
 
 const label = "Chat details";
-const openPreference = createPreference("chat.panel", Schema.Boolean, false);
-const wideWindow = window.matchMedia("(width >= 75rem)");
 
-function subscribeToWidth(listener: () => void) {
-  wideWindow.addEventListener("change", listener);
-  return () => wideWindow.removeEventListener("change", listener);
+interface Props {
+  fits: boolean;
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+  className: string;
+  children: ReactNode;
 }
 
-export function ChatPanel({ children }: { children: ReactNode }) {
+export function ChatPanel({ fits, isOpen, onOpenChange, className, children }: Props) {
   const id = useId();
-  const [isOpen, setOpen] = usePreference(openPreference);
-  const isWide = useSyncExternalStore(subscribeToWidth, () => wideWindow.matches);
 
-  if (!isWide) {
+  if (!fits) {
     return (
       <Popover.Root>
         <Shell.PanelHeaderActions>
@@ -38,15 +34,15 @@ export function ChatPanel({ children }: { children: ReactNode }) {
   return (
     <>
       <Shell.PanelHeaderActions>
-        <Toggle aria-controls={id} aria-expanded={isOpen} onClick={() => setOpen(!isOpen)} />
+        <Toggle aria-controls={id} aria-expanded={isOpen} onClick={() => onOpenChange(!isOpen)} />
       </Shell.PanelHeaderActions>
       <aside
         id={id}
         aria-label={label}
         inert={!isOpen}
-        className={`flex w-64 shrink-0 flex-col transition-[margin] duration-200 ease-out ${isOpen ? "" : "-mr-64"}`}
+        className={`grid w-chat-panel gap-2 py-3 pr-3 transition-transform duration-200 ease-out ${isOpen ? "" : "translate-x-full"} ${className}`}
       >
-        <ScrollArea contentClassName="grid gap-2 py-2 pr-2">{children}</ScrollArea>
+        {children}
       </aside>
     </>
   );
