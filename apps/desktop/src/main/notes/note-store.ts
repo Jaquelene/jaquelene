@@ -1,8 +1,8 @@
 import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { SqlClient, type SqlError, SqlSchema } from "effect/sql";
 import { Note, noteUrlPrefix, NoteSummary } from "#bridge/notes.ts";
-import { emptyWriteAheadLog } from "#main/storage/database.ts";
-import { dieWithoutContent } from "#main/storage/die-without-content.ts";
+import { runQuery } from "#main/storage/run-query.ts";
+import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
 
 export class NoteStore extends Context.Service<
   NoteStore,
@@ -19,6 +19,7 @@ export class NoteStore extends Context.Service<
   static readonly layer = Layer.effect(NoteStore)(
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
+      const writeAheadLog = yield* WriteAheadLog;
       const changeCount = yield* SubscriptionRef.make(0);
 
       const findSummaries = SqlSchema.findAll({
@@ -47,12 +48,12 @@ export class NoteStore extends Context.Service<
         `,
       });
 
-      const list = dieWithoutContent(findSummaries(undefined));
+      const list = runQuery(findSummaries(undefined));
 
       const write = (statement: Effect.Effect<unknown, SqlError.SqlError>) =>
         statement.pipe(
           Effect.andThen(SubscriptionRef.update(changeCount, (count) => count + 1)),
-          dieWithoutContent,
+          runQuery,
         );
 
       return NoteStore.of({
@@ -64,7 +65,7 @@ export class NoteStore extends Context.Service<
         get: (id) =>
           findNotes(id).pipe(
             Effect.map(([note]) => note ?? null),
-            dieWithoutContent,
+            runQuery,
           ),
         create: ({ id, name }) =>
           write(
@@ -78,12 +79,12 @@ export class NoteStore extends Context.Service<
         countLinkingNotes: (noteIds) =>
           countLinks(noteIds).pipe(
             Effect.map(([{ count }]) => count),
-            dieWithoutContent,
+            runQuery,
           ),
         delete: (noteIds) =>
           write(
             sql`DELETE FROM notes WHERE ${sql.in("id", noteIds)}`.pipe(
-              Effect.andThen(emptyWriteAheadLog(sql)),
+              Effect.andThen(writeAheadLog.truncate),
             ),
           ),
       });

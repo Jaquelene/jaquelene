@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
-import { dieWithoutContent } from "#main/storage/die-without-content.ts";
+import { runQuery } from "#main/storage/run-query.ts";
 
 export class DraftStore extends Context.Service<
   DraftStore,
@@ -23,7 +23,7 @@ export class DraftStore extends Context.Service<
         get: (chatId) =>
           findDrafts(chatId).pipe(
             Effect.map(([draft]) => draft?.text ?? ""),
-            dieWithoutContent,
+            runQuery,
           ),
         save: (chatId, text) =>
           Effect.gen(function* () {
@@ -34,7 +34,7 @@ export class DraftStore extends Context.Service<
               SELECT ${chatId}, ${text}
               WHERE ${chatId} IS NULL OR EXISTS (SELECT 1 FROM chats WHERE id = ${chatId})
             `;
-          }).pipe(sql.withTransaction, dieWithoutContent),
+          }).pipe(sql.withTransaction, runQuery),
       });
     }),
   );
