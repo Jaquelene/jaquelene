@@ -19,8 +19,10 @@ import {
   type ChatMessage,
   ChatNotFound,
 } from "#bridge/chats.ts";
+import { replaceNoteLinks } from "#bridge/notes.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
 import { ChatStore, type StoredMessage, type Turn } from "#main/chats/chat-store.ts";
+import { NoteStore } from "#main/notes/note-store.ts";
 import { ChatProviders, type ReplyChunk, ReplyError } from "#main/providers/chat-provider.ts";
 
 const titleLength = 80;
@@ -120,6 +122,7 @@ export class Chats extends Context.Service<
     Effect.gen(function* () {
       const providers = yield* ChatProviders;
       const store = yield* ChatStore;
+      const noteStore = yield* NoteStore;
       yield* store.stopUnfinishedReplies;
 
       const chats = yield* SubscriptionRef.make(yield* store.list);
@@ -188,9 +191,10 @@ export class Chats extends Context.Service<
         { id: messageId, provider, model, effort }: StoredMessage,
       ) {
         const history = yield* store.messages(chatId);
+        const notes = yield* noteStore.list;
         const messages = history
           .filter(({ text }) => text !== "")
-          .map(({ role, text }) => ({ role, content: text }));
+          .map(({ role, text }) => ({ role, content: replaceNoteLinks(text, notes) }));
 
         yield* providers[provider].reply({ chatId, messageId, model, effort, messages }).pipe(
           Stream.groupedWithin(maxChunksPerUpdate, updateInterval),
@@ -247,7 +251,8 @@ export class Chats extends Context.Service<
             }),
           ),
         start: Effect.fnUntraced(function* (message) {
-          const [firstLine = ""] = message.text.split("\n", 1);
+          const text = replaceNoteLinks(message.text, yield* noteStore.list);
+          const [firstLine = ""] = text.split("\n", 1);
           const title = Array.from(firstLine).slice(0, titleLength).join("");
           const chat: Chat = { id: randomUUID(), title, choice: message.choice };
           const turn = createTurn(message);

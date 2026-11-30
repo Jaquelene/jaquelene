@@ -1,10 +1,5 @@
 import { syntaxTree } from "@codemirror/language";
-import {
-  EditorSelection,
-  type EditorState,
-  RangeSetBuilder,
-  type SelectionRange,
-} from "@codemirror/state";
+import { EditorSelection, Prec, RangeSetBuilder, type SelectionRange } from "@codemirror/state";
 import {
   type Command,
   Decoration,
@@ -16,41 +11,26 @@ import {
   type ViewUpdate,
   WidgetType,
 } from "@codemirror/view";
-import type { SyntaxNode } from "@lezer/common";
-import { getLinkParts, removeEscapes } from "#markdown/syntax.ts";
-
-export interface EditorLink {
-  url: string;
-  label: string;
-}
+import { type MarkdownLink, readLink } from "#markdown/syntax.ts";
 
 export interface LinkChip {
   key: string;
-  link: EditorLink;
+  link: MarkdownLink;
   element: HTMLElement;
 }
 
 interface Options {
-  isChip: (link: EditorLink) => boolean;
+  isChip: (link: MarkdownLink) => boolean;
   onMount: (chip: LinkChip) => void;
   onUnmount: (element: HTMLElement) => void;
 }
 
-function readLink(state: EditorState, node: SyntaxNode): EditorLink | undefined {
-  const parts = getLinkParts(node);
-  if (!parts?.url) return undefined;
-  return {
-    url: state.sliceDoc(parts.url.from, parts.url.to),
-    label: removeEscapes(state.sliceDoc(parts.label.from, parts.label.to)),
-  };
-}
-
 class ChipWidget extends WidgetType {
-  readonly link: EditorLink;
+  readonly link: MarkdownLink;
   readonly isSelected: boolean;
   readonly options: Options;
 
-  constructor(link: EditorLink, isSelected: boolean, options: Options) {
+  constructor(link: MarkdownLink, isSelected: boolean, options: Options) {
     super();
     this.link = link;
     this.isSelected = isSelected;
@@ -87,7 +67,7 @@ class ChipWidget extends WidgetType {
 function decorate({ state, visibleRanges }: EditorView, options: Options) {
   const { main } = state.selection;
   const builder = new RangeSetBuilder<Decoration>();
-  let end = 0;
+  let chipEnd = 0;
 
   for (const { from, to } of visibleRanges) {
     syntaxTree(state).iterate({
@@ -96,12 +76,12 @@ function decorate({ state, visibleRanges }: EditorView, options: Options) {
       enter({ name, node }) {
         if (name !== "Link") return true;
         const isOnOneLine = node.to <= state.doc.lineAt(node.from).to;
-        const link = isOnOneLine && readLink(state, node);
-        if (link && node.from >= end && options.isChip(link)) {
+        const link = isOnOneLine && readLink(node, (start, end) => state.sliceDoc(start, end));
+        if (link && node.from >= chipEnd && options.isChip(link)) {
           const isSelected = main.from <= node.from && main.to >= node.to;
           const widget = new ChipWidget(link, isSelected, options);
           builder.add(node.from, node.to, Decoration.replace({ widget }));
-          end = node.to;
+          chipEnd = node.to;
         }
         return false;
       },
@@ -160,12 +140,14 @@ export function linkChips(options: Options) {
 
   return [
     plugin,
-    keymap.of([
-      { key: "ArrowLeft", run: selectToward(Direction.RTL) },
-      { key: "ArrowRight", run: selectToward(Direction.LTR) },
-      { mac: "Ctrl-b", run: selectToward(Direction.RTL) },
-      { mac: "Ctrl-f", run: selectToward(Direction.LTR) },
-      { key: "Mod-Enter", run: clickSelected },
-    ]),
+    Prec.high(
+      keymap.of([
+        { key: "ArrowLeft", run: selectToward(Direction.RTL) },
+        { key: "ArrowRight", run: selectToward(Direction.LTR) },
+        { mac: "Ctrl-b", run: selectToward(Direction.RTL) },
+        { mac: "Ctrl-f", run: selectToward(Direction.LTR) },
+        { key: "Mod-Enter", run: clickSelected },
+      ]),
+    ),
   ];
 }

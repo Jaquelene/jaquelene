@@ -1,50 +1,60 @@
+import { MarkdownEditor, type MarkdownEditorHandle } from "@jaquelene/markdown/editor";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
-import type { KeyboardEvent, ReactNode, Ref, SubmitEvent } from "react";
+import { type ReactNode, type RefObject, type SubmitEvent, useEffect, useState } from "react";
+import { noteLinkOpener } from "#renderer/editor/openers.ts";
+import { NoteLinkMenu } from "#renderer/notes/note-link-menu.tsx";
+import { renderNoteChip } from "#renderer/notes/note-link.tsx";
+import type { Store } from "#renderer/store.ts";
+
+const triggerMenus = { [noteLinkOpener]: NoteLinkMenu };
 
 interface Props {
-  ref: Ref<HTMLTextAreaElement>;
+  editor: RefObject<MarkdownEditorHandle | null>;
+  draft: Store<string>;
   label: string;
   placeholder?: string;
   autoFocus?: boolean;
-  text: string;
-  onTextChange: (text: string) => void;
   onSubmit: () => void;
   children: ReactNode;
 }
 
 export function ComposerBox({
-  ref,
+  editor,
+  draft,
   label,
   placeholder,
   autoFocus,
-  text,
-  onTextChange,
   onSubmit,
   children,
 }: Props) {
+  const [initialText] = useState(draft.get);
+
+  useEffect(() => {
+    const showDraft = () => editor.current?.setText(draft.get());
+    showDraft();
+    return draft.subscribe(showDraft);
+  }, [editor, draft]);
+
   function submit(event: SubmitEvent) {
     event.preventDefault();
     onSubmit();
   }
 
-  function handleKeyDown(event: KeyboardEvent) {
-    if (event.nativeEvent.isComposing || event.key !== "Enter" || event.shiftKey) return;
-    event.preventDefault();
-    if (!event.repeat) onSubmit();
-  }
-
   return (
     <form className="surface-raised grid gap-2 rounded-2xl p-3" onSubmit={submit}>
-      <ScrollArea tabIndex={-1} className="max-h-[35dvh]">
-        <textarea
-          ref={ref}
+      <ScrollArea tabIndex={-1} className="-my-0.5 max-h-[35dvh]" contentClassName="px-1 py-0.5">
+        <MarkdownEditor
+          ref={editor}
           autoFocus={autoFocus}
-          aria-label={label}
-          className="block field-sizing-content min-h-12 w-full resize-none overflow-hidden bg-transparent px-1 chat-text outline-none placeholder:text-muted"
+          label={label}
+          variant="message"
+          className="min-h-12 chat-text"
           placeholder={placeholder}
-          value={text}
-          onChange={(event) => onTextChange(event.currentTarget.value)}
-          onKeyDown={handleKeyDown}
+          triggerMenus={triggerMenus}
+          renderLink={renderNoteChip}
+          defaultValue={initialText}
+          onChange={draft.set}
+          onSubmit={onSubmit}
         />
       </ScrollArea>
       <div className="flex items-center justify-end gap-1">{children}</div>

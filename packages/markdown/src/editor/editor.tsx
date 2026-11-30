@@ -1,12 +1,12 @@
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { markdown } from "@codemirror/lang-markdown";
+import { insertNewlineContinueMarkup, markdown } from "@codemirror/lang-markdown";
 import { syntaxHighlighting } from "@codemirror/language";
+import { EditorState, Prec, Text } from "@codemirror/state";
 import { EditorView, keymap, placeholder as showPlaceholder } from "@codemirror/view";
 import { tagHighlighter, tags } from "@lezer/highlight";
 import { cn } from "cn";
 import {
   type ComponentType,
-  type ReactNode,
   type Ref,
   useEffect,
   useEffectEvent,
@@ -15,14 +15,14 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import type { RenderLink } from "#markdown/custom-link.tsx";
 import { formattingKeymap } from "#markdown/editor/formatting.ts";
 import { hangingIndents } from "#markdown/editor/hanging-indents.ts";
-import { type EditorLink, type LinkChip, linkChips } from "#markdown/editor/link-chips.ts";
+import { type LinkChip, linkChips } from "#markdown/editor/link-chips.ts";
 import { type Trigger, triggers } from "#markdown/editor/triggers.ts";
-import { markdownSyntax } from "#markdown/syntax.ts";
+import { type MarkdownLink, markdownSyntax } from "#markdown/syntax.ts";
 
 export { type Insertion, insertLink, insertMarkup } from "#markdown/editor/insertions.ts";
-export type { EditorLink } from "#markdown/editor/link-chips.ts";
 export type { Trigger, TriggerKey } from "#markdown/editor/triggers.ts";
 
 const highlighter = tagHighlighter([
@@ -42,48 +42,78 @@ const writing = [
   keymap.of([...formattingKeymap, ...defaultKeymap, ...historyKeymap]),
   markdown({ extensions: markdownSyntax, completeHTMLTags: false }),
   syntaxHighlighting(highlighter),
-  hangingIndents,
   EditorView.lineWrapping,
 ];
 
+const variants = {
+  document: hangingIndents,
+  message: Prec.high(keymap.of([{ key: "Shift-Enter", run: insertNewlineContinueMarkup }])),
+};
+
+function submitOnEnter(submit: () => void) {
+  function handleKey(_view: EditorView, event: KeyboardEvent) {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing) return false;
+    if (!event.repeat) submit();
+    return true;
+  }
+
+  return Prec.high(keymap.of([{ any: handleKey }]));
+}
+
+function toDocument(text: string) {
+  return Text.of(text.split(/\r\n?|\n/));
+}
+
 export interface MarkdownEditorHandle {
+  getElement: () => HTMLElement | null;
   focus: () => void;
+  setText: (text: string) => void;
 }
 
 interface Props {
   ref?: Ref<MarkdownEditorHandle>;
   defaultValue: string;
   label: string;
-  placeholder: string;
+  variant: keyof typeof variants;
+  placeholder?: string;
+  autoFocus?: boolean;
   className?: string;
   triggerMenus?: Readonly<Record<string, ComponentType<{ trigger: Trigger }>>>;
-  renderLink?: (link: EditorLink) => ReactNode;
+  renderLink?: RenderLink;
   onChange: (text: string) => void;
+  onSubmit?: () => void;
 }
 
 export function MarkdownEditor({
   ref,
   defaultValue,
   label,
+  variant,
   placeholder,
+  autoFocus,
   className,
   triggerMenus = {},
   renderLink,
   onChange,
+  onSubmit,
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView>(null);
+  const lastState = useRef<EditorState>(null);
   const [chips, setChips] = useState<readonly LinkChip[]>([]);
   const [trigger, setTrigger] = useState<Trigger>();
   const TriggerMenu = trigger && triggerMenus[trigger.opener];
   const handleChange = useEffectEvent(onChange);
-  const isChip = useEffectEvent((link: EditorLink) => Boolean(renderLink?.(link)));
+  const handleSubmit = useEffectEvent(() => onSubmit?.());
+  const isChip = useEffectEvent((link: MarkdownLink) => Boolean(renderLink?.(link)));
 
-  const createView = useEffectEvent(
-    (parent: HTMLElement) =>
-      new EditorView({
-        parent,
-        doc: defaultValue,
+  const createView = useEffectEvent((parent: HTMLElement) => {
+    const doc = toDocument(defaultValue);
+    const state =
+      lastState.current ??
+      EditorState.create({
+        doc,
+        selection: { anchor: variant === "message" ? doc.length : 0 },
         extensions: [
           triggers(Object.keys(triggerMenus), setTrigger),
           linkChips({
@@ -92,24 +122,55 @@ export function MarkdownEditor({
             onUnmount: (element) =>
               setChips((current) => current.filter((chip) => chip.element !== element)),
           }),
+          onSubmit ? submitOnEnter(() => handleSubmit()) : [],
+          variants[variant],
           writing,
-          showPlaceholder(placeholder),
+          placeholder ? showPlaceholder(placeholder) : [],
           EditorView.contentAttributes.of({ "aria-label": label, spellcheck: "true" }),
-          EditorView.updateListener.of(({ docChanged, state }) => {
-            if (docChanged) handleChange(state.doc.toString());
+          EditorView.updateListener.of((update) => {
+            if (update.docChanged) handleChange(update.state.doc.toString());
           }),
         ],
-      }),
-  );
+      });
+    const view = new EditorView({ parent, state });
+    if (autoFocus) {
+      view.focus();
+      view.dispatch({ scrollIntoView: true });
+    }
+    return view;
+  });
 
   useEffect(() => {
     if (!host.current) return;
     const view = createView(host.current);
     editor.current = view;
-    return () => view.destroy();
+    return () => {
+      lastState.current = view.state;
+      editor.current = null;
+      view.destroy();
+    };
   }, []);
 
-  useImperativeHandle(ref, () => ({ focus: () => editor.current?.focus() }), []);
+  function setText(text: string) {
+    const view = editor.current;
+    if (!view || text === view.state.doc.toString()) return;
+    const doc = toDocument(text);
+    view.dispatch({
+      changes: { from: 0, to: view.state.doc.length, insert: doc },
+      selection: { anchor: doc.length },
+      scrollIntoView: true,
+    });
+  }
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      getElement: () => editor.current?.contentDOM ?? null,
+      focus: () => editor.current?.focus(),
+      setText,
+    }),
+    [],
+  );
 
   return (
     <>

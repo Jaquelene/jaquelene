@@ -8,6 +8,7 @@ import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 import { showThinking } from "#renderer/chats/show-thinking.ts";
 import { useIsQuiet } from "#renderer/chats/use-is-quiet.ts";
 import { useRevealedText } from "#renderer/chats/use-revealed-text.ts";
+import { renderNoteLink } from "#renderer/notes/note-link.tsx";
 import { useStore } from "#renderer/store.ts";
 
 export function Reply({ message }: { message: ChatMessage }) {
@@ -78,5 +79,11 @@ interface RevealedTextProps {
 
 function RevealedText({ text, isUnfinished }: RevealedTextProps) {
   const revealed = useRevealedText(text);
-  return <Markdown text={revealed} isUnfinished={isUnfinished || revealed !== text} />;
+  return (
+    <Markdown
+      text={revealed}
+      isUnfinished={isUnfinished || revealed !== text}
+      renderLink={renderNoteLink}
+    />
+  );
 }

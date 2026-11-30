@@ -1,13 +1,16 @@
 import ArrowUp02Icon from "@hugeicons-pro/core-stroke-rounded/ArrowUp02Icon";
 import StopIcon from "@hugeicons-pro/core-stroke-rounded/StopIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
+import type { MarkdownEditorHandle } from "@jaquelene/markdown/editor";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { type Ref, useImperativeHandle, useRef, useState } from "react";
 import type { ModelChoice } from "#bridge/providers.ts";
 import { ComposerBox } from "#renderer/chats/composer-box.tsx";
+import { returnToDraft } from "#renderer/chats/drafts.ts";
 import { useStop } from "#renderer/chats/use-stop.ts";
 import type { ModelSelection } from "#renderer/models/model-choice.ts";
 import { ModelPicker } from "#renderer/models/model-picker.tsx";
+import { type Store, useStore } from "#renderer/store.ts";
 import { useEscape } from "#renderer/use-escape.ts";
 
 export interface ComposerHandle {
@@ -16,6 +19,7 @@ export interface ComposerHandle {
 
 export interface ComposerProps {
   ref?: Ref<ComposerHandle>;
+  draft: Store<string>;
   modelSelection: ModelSelection;
   placeholder?: string;
   autoFocus?: boolean;
@@ -25,6 +29,7 @@ export interface ComposerProps {
 
 export function Composer({
   ref,
+  draft,
   modelSelection,
   placeholder = "Reply…",
   autoFocus,
@@ -32,28 +37,27 @@ export function Composer({
   onStop,
 }: ComposerProps) {
   const { selected } = modelSelection;
-  const textarea = useRef<HTMLTextAreaElement>(null);
+  const editor = useRef<MarkdownEditorHandle>(null);
   const { status: stopStatus, stop } = useStop(onStop);
   const isStopping = stopStatus === "stopping";
-  const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
-  const message = text.trim();
+  const message = useStore(draft).trim();
   const canSend =
     message !== "" && selected !== undefined && onSend !== undefined && !sending && !onStop;
 
-  useImperativeHandle(ref, () => ({ focus: () => textarea.current?.focus() }), []);
+  useImperativeHandle(ref, () => ({ focus: () => editor.current?.focus() }), []);
 
   async function send() {
     if (!canSend) return;
-    textarea.current?.focus();
-    setText("");
+    editor.current?.focus();
+    draft.set("");
     setSending(true);
     setFailed(false);
     try {
       await onSend({ text: message, choice: selected.choice });
     } catch {
-      setText((typed) => (typed === "" ? message : `${message}\n\n${typed}`));
+      returnToDraft(draft, message);
       setFailed(true);
     } finally {
       setSending(false);
@@ -61,7 +65,7 @@ export function Composer({
   }
 
   function stopAndFocus() {
-    textarea.current?.focus();
+    editor.current?.focus();
     void stop();
   }
 
@@ -72,15 +76,17 @@ export function Composer({
   return (
     <div className="grid gap-2">
       <ComposerBox
-        ref={textarea}
+        editor={editor}
+        draft={draft}
         autoFocus={autoFocus}
         label="Message"
         placeholder={placeholder}
-        text={text}
-        onTextChange={setText}
         onSubmit={() => void send()}
       >
-        <ModelPicker modelSelection={modelSelection} finalFocus={textarea} />
+        <ModelPicker
+          modelSelection={modelSelection}
+          getFinalFocus={() => editor.current?.getElement() ?? null}
+        />
         {onStop ? (
           <TooltipButton
             label={isStopping ? "Stopping…" : "Stop"}
