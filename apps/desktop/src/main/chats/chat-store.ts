@@ -1,5 +1,5 @@
 import { Context, Effect, Layer, Schema, Struct } from "effect";
-import { SqlClient, SqlSchema } from "effect/sql";
+import { SqlClient, type SqlError, SqlSchema } from "effect/sql";
 import { Chat, ChatMessage } from "#bridge/chats.ts";
 import { ModelChoice } from "#bridge/providers.ts";
 import { runQuery } from "#main/storage/run-query.ts";
@@ -40,7 +40,7 @@ export class ChatStore extends Context.Service<
       choice: ModelChoice,
     ) => Effect.Effect<ChatMessage>;
     readonly selectVersion: (chatId: string, messageId: string) => Effect.Effect<void>;
-    readonly saveReply: (reply: ChatMessage) => Effect.Effect<void>;
+    readonly trySaveReply: (reply: ChatMessage) => Effect.Effect<void, SqlError.SqlError>;
     readonly delete: (chatIds: ReadonlyArray<string>) => Effect.Effect<void>;
     readonly stopUnfinishedReplies: Effect.Effect<void>;
   }
@@ -210,12 +210,12 @@ export class ChatStore extends Context.Service<
               WHERE version.id = ${messageId} AND latest.id = chats.last_message_id
             )
           `.pipe(Effect.asVoid, runQuery),
-        saveReply: ({ id, status, thinking, text, error }) =>
+        trySaveReply: ({ id, status, thinking, text, error }) =>
           sql`
             UPDATE messages
             SET status = ${status}, thinking = ${thinking}, text = ${text}, error = ${error}
-            WHERE id = ${id}
-          `.pipe(Effect.asVoid, runQuery),
+            WHERE id = ${id} AND status = 'streaming'
+          `.pipe(Effect.asVoid),
         delete: (chatIds) =>
           sql`DELETE FROM chats WHERE ${sql.in("id", chatIds)}`.pipe(
             Effect.andThen(writeAheadLog.truncate),
