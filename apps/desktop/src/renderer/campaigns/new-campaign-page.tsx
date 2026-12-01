@@ -53,7 +53,9 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
   const setup = fillSetup(draft, pastSetups, allNotes);
   const chosenIds = Object.values(setup);
   const isNaming = draft.step === "name";
-  const noteStep = noteSteps.find(({ key }) => key === draft.step) ?? noteSteps[0];
+  const openNoteStep = noteSteps.find(({ key }) => key === draft.step);
+  const [noteStep, setNoteStep] = useState(openNoteStep ?? noteSteps[0]);
+  if (openNoteStep && openNoteStep !== noteStep) setNoteStep(openNoteStep);
   const stepIndex = steps.findIndex(({ key }) => key === draft.step);
   const isLastStep = stepIndex === steps.length - 1;
   const title = draft.title.trim();

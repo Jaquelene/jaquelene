@@ -53,7 +53,7 @@ export function createNote(name: string) {
   return id;
 }
 
-export function draftNote(onCreate?: (noteId: string) => void) {
+export function createDraftNote(onCreate?: (noteId: string) => void) {
   const id = crypto.randomUUID();
   let isCreated = false;
 

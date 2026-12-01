@@ -9,7 +9,7 @@ import { flushSync } from "react-dom";
 import { getNoteName, type NoteSummary } from "#bridge/notes.ts";
 import { NoteOptions } from "#renderer/campaigns/note-options.tsx";
 import { openNoteDialog } from "#renderer/notes/note-dialog-state.ts";
-import { draftNote } from "#renderer/notes/notes.ts";
+import { createDraftNote } from "#renderer/notes/notes.ts";
 
 interface Props {
   label: string;
@@ -25,7 +25,7 @@ export function NoteStep({ label, selected, notes, usedIds, onSelect }: Props) {
   const chooseButton = useRef<HTMLButtonElement>(null);
 
   function edit(noteId: string) {
-    return openNoteDialog(noteId, () => mainControl.current);
+    void openNoteDialog(noteId, () => mainControl.current);
   }
 
   function choose(noteId: string) {
@@ -47,7 +47,7 @@ export function NoteStep({ label, selected, notes, usedIds, onSelect }: Props) {
             variant="ghost"
             className="max-w-60 min-w-0"
             aria-label={`Edit ${getNoteName(selected)}`}
-            onClick={() => void edit(selected.id)}
+            onClick={() => edit(selected.id)}
           >
             <span className="truncate">{getNoteName(selected)}</span>
           </Button>
@@ -57,7 +57,7 @@ export function NoteStep({ label, selected, notes, usedIds, onSelect }: Props) {
         </Item.Control>
       ) : (
         <Item.Control key="empty">
-          <Button ref={mainControl} onClick={() => void edit(draftNote(onSelect))}>
+          <Button ref={mainControl} onClick={() => edit(createDraftNote(onSelect))}>
             New
           </Button>
           {notes.length > 0 && (

@@ -38,33 +38,33 @@ export function SidePanelLayout({ label, openPreference, contentWidth, details, 
       <div ref={requiredSpace} className="invisible absolute w-max pr-side-panel-inset">
         <div className={contentWidth} />
       </div>
-      {fits !== undefined &&
-        children(
-          `transition-[padding] duration-200 ease-out ${fits && isOpen ? "pr-side-panel-inset" : ""}`,
-        )}
-      {fits === false && (
-        <Shell.PanelHeaderActions>
-          <SidePanelPopover label={label}>{details}</SidePanelPopover>
-        </Shell.PanelHeaderActions>
-      )}
-      {fits && (
+      {fits !== undefined && (
         <>
+          {children(
+            `transition-[padding] duration-200 ease-out ${fits && isOpen ? "pr-side-panel-inset" : ""}`,
+          )}
           <Shell.PanelHeaderActions>
-            <SidePanelToggle
-              label={label}
-              aria-controls={id}
-              aria-expanded={isOpen}
-              onClick={() => setOpen(!isOpen)}
-            />
+            {fits ? (
+              <SidePanelToggle
+                label={label}
+                aria-controls={id}
+                aria-expanded={isOpen}
+                onClick={() => setOpen(!isOpen)}
+              />
+            ) : (
+              <SidePanelPopover label={label}>{details}</SidePanelPopover>
+            )}
           </Shell.PanelHeaderActions>
-          <aside
-            id={id}
-            aria-label={label}
-            inert={!isOpen}
-            className={`pointer-events-none absolute top-3 right-3 grid w-side-panel gap-2 transition-transform duration-200 ease-out ${isOpen ? "" : "translate-x-side-panel-inset"} [&_button]:pointer-events-auto`}
-          >
-            {details}
-          </aside>
+          {fits && (
+            <aside
+              id={id}
+              aria-label={label}
+              inert={!isOpen}
+              className={`pointer-events-none absolute top-3 right-3 grid w-side-panel gap-2 transition-transform duration-200 ease-out ${isOpen ? "" : "translate-x-side-panel-inset"} [&_button]:pointer-events-auto`}
+            >
+              {details}
+            </aside>
+          )}
         </>
       )}
     </div>

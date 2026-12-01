@@ -19,7 +19,7 @@ export function NotePage({ loadedNote }: { loadedNote: OpenNote }) {
     <SidePanelLayout
       label="Note details"
       openPreference={openPreference}
-      contentWidth="w-172"
+      contentWidth="w-note-page"
       details={<NoteDetails openNote={openNote} />}
     >
       {(inset) => (

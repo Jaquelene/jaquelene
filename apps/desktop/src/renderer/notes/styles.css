@@ -1,3 +1,7 @@
+@theme {
+  --spacing-note-page: 43rem;
+}
+
 .note-viewport {
   container-type: size;
 }
