@@ -21,21 +21,12 @@ export interface ComposerProps {
   ref?: Ref<ComposerHandle>;
   draft: Store<string>;
   modelSelection: ModelSelection;
-  placeholder?: string;
   autoFocus?: boolean;
   onSend?: (message: { text: string; choice: ModelChoice }) => Promise<unknown>;
   onStop?: () => Promise<unknown>;
 }
 
-export function Composer({
-  ref,
-  draft,
-  modelSelection,
-  placeholder = "Reply…",
-  autoFocus,
-  onSend,
-  onStop,
-}: ComposerProps) {
+export function Composer({ ref, draft, modelSelection, autoFocus, onSend, onStop }: ComposerProps) {
   const { selected } = modelSelection;
   const editor = useRef<MarkdownEditorHandle>(null);
   const { status: stopStatus, stop } = useStop(onStop);
@@ -80,7 +71,7 @@ export function Composer({
         draft={draft}
         autoFocus={autoFocus}
         label="Message"
-        placeholder={placeholder}
+        placeholder="Write a message…"
         onSubmit={() => void send()}
       >
         <ModelPicker

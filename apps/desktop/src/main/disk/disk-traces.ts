@@ -32,7 +32,7 @@ function getKind(place: DiskTracePlace, file: string): DiskTraceKind {
   if (place !== "appData") return "other";
 
   const name = path.basename(file);
-  if (isDatabaseFile(name)) return "chats";
+  if (isDatabaseFile(name)) return "database";
   return profileCachePattern.test(name) ? "caches" : "other";
 }
 

@@ -1,60 +1,36 @@
-import { MarkdownEditor, type MarkdownEditorHandle } from "@jaquelene/markdown/editor";
-import { ScrollArea } from "@jaquelene/ui/scroll-area";
-import { type KeyboardEvent, useRef, useState } from "react";
-import { defaultNoteName } from "#bridge/notes.ts";
+import { Schema } from "effect";
+import { useState } from "react";
 import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
-import { noteLinkOpener, slashOpener } from "#renderer/editor/openers.ts";
-import { SlashMenu } from "#renderer/editor/slash-menu.tsx";
 import { useKeepsFocus } from "#renderer/items/use-keeps-focus.ts";
-import { renderNoteChip } from "#renderer/notes/note-link.tsx";
-import { NoteLinkMenu } from "#renderer/notes/note-link-menu.tsx";
+import { NoteDetails } from "#renderer/notes/note-details.tsx";
+import { NoteEditor } from "#renderer/notes/note-editor.tsx";
 import type { OpenNote } from "#renderer/notes/notes.ts";
-import { SaveError } from "#renderer/save-error.tsx";
-import { useStore } from "#renderer/store.ts";
+import { createPreference } from "#renderer/preferences/preference.ts";
+import { SidePanelLayout } from "#renderer/side-panel/side-panel-layout.tsx";
 
-const triggerMenus = { [noteLinkOpener]: NoteLinkMenu, [slashOpener]: SlashMenu };
+const openPreference = createPreference("note.panel", Schema.Boolean, false);
 
 export function NotePage({ loadedNote }: { loadedNote: OpenNote }) {
   const [openNote] = useState(loadedNote);
-  const { name, text } = useStore(openNote);
   const keepsFocus = useKeepsFocus();
-  const editor = useRef<MarkdownEditorHandle>(null);
-
-  function handleNameKeyDown(event: KeyboardEvent) {
-    if (event.nativeEvent.isComposing || event.key !== "Enter") return;
-    event.preventDefault();
-    editor.current?.focus();
-  }
+  const isUnnamed = openNote.get().name === "";
 
   return (
-    <div className="flex h-full flex-col">
-      <SaveError autosave={openNote} />
-      <ScrollArea
-        className="flex-1"
-        contentClassName="note flex min-h-full flex-col"
-        data-scroll-restoration-id={pageScrollId}
-      >
-        <input
-          autoFocus={name === "" && !keepsFocus}
-          aria-label="Name"
-          className="note-name bg-transparent font-medium outline-none placeholder:text-muted"
-          placeholder={defaultNoteName}
-          value={name}
-          onChange={(event) => openNote.set({ ...openNote.get(), name: event.currentTarget.value })}
-          onKeyDown={handleNameKeyDown}
-        />
-        <MarkdownEditor
-          ref={editor}
-          className="flex-1"
-          label="Text"
-          variant="document"
-          placeholder={`Start writing, type ${noteLinkOpener} to link a note or ${slashOpener} for commands…`}
-          triggerMenus={triggerMenus}
-          renderLink={renderNoteChip}
-          defaultValue={text}
-          onChange={(newText) => openNote.set({ ...openNote.get(), text: newText })}
-        />
-      </ScrollArea>
-    </div>
+    <SidePanelLayout
+      label="Note details"
+      openPreference={openPreference}
+      contentWidth="w-note-page"
+      details={<NoteDetails openNote={openNote} />}
+    >
+      {(inset) => (
+        <div className={`h-full ${inset}`}>
+          <NoteEditor
+            openNote={openNote}
+            autoFocus={isUnnamed && !keepsFocus ? "name" : undefined}
+            scrollId={pageScrollId}
+          />
+        </div>
+      )}
+    </SidePanelLayout>
   );
 }

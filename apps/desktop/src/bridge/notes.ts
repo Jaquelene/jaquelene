@@ -20,7 +20,11 @@ export function getNoteName({ name }: NoteSummary) {
 }
 
 export const noteUrlPrefix = "note:";
-const noteLink = new RegExp(String.raw`\[((?:\\.|[^\\[\]])*)\]\(${noteUrlPrefix}([^()\s]+)\)`, "g");
+const linkText = String.raw`(?:\\.|[^\\[\]])*`;
+const noteLink = new RegExp(
+  String.raw`\[(${linkText}(?:\[${linkText}\]${linkText})*)\]\(${noteUrlPrefix}([^()\s]+)\)`,
+  "g",
+);
 
 export function getNoteUrl(id: string) {
   return noteUrlPrefix + id;
@@ -28,6 +32,10 @@ export function getNoteUrl(id: string) {
 
 export function findNoteId(url: string) {
   return url.startsWith(noteUrlPrefix) ? url.slice(noteUrlPrefix.length) : undefined;
+}
+
+export function findLinkedNoteIds(text: string) {
+  return Array.from(text.matchAll(noteLink), ([, , id]) => id);
 }
 
 export function replaceNoteLinks(text: string, notes: readonly NoteSummary[]) {
@@ -42,7 +50,7 @@ const NoteTargets = { noteIds: Schema.Array(Schema.String) };
 export class NoteRpcs extends RpcGroup.make(
   Rpc.make("WatchNotes", { success: Schema.Array(NoteSummary), stream: true }),
   Rpc.make("GetNote", { payload: { id: Schema.String }, success: Schema.NullOr(Note) }),
-  Rpc.make("CreateNote", { payload: NoteSummary.fields }),
+  Rpc.make("CreateNote", { payload: Note.fields }),
   Rpc.make("SaveNote", { payload: Note.fields }),
   Rpc.make("CountLinkingNotes", { payload: NoteTargets, success: Schema.Number }),
   Rpc.make("DeleteNotes", { payload: NoteTargets }),

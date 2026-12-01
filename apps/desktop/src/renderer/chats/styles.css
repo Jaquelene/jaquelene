@@ -9,11 +9,7 @@
   --spacing-chat-column: calc(
     var(--chat-text-size) * var(--chat-measure-ems) + 2 * var(--spacing-chat-gutter)
   );
-  --spacing-chat-panel: 15.5rem;
-  --spacing-chat-inset: calc(var(--spacing-chat-panel) + --spacing(3));
-  --spacing-chat-with-panel: calc(
-    var(--spacing-chat-column) + var(--spacing-chat-margins) + var(--spacing-chat-inset)
-  );
+  --spacing-chat-page: calc(var(--spacing-chat-column) + var(--spacing-chat-margins));
 }
 
 @utility chat-column {

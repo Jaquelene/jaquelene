@@ -1,0 +1,4 @@
+@theme {
+  --spacing-side-panel: 15.5rem;
+  --spacing-side-panel-inset: calc(var(--spacing-side-panel) + --spacing(3));
+}

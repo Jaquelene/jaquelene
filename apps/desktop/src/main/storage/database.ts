@@ -107,6 +107,41 @@ const migrations = Migrator.fromRecord({
       )
     `;
   }),
+  "0007_campaigns": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`DELETE FROM chats`;
+    yield* sql`DROP TABLE drafts`;
+    yield* sql`
+      CREATE TABLE drafts (
+        chat_id TEXT PRIMARY KEY REFERENCES chats (id) ON DELETE CASCADE,
+        text TEXT NOT NULL
+      )
+    `;
+    yield* sql`ALTER TABLE chats ALTER COLUMN provider DROP NOT NULL`;
+    yield* sql`ALTER TABLE chats ALTER COLUMN model DROP NOT NULL`;
+    yield* sql`ALTER TABLE chats ALTER COLUMN last_message_id DROP NOT NULL`;
+    yield* sql`ALTER TABLE messages ALTER COLUMN provider DROP NOT NULL`;
+    yield* sql`ALTER TABLE messages ALTER COLUMN model DROP NOT NULL`;
+    yield* sql`
+      CREATE TABLE campaign_notes (
+        chat_id TEXT NOT NULL REFERENCES chats (id) ON DELETE CASCADE,
+        note_id TEXT NOT NULL,
+        position INTEGER NOT NULL,
+        role TEXT NOT NULL,
+        name TEXT NOT NULL,
+        text TEXT NOT NULL,
+        PRIMARY KEY (chat_id, note_id)
+      )
+    `;
+    yield* sql`
+      CREATE TABLE campaign_setups (
+        id INTEGER PRIMARY KEY,
+        world_id TEXT REFERENCES notes (id) ON DELETE SET NULL,
+        instructions_id TEXT REFERENCES notes (id) ON DELETE SET NULL,
+        opening_id TEXT REFERENCES notes (id) ON DELETE SET NULL
+      )
+    `;
+  }),
 });
 
 const eraseOldDeletedData = Effect.gen(function* () {

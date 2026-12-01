@@ -2,9 +2,9 @@ import { createAutosavedStore } from "#renderer/autosave.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import type { Store } from "#renderer/store.ts";
 
-const drafts = new Map<string | null, Store<string>>();
+const drafts = new Map<string, Store<string>>();
 
-export async function loadDraft(chatId: string | null, signal: AbortSignal) {
+export async function loadDraft(chatId: string, signal: AbortSignal) {
   const known = drafts.get(chatId);
   if (known) return known;
 

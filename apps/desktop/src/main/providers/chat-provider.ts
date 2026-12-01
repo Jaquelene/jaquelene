@@ -2,13 +2,15 @@ import { Context, Data, type Stream } from "effect";
 import type { ModelChoice, ModelsState, ProviderId } from "#bridge/providers.ts";
 import type { Usage } from "#main/usage/usage-store.ts";
 
+export interface RequestMessage {
+  readonly role: "system" | "user" | "assistant";
+  readonly content: string;
+}
+
 export interface ReplyRequest extends Pick<ModelChoice, "model" | "effort"> {
   readonly chatId: string;
   readonly messageId: string;
-  readonly messages: ReadonlyArray<{
-    readonly role: "user" | "assistant";
-    readonly content: string;
-  }>;
+  readonly messages: ReadonlyArray<RequestMessage>;
 }
 
 export interface ReplyChunk {

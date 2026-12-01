@@ -9,12 +9,12 @@ import { ChatLayout } from "#renderer/chats/chat-layout.tsx";
 import type { ChatUsage } from "#renderer/chats/chat-usage.ts";
 import { createOpenChat, type OpenChat } from "#renderer/chats/chats.ts";
 import type { ComposerHandle } from "#renderer/chats/composer.tsx";
-import { deleteChatsPrompt } from "#renderer/chats/delete-chats-dialog.tsx";
 import { DeleteMessagesDialog } from "#renderer/chats/delete-messages-dialog.tsx";
 import { MessageActions } from "#renderer/chats/message-actions.tsx";
 import { MessageEditor } from "#renderer/chats/message-editor.tsx";
 import { Message } from "#renderer/chats/message.tsx";
 import { Transcript } from "#renderer/chats/transcript.tsx";
+import type { FinalFocus } from "#renderer/final-focus.ts";
 import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
 import { type Store, useStore } from "#renderer/store.ts";
@@ -23,9 +23,10 @@ interface Props {
   loadedChat: OpenChat;
   draft: Store<string>;
   usage: ChatUsage;
+  onDeleteAll: (finalFocus: FinalFocus) => void;
 }
 
-export function ChatPage({ loadedChat, draft, usage }: Props) {
+export function ChatPage({ loadedChat, draft, usage, onDeleteAll }: Props) {
   const chatId = loadedChat.chat.id;
   const [openChat] = useState(() => createOpenChat(chatId));
   const { chat, messages } = useStore(openChat) ?? loadedChat;
@@ -35,6 +36,7 @@ export function ChatPage({ loadedChat, draft, usage }: Props) {
   const [editingId, setEditingId] = useState<string>();
   const editing = messages.find(({ id }) => id === editingId);
   const latest = messages.at(-1);
+  const hasPrompt = messages.some(({ role }) => role === "user");
   const isReplying = latest?.status === "streaming";
   const choice = modelSelection.selected?.choice;
 
@@ -61,7 +63,7 @@ export function ChatPage({ loadedChat, draft, usage }: Props) {
     };
 
     if (index === 0) {
-      deleteChatsPrompt.open([{ id: chatId, name: chat.title }], focusComposer);
+      onDeleteAll(focusComposer);
     } else {
       const items = messages
         .slice(index)
@@ -87,7 +89,7 @@ export function ChatPage({ loadedChat, draft, usage }: Props) {
             !editing && (
               <MessageActions
                 message={message}
-                isLatest={message === latest}
+                canRegenerate={message === latest && hasPrompt}
                 onEdit={setEditingId}
                 onRegenerate={regenerate}
                 onDelete={requestDelete}

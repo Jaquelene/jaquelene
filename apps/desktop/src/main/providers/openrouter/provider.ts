@@ -11,7 +11,7 @@ const errorMessages: Record<ChatErrorReason, string> = {
   RateLimited: "You’ve sent too many messages. Wait a moment, then try again.",
   NoProvider: "No provider for this model is available with your privacy settings.",
   Unavailable: "This model is unavailable right now. Try again or choose another one.",
-  TooLong: "This chat is too long for this model. Choose one with a larger context size.",
+  TooLong: "This campaign is too long for this model. Choose one with a larger context size.",
   Blocked: "This message or reply was blocked.",
   ConnectionFailed: "The connection to OpenRouter failed.",
   Failed: "OpenRouter couldn’t finish this reply.",

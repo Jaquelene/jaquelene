@@ -1,3 +1,4 @@
+import { CampaignRpcs } from "#bridge/campaigns.ts";
 import { ChatRpcs } from "#bridge/chats.ts";
 import { DiskRpcs } from "#bridge/disk.ts";
 import { NoteRpcs } from "#bridge/notes.ts";
@@ -10,6 +11,7 @@ import { UsageRpcs } from "#bridge/usage.ts";
 
 export class BackendRpcs extends OpenRouterRpcs.merge(
   ProviderRpcs,
+  CampaignRpcs,
   ChatRpcs,
   DiskRpcs,
   NoteRpcs,

@@ -115,7 +115,7 @@ const reasonsByFinish: Partial<Record<string, ChatErrorReason>> = {
 
 export interface ChatRequest extends Account {
   readonly model: string;
-  readonly messages: ReadonlyArray<{ role: "user" | "assistant"; content: string }>;
+  readonly messages: ReadonlyArray<{ role: "system" | "user" | "assistant"; content: string }>;
   readonly effort: Effort | null;
   readonly sessionId: string;
 }

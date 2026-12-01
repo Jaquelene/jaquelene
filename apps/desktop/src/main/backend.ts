@@ -5,6 +5,9 @@ import { RpcServer } from "effect/rpc";
 import { ipcMain, type IpcMainEvent } from "electron";
 import { connectChannel } from "#bridge/channel.ts";
 import { BackendRpcs } from "#bridge/rpc.ts";
+import { layerCampaignContexts } from "#main/campaigns/campaign-contexts.ts";
+import { CampaignStore } from "#main/campaigns/campaign-store.ts";
+import { Campaigns } from "#main/campaigns/campaigns.ts";
 import { Changelog } from "#main/changelog/changelog.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { Chats } from "#main/chats/chats.ts";
@@ -29,6 +32,8 @@ function listenForPorts(accept: (port: ServerPort) => void) {
 
 const layerHandlers = BackendRpcs.toLayer(
   Effect.gen(function* () {
+    const campaigns = yield* Campaigns;
+    const campaignStore = yield* CampaignStore;
     const changelog = yield* Changelog;
     const draftStore = yield* DraftStore;
     const noteStore = yield* NoteStore;
@@ -45,9 +50,10 @@ const layerHandlers = BackendRpcs.toLayer(
       DisconnectOpenRouter: () => openRouter.disconnect,
       SetOpenRouterZeroDataRetention: ({ enabled }) => openRouter.setZeroDataRetention(enabled),
       WatchProviders: () => watchProviders(chatProviders),
+      GetCampaignSetups: () => campaignStore.setups,
+      StartCampaign: ({ title, ...setup }) => campaigns.start(title, setup),
       WatchChats: () => chats.changes,
       WatchChat: ({ chatId }) => chats.watch(chatId),
-      StartChat: (message) => chats.start(message),
       SendMessage: ({ chatId, ...message }) => chats.send(chatId, message),
       EditMessage: ({ chatId, messageId, text }) => chats.edit(chatId, messageId, text),
       DeleteMessages: ({ chatId, firstId, lastId }) =>
@@ -80,8 +86,10 @@ const layerHandlers = BackendRpcs.toLayer(
 
 export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: true }).pipe(
   Layer.provide(layerHandlers),
-  Layer.provide([Chats.layer, Changelog.layer, DraftStore.layer, Theme.layer, Updater.layer]),
-  Layer.provide([ChatStore.layer, NoteStore.layer, layerChatProviders]),
+  Layer.provide([Campaigns.layer, Changelog.layer, DraftStore.layer, Theme.layer, Updater.layer]),
+  Layer.provide(Chats.layer),
+  Layer.provide([layerCampaignContexts, layerChatProviders]),
+  Layer.provide([CampaignStore.layer, ChatStore.layer, NoteStore.layer]),
   Layer.provide([OpenRouter.layer, UsageStore.layer]),
   Layer.provide(layerDatabase),
   Layer.provide(FetchHttpClient.layer),

@@ -1,5 +1,6 @@
 import { Effect, FiberMap, Schedule } from "effect";
-import { ChatStore, type StoredMessage } from "#main/chats/chat-store.ts";
+import type { ChatMessage } from "#bridge/chats.ts";
+import { ChatStore } from "#main/chats/chat-store.ts";
 import { logFailure } from "#main/log.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
@@ -7,8 +8,8 @@ const saveInterval = "1 second";
 
 export const makePendingReplies = Effect.gen(function* () {
   const store = yield* ChatStore;
-  const replies = new Map<string, StoredMessage>();
-  const saved = new WeakSet<StoredMessage>();
+  const replies = new Map<string, ChatMessage>();
+  const saved = new WeakSet<ChatMessage>();
 
   const trySave = (chatId: string) =>
     Effect.suspend(() => {
@@ -51,7 +52,7 @@ export const makePendingReplies = Effect.gen(function* () {
 
   return {
     get: (chatId: string) => replies.get(chatId),
-    set: (chatId: string, reply: StoredMessage) =>
+    set: (chatId: string, reply: ChatMessage) =>
       Effect.suspend(() => {
         replies.set(chatId, reply);
         return FiberMap.run(saving, chatId, keepSaving(chatId), {

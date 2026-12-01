@@ -3,6 +3,7 @@
 @import "@jaquelene/markdown/styles.css";
 @import "./chats/styles.css";
 @import "./notes/styles.css";
+@import "./side-panel/styles.css";
 
 #root {
   isolation: isolate;

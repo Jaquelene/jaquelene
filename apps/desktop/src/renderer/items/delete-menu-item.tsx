@@ -1,7 +1,8 @@
 import Delete02Icon from "@hugeicons-pro/core-stroke-rounded/Delete02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Menu } from "@jaquelene/ui/menu";
-import type { DeletePrompt, FinalFocus } from "#renderer/items/delete-prompt.ts";
+import type { FinalFocus } from "#renderer/final-focus.ts";
+import type { DeletePrompt } from "#renderer/items/delete-prompt.ts";
 import type { ListItem } from "#renderer/items/list-item.ts";
 
 interface Props {

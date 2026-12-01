@@ -1,31 +1,31 @@
 import { linkOptions } from "@tanstack/react-router";
 import type { RefObject } from "react";
+import { deleteCampaignsPrompt } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
+import { useOpenCampaignId } from "#renderer/campaigns/use-open-campaign-id.ts";
 import { chats } from "#renderer/chats/chats.ts";
-import { deleteChatsPrompt } from "#renderer/chats/delete-chats-dialog.tsx";
-import { useOpenChatId } from "#renderer/chats/use-open-chat-id.ts";
 import { SelectableList } from "#renderer/items/selectable-list.tsx";
 import { useStore } from "#renderer/store.ts";
 
-function getLink(chatId: string) {
-  return linkOptions({ to: "/chats/$chatId", params: { chatId } });
+function getLink(campaignId: string) {
+  return linkOptions({ to: "/campaigns/$campaignId", params: { campaignId } });
 }
 
 interface Props {
   focusWhenEmpty: RefObject<HTMLElement | null>;
 }
 
-export function ChatList({ focusWhenEmpty }: Props) {
+export function CampaignList({ focusWhenEmpty }: Props) {
   const list = useStore(chats) ?? [];
 
   return (
     <SelectableList
-      label="Chats"
+      label="Campaigns"
       showsLabel
       items={list.map(({ id, title }) => ({ id, name: title }))}
-      openId={useOpenChatId()}
+      openId={useOpenCampaignId()}
       getLink={getLink}
       focusWhenEmpty={focusWhenEmpty}
-      deletePrompt={deleteChatsPrompt}
+      deletePrompt={deleteCampaignsPrompt}
     />
   );
 }
