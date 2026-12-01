@@ -23,6 +23,12 @@ import { RenameButton } from "#renderer/items/rename-button.tsx";
 import { notes, saveNotes } from "#renderer/notes/notes.ts";
 import { useStore } from "#renderer/store.ts";
 
+const nameStep = {
+  key: "name",
+  label: "Name",
+  description: "Uses the world’s name unless you change it",
+} as const;
+
 const noteSteps = [
   {
     key: "instructionsId",
@@ -30,23 +36,18 @@ const noteSteps = [
     description: "How the AI should tell the story",
   },
   {
-    key: "scenarioId",
+    key: "worldId",
     label: "World",
     description: "Its people, places and rules",
   },
   {
-    key: "firstSceneId",
+    key: "openingId",
     label: "Opening",
     description: "What you read first, or skip it to start yourself",
   },
 ] as const;
 
-const nameStep = {
-  key: "name",
-  label: "Name",
-  description: "What the campaign is called",
-} as const;
-const steps = [...noteSteps, nameStep];
+const steps = [nameStep, ...noteSteps];
 
 export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignSetup[] }) {
   const navigate = useNavigate();
@@ -60,8 +61,8 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
   const { label, description } = noteStep ?? nameStep;
   const stepIndex = steps.findIndex(({ key }) => key === draft.step);
   const isLastStep = stepIndex === steps.length - 1;
-  const scenario = allNotes.find(({ id }) => id === setup.scenarioId);
-  const title = draft.title || (scenario ? getNoteName(scenario) : "Untitled campaign");
+  const world = allNotes.find(({ id }) => id === setup.worldId);
+  const title = draft.title || (world ? getNoteName(world) : "Untitled campaign");
 
   function update(changes: Partial<typeof draft>) {
     campaignDraft.set({ ...campaignDraft.get(), ...changes });

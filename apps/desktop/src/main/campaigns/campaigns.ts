@@ -13,7 +13,7 @@ import { runQuery } from "#main/storage/run-query.ts";
 
 function getRole(id: string, setup: CampaignSetup): CampaignNote["role"] {
   if (id === setup.instructionsId) return "instructions";
-  return id === setup.scenarioId ? "scenario" : "linked";
+  return id === setup.worldId ? "world" : "linked";
 }
 
 export class Campaigns extends Context.Service<
@@ -32,24 +32,24 @@ export class Campaigns extends Context.Service<
 
       return Campaigns.of({
         start: Effect.fnUntraced(function* (title, setup) {
-          const { scenarioId, instructionsId, firstSceneId } = setup;
-          const chosenIds = [instructionsId, scenarioId, firstSceneId].filter((id) => id !== null);
+          const { worldId, instructionsId, openingId } = setup;
+          const chosenIds = [instructionsId, worldId, openingId].filter((id) => id !== null);
           const included = yield* noteStore.followLinks(chosenIds);
           const missingId = chosenIds.find(
             (chosenId) => !included.some(({ id }) => id === chosenId),
           );
           if (missingId) return yield* Effect.die(new Error(`Note ${missingId} does not exist`));
 
-          const firstScene = included.find(({ id }) => id === firstSceneId);
-          const opening = replaceNoteLinks(firstScene?.text ?? "", included).trim();
+          const openingNote = included.find(({ id }) => id === openingId);
+          const openingText = replaceNoteLinks(openingNote?.text ?? "", included).trim();
           const notes = included
-            .filter((note) => note !== firstScene)
+            .filter((note) => note !== openingNote)
             .map((note): CampaignNote => ({ ...note, role: getRole(note.id, setup) }));
           const chat: Chat = { id: randomUUID(), title, choice: null };
           const messages =
-            opening === ""
+            openingText === ""
               ? []
-              : [createMessage({ role: "assistant", status: "complete", text: opening })];
+              : [createMessage({ role: "assistant", status: "complete", text: openingText })];
           yield* chatStore
             .create(chat, messages)
             .pipe(

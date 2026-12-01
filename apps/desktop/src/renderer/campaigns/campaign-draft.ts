@@ -9,7 +9,7 @@ interface CampaignDraft extends Partial<CampaignSetup> {
   title: string;
 }
 
-export const emptyCampaignDraft: CampaignDraft = { step: "instructionsId", title: "" };
+export const emptyCampaignDraft: CampaignDraft = { step: "name", title: "" };
 
 export const campaignDraft = createStore(emptyCampaignDraft);
 
@@ -23,18 +23,18 @@ export function fillSetup(
     return noteId && isAvailable ? noteId : null;
   }
 
-  const scenarioId = findUnused(draft.scenarioId);
+  const worldId = findUnused(draft.worldId);
   const lastSetup = pastSetups.at(0);
-  const lastScenarioSetup = pastSetups.find((past) => past.scenarioId === scenarioId);
+  const lastWorldSetup = pastSetups.find((past) => past.worldId === worldId);
 
   const instructionsId =
     draft.instructionsId === undefined
-      ? findUnused(lastSetup?.instructionsId, scenarioId, draft.firstSceneId)
+      ? findUnused(lastSetup?.instructionsId, worldId, draft.openingId)
       : findUnused(draft.instructionsId);
-  const firstSceneId =
-    draft.firstSceneId === undefined
-      ? findUnused(scenarioId && lastScenarioSetup?.firstSceneId, scenarioId, instructionsId)
-      : findUnused(draft.firstSceneId);
+  const openingId =
+    draft.openingId === undefined
+      ? findUnused(worldId && lastWorldSetup?.openingId, worldId, instructionsId)
+      : findUnused(draft.openingId);
 
-  return { scenarioId, instructionsId, firstSceneId };
+  return { worldId, instructionsId, openingId };
 }

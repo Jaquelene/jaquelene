@@ -6,7 +6,7 @@ import { runQuery } from "#main/storage/run-query.ts";
 
 export const CampaignNote = Schema.Struct({
   ...Note.fields,
-  role: Schema.Literals(["instructions", "scenario", "linked"]),
+  role: Schema.Literals(["instructions", "world", "linked"]),
 });
 export type CampaignNote = typeof CampaignNote.Type;
 
@@ -30,7 +30,7 @@ export class CampaignStore extends Context.Service<
         Request: Schema.Void,
         Result: CampaignSetup,
         execute: () => sql`
-          SELECT scenario_id, instructions_id, first_scene_id
+          SELECT world_id, instructions_id, opening_id
           FROM campaign_setups
           ORDER BY id DESC
         `,
