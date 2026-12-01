@@ -21,8 +21,6 @@ import { NoteStep } from "#renderer/campaigns/note-step.tsx";
 import { notes, saveNotes } from "#renderer/notes/notes.ts";
 import { useStore } from "#renderer/store.ts";
 
-const nameStep = { key: "name", label: "Name" } as const;
-
 const noteSteps = [
   {
     key: "worldId",
@@ -41,7 +39,7 @@ const noteSteps = [
   },
 ] as const;
 
-const steps = [nameStep, ...noteSteps];
+const steps = [{ key: "name", label: "Name" } as const, ...noteSteps];
 
 export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignSetup[] }) {
   const navigate = useNavigate();
@@ -94,25 +92,27 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
       <Item.Sections className="my-auto grid-cols-1">
         <Item.Group>
           <Item.Root>
-            <Item.Content aria-live="polite">
-              <div>{(noteStep ?? nameStep).label}</div>
-              {noteStep && <Item.Description>{noteStep.description}</Item.Description>}
-            </Item.Content>
             {noteStep ? (
-              <NoteStep
-                key={noteStep.key}
-                label={noteStep.label}
-                selected={allNotes.find(({ id }) => id === setup[noteStep.key])}
-                notes={allNotes.filter(({ id }) => !chosenIds.includes(id))}
-                usedIds={new Set(pastSetups.map((past) => past[noteStep.key]))}
-                onSelect={(noteId) => update({ [noteStep.key]: noteId })}
-              />
+              <>
+                <Item.Content aria-live="polite">
+                  <div>{noteStep.label}</div>
+                  <Item.Description>{noteStep.description}</Item.Description>
+                </Item.Content>
+                <NoteStep
+                  key={noteStep.key}
+                  label={noteStep.label}
+                  selected={allNotes.find(({ id }) => id === setup[noteStep.key])}
+                  notes={allNotes.filter(({ id }) => !chosenIds.includes(id))}
+                  usedIds={new Set(pastSetups.map((past) => past[noteStep.key]))}
+                  onSelect={(noteId) => update({ [noteStep.key]: noteId })}
+                />
+              </>
             ) : (
-              <form className="min-w-0 flex-1" onSubmit={submitName}>
+              <form className="flex-1" onSubmit={submitName}>
                 <input
                   autoFocus={isUnnamed}
                   aria-label="Name"
-                  className="h-7 w-full bg-transparent px-2.5 text-right outline-none placeholder:text-muted"
+                  className="h-12 w-full bg-transparent outline-none placeholder:text-muted"
                   placeholder="Name your campaign"
                   value={draft.title}
                   onChange={(event) => update({ title: event.currentTarget.value })}
