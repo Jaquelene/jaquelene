@@ -1,18 +1,20 @@
+import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon";
+import ArrowRight01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowRight01Icon";
 import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { Item } from "@jaquelene/ui/item";
 import { StepDots } from "@jaquelene/ui/step-dots";
 import { toasts } from "@jaquelene/ui/toast";
+import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { useNavigate } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { CampaignSetup } from "#bridge/campaigns.ts";
 import { getNoteName } from "#bridge/notes.ts";
 import { ItemPage } from "#renderer/app-shell/item-page.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
 import {
   campaignDraft,
-  type CampaignStep,
   emptyCampaignDraft,
   fillSetup,
 } from "#renderer/campaigns/campaign-draft.ts";
@@ -50,14 +52,11 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
   const draft = useStore(campaignDraft);
   const allNotes = useStore(notes) ?? [];
   const [isStarting, setIsStarting] = useState(false);
-  const question = useRef<HTMLHeadingElement>(null);
 
   const setup = fillSetup(draft, pastSetups, allNotes);
   const chosenIds = Object.values(setup);
   const noteStep = noteSteps.find(({ key }) => key === draft.step);
   const stepIndex = steps.findIndex(({ key }) => key === draft.step);
-  const previousStep = steps[stepIndex - 1];
-  const nextStep = steps[stepIndex + 1];
   const scenario = allNotes.find(({ id }) => id === setup.scenarioId);
   const title = draft.title || (scenario ? getNoteName(scenario) : "Untitled campaign");
 
@@ -65,9 +64,9 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
     campaignDraft.set({ ...campaignDraft.get(), ...changes });
   }
 
-  function openStep(step: CampaignStep) {
-    update({ step });
-    question.current?.focus({ preventScroll: true });
+  function moveBy(offset: number) {
+    const step = steps[stepIndex + offset];
+    if (step) update({ step: step.key });
   }
 
   async function start() {
@@ -89,7 +88,7 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
     <ItemPage>
       <Item.Sections className="my-auto grid-cols-1">
         <Item.Section className="grid-cols-1">
-          <Item.SectionTitle ref={question} tabIndex={-1} className="outline-none">
+          <Item.SectionTitle aria-live="polite">
             {(noteStep ?? nameStep).question}
           </Item.SectionTitle>
           <Item.Group>
@@ -118,33 +117,39 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
           </Item.Group>
         </Item.Section>
         <div className="flex justify-between">
-          <StepDots.Root aria-label="Steps" className="px-3.5">
-            {steps.map(({ key, label }) => (
-              <StepDots.Dot
-                key={key}
-                label={label}
-                isCurrent={key === draft.step}
-                isDone={key !== "name" && setup[key] !== null}
-                doneIcon={<HugeiconsIcon icon={Tick02Icon} />}
-                onClick={() => update({ step: key })}
-              />
-            ))}
-          </StepDots.Root>
-          <Item.Control>
-            {previousStep && <Button onClick={() => openStep(previousStep.key)}>Back</Button>}
-            {nextStep ? (
-              <Button onClick={() => openStep(nextStep.key)}>Next</Button>
-            ) : (
-              <Button
-                disabled={isStarting}
-                onClick={({ detail: clickCount }) => {
-                  if (clickCount <= 1) void start();
-                }}
-              >
-                Begin
-              </Button>
-            )}
-          </Item.Control>
+          <div className="flex">
+            <StepDots.Root aria-label="Steps" className="px-3.5">
+              {steps.map(({ key, label }) => (
+                <StepDots.Dot
+                  key={key}
+                  label={label}
+                  isCurrent={key === draft.step}
+                  isDone={key !== "name" && setup[key] !== null}
+                  doneIcon={<HugeiconsIcon icon={Tick02Icon} />}
+                  onClick={() => update({ step: key })}
+                />
+              ))}
+            </StepDots.Root>
+            <TooltipButton
+              label="Previous step"
+              focusableWhenDisabled
+              disabled={stepIndex === 0}
+              onClick={() => moveBy(-1)}
+            >
+              <HugeiconsIcon icon={ArrowLeft01Icon} />
+            </TooltipButton>
+            <TooltipButton
+              label="Next step"
+              focusableWhenDisabled
+              disabled={stepIndex === steps.length - 1}
+              onClick={() => moveBy(1)}
+            >
+              <HugeiconsIcon icon={ArrowRight01Icon} />
+            </TooltipButton>
+          </div>
+          <Button disabled={isStarting} onClick={() => void start()}>
+            Begin
+          </Button>
         </div>
       </Item.Sections>
     </ItemPage>
