@@ -141,15 +141,12 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
             </Item.Group>
           )}
         </Tabs.Panel>
-        <div className="flex">
+        <Item.Control className="justify-end">
           {previousStep && <Button onClick={() => openStep(previousStep)}>Back</Button>}
           {nextStep ? (
-            <Button className="ml-auto" onClick={() => openStep(nextStep)}>
-              Next
-            </Button>
+            <Button onClick={() => openStep(nextStep)}>Next</Button>
           ) : (
             <Button
-              className="ml-auto"
               disabled={isStarting}
               onClick={({ detail: clickCount }) => {
                 if (clickCount <= 1) void start();
@@ -158,7 +155,7 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
               Begin
             </Button>
           )}
-        </div>
+        </Item.Control>
       </Tabs.Root>
     </ItemPage>
   );
