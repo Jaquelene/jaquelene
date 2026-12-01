@@ -1,3 +1,5 @@
+import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { Item } from "@jaquelene/ui/item";
 import { StepDots } from "@jaquelene/ui/step-dots";
@@ -116,13 +118,14 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
           </Item.Group>
         </Item.Section>
         <div className="flex justify-between">
-          <StepDots.Root aria-label="Steps" className="px-3">
+          <StepDots.Root aria-label="Steps" className="px-3.5">
             {steps.map(({ key, label }) => (
               <StepDots.Dot
                 key={key}
                 label={label}
                 isCurrent={key === draft.step}
                 isDone={key !== "name" && setup[key] !== null}
+                doneIcon={<HugeiconsIcon icon={Tick02Icon} />}
                 onClick={() => update({ step: key })}
               />
             ))}

@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import * as Tooltip from "#ui/tooltip/parts.tsx";
 
 export function Root({ className, ...props }: ComponentProps<"ol">) {
@@ -10,26 +10,44 @@ interface DotProps {
   label: string;
   isCurrent: boolean;
   isDone: boolean;
+  doneIcon: ReactNode;
   onClick: () => void;
 }
 
-export function Dot({ label, isCurrent, isDone, onClick }: DotProps) {
+export function Dot({ label, isCurrent, isDone, doneIcon, onClick }: DotProps) {
+  const showsIcon = isDone && !isCurrent;
+
   return (
     <li>
       <Tooltip.Root>
         <Tooltip.Trigger
           aria-label={isDone ? `${label}, done` : label}
           aria-current={isCurrent ? "step" : undefined}
-          className="group grid h-7 place-items-center rounded-full px-1"
+          className="group flex h-7 items-center rounded-full px-0.5"
           onClick={onClick}
         >
           <span
             className={cn(
-              "h-1.5 rounded-full transition-[width,background-color] duration-200 ease-out",
-              isCurrent ? "w-5 bg-accent" : "w-1.5 group-hover:bg-foreground",
-              !isCurrent && (isDone ? "bg-muted" : "bg-track/50"),
+              "grid place-items-center transition-[width] duration-200 ease-out *:col-start-1 *:row-start-1",
+              isCurrent ? "w-5" : "w-3.5",
             )}
-          />
+          >
+            <span
+              className={cn(
+                "h-1.5 rounded-full transition-[width,background-color,opacity] duration-200 ease-out",
+                isCurrent ? "w-5 bg-accent" : "w-1.5 bg-track group-hover:bg-foreground",
+                showsIcon && "opacity-0",
+              )}
+            />
+            <span
+              className={cn(
+                "text-muted transition-[color,opacity] group-hover:text-foreground [&_svg]:size-3.5",
+                !showsIcon && "opacity-0",
+              )}
+            >
+              {doneIcon}
+            </span>
+          </span>
         </Tooltip.Trigger>
         <Tooltip.Content>{label}</Tooltip.Content>
       </Tooltip.Root>
