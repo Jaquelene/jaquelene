@@ -2,11 +2,11 @@ import type { ReactNode } from "react";
 
 interface Props {
   title: string;
-  description: string;
+  description: ReactNode;
   children: ReactNode;
 }
 
-export function EmptyState({ title, description, children }: Props) {
+export function CenteredPrompt({ title, description, children }: Props) {
   return (
     <div className="grid h-full place-content-center justify-items-center gap-4">
       <div className="grid justify-items-center gap-0.5 text-center">
