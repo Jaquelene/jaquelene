@@ -117,7 +117,7 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
             </Item.Root>
           </Item.Group>
         </Item.Section>
-        <div className="flex justify-between">
+        <div className="flex gap-2">
           <div className="flex">
             <StepDots.Root aria-label="Steps" className="px-3.5">
               {steps.map(({ key, label }) => (
