@@ -40,9 +40,9 @@ export async function saveNotes() {
   }
 }
 
-export async function loadLatestNote(signal: AbortSignal) {
+export async function loadNoteSummaries(signal?: AbortSignal) {
   const list = await callBackend((backend) => Stream.runHead(backend.WatchNotes()), signal);
-  return Option.getOrUndefined(list)?.at(0);
+  return Option.getOrElse(list, () => []);
 }
 
 export function createNote(name: string) {

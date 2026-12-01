@@ -20,7 +20,7 @@ import {
 } from "#renderer/campaigns/campaign-draft.ts";
 import { CampaignName } from "#renderer/campaigns/campaign-name.tsx";
 import { NoteStep } from "#renderer/campaigns/note-step.tsx";
-import { notes, saveNotes } from "#renderer/notes/notes.ts";
+import { loadNoteSummaries, notes, saveNotes } from "#renderer/notes/notes.ts";
 import { useStore } from "#renderer/store.ts";
 
 const noteSteps = [
@@ -84,8 +84,10 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
     setIsStarting(true);
     try {
       await saveNotes();
+      const savedNotes = await loadNoteSummaries();
+      const savedSetup = fillSetup(campaignDraft.get(), pastSetups, savedNotes);
       const { id: campaignId } = await callBackend((backend) =>
-        backend.StartCampaign({ ...setup, title }),
+        backend.StartCampaign({ ...savedSetup, title }),
       );
       await navigate({ to: "/campaigns/$campaignId", params: { campaignId } });
       campaignDraft.set(emptyCampaignDraft);
