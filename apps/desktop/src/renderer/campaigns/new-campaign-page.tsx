@@ -1,8 +1,6 @@
-import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { Item } from "@jaquelene/ui/item";
-import { Tabs } from "@jaquelene/ui/tabs";
+import { StepDots } from "@jaquelene/ui/step-dots";
 import { toasts } from "@jaquelene/ui/toast";
 import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
@@ -50,7 +48,7 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
   const draft = useStore(campaignDraft);
   const allNotes = useStore(notes) ?? [];
   const [isStarting, setIsStarting] = useState(false);
-  const panel = useRef<HTMLDivElement>(null);
+  const question = useRef<HTMLHeadingElement>(null);
 
   const setup = fillSetup(draft, pastSetups, allNotes);
   const chosenIds = Object.values(setup);
@@ -67,7 +65,7 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
 
   function openStep(step: CampaignStep) {
     update({ step });
-    panel.current?.focus({ preventScroll: true });
+    question.current?.focus({ preventScroll: true });
   }
 
   async function start() {
@@ -87,35 +85,11 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
 
   return (
     <ItemPage>
-      <Tabs.Root
-        value={draft.step}
-        onValueChange={(step: CampaignStep) => update({ step })}
-        render={<Item.Sections className="my-auto grid-cols-1" />}
-      >
-        <Tabs.List aria-label="Steps" className="@container w-full whitespace-nowrap">
-          {steps.map(({ key, label }) => (
-            <Tabs.Tab key={key} value={key} className="flex-1 justify-center gap-1.5 px-0">
-              {label}
-              {key !== "name" && setup[key] && (
-                <HugeiconsIcon
-                  role="img"
-                  aria-label="Chosen"
-                  icon={Tick02Icon}
-                  className="hidden size-3.5 @sm:block"
-                />
-              )}
-            </Tabs.Tab>
-          ))}
-          <Tabs.Indicator />
-        </Tabs.List>
-        <Tabs.Panel
-          ref={panel}
-          value={draft.step}
-          tabIndex={-1}
-          className="outline-none"
-          render={<Item.Section className="grid-cols-1" />}
-        >
-          <Item.SectionTitle>{(noteStep ?? nameStep).question}</Item.SectionTitle>
+      <Item.Sections className="my-auto grid-cols-1">
+        <Item.Section className="grid-cols-1">
+          <Item.SectionTitle ref={question} tabIndex={-1} className="outline-none">
+            {(noteStep ?? nameStep).question}
+          </Item.SectionTitle>
           <Item.Group>
             <Item.Root>
               {noteStep ? (
@@ -140,23 +114,36 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
               )}
             </Item.Root>
           </Item.Group>
-        </Tabs.Panel>
-        <Item.Control className="justify-end">
-          {previousStep && <Button onClick={() => openStep(previousStep.key)}>Back</Button>}
-          {nextStep ? (
-            <Button onClick={() => openStep(nextStep.key)}>Next</Button>
-          ) : (
-            <Button
-              disabled={isStarting}
-              onClick={({ detail: clickCount }) => {
-                if (clickCount <= 1) void start();
-              }}
-            >
-              Begin
-            </Button>
-          )}
-        </Item.Control>
-      </Tabs.Root>
+        </Item.Section>
+        <div className="flex justify-between">
+          <StepDots.Root aria-label="Steps" className="px-3">
+            {steps.map(({ key, label }) => (
+              <StepDots.Dot
+                key={key}
+                label={label}
+                isCurrent={key === draft.step}
+                isDone={key !== "name" && setup[key] !== null}
+                onClick={() => update({ step: key })}
+              />
+            ))}
+          </StepDots.Root>
+          <Item.Control>
+            {previousStep && <Button onClick={() => openStep(previousStep.key)}>Back</Button>}
+            {nextStep ? (
+              <Button onClick={() => openStep(nextStep.key)}>Next</Button>
+            ) : (
+              <Button
+                disabled={isStarting}
+                onClick={({ detail: clickCount }) => {
+                  if (clickCount <= 1) void start();
+                }}
+              >
+                Begin
+              </Button>
+            )}
+          </Item.Control>
+        </div>
+      </Item.Sections>
     </ItemPage>
   );
 }
