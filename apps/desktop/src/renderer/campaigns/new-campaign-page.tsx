@@ -8,9 +8,8 @@ import { StepDots } from "@jaquelene/ui/step-dots";
 import { toasts } from "@jaquelene/ui/toast";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { type SubmitEvent, useRef, useState } from "react";
 import type { CampaignSetup } from "#bridge/campaigns.ts";
-import { getNoteName } from "#bridge/notes.ts";
 import { ItemPage } from "#renderer/app-shell/item-page.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
 import {
@@ -19,26 +18,21 @@ import {
   fillSetup,
 } from "#renderer/campaigns/campaign-draft.ts";
 import { NoteStep } from "#renderer/campaigns/note-step.tsx";
-import { RenameButton } from "#renderer/items/rename-button.tsx";
 import { notes, saveNotes } from "#renderer/notes/notes.ts";
 import { useStore } from "#renderer/store.ts";
 
-const nameStep = {
-  key: "name",
-  label: "Name",
-  description: "Uses the world’s name unless you change it",
-} as const;
+const nameStep = { key: "name", label: "Name" } as const;
 
 const noteSteps = [
-  {
-    key: "instructionsId",
-    label: "System instructions",
-    description: "How the AI should tell the story",
-  },
   {
     key: "worldId",
     label: "World",
     description: "Its people, places and rules",
+  },
+  {
+    key: "instructionsId",
+    label: "System instructions",
+    description: "How the AI should tell the story",
   },
   {
     key: "openingId",
@@ -54,15 +48,15 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
   const draft = useStore(campaignDraft);
   const allNotes = useStore(notes) ?? [];
   const [isStarting, setIsStarting] = useState(false);
+  const nextButton = useRef<HTMLButtonElement>(null);
 
   const setup = fillSetup(draft, pastSetups, allNotes);
   const chosenIds = Object.values(setup);
   const noteStep = noteSteps.find(({ key }) => key === draft.step);
-  const { label, description } = noteStep ?? nameStep;
   const stepIndex = steps.findIndex(({ key }) => key === draft.step);
   const isLastStep = stepIndex === steps.length - 1;
-  const world = allNotes.find(({ id }) => id === setup.worldId);
-  const title = draft.title || (world ? getNoteName(world) : "Untitled campaign");
+  const title = draft.title.trim();
+  const isUnnamed = title === "";
 
   function update(changes: Partial<typeof draft>) {
     campaignDraft.set({ ...campaignDraft.get(), ...changes });
@@ -71,6 +65,13 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
   function moveBy(offset: number) {
     const step = steps[stepIndex + offset];
     if (step) update({ step: step.key });
+  }
+
+  function submitName(event: SubmitEvent) {
+    event.preventDefault();
+    if (isUnnamed) return;
+    moveBy(1);
+    nextButton.current?.focus();
   }
 
   async function start() {
@@ -94,24 +95,29 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
         <Item.Group>
           <Item.Root>
             <Item.Content aria-live="polite">
-              <div>{label}</div>
-              <Item.Description>{description}</Item.Description>
+              <div>{(noteStep ?? nameStep).label}</div>
+              {noteStep && <Item.Description>{noteStep.description}</Item.Description>}
             </Item.Content>
             {noteStep ? (
               <NoteStep
                 key={noteStep.key}
-                label={label}
+                label={noteStep.label}
                 selected={allNotes.find(({ id }) => id === setup[noteStep.key])}
                 notes={allNotes.filter(({ id }) => !chosenIds.includes(id))}
                 usedIds={new Set(pastSetups.map((past) => past[noteStep.key]))}
                 onSelect={(noteId) => update({ [noteStep.key]: noteId })}
               />
             ) : (
-              <RenameButton
-                noun="campaign"
-                name={title}
-                onRename={(newTitle) => update({ title: newTitle })}
-              />
+              <form className="min-w-0 flex-1" onSubmit={submitName}>
+                <input
+                  autoFocus={isUnnamed}
+                  aria-label="Name"
+                  className="h-7 w-full bg-transparent px-2.5 text-right outline-none placeholder:text-muted"
+                  placeholder="Name your campaign"
+                  value={draft.title}
+                  onChange={(event) => update({ title: event.currentTarget.value })}
+                />
+              </form>
             )}
           </Item.Root>
         </Item.Group>
@@ -123,8 +129,9 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
                   key={step.key}
                   label={step.label}
                   isCurrent={step.key === draft.step}
-                  isDone={step.key !== "name" && setup[step.key] !== null}
+                  isDone={step.key === "name" ? !isUnnamed : setup[step.key] !== null}
                   doneIcon={<HugeiconsIcon icon={Tick02Icon} />}
+                  disabled={isUnnamed && step.key !== draft.step}
                   onClick={() => update({ step: step.key })}
                 />
               ))}
@@ -138,9 +145,10 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
               <HugeiconsIcon icon={ArrowLeft01Icon} />
             </TooltipButton>
             <TooltipButton
+              ref={nextButton}
               label="Next step"
               focusableWhenDisabled
-              disabled={isLastStep}
+              disabled={isUnnamed || isLastStep}
               onClick={() => moveBy(1)}
             >
               <HugeiconsIcon icon={ArrowRight01Icon} />

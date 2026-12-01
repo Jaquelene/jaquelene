@@ -10,7 +10,6 @@ import { popupMotion } from "#ui/popup.ts";
 
 export const Root = Dialog.Root;
 export const AlertRoot = AlertDialog.Root;
-export const Trigger = Dialog.Trigger;
 export const Close = Dialog.Close;
 export const createAlertHandle = AlertDialog.createHandle;
 

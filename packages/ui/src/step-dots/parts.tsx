@@ -1,3 +1,4 @@
+import { Button } from "@base-ui/react/button";
 import { cn } from "cn";
 import type { ComponentProps, ReactNode } from "react";
 import * as Tooltip from "#ui/tooltip/parts.tsx";
@@ -11,19 +12,21 @@ interface DotProps {
   isCurrent: boolean;
   isDone: boolean;
   doneIcon: ReactNode;
+  disabled: boolean;
   onClick: () => void;
 }
 
-export function Dot({ label, isCurrent, isDone, doneIcon, onClick }: DotProps) {
+export function Dot({ label, isCurrent, isDone, doneIcon, disabled, onClick }: DotProps) {
   const showsIcon = isDone && !isCurrent;
 
   return (
     <li>
       <Tooltip.Root>
         <Tooltip.Trigger
+          render={<Button focusableWhenDisabled disabled={disabled} />}
           aria-label={isDone ? `${label}, done` : label}
           aria-current={isCurrent ? "step" : undefined}
-          className="group flex h-7 items-center rounded-full px-0.5"
+          className="group flex h-7 items-center rounded-full px-0.5 data-disabled:pointer-events-none data-disabled:opacity-40"
           onClick={onClick}
         >
           <span
