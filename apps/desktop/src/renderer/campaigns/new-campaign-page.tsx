@@ -16,8 +16,8 @@ import {
   emptyCampaignDraft,
   fillSetup,
 } from "#renderer/campaigns/campaign-draft.ts";
-import { CampaignReview } from "#renderer/campaigns/campaign-review.tsx";
 import { NoteStep } from "#renderer/campaigns/note-step.tsx";
+import { RenameButton } from "#renderer/items/rename-button.tsx";
 import { notes, saveNotes } from "#renderer/notes/notes.ts";
 import { useStore } from "#renderer/store.ts";
 
@@ -42,7 +42,7 @@ const noteSteps = [
   },
 ] as const;
 
-const steps: readonly CampaignStep[] = [...noteSteps.map(({ key }) => key), "review"];
+const steps: readonly CampaignStep[] = [...noteSteps.map(({ key }) => key), "name"];
 
 export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignSetup[] }) {
   const navigate = useNavigate();
@@ -107,8 +107,8 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
               )}
             </Tabs.Tab>
           ))}
-          <Tabs.Tab value="review" className="flex-1 justify-center px-0">
-            Review
+          <Tabs.Tab value="name" className="flex-1 justify-center px-0">
+            Name
           </Tabs.Tab>
           <Tabs.Indicator />
         </Tabs.List>
@@ -124,16 +124,19 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
               onSelect={(noteId) => update({ [choice.key]: noteId })}
             />
           ) : (
-            <CampaignReview
-              title={title}
-              choices={choices.map(({ key, label, selected }) => ({
-                step: key,
-                label,
-                value: selected ? getNoteName(selected) : "None",
-              }))}
-              onRename={(newTitle) => update({ title: newTitle })}
-              onOpenStep={openStep}
-            />
+            <Item.Group>
+              <Item.Root>
+                <Item.Content className="shrink-0">
+                  <div>What’s it called?</div>
+                  <Item.Description>Its name in the sidebar</Item.Description>
+                </Item.Content>
+                <RenameButton
+                  noun="campaign"
+                  name={title}
+                  onRename={(newTitle) => update({ title: newTitle })}
+                />
+              </Item.Root>
+            </Item.Group>
           )}
         </Tabs.Panel>
         {nextStep ? (

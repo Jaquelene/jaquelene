@@ -5,7 +5,6 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { getNoteName, type NoteSummary } from "#bridge/notes.ts";
 import { NoteOptions } from "#renderer/campaigns/note-options.tsx";
-import { CenteredPrompt } from "#renderer/centered-prompt.tsx";
 import { openNoteDialog } from "#renderer/notes/note-dialog-state.ts";
 import { createNote } from "#renderer/notes/notes.ts";
 
@@ -46,19 +45,14 @@ export function NoteStep({ question, description, selected, notes, usedIds, onSe
 
   return (
     <>
-      <Item.Group className="h-66">
-        <CenteredPrompt
-          title={question}
-          description={
-            selected ? (
-              <span className="line-clamp-2 wrap-anywhere text-foreground">
-                {getNoteName(selected)}
-              </span>
-            ) : (
-              description
-            )
-          }
-        >
+      <Item.Group>
+        <Item.Root>
+          <Item.Content>
+            <div>{question}</div>
+            <Item.Description className="truncate">
+              {selected ? getNoteName(selected) : description}
+            </Item.Description>
+          </Item.Content>
           {selected ? (
             <Item.Control key="selected">
               <Button ref={mainControl} onClick={() => void edit(selected.id)}>
@@ -80,7 +74,7 @@ export function NoteStep({ question, description, selected, notes, usedIds, onSe
               </Button>
             </Item.Control>
           )}
-        </CenteredPrompt>
+        </Item.Root>
       </Item.Group>
       <Dialog.Root open={isChoosing} onOpenChange={setIsChoosing}>
         <Dialog.Content

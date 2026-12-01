@@ -2,7 +2,7 @@ import type { CampaignSetup } from "#bridge/campaigns.ts";
 import type { NoteSummary } from "#bridge/notes.ts";
 import { createStore } from "#renderer/store.ts";
 
-export type CampaignStep = keyof CampaignSetup | "review";
+export type CampaignStep = keyof CampaignSetup | "name";
 
 interface CampaignDraft extends Partial<CampaignSetup> {
   step: CampaignStep;
