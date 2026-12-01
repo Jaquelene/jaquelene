@@ -1,6 +1,7 @@
 import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import Note01Icon from "@hugeicons-pro/core-stroke-rounded/Note01Icon";
 import NoteAddIcon from "@hugeicons-pro/core-stroke-rounded/NoteAddIcon";
+import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CommandList } from "@jaquelene/ui/command-list";
 import { useState } from "react";
@@ -9,26 +10,38 @@ import { search } from "#renderer/search.ts";
 
 interface Props {
   placeholder: string;
+  selected: NoteSummary | undefined;
   notes: readonly NoteSummary[];
   usedIds: ReadonlySet<string | null>;
-  canClear: boolean;
   onSelect: (noteId: string | null) => void;
+  onEdit: (noteId: string) => void;
   onCreate: (name: string) => void;
   onClose: () => void;
 }
 
 export function NoteOptions({
   placeholder,
+  selected,
   notes,
   usedIds,
-  canClear,
   onSelect,
+  onEdit,
   onCreate,
   onClose,
 }: Props) {
   const [query, setQuery] = useState("");
   const name = query.trim();
 
+  const edits = selected
+    ? [
+        {
+          id: selected.id,
+          label: getNoteName(selected),
+          icon: <HugeiconsIcon icon={PencilEdit02Icon} />,
+          run: () => onEdit(selected.id),
+        },
+      ]
+    : [];
   const choices = notes.map((note) => ({
     id: note.id,
     label: getNoteName(note),
@@ -54,9 +67,10 @@ export function NoteOptions({
   }
 
   const groups = [
+    { label: "Edit", items: search(edits, name) },
     { label: "Used before", items: findChoices(true) },
     { label: "Notes", items: findChoices(false) },
-    { label: "Actions", items: canClear && name === "" ? [newNote, none] : [newNote] },
+    { label: "Actions", items: selected && name === "" ? [newNote, none] : [newNote] },
   ];
 
   return (

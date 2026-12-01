@@ -51,7 +51,7 @@ export function NewCampaignPage({ pastSetups, loadedPreview }: Props) {
   function getNoteProps(key: keyof CampaignSetup) {
     return {
       selected: allNotes.find(({ id }) => id === setup[key]),
-      notes: allNotes.filter(({ id }) => id === setup[key] || !chosenIds.includes(id)),
+      notes: allNotes.filter(({ id }) => !chosenIds.includes(id)),
       usedIds: new Set(pastSetups.map((past) => past[key])),
       onSelect: (noteId: string | null) => update({ [key]: noteId }),
     };
