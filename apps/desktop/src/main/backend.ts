@@ -51,7 +51,6 @@ const layerHandlers = BackendRpcs.toLayer(
       SetOpenRouterZeroDataRetention: ({ enabled }) => openRouter.setZeroDataRetention(enabled),
       WatchProviders: () => watchProviders(chatProviders),
       GetCampaignSetups: () => campaignStore.setups,
-      PreviewCampaign: (setup) => campaigns.preview(setup),
       StartCampaign: ({ title, ...setup }) => campaigns.start(title, setup),
       WatchChats: () => chats.changes,
       WatchChat: ({ chatId }) => chats.watch(chatId),

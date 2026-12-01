@@ -1,7 +1,4 @@
-import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import Note01Icon from "@hugeicons-pro/core-stroke-rounded/Note01Icon";
-import NoteAddIcon from "@hugeicons-pro/core-stroke-rounded/NoteAddIcon";
-import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CommandList } from "@jaquelene/ui/command-list";
 import { useState } from "react";
@@ -9,81 +6,38 @@ import { getNoteName, type NoteSummary } from "#bridge/notes.ts";
 import { search } from "#renderer/search.ts";
 
 interface Props {
-  placeholder: string;
-  selected: NoteSummary | undefined;
   notes: readonly NoteSummary[];
   usedIds: ReadonlySet<string | null>;
-  onSelect: (noteId: string | null) => void;
-  onEdit: (noteId: string) => void;
-  onCreate: (name: string) => void;
-  onClose: () => void;
+  onSelect: (noteId: string) => void;
 }
 
-export function NoteOptions({
-  placeholder,
-  selected,
-  notes,
-  usedIds,
-  onSelect,
-  onEdit,
-  onCreate,
-  onClose,
-}: Props) {
+export function NoteOptions({ notes, usedIds, onSelect }: Props) {
   const [query, setQuery] = useState("");
-  const name = query.trim();
-
-  const edits = selected
-    ? [
-        {
-          id: selected.id,
-          label: getNoteName(selected),
-          icon: <HugeiconsIcon icon={PencilEdit02Icon} />,
-          run: () => onEdit(selected.id),
-        },
-      ]
-    : [];
-  const choices = notes.map((note) => ({
+  const options = notes.map((note) => ({
     id: note.id,
     label: getNoteName(note),
     icon: <HugeiconsIcon icon={Note01Icon} />,
     run: () => onSelect(note.id),
   }));
-  const newNote = {
-    id: "new",
-    label: name === "" ? "New note" : `Create “${name}”`,
-    icon: <HugeiconsIcon icon={NoteAddIcon} />,
-    run: () => onCreate(name),
-  };
-  const none = {
-    id: "none",
-    label: "None",
-    icon: <HugeiconsIcon icon={Cancel01Icon} />,
-    run: () => onSelect(null),
-  };
 
-  function findChoices(isUsed: boolean) {
-    const candidates = choices.filter(({ id }) => usedIds.has(id) === isUsed);
-    return search(candidates, name);
+  function findOptions(isUsed: boolean) {
+    const candidates = options.filter(({ id }) => usedIds.has(id) === isUsed);
+    return search(candidates, query.trim());
   }
 
   const groups = [
-    { label: "Edit", items: search(edits, name) },
-    { label: "Used before", items: findChoices(true) },
-    { label: "Notes", items: findChoices(false) },
-    { label: "Actions", items: selected && name === "" ? [newNote, none] : [newNote] },
+    { label: "Used before", items: findOptions(true) },
+    { label: "Notes", items: findOptions(false) },
   ];
 
   return (
     <CommandList
-      placeholder={placeholder}
+      placeholder="Choose a note…"
       emptyMessage="No results"
       query={query}
       onQueryChange={setQuery}
       groups={groups.filter(({ items }) => items.length > 0)}
-      onChoose={(command) => {
-        onClose();
-        command.run();
-      }}
+      onChoose={(command) => command.run()}
     />
   );
 }

@@ -5,7 +5,6 @@ import type { WithClassName } from "#ui/class-name.ts";
 const variants = {
   control: "surface-control",
   ghost: "",
-  primary: "bg-accent font-medium text-on-accent",
 };
 
 interface Props extends WithClassName<BaseButton.Props> {

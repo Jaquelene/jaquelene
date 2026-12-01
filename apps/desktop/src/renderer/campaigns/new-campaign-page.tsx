@@ -1,46 +1,64 @@
-import { Markdown } from "@jaquelene/markdown";
+import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { Item } from "@jaquelene/ui/item";
+import { Tabs } from "@jaquelene/ui/tabs";
 import { toasts } from "@jaquelene/ui/toast";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
-import type { CampaignPreview, CampaignSetup } from "#bridge/campaigns.ts";
+import { useRef, useState } from "react";
+import type { CampaignSetup } from "#bridge/campaigns.ts";
 import { getNoteName } from "#bridge/notes.ts";
 import { ItemPage } from "#renderer/app-shell/item-page.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
 import {
   campaignDraft,
+  type CampaignStep,
   emptyCampaignDraft,
   fillSetup,
 } from "#renderer/campaigns/campaign-draft.ts";
-import { NoteItem } from "#renderer/campaigns/note-item.tsx";
-import { useCampaignPreview } from "#renderer/campaigns/campaign-preview.ts";
-import { formatTokens } from "#renderer/format-tokens.ts";
-import { RenameButton } from "#renderer/items/rename-button.tsx";
+import { CampaignReview } from "#renderer/campaigns/campaign-review.tsx";
+import { NoteStep } from "#renderer/campaigns/note-step.tsx";
 import { notes, saveNotes } from "#renderer/notes/notes.ts";
 import { useStore } from "#renderer/store.ts";
 
-const charactersPerToken = 4;
+const noteSteps = [
+  {
+    key: "instructionsId",
+    label: "Instructions",
+    question: "How should the story be told?",
+    description: "Its tone, style and rules",
+  },
+  {
+    key: "scenarioId",
+    label: "Scenario",
+    question: "What’s the story about?",
+    description: "Its world, characters and situation",
+  },
+  {
+    key: "firstSceneId",
+    label: "First scene",
+    question: "How does the story open?",
+    description: "The first thing you’ll read",
+  },
+] as const;
 
-function formatSize({ noteCount, characterCount }: CampaignPreview) {
-  const tokens = formatTokens(Math.ceil(characterCount / charactersPerToken));
-  return `${noteCount} ${noteCount === 1 ? "note" : "notes"} · about ${tokens} tokens`;
-}
+const steps: readonly CampaignStep[] = [...noteSteps.map(({ key }) => key), "review"];
 
-interface Props {
-  pastSetups: readonly CampaignSetup[];
-  loadedPreview: CampaignPreview | undefined;
-}
-
-export function NewCampaignPage({ pastSetups, loadedPreview }: Props) {
+export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignSetup[] }) {
   const navigate = useNavigate();
   const draft = useStore(campaignDraft);
   const allNotes = useStore(notes) ?? [];
   const [isStarting, setIsStarting] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
 
   const setup = fillSetup(draft, pastSetups, allNotes);
   const chosenIds = Object.values(setup);
-  const preview = useCampaignPreview(setup, loadedPreview);
+  const choices = noteSteps.map((noteStep) => ({
+    ...noteStep,
+    selected: allNotes.find(({ id }) => id === setup[noteStep.key]),
+  }));
+  const choice = choices.find(({ key }) => key === draft.step);
+  const nextStep = steps[steps.indexOf(draft.step) + 1];
   const scenario = allNotes.find(({ id }) => id === setup.scenarioId);
   const title = draft.title || (scenario ? getNoteName(scenario) : "Untitled campaign");
 
@@ -48,13 +66,9 @@ export function NewCampaignPage({ pastSetups, loadedPreview }: Props) {
     campaignDraft.set({ ...campaignDraft.get(), ...changes });
   }
 
-  function getNoteProps(key: keyof CampaignSetup) {
-    return {
-      selected: allNotes.find(({ id }) => id === setup[key]),
-      notes: allNotes.filter(({ id }) => !chosenIds.includes(id)),
-      usedIds: new Set(pastSetups.map((past) => past[key])),
-      onSelect: (noteId: string | null) => update({ [key]: noteId }),
-    };
+  function openStep(step: CampaignStep) {
+    update({ step });
+    panel.current?.focus({ preventScroll: true });
   }
 
   async function start() {
@@ -74,61 +88,70 @@ export function NewCampaignPage({ pastSetups, loadedPreview }: Props) {
 
   return (
     <ItemPage>
-      <Item.Sections className="my-auto">
-        <Item.Group>
-          <Item.Root>
-            <div>Name</div>
-            <RenameButton
-              noun="campaign"
-              name={title}
+      <Tabs.Root
+        value={draft.step}
+        onValueChange={(step: CampaignStep) => update({ step })}
+        render={<Item.Sections className="my-auto grid-cols-1" />}
+      >
+        <Tabs.List aria-label="Steps" className="@container w-full whitespace-nowrap">
+          {choices.map(({ key, label, selected }) => (
+            <Tabs.Tab key={key} value={key} className="flex-1 justify-center gap-1.5 px-0">
+              {label}
+              {selected && (
+                <HugeiconsIcon
+                  role="img"
+                  aria-label="Chosen"
+                  icon={Tick02Icon}
+                  className="hidden size-3.5 @sm:block"
+                />
+              )}
+            </Tabs.Tab>
+          ))}
+          <Tabs.Tab value="review" className="flex-1 justify-center px-0">
+            Review
+          </Tabs.Tab>
+          <Tabs.Indicator />
+        </Tabs.List>
+        <Tabs.Panel ref={panel} value={draft.step} tabIndex={-1} className="min-w-0 outline-none">
+          {choice ? (
+            <NoteStep
+              key={choice.key}
+              question={choice.question}
+              description={choice.description}
+              selected={choice.selected}
+              notes={allNotes.filter(({ id }) => !chosenIds.includes(id))}
+              usedIds={new Set(pastSetups.map((past) => past[choice.key]))}
+              onSelect={(noteId) => update({ [choice.key]: noteId })}
+            />
+          ) : (
+            <CampaignReview
+              title={title}
+              choices={choices.map(({ key, label, selected }) => ({
+                step: key,
+                label,
+                value: selected ? getNoteName(selected) : "None",
+              }))}
               onRename={(newTitle) => update({ title: newTitle })}
+              onOpenStep={openStep}
             />
-          </Item.Root>
-        </Item.Group>
-        <Item.Section>
-          <Item.Header className="px-4">
-            <Item.Title>Background</Item.Title>
-            {preview && preview.noteCount > 0 && (
-              <Item.Subtitle className="text-right">{formatSize(preview)}</Item.Subtitle>
-            )}
-          </Item.Header>
-          <Item.Group>
-            <NoteItem
-              label="Instructions"
-              description="How the story is told"
-              {...getNoteProps("instructionsId")}
-            />
-            <NoteItem
-              label="Scenario"
-              description="What the story is about"
-              {...getNoteProps("scenarioId")}
-            />
-          </Item.Group>
-        </Item.Section>
-        <Item.Section>
-          <Item.SectionTitle>Opening</Item.SectionTitle>
-          <Item.Group>
-            <NoteItem
-              label="First scene"
-              description="What you read first"
-              {...getNoteProps("firstSceneId")}
-            />
-            {preview?.opening && (
-              <Item.Body>
-                <Markdown className="line-clamp-8 chat-text" text={preview.opening} />
-              </Item.Body>
-            )}
-          </Item.Group>
-        </Item.Section>
-        <Button
-          variant="primary"
-          className="justify-self-end"
-          disabled={isStarting}
-          onClick={() => void start()}
-        >
-          Begin
-        </Button>
-      </Item.Sections>
+          )}
+        </Tabs.Panel>
+        {nextStep ? (
+          <Button className="justify-self-end" onClick={() => openStep(nextStep)}>
+            {choice?.selected ? "Next" : "Skip"}
+          </Button>
+        ) : (
+          <Button
+            className="justify-self-end"
+            disabled={isStarting}
+            onClick={({ detail: clickCount }) => {
+              if (clickCount <= 1) void start();
+            }}
+          >
+            Begin
+          </Button>
+        )}
+      </Tabs.Root>
     </ItemPage>
   );
 }
