@@ -57,6 +57,7 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
   const chosenIds = Object.values(setup);
   const noteStep = noteSteps.find(({ key }) => key === draft.step);
   const stepIndex = steps.findIndex(({ key }) => key === draft.step);
+  const isLastStep = stepIndex === steps.length - 1;
   const scenario = allNotes.find(({ id }) => id === setup.scenarioId);
   const title = draft.title || (scenario ? getNoteName(scenario) : "Untitled campaign");
 
@@ -141,15 +142,17 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
             <TooltipButton
               label="Next step"
               focusableWhenDisabled
-              disabled={stepIndex === steps.length - 1}
+              disabled={isLastStep}
               onClick={() => moveBy(1)}
             >
               <HugeiconsIcon icon={ArrowRight01Icon} />
             </TooltipButton>
           </div>
-          <Button disabled={isStarting} onClick={() => void start()}>
-            Begin
-          </Button>
+          {isLastStep && (
+            <Button disabled={isStarting} onClick={() => void start()}>
+              Begin
+            </Button>
+          )}
         </div>
       </Item.Sections>
     </ItemPage>
