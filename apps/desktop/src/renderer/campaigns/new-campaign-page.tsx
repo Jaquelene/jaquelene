@@ -28,19 +28,16 @@ const noteSteps = [
     key: "instructionsId",
     label: "Instructions",
     question: "How should the story be told?",
-    description: "Its tone, style and rules",
   },
   {
     key: "scenarioId",
     label: "Scenario",
     question: "What’s the story about?",
-    description: "Its world, characters and situation",
   },
   {
     key: "firstSceneId",
     label: "First scene",
     question: "How does the story open?",
-    description: "The first thing you’ll read",
   },
 ] as const;
 
@@ -88,35 +85,27 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
   return (
     <ItemPage>
       <Item.Sections className="my-auto grid-cols-1">
-        <Item.Section className="grid-cols-1">
-          <Item.SectionTitle aria-live="polite">
-            {(noteStep ?? nameStep).question}
-          </Item.SectionTitle>
-          <Item.Group>
-            <Item.Root>
-              {noteStep ? (
-                <NoteStep
-                  key={noteStep.key}
-                  label={noteStep.label}
-                  description={noteStep.description}
-                  selected={allNotes.find(({ id }) => id === setup[noteStep.key])}
-                  notes={allNotes.filter(({ id }) => !chosenIds.includes(id))}
-                  usedIds={new Set(pastSetups.map((past) => past[noteStep.key]))}
-                  onSelect={(noteId) => update({ [noteStep.key]: noteId })}
-                />
-              ) : (
-                <>
-                  <div className="truncate">{title}</div>
-                  <RenameButton
-                    noun="campaign"
-                    name={title}
-                    onRename={(newTitle) => update({ title: newTitle })}
-                  />
-                </>
-              )}
-            </Item.Root>
-          </Item.Group>
-        </Item.Section>
+        <Item.Group>
+          <Item.Root>
+            <div aria-live="polite">{(noteStep ?? nameStep).question}</div>
+            {noteStep ? (
+              <NoteStep
+                key={noteStep.key}
+                label={noteStep.label}
+                selected={allNotes.find(({ id }) => id === setup[noteStep.key])}
+                notes={allNotes.filter(({ id }) => !chosenIds.includes(id))}
+                usedIds={new Set(pastSetups.map((past) => past[noteStep.key]))}
+                onSelect={(noteId) => update({ [noteStep.key]: noteId })}
+              />
+            ) : (
+              <RenameButton
+                noun="campaign"
+                name={title}
+                onRename={(newTitle) => update({ title: newTitle })}
+              />
+            )}
+          </Item.Root>
+        </Item.Group>
         <div className="flex gap-2">
           <div className="flex">
             <StepDots.Root aria-label="Steps" className="px-3.5">

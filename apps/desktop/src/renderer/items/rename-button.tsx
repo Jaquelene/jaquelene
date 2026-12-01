@@ -21,7 +21,12 @@ export function RenameButton({ noun, name, onRename }: Props) {
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
-      <Dialog.Trigger render={<Button />}>Rename</Dialog.Trigger>
+      <Dialog.Trigger
+        render={<Button variant="ghost" className="max-w-60 min-w-0" />}
+        aria-label={`Rename ${name}`}
+      >
+        <span className="truncate">{name}</span>
+      </Dialog.Trigger>
       <Dialog.Content>
         <Dialog.Title className="sr-only">{`Rename ${noun}`}</Dialog.Title>
         <RenameForm noun={noun} name={name} onRename={rename} />

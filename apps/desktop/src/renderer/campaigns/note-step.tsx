@@ -1,6 +1,9 @@
+import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { Item } from "@jaquelene/ui/item";
+import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { getNoteName, type NoteSummary } from "#bridge/notes.ts";
@@ -10,14 +13,13 @@ import { draftNote } from "#renderer/notes/notes.ts";
 
 interface Props {
   label: string;
-  description: string;
   selected: NoteSummary | undefined;
   notes: readonly NoteSummary[];
   usedIds: ReadonlySet<string | null>;
   onSelect: (noteId: string | null) => void;
 }
 
-export function NoteStep({ label, description, selected, notes, usedIds, onSelect }: Props) {
+export function NoteStep({ label, selected, notes, usedIds, onSelect }: Props) {
   const [isChoosing, setIsChoosing] = useState(false);
   const mainControl = useRef<HTMLButtonElement>(null);
   const chooseButton = useRef<HTMLButtonElement>(null);
@@ -38,15 +40,20 @@ export function NoteStep({ label, description, selected, notes, usedIds, onSelec
 
   return (
     <>
-      <div className={`truncate ${selected ? "" : "text-muted"}`}>
-        {selected ? getNoteName(selected) : description}
-      </div>
       {selected ? (
-        <Item.Control key="selected">
-          <Button ref={mainControl} onClick={() => void edit(selected.id)}>
-            Edit
+        <Item.Control key="selected" className="min-w-0 shrink">
+          <Button
+            ref={mainControl}
+            variant="ghost"
+            className="max-w-60 min-w-0"
+            aria-label={`Edit ${getNoteName(selected)}`}
+            onClick={() => void edit(selected.id)}
+          >
+            <span className="truncate">{getNoteName(selected)}</span>
           </Button>
-          <Button onClick={clear}>Clear</Button>
+          <TooltipButton label="Clear" onClick={clear}>
+            <HugeiconsIcon icon={Cancel01Icon} />
+          </TooltipButton>
         </Item.Control>
       ) : (
         <Item.Control key="empty">
