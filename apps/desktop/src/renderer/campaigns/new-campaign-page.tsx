@@ -3,6 +3,7 @@ import ArrowRight01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowRight01Ico
 import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
+import { Collapsible } from "@jaquelene/ui/collapsible";
 import { Item } from "@jaquelene/ui/item";
 import { StepDots } from "@jaquelene/ui/step-dots";
 import { toasts } from "@jaquelene/ui/toast";
@@ -95,33 +96,34 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
   return (
     <ItemPage>
       <Item.Sections className="my-auto grid-cols-1">
-        <div className="relative pt-9">
+        <Collapsible.Root open={!isNaming}>
           <CampaignName
             name={draft.title}
             isLarge={isNaming}
             onChange={rename}
             onSubmit={submitName}
           />
-          <Item.Group
-            inert={isNaming}
-            className={`transition-[opacity,translate] duration-300 ease-out ${isNaming ? "translate-y-2 opacity-0" : "translate-y-0"}`}
-          >
-            <Item.Root>
-              <Item.Content aria-live="polite">
-                <div>{noteStep.label}</div>
-                <Item.Description>{noteStep.description}</Item.Description>
-              </Item.Content>
-              <NoteStep
-                key={noteStep.key}
-                label={noteStep.label}
-                selected={allNotes.find(({ id }) => id === setup[noteStep.key])}
-                notes={allNotes.filter(({ id }) => !chosenIds.includes(id))}
-                usedIds={new Set(pastSetups.map((past) => past[noteStep.key]))}
-                onSelect={(noteId) => update({ [noteStep.key]: noteId })}
-              />
-            </Item.Root>
-          </Item.Group>
-        </div>
+          <Collapsible.Panel className="overflow-clip transition-[height,opacity] [overflow-clip-margin:4px] duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0">
+            <div className="pt-2">
+              <Item.Group>
+                <Item.Root>
+                  <Item.Content aria-live="polite">
+                    <div>{noteStep.label}</div>
+                    <Item.Description>{noteStep.description}</Item.Description>
+                  </Item.Content>
+                  <NoteStep
+                    key={noteStep.key}
+                    label={noteStep.label}
+                    selected={allNotes.find(({ id }) => id === setup[noteStep.key])}
+                    notes={allNotes.filter(({ id }) => !chosenIds.includes(id))}
+                    usedIds={new Set(pastSetups.map((past) => past[noteStep.key]))}
+                    onSelect={(noteId) => update({ [noteStep.key]: noteId })}
+                  />
+                </Item.Root>
+              </Item.Group>
+            </div>
+          </Collapsible.Panel>
+        </Collapsible.Root>
         <div className="flex gap-2">
           <div className="flex">
             <StepDots.Root aria-label="Steps" className="px-3.5">
