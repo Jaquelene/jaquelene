@@ -1,7 +1,7 @@
 import { Meter } from "@jaquelene/ui/meter";
 import { Schema } from "effect";
 import { formatTokens } from "#renderer/format-tokens.ts";
-import { PanelCard, PanelRow } from "#renderer/panel-card.tsx";
+import { PanelCard, PanelRow } from "#renderer/side-panel/panel-card.tsx";
 import { createPreference } from "#renderer/preferences/preference.ts";
 
 const openPreference = createPreference("chat.panel.context", Schema.Boolean, true);

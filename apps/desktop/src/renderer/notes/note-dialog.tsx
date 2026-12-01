@@ -11,8 +11,10 @@ import type { FinalFocus } from "#renderer/final-focus.ts";
 import { ItemTitle } from "#renderer/items/item-title.tsx";
 import { deleteNotesPrompt } from "#renderer/notes/delete-notes-dialog.tsx";
 import { closeNoteDialog, noteDialog, openNoteDialog } from "#renderer/notes/note-dialog-state.ts";
+import { NoteDetails } from "#renderer/notes/note-details.tsx";
 import { NoteEditor } from "#renderer/notes/note-editor.tsx";
 import type { OpenNote } from "#renderer/notes/notes.ts";
+import { SidePanelPopover } from "#renderer/side-panel/side-panel-popover.tsx";
 import { useStore } from "#renderer/store.ts";
 
 export function NoteDialog() {
@@ -62,6 +64,9 @@ function NoteDialogContent({ openNote, previousId, finalFocus }: ContentProps) {
         <div className="mr-auto min-w-0 pl-1 font-medium">
           <ItemTitle id={note.id} name={name} deletePrompt={deleteNotesPrompt} />
         </div>
+        <SidePanelPopover label="Note details">
+          <NoteDetails openNote={openNote} />
+        </SidePanelPopover>
         <TooltipButton
           label="Open in Library"
           onClick={() =>
