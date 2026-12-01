@@ -8,7 +8,7 @@ import { StepDots } from "@jaquelene/ui/step-dots";
 import { toasts } from "@jaquelene/ui/toast";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { useNavigate } from "@tanstack/react-router";
-import { type SubmitEvent, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { CampaignSetup } from "#bridge/campaigns.ts";
 import { ItemPage } from "#renderer/app-shell/item-page.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
@@ -17,6 +17,7 @@ import {
   emptyCampaignDraft,
   fillSetup,
 } from "#renderer/campaigns/campaign-draft.ts";
+import { CampaignName } from "#renderer/campaigns/campaign-name.tsx";
 import { NoteStep } from "#renderer/campaigns/note-step.tsx";
 import { notes, saveNotes } from "#renderer/notes/notes.ts";
 import { useStore } from "#renderer/store.ts";
@@ -50,7 +51,8 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
 
   const setup = fillSetup(draft, pastSetups, allNotes);
   const chosenIds = Object.values(setup);
-  const noteStep = noteSteps.find(({ key }) => key === draft.step);
+  const isNaming = draft.step === "name";
+  const noteStep = noteSteps.find(({ key }) => key === draft.step) ?? noteSteps[0];
   const stepIndex = steps.findIndex(({ key }) => key === draft.step);
   const isLastStep = stepIndex === steps.length - 1;
   const title = draft.title.trim();
@@ -65,10 +67,13 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
     if (step) update({ step: step.key });
   }
 
-  function submitName(event: SubmitEvent) {
-    event.preventDefault();
+  function rename(newTitle: string) {
+    update(newTitle.trim() === "" ? { title: newTitle, step: "name" } : { title: newTitle });
+  }
+
+  function submitName() {
     if (isUnnamed) return;
-    moveBy(1);
+    if (isNaming) moveBy(1);
     nextButton.current?.focus();
   }
 
@@ -90,37 +95,33 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
   return (
     <ItemPage>
       <Item.Sections className="my-auto grid-cols-1">
-        <Item.Group>
-          <Item.Root>
-            {noteStep ? (
-              <>
-                <Item.Content aria-live="polite">
-                  <div>{noteStep.label}</div>
-                  <Item.Description>{noteStep.description}</Item.Description>
-                </Item.Content>
-                <NoteStep
-                  key={noteStep.key}
-                  label={noteStep.label}
-                  selected={allNotes.find(({ id }) => id === setup[noteStep.key])}
-                  notes={allNotes.filter(({ id }) => !chosenIds.includes(id))}
-                  usedIds={new Set(pastSetups.map((past) => past[noteStep.key]))}
-                  onSelect={(noteId) => update({ [noteStep.key]: noteId })}
-                />
-              </>
-            ) : (
-              <form className="flex-1" onSubmit={submitName}>
-                <input
-                  autoFocus={isUnnamed}
-                  aria-label="Name"
-                  className="h-12 w-full bg-transparent outline-none placeholder:text-muted"
-                  placeholder="Name your campaign"
-                  value={draft.title}
-                  onChange={(event) => update({ title: event.currentTarget.value })}
-                />
-              </form>
-            )}
-          </Item.Root>
-        </Item.Group>
+        <div className="relative pt-9">
+          <CampaignName
+            name={draft.title}
+            isLarge={isNaming}
+            onChange={rename}
+            onSubmit={submitName}
+          />
+          <Item.Group
+            inert={isNaming}
+            className={`transition-[opacity,translate] duration-300 ease-out ${isNaming ? "translate-y-2 opacity-0" : "translate-y-0"}`}
+          >
+            <Item.Root>
+              <Item.Content aria-live="polite">
+                <div>{noteStep.label}</div>
+                <Item.Description>{noteStep.description}</Item.Description>
+              </Item.Content>
+              <NoteStep
+                key={noteStep.key}
+                label={noteStep.label}
+                selected={allNotes.find(({ id }) => id === setup[noteStep.key])}
+                notes={allNotes.filter(({ id }) => !chosenIds.includes(id))}
+                usedIds={new Set(pastSetups.map((past) => past[noteStep.key]))}
+                onSelect={(noteId) => update({ [noteStep.key]: noteId })}
+              />
+            </Item.Root>
+          </Item.Group>
+        </div>
         <div className="flex gap-2">
           <div className="flex">
             <StepDots.Root aria-label="Steps" className="px-3.5">
