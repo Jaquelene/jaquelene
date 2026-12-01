@@ -42,7 +42,8 @@ const noteSteps = [
   },
 ] as const;
 
-const steps: readonly CampaignStep[] = [...noteSteps.map(({ key }) => key), "name"];
+const nameStep = { key: "name", label: "Name", question: "What’s it called?" } as const;
+const steps = [...noteSteps, nameStep];
 
 export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignSetup[] }) {
   const navigate = useNavigate();
@@ -53,12 +54,8 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
 
   const setup = fillSetup(draft, pastSetups, allNotes);
   const chosenIds = Object.values(setup);
-  const choices = noteSteps.map((noteStep) => ({
-    ...noteStep,
-    selected: allNotes.find(({ id }) => id === setup[noteStep.key]),
-  }));
-  const choice = choices.find(({ key }) => key === draft.step);
-  const stepIndex = steps.indexOf(draft.step);
+  const noteStep = noteSteps.find(({ key }) => key === draft.step);
+  const stepIndex = steps.findIndex(({ key }) => key === draft.step);
   const previousStep = steps[stepIndex - 1];
   const nextStep = steps[stepIndex + 1];
   const scenario = allNotes.find(({ id }) => id === setup.scenarioId);
@@ -96,10 +93,10 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
         render={<Item.Sections className="my-auto grid-cols-1" />}
       >
         <Tabs.List aria-label="Steps" className="@container w-full whitespace-nowrap">
-          {choices.map(({ key, label, selected }) => (
+          {steps.map(({ key, label }) => (
             <Tabs.Tab key={key} value={key} className="flex-1 justify-center gap-1.5 px-0">
               {label}
-              {selected && (
+              {key !== "name" && setup[key] && (
                 <HugeiconsIcon
                   role="img"
                   aria-label="Chosen"
@@ -109,42 +106,45 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
               )}
             </Tabs.Tab>
           ))}
-          <Tabs.Tab value="name" className="flex-1 justify-center px-0">
-            Name
-          </Tabs.Tab>
           <Tabs.Indicator />
         </Tabs.List>
-        <Tabs.Panel ref={panel} value={draft.step} tabIndex={-1} className="min-w-0 outline-none">
-          {choice ? (
-            <NoteStep
-              key={choice.key}
-              question={choice.question}
-              description={choice.description}
-              selected={choice.selected}
-              notes={allNotes.filter(({ id }) => !chosenIds.includes(id))}
-              usedIds={new Set(pastSetups.map((past) => past[choice.key]))}
-              onSelect={(noteId) => update({ [choice.key]: noteId })}
-            />
-          ) : (
-            <Item.Group>
-              <Item.Root>
-                <Item.Content className="shrink-0">
-                  <div>What’s it called?</div>
-                  <Item.Description>Its name in the sidebar</Item.Description>
-                </Item.Content>
-                <RenameButton
-                  noun="campaign"
-                  name={title}
-                  onRename={(newTitle) => update({ title: newTitle })}
+        <Tabs.Panel
+          ref={panel}
+          value={draft.step}
+          tabIndex={-1}
+          className="outline-none"
+          render={<Item.Section className="grid-cols-1" />}
+        >
+          <Item.SectionTitle>{(noteStep ?? nameStep).question}</Item.SectionTitle>
+          <Item.Group>
+            <Item.Root>
+              {noteStep ? (
+                <NoteStep
+                  key={noteStep.key}
+                  label={noteStep.label}
+                  description={noteStep.description}
+                  selected={allNotes.find(({ id }) => id === setup[noteStep.key])}
+                  notes={allNotes.filter(({ id }) => !chosenIds.includes(id))}
+                  usedIds={new Set(pastSetups.map((past) => past[noteStep.key]))}
+                  onSelect={(noteId) => update({ [noteStep.key]: noteId })}
                 />
-              </Item.Root>
-            </Item.Group>
-          )}
+              ) : (
+                <>
+                  <div className="truncate">{title}</div>
+                  <RenameButton
+                    noun="campaign"
+                    name={title}
+                    onRename={(newTitle) => update({ title: newTitle })}
+                  />
+                </>
+              )}
+            </Item.Root>
+          </Item.Group>
         </Tabs.Panel>
         <Item.Control className="justify-end">
-          {previousStep && <Button onClick={() => openStep(previousStep)}>Back</Button>}
+          {previousStep && <Button onClick={() => openStep(previousStep.key)}>Back</Button>}
           {nextStep ? (
-            <Button onClick={() => openStep(nextStep)}>Next</Button>
+            <Button onClick={() => openStep(nextStep.key)}>Next</Button>
           ) : (
             <Button
               disabled={isStarting}

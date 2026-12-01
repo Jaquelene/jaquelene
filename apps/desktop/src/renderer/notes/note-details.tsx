@@ -14,7 +14,7 @@ const countFormat = new Intl.NumberFormat("en");
 
 function formatEstimate(characterCount: number) {
   if (characterCount === 0) return "0";
-  return `About ${formatTokens(Math.ceil(characterCount / charactersPerToken))}`;
+  return `~${formatTokens(Math.ceil(characterCount / charactersPerToken))}`;
 }
 
 export function NoteDetails({ openNote }: { openNote: OpenNote }) {

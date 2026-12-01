@@ -9,7 +9,7 @@ import { openNoteDialog } from "#renderer/notes/note-dialog-state.ts";
 import { draftNote } from "#renderer/notes/notes.ts";
 
 interface Props {
-  question: string;
+  label: string;
   description: string;
   selected: NoteSummary | undefined;
   notes: readonly NoteSummary[];
@@ -17,7 +17,7 @@ interface Props {
   onSelect: (noteId: string | null) => void;
 }
 
-export function NoteStep({ question, description, selected, notes, usedIds, onSelect }: Props) {
+export function NoteStep({ label, description, selected, notes, usedIds, onSelect }: Props) {
   const [isChoosing, setIsChoosing] = useState(false);
   const mainControl = useRef<HTMLButtonElement>(null);
   const chooseButton = useRef<HTMLButtonElement>(null);
@@ -38,38 +38,31 @@ export function NoteStep({ question, description, selected, notes, usedIds, onSe
 
   return (
     <>
-      <Item.Group>
-        <Item.Root>
-          <Item.Content>
-            <div>{question}</div>
-            <Item.Description className="truncate">
-              {selected ? getNoteName(selected) : description}
-            </Item.Description>
-          </Item.Content>
-          {selected ? (
-            <Item.Control key="selected">
-              <Button ref={mainControl} onClick={() => void edit(selected.id)}>
-                Edit
-              </Button>
-              <Button onClick={clear}>Clear</Button>
-            </Item.Control>
-          ) : (
-            <Item.Control key="empty">
-              <Button ref={mainControl} onClick={() => void edit(draftNote(onSelect))}>
-                New
-              </Button>
-              {notes.length > 0 && (
-                <Button ref={chooseButton} onClick={() => setIsChoosing(true)}>
-                  Choose
-                </Button>
-              )}
-            </Item.Control>
+      <div className={`truncate ${selected ? "" : "text-muted"}`}>
+        {selected ? getNoteName(selected) : description}
+      </div>
+      {selected ? (
+        <Item.Control key="selected">
+          <Button ref={mainControl} onClick={() => void edit(selected.id)}>
+            Edit
+          </Button>
+          <Button onClick={clear}>Clear</Button>
+        </Item.Control>
+      ) : (
+        <Item.Control key="empty">
+          <Button ref={mainControl} onClick={() => void edit(draftNote(onSelect))}>
+            New
+          </Button>
+          {notes.length > 0 && (
+            <Button ref={chooseButton} onClick={() => setIsChoosing(true)}>
+              Choose
+            </Button>
           )}
-        </Item.Root>
-      </Item.Group>
+        </Item.Control>
+      )}
       <Dialog.Root open={isChoosing} onOpenChange={setIsChoosing}>
         <Dialog.Content
-          aria-label={question}
+          aria-label={label}
           className="w-160"
           finalFocus={() => chooseButton.current ?? mainControl.current}
         >

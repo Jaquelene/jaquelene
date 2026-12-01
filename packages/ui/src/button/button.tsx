@@ -2,22 +2,12 @@ import { Button as BaseButton } from "@base-ui/react/button";
 import { cn } from "cn";
 import type { WithClassName } from "#ui/class-name.ts";
 
-const variants = {
-  control: "surface-control",
-  ghost: "",
-};
-
-interface Props extends WithClassName<BaseButton.Props> {
-  variant?: keyof typeof variants;
-}
-
-export function Button({ variant = "control", className, ...props }: Props) {
+export function Button({ className, ...props }: WithClassName<BaseButton.Props>) {
   return (
     <BaseButton
       {...props}
       className={cn(
-        "interactive inline-flex h-7 items-center justify-center gap-1.5 rounded-lg px-2.5 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:size-4",
-        variants[variant],
+        "surface-control interactive inline-flex h-7 items-center justify-center gap-1.5 rounded-lg px-2.5 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:size-4",
         className,
       )}
     />

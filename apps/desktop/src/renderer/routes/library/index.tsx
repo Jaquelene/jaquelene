@@ -3,6 +3,7 @@ import { NoNotes } from "#renderer/notes/no-notes.tsx";
 import { loadLatestNote } from "#renderer/notes/notes.ts";
 
 export const Route = createFileRoute("/library/")({
+  staticData: { title: "Library" },
   preload: false,
   gcTime: 0,
   loader: async ({ abortController: { signal } }) => {
