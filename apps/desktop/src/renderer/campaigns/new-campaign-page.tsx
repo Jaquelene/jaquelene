@@ -24,12 +24,28 @@ import { notes, saveNotes } from "#renderer/notes/notes.ts";
 import { useStore } from "#renderer/store.ts";
 
 const noteSteps = [
-  { key: "instructionsId", label: "System instructions" },
-  { key: "scenarioId", label: "World" },
-  { key: "firstSceneId", label: "Opening" },
+  {
+    key: "instructionsId",
+    label: "System instructions",
+    description: "How the AI should tell the story",
+  },
+  {
+    key: "scenarioId",
+    label: "World",
+    description: "Its people, places and rules",
+  },
+  {
+    key: "firstSceneId",
+    label: "Opening",
+    description: "What you read first, or skip it to start yourself",
+  },
 ] as const;
 
-const nameStep = { key: "name", label: "Name" } as const;
+const nameStep = {
+  key: "name",
+  label: "Name",
+  description: "What the campaign is called",
+} as const;
 const steps = [...noteSteps, nameStep];
 
 export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignSetup[] }) {
@@ -41,6 +57,7 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
   const setup = fillSetup(draft, pastSetups, allNotes);
   const chosenIds = Object.values(setup);
   const noteStep = noteSteps.find(({ key }) => key === draft.step);
+  const { label, description } = noteStep ?? nameStep;
   const stepIndex = steps.findIndex(({ key }) => key === draft.step);
   const isLastStep = stepIndex === steps.length - 1;
   const scenario = allNotes.find(({ id }) => id === setup.scenarioId);
@@ -75,11 +92,14 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
       <Item.Sections className="my-auto grid-cols-1">
         <Item.Group>
           <Item.Root>
-            <div aria-live="polite">{(noteStep ?? nameStep).label}</div>
+            <Item.Content aria-live="polite">
+              <div>{label}</div>
+              <Item.Description>{description}</Item.Description>
+            </Item.Content>
             {noteStep ? (
               <NoteStep
                 key={noteStep.key}
-                label={noteStep.label}
+                label={label}
                 selected={allNotes.find(({ id }) => id === setup[noteStep.key])}
                 notes={allNotes.filter(({ id }) => !chosenIds.includes(id))}
                 usedIds={new Set(pastSetups.map((past) => past[noteStep.key]))}
@@ -97,14 +117,14 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
         <div className="flex gap-2">
           <div className="flex">
             <StepDots.Root aria-label="Steps" className="px-3.5">
-              {steps.map(({ key, label }) => (
+              {steps.map((step) => (
                 <StepDots.Dot
-                  key={key}
-                  label={label}
-                  isCurrent={key === draft.step}
-                  isDone={key !== "name" && setup[key] !== null}
+                  key={step.key}
+                  label={step.label}
+                  isCurrent={step.key === draft.step}
+                  isDone={step.key !== "name" && setup[step.key] !== null}
                   doneIcon={<HugeiconsIcon icon={Tick02Icon} />}
-                  onClick={() => update({ step: key })}
+                  onClick={() => update({ step: step.key })}
                 />
               ))}
             </StepDots.Root>
