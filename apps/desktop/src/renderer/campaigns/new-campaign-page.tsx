@@ -24,24 +24,12 @@ import { notes, saveNotes } from "#renderer/notes/notes.ts";
 import { useStore } from "#renderer/store.ts";
 
 const noteSteps = [
-  {
-    key: "instructionsId",
-    label: "Instructions",
-    question: "How should the story be told?",
-  },
-  {
-    key: "scenarioId",
-    label: "Scenario",
-    question: "What’s the story about?",
-  },
-  {
-    key: "firstSceneId",
-    label: "First scene",
-    question: "How does the story open?",
-  },
+  { key: "instructionsId", label: "System instructions" },
+  { key: "scenarioId", label: "World" },
+  { key: "firstSceneId", label: "Opening" },
 ] as const;
 
-const nameStep = { key: "name", label: "Name", question: "What’s it called?" } as const;
+const nameStep = { key: "name", label: "Name" } as const;
 const steps = [...noteSteps, nameStep];
 
 export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignSetup[] }) {
@@ -87,7 +75,7 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
       <Item.Sections className="my-auto grid-cols-1">
         <Item.Group>
           <Item.Root>
-            <div aria-live="polite">{(noteStep ?? nameStep).question}</div>
+            <div aria-live="polite">{(noteStep ?? nameStep).label}</div>
             {noteStep ? (
               <NoteStep
                 key={noteStep.key}
