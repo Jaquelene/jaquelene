@@ -13,7 +13,7 @@ import { deleteNotesPrompt } from "#renderer/notes/delete-notes-dialog.tsx";
 import { closeNoteDialog, noteDialog, openNoteDialog } from "#renderer/notes/note-dialog-state.ts";
 import { NoteDetails } from "#renderer/notes/note-details.tsx";
 import { NoteEditor } from "#renderer/notes/note-editor.tsx";
-import type { OpenNote } from "#renderer/notes/notes.ts";
+import { notes, type OpenNote } from "#renderer/notes/notes.ts";
 import { SidePanelPopover } from "#renderer/side-panel/side-panel-popover.tsx";
 import { useStore } from "#renderer/store.ts";
 
@@ -47,6 +47,7 @@ function NoteDialogContent({ openNote, previousId, finalFocus }: ContentProps) {
   const navigate = useNavigate();
   const note = useStore(openNote);
   const name = getNoteName(note);
+  const isCreated = useStore(notes)?.some(({ id }) => id === note.id);
 
   return (
     <Dialog.Content
@@ -62,19 +63,25 @@ function NoteDialogContent({ openNote, previousId, finalFocus }: ContentProps) {
           </TooltipButton>
         )}
         <div className="mr-auto min-w-0 pl-1 font-medium">
-          <ItemTitle id={note.id} name={name} deletePrompt={deleteNotesPrompt} />
+          {isCreated ? (
+            <ItemTitle id={note.id} name={name} deletePrompt={deleteNotesPrompt} />
+          ) : (
+            <span className="block truncate">{name}</span>
+          )}
         </div>
         <SidePanelPopover label="Note details">
           <NoteDetails openNote={openNote} />
         </SidePanelPopover>
-        <TooltipButton
-          label="Open in Library"
-          onClick={() =>
-            void navigate({ to: "/library/notes/$noteId", params: { noteId: note.id } })
-          }
-        >
-          <HugeiconsIcon icon={BookOpen01Icon} />
-        </TooltipButton>
+        {isCreated && (
+          <TooltipButton
+            label="Open in Library"
+            onClick={() =>
+              void navigate({ to: "/library/notes/$noteId", params: { noteId: note.id } })
+            }
+          >
+            <HugeiconsIcon icon={BookOpen01Icon} />
+          </TooltipButton>
+        )}
         <TooltipButton label="Close" onClick={closeNoteDialog}>
           <HugeiconsIcon icon={Cancel01Icon} />
         </TooltipButton>

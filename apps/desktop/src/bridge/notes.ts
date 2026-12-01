@@ -50,7 +50,7 @@ const NoteTargets = { noteIds: Schema.Array(Schema.String) };
 export class NoteRpcs extends RpcGroup.make(
   Rpc.make("WatchNotes", { success: Schema.Array(NoteSummary), stream: true }),
   Rpc.make("GetNote", { payload: { id: Schema.String }, success: Schema.NullOr(Note) }),
-  Rpc.make("CreateNote", { payload: NoteSummary.fields }),
+  Rpc.make("CreateNote", { payload: Note.fields }),
   Rpc.make("SaveNote", { payload: Note.fields }),
   Rpc.make("CountLinkingNotes", { payload: NoteTargets, success: Schema.Number }),
   Rpc.make("DeleteNotes", { payload: NoteTargets }),

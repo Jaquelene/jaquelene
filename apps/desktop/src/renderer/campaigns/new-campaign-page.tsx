@@ -58,7 +58,9 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
     selected: allNotes.find(({ id }) => id === setup[noteStep.key]),
   }));
   const choice = choices.find(({ key }) => key === draft.step);
-  const nextStep = steps[steps.indexOf(draft.step) + 1];
+  const stepIndex = steps.indexOf(draft.step);
+  const previousStep = steps[stepIndex - 1];
+  const nextStep = steps[stepIndex + 1];
   const scenario = allNotes.find(({ id }) => id === setup.scenarioId);
   const title = draft.title || (scenario ? getNoteName(scenario) : "Untitled campaign");
 
@@ -139,21 +141,24 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
             </Item.Group>
           )}
         </Tabs.Panel>
-        {nextStep ? (
-          <Button className="justify-self-end" onClick={() => openStep(nextStep)}>
-            {choice?.selected ? "Next" : "Skip"}
-          </Button>
-        ) : (
-          <Button
-            className="justify-self-end"
-            disabled={isStarting}
-            onClick={({ detail: clickCount }) => {
-              if (clickCount <= 1) void start();
-            }}
-          >
-            Begin
-          </Button>
-        )}
+        <div className="flex">
+          {previousStep && <Button onClick={() => openStep(previousStep)}>Back</Button>}
+          {nextStep ? (
+            <Button className="ml-auto" onClick={() => openStep(nextStep)}>
+              Next
+            </Button>
+          ) : (
+            <Button
+              className="ml-auto"
+              disabled={isStarting}
+              onClick={({ detail: clickCount }) => {
+                if (clickCount <= 1) void start();
+              }}
+            >
+              Begin
+            </Button>
+          )}
+        </div>
       </Tabs.Root>
     </ItemPage>
   );

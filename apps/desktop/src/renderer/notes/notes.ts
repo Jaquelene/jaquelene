@@ -11,10 +11,12 @@ export const notes = createLiveValue((backend) => backend.WatchNotes());
 
 const unsavedNotes = new Map<string, OpenNote>();
 
-function createOpenNote(note: Note) {
-  const openNote = createAutosavedStore(note, (latest) =>
-    callBackend((backend) => backend.SaveNote(latest)),
-  );
+function saveNote(note: Note) {
+  return callBackend((backend) => backend.SaveNote(note));
+}
+
+function createOpenNote(note: Note, save = saveNote) {
+  const openNote = createAutosavedStore(note, save);
   openNote.saveStatus.subscribe(() => {
     if (openNote.saveStatus.get() === "saved") unsavedNotes.delete(note.id);
     else unsavedNotes.set(note.id, openNote);
@@ -45,14 +47,25 @@ export async function loadLatestNote(signal: AbortSignal) {
 
 export function createNote(name: string) {
   const id = crypto.randomUUID();
-  const saved = callBackend((backend) => backend.CreateNote({ id, name })).then(
-    () => true,
-    () => {
-      toasts.add({ title: "Couldn’t create the note" });
-      return false;
-    },
+  callBackend((backend) => backend.CreateNote({ id, name, text: "" })).catch(() =>
+    toasts.add({ title: "Couldn’t create the note" }),
   );
-  return { id, saved };
+  return id;
+}
+
+export function draftNote(onCreate?: (noteId: string) => void) {
+  const id = crypto.randomUUID();
+  let isCreated = false;
+
+  const draft = createOpenNote({ id, name: "", text: "" }, async (note) => {
+    if (isCreated) return saveNote(note);
+    if (note.name.trim() === "" && note.text.trim() === "") return;
+    await callBackend((backend) => backend.CreateNote(note));
+    isCreated = true;
+    onCreate?.(id);
+  });
+  unsavedNotes.set(id, draft);
+  return id;
 }
 
 export async function deleteNotes(noteIds: string[]) {

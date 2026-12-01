@@ -11,7 +11,7 @@ export class NoteStore extends Context.Service<
     readonly changes: Stream.Stream<ReadonlyArray<NoteSummary>>;
     readonly get: (id: string) => Effect.Effect<Note | null>;
     readonly followLinks: (startIds: ReadonlyArray<string>) => Effect.Effect<ReadonlyArray<Note>>;
-    readonly create: (note: NoteSummary) => Effect.Effect<void>;
+    readonly create: (note: Note) => Effect.Effect<void>;
     readonly save: (note: Note) => Effect.Effect<void>;
     readonly countLinkingNotes: (noteIds: ReadonlyArray<string>) => Effect.Effect<number>;
     readonly delete: (noteIds: ReadonlyArray<string>) => Effect.Effect<void>;
@@ -81,10 +81,8 @@ export class NoteStore extends Context.Service<
           }
           return followed;
         }),
-        create: ({ id, name }) =>
-          write(
-            sql`INSERT INTO notes ${sql.insert({ id, name, text: "", updatedAt: Date.now() })}`,
-          ),
+        create: ({ id, name, text }) =>
+          write(sql`INSERT INTO notes ${sql.insert({ id, name, text, updatedAt: Date.now() })}`),
         save: ({ id, name, text }) =>
           write(sql`
             UPDATE notes SET name = ${name}, text = ${text}, updated_at = ${Date.now()}

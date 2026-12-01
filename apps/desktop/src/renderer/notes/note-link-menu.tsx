@@ -22,7 +22,7 @@ export function NoteLinkMenu({ trigger }: { trigger: Trigger }) {
       id: "create",
       label: `Create “${name}”`,
       icon: <HugeiconsIcon icon={NoteAddIcon} />,
-      choose: () => trigger.replace(insertLink(name, getNoteUrl(createNote(query).id))),
+      choose: () => trigger.replace(insertLink(name, getNoteUrl(createNote(query)))),
     };
     return (
       <TriggerMenu trigger={trigger} groups={[{ label: "Name the new note", choices: [create] }]} />

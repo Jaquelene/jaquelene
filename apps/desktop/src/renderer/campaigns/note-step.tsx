@@ -6,7 +6,7 @@ import { flushSync } from "react-dom";
 import { getNoteName, type NoteSummary } from "#bridge/notes.ts";
 import { NoteOptions } from "#renderer/campaigns/note-options.tsx";
 import { openNoteDialog } from "#renderer/notes/note-dialog-state.ts";
-import { createNote } from "#renderer/notes/notes.ts";
+import { draftNote } from "#renderer/notes/notes.ts";
 
 interface Props {
   question: string;
@@ -24,13 +24,6 @@ export function NoteStep({ question, description, selected, notes, usedIds, onSe
 
   function edit(noteId: string) {
     return openNoteDialog(noteId, () => mainControl.current);
-  }
-
-  async function create() {
-    const { id, saved } = createNote("");
-    if (!(await saved)) return;
-    onSelect(id);
-    await edit(id);
   }
 
   function choose(noteId: string) {
@@ -62,16 +55,14 @@ export function NoteStep({ question, description, selected, notes, usedIds, onSe
             </Item.Control>
           ) : (
             <Item.Control key="empty">
-              <Button ref={mainControl} onClick={() => void create()}>
+              <Button ref={mainControl} onClick={() => void edit(draftNote(onSelect))}>
                 New
               </Button>
-              <Button
-                ref={chooseButton}
-                disabled={notes.length === 0}
-                onClick={() => setIsChoosing(true)}
-              >
-                Choose
-              </Button>
+              {notes.length > 0 && (
+                <Button ref={chooseButton} onClick={() => setIsChoosing(true)}>
+                  Choose
+                </Button>
+              )}
             </Item.Control>
           )}
         </Item.Root>
