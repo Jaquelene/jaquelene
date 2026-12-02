@@ -7,17 +7,6 @@
 - After a fix, retry only what failed.
 - Leave visual checks to the user.
 
-## Typography
-
-- Each text style changes only one thing from body text: titles change weight, secondary text color, small text size.
-- Use small text only where space is tight.
-- Space titles and their descriptions 2px apart, related items 8px, card content 16px and sections 24px.
-
-## Motion
-
-- Hover effects and fades use the default transition.
-- Set a duration only for things that move.
-
 ## Docs
 
 - Docs have only what code can't show. No descriptions, tours, procedures or examples that restate code.
@@ -28,6 +17,8 @@
 
 - Commits and PR titles follow Conventional Commits: `type(scope): summary`.
 - Never add commit co-author.
+- Always push, commit and/or create PRs without asking.
+- Never amend commits.
 
 ## Pull Requests
 
