@@ -7,6 +7,7 @@ import type { CommandGroup } from "@jaquelene/ui/command-list";
 import { useNavigate } from "@tanstack/react-router";
 import { getNoteName } from "#bridge/notes.ts";
 import { chats } from "#renderer/chats/chats.ts";
+import type { CommandPaletteMode } from "#renderer/command-palette/command-palette-state.ts";
 import { notes } from "#renderer/notes/notes.ts";
 import { useOpenNewNote } from "#renderer/notes/use-open-new-note.ts";
 import { search } from "#renderer/search.ts";
@@ -15,7 +16,11 @@ import { useStore } from "#renderer/store.ts";
 
 const recentLimit = 5;
 
-export function useCommandGroups(query: string): CommandGroup[] {
+function withItems(groups: CommandGroup[]) {
+  return groups.filter(({ items }) => items.length > 0);
+}
+
+export function useCommandGroups(mode: CommandPaletteMode, query: string): CommandGroup[] {
   const navigate = useNavigate();
   const openNewNote = useOpenNewNote();
 
@@ -54,18 +59,20 @@ export function useCommandGroups(query: string): CommandGroup[] {
     })),
   );
 
-  const groups =
-    query === ""
-      ? [
-          { label: "Recent notes", items: noteCommands.slice(0, recentLimit) },
-          { label: "Recent campaigns", items: campaignCommands.slice(0, recentLimit) },
-          { label: "Actions", items: actions },
-        ]
-      : [
-          { label: "Notes", items: search(noteCommands, query) },
-          { label: "Campaigns", items: search(campaignCommands, query) },
-          { label: "Actions", items: search(actions, query) },
-          { label: "Settings", items: search(settings, query) },
-        ];
-  return groups.filter(({ items }) => items.length > 0);
+  if (mode === "create") {
+    return withItems([{ items: search(actions, query) }]);
+  }
+  if (query === "") {
+    return withItems([
+      { label: "Recent notes", items: noteCommands.slice(0, recentLimit) },
+      { label: "Recent campaigns", items: campaignCommands.slice(0, recentLimit) },
+      { label: "Actions", items: actions },
+    ]);
+  }
+  return withItems([
+    { label: "Notes", items: search(noteCommands, query) },
+    { label: "Campaigns", items: search(campaignCommands, query) },
+    { label: "Actions", items: search(actions, query) },
+    { label: "Settings", items: search(settings, query) },
+  ]);
 }
