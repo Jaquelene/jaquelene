@@ -4,6 +4,7 @@ import { app, shell } from "electron";
 import type { DiskTracePlace, DiskTrace, DiskTraceKind } from "#bridge/disk.ts";
 import { findFiles, listFiles, measure } from "#main/disk/files.ts";
 import { logFailure } from "#main/log.ts";
+import { platform } from "#main/platform.ts";
 import { isDatabaseFile, measureTables, type TableSize } from "#main/storage/database.ts";
 import { tryStorage } from "#main/storage/storage-error.ts";
 
@@ -97,7 +98,7 @@ async function findSystemTraces(): Promise<Target[]> {
 }
 
 async function findTargets() {
-  const isInstalled = app.isPackaged && process.platform === "darwin";
+  const isInstalled = app.isPackaged && platform === "mac";
   const [appData, systemTraces] = await Promise.all([
     findAppData(),
     isInstalled ? findSystemTraces() : [],

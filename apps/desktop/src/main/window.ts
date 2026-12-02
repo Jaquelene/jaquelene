@@ -2,6 +2,7 @@ import { once } from "node:events";
 import path from "node:path";
 import { app, BrowserWindow, shell } from "electron";
 import { readyChannel } from "#bridge/channel.ts";
+import { platform, sharePlatform } from "#main/platform.ts";
 import { getBackgroundColor } from "#main/theme.ts";
 import { followZoom, minWindowSize, trafficLightPosition } from "#main/zoom.ts";
 
@@ -24,7 +25,7 @@ export async function createWindow() {
     minHeight: minWindowSize.height,
     show: false,
     backgroundColor: getBackgroundColor(),
-    ...(process.platform === "darwin" && {
+    ...(platform === "mac" && {
       titleBarStyle: "hidden",
       titleBarOverlay: true,
       trafficLightPosition,
@@ -37,6 +38,7 @@ export async function createWindow() {
     },
   });
 
+  sharePlatform(window);
   void showWhenReady(window);
   followZoom(window);
   window.webContents.setWindowOpenHandler(({ url }) => {

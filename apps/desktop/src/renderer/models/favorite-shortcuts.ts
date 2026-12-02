@@ -1,3 +1,4 @@
+import { isCommandKey, labelCommandShortcut } from "@jaquelene/ui/keyboard";
 import type { ModelChoice, Provider } from "#bridge/providers.ts";
 import { useFavoriteModels } from "#renderer/models/favorite-models.ts";
 import { findOption, isSameModel, type ModelSelection } from "#renderer/models/model-choice.ts";
@@ -16,7 +17,7 @@ export function useFavoriteShortcuts({ providers, choose }: ModelSelection) {
   const choices = useChoicesWithShortcuts(providers);
 
   useWindowKeyDown((event) => {
-    if (!event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    if (!isCommandKey(event) || event.altKey || event.shiftKey) return;
     const choice = choices[Number(event.key) - 1];
     if (!choice) return;
     event.preventDefault();
@@ -29,6 +30,6 @@ export function useFavoriteShortcutLabels(providers: readonly Provider[]) {
 
   return (choice: ModelChoice) => {
     const index = choices.findIndex((other) => isSameModel(other, choice));
-    return index === -1 ? undefined : `⌘${index + 1}`;
+    return index === -1 ? undefined : labelCommandShortcut(String(index + 1));
   };
 }

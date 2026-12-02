@@ -1,5 +1,6 @@
 import { CommandList } from "@jaquelene/ui/command-list";
 import { Dialog } from "@jaquelene/ui/dialog";
+import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { useState } from "react";
 import {
   type CommandPaletteMode,
@@ -21,7 +22,7 @@ export function CommandPalette() {
 
   useWindowKeyDown((event) => {
     const pressedMode = modes.find((name) => commandPaletteModes[name].key === event.key);
-    if (!pressedMode || !event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+    if (!pressedMode || !isCommandKey(event) || event.altKey || event.repeat) return;
     if (!isOpen && event.target instanceof Element && event.target.closest(otherPopups)) return;
     event.preventDefault();
     if (isOpen && mode === pressedMode) isCommandPaletteOpen.set(false);

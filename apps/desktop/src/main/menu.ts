@@ -1,6 +1,7 @@
 import { BrowserWindow, Menu, type MenuItemConstructorOptions } from "electron";
 import { type MenuChannel, openSettingsChannel, zoomStepChannel } from "#bridge/channel.ts";
 import type { ZoomStep } from "#bridge/zoom.ts";
+import { platform } from "#main/platform.ts";
 
 function commandItem(
   label: string,
@@ -21,7 +22,7 @@ function zoomItem(label: string, accelerator: string, step: ZoomStep) {
 
 function platformMenus(): MenuItemConstructorOptions[] {
   const settingsItem = commandItem("Settings…", "CommandOrControl+,", openSettingsChannel);
-  if (process.platform !== "darwin") {
+  if (platform !== "mac") {
     return [{ label: "File", submenu: [settingsItem, { type: "separator" }, { role: "quit" }] }];
   }
 

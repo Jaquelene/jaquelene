@@ -1,5 +1,6 @@
 import MoreHorizontalIcon from "@hugeicons-pro/core-stroke-rounded/MoreHorizontalIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
 import { Nav } from "@jaquelene/ui/nav";
 import { Link, type LinkProps } from "@tanstack/react-router";
@@ -43,7 +44,8 @@ export const SelectableRow = memo(function SelectableRow({
   });
 
   function handleClick(event: MouseEvent) {
-    const { metaKey: toggle, shiftKey: extend } = event;
+    const toggle = isCommandKey(event);
+    const extend = event.shiftKey;
     if (!toggle && !extend) {
       selection.clear();
       return;

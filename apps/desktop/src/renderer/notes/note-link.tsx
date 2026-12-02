@@ -1,6 +1,7 @@
 import Note01Icon from "@hugeicons-pro/core-stroke-rounded/Note01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { MarkdownLink } from "@jaquelene/markdown";
+import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { Link, linkOptions, useNavigate } from "@tanstack/react-router";
 import type { MouseEvent } from "react";
 import { findNoteId, getNoteName } from "#bridge/notes.ts";
@@ -44,7 +45,7 @@ function NoteLink({ id, label, tabIndex }: Props) {
   const link = linkOptions({ to: "/library/notes/$noteId", params: { noteId: id } });
 
   function handleClick(event: MouseEvent<HTMLElement>) {
-    if (isInLibrary && !event.metaKey) return;
+    if (isInLibrary && !isCommandKey(event)) return;
     event.preventDefault();
     if (isInLibrary) {
       void navigate(link);

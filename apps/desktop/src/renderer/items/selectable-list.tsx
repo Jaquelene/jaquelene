@@ -1,4 +1,5 @@
 import { ContextMenu } from "@jaquelene/ui/context-menu";
+import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
 import { Nav } from "@jaquelene/ui/nav";
 import { type LinkProps, useNavigate } from "@tanstack/react-router";
@@ -66,12 +67,13 @@ export function SelectableList({
   }
 
   function handleKeyDown(event: KeyboardEvent) {
-    const hasModifier = event.ctrlKey || event.altKey || event.shiftKey;
-    const isCommand = event.metaKey && !hasModifier;
+    const hasOtherModifier = event.altKey || event.shiftKey;
+    const isCommand = isCommandKey(event) && !hasOtherModifier;
+    const isPlain = !event.metaKey && !event.ctrlKey && !hasOtherModifier;
     const isArrow = event.key === "ArrowUp" || event.key === "ArrowDown";
     const hasSelection = selection.get().ids.size > 0;
 
-    if (isArrow && !event.metaKey && !hasModifier && event.target instanceof HTMLAnchorElement) {
+    if (isArrow && isPlain && event.target instanceof HTMLAnchorElement) {
       openNeighbor(event, event.key === "ArrowUp" ? -1 : 1);
     } else if (isCommand && event.key.toLowerCase() === "a") {
       selection.selectAll();
