@@ -23,13 +23,21 @@ export type Brand = typeof Brand.Type;
 export const Capability = Schema.Literals(["vision", "reasoning"]);
 export type Capability = typeof Capability.Type;
 
+export const Pricing = Schema.Union([
+  Schema.TaggedStruct("Metered", {
+    inputPerMillion: Schema.Number,
+    outputPerMillion: Schema.Number,
+  }),
+  Schema.TaggedStruct("Subscription", {}),
+]);
+export type Pricing = typeof Pricing.Type;
+
 export const Model = Schema.Struct({
   id: Schema.String,
   maker: Brand,
   name: Schema.String,
   contextLength: Schema.Number,
-  promptPrice: Schema.Number,
-  completionPrice: Schema.Number,
+  pricing: Pricing,
   capabilities: Schema.Array(Capability),
   efforts: Schema.Array(Effort),
 });
@@ -37,7 +45,7 @@ export type Model = typeof Model.Type;
 
 export const ModelsState = Schema.Union([
   Schema.TaggedStruct("Loading", {}),
-  Schema.TaggedStruct("Disconnected", {}),
+  Schema.TaggedStruct("ActionNeeded", { message: Schema.String }),
   Schema.TaggedStruct("Failed", {}),
   Schema.TaggedStruct("Ready", { models: Schema.Array(Model) }),
 ]);

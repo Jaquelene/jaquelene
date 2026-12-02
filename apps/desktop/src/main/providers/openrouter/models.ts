@@ -1,4 +1,4 @@
-import { listModels } from "@jaquelene/openrouter/models";
+import { listModels, type OpenRouterModel } from "@jaquelene/openrouter/models";
 import { Effect, FiberHandle, Schedule, Schema, Stream, SubscriptionRef } from "effect";
 import { HttpClient } from "effect/http";
 import type { OpenRouterState } from "#bridge/openrouter.ts";
@@ -9,6 +9,10 @@ import { readDataFile, removeDataFile, writeDataFile } from "#main/storage/data-
 
 const modelsFile = "openrouter-models.json";
 const retryInterval = "10 seconds";
+const disconnected = {
+  _tag: "ActionNeeded",
+  message: "Connect OpenRouter to use its models",
+} as const;
 
 const SavedModels = Schema.Struct({
   zeroDataRetention: Schema.Boolean,
@@ -23,6 +27,21 @@ const readSavedModels = Effect.gen(function* () {
 }).pipe(
   Effect.catch((error) => Effect.as(logFailure("Couldn't read the saved models", error), null)),
 );
+
+function toModel({
+  promptPricePerMillion,
+  completionPricePerMillion,
+  ...model
+}: OpenRouterModel): Model {
+  return {
+    ...model,
+    pricing: {
+      _tag: "Metered",
+      inputPerMillion: promptPricePerMillion,
+      outputPerMillion: completionPricePerMillion,
+    },
+  };
+}
 
 export const makeOpenRouterModels = Effect.gen(function* () {
   const http = yield* HttpClient.HttpClient;
@@ -45,8 +64,8 @@ export const makeOpenRouterModels = Effect.gen(function* () {
 
   const load = Effect.gen(function* () {
     const account = yield* openRouter.account;
-    if (!account) return { _tag: "Disconnected" } as const;
-    const models = yield* listModels(account);
+    if (!account) return disconnected;
+    const models = (yield* listModels(account)).map(toModel);
     yield* setSaved({ zeroDataRetention: account.zeroDataRetention, models });
     return { _tag: "Ready", models } as const;
   }).pipe(
@@ -57,7 +76,7 @@ export const makeOpenRouterModels = Effect.gen(function* () {
 
   const update = Effect.fnUntraced(function* ({ connection, zeroDataRetention }: OpenRouterState) {
     if (connection._tag === "Disconnected") {
-      yield* SubscriptionRef.set(state, { _tag: "Disconnected" });
+      yield* SubscriptionRef.set(state, disconnected);
       return yield* setSaved(null);
     }
     if (connection._tag === "Failed" && connection.problem !== "CheckFailed") {

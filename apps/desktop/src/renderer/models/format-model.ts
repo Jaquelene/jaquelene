@@ -1,4 +1,4 @@
-import type { Effort, Model } from "#bridge/providers.ts";
+import type { Effort, Model, Pricing } from "#bridge/providers.ts";
 import { formatTokens } from "#renderer/format-tokens.ts";
 
 export const effortLabels: Record<Effort, string> = {
@@ -17,11 +17,13 @@ const priceFormat = new Intl.NumberFormat("en", {
   trailingZeroDisplay: "stripIfInteger",
 });
 
-export function formatModelDetails(model: Model) {
-  const context = `${formatTokens(model.contextLength)} context`;
-  if (model.promptPrice === 0 && model.completionPrice === 0) return `${context} · Free`;
+function formatPricing(pricing: Pricing) {
+  if (pricing._tag === "Subscription") return "Included in your subscription";
+  const { inputPerMillion, outputPerMillion } = pricing;
+  if (inputPerMillion === 0 && outputPerMillion === 0) return "Free";
+  return `${priceFormat.format(inputPerMillion)} in · ${priceFormat.format(outputPerMillion)} out`;
+}
 
-  const promptPrice = priceFormat.format(model.promptPrice);
-  const completionPrice = priceFormat.format(model.completionPrice);
-  return `${context} · ${promptPrice} in · ${completionPrice} out`;
+export function formatModelDetails(model: Model) {
+  return `${formatTokens(model.contextLength)} context · ${formatPricing(model.pricing)}`;
 }
