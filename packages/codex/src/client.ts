@@ -5,7 +5,9 @@ import { type Connection, connect, type ServerOptions } from "./connection.ts";
 import type { CodexError } from "./error.ts";
 import type { Result } from "./protocol.ts";
 
-export type { ChatEvent, ChatMessage, ChatRequest, ChatUsage } from "./chat.ts";
+export type { ChatEvent, ChatRequest } from "./chat.ts";
+export type { ChatMessage } from "./conversations.ts";
+export type { ChatUsage } from "./usage.ts";
 export { CodexError, type CodexErrorReason } from "./error.ts";
 
 export interface CodexModel {
