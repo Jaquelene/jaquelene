@@ -5,4 +5,5 @@ export const themeChannel = "theme";
 export const zoomChannel = "zoom";
 export const zoomStepChannel = "zoom-step";
 
-export const menuChannels = [openSettingsChannel, zoomStepChannel];
+export const menuChannels = [openSettingsChannel, zoomStepChannel] as const;
+export type MenuChannel = (typeof menuChannels)[number];

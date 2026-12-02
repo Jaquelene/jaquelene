@@ -1,11 +1,11 @@
 import { BrowserWindow, Menu, type MenuItemConstructorOptions } from "electron";
-import { openSettingsChannel, zoomStepChannel } from "#bridge/channel.ts";
+import { type MenuChannel, openSettingsChannel, zoomStepChannel } from "#bridge/channel.ts";
 import type { ZoomStep } from "#bridge/zoom.ts";
 
 function commandItem(
   label: string,
   accelerator: string,
-  channel: string,
+  channel: MenuChannel,
   payload?: unknown,
 ): MenuItemConstructorOptions {
   return {

@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent } from "react";
+import type { MenuChannel } from "#bridge/channel.ts";
 
-export function useMenuCommand(channel: string, onCommand: (payload: unknown) => void) {
+export function useMenuCommand(channel: MenuChannel, onCommand: (payload: unknown) => void) {
   const handleCommand = useEffectEvent(onCommand);
 
   useEffect(() => {
