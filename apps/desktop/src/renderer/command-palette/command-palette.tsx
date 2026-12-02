@@ -1,41 +1,49 @@
 import { CommandList } from "@jaquelene/ui/command-list";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { useState } from "react";
-import { isCommandPaletteOpen } from "#renderer/command-palette/is-open.ts";
+import {
+  type CommandPaletteMode,
+  commandPaletteMode,
+  commandPaletteModes,
+  isCommandPaletteOpen,
+  openCommandPalette,
+} from "#renderer/command-palette/command-palette-state.ts";
 import { useCommandGroups } from "#renderer/command-palette/use-command-groups.tsx";
 import { useStore } from "#renderer/store.ts";
 import { useWindowKeyDown } from "#renderer/use-window-key-down.ts";
 
 const otherPopups = "[role=dialog], [role=menu], [role=listbox]";
+const modes = Object.keys(commandPaletteModes) as CommandPaletteMode[];
 
 export function CommandPalette() {
   const isOpen = useStore(isCommandPaletteOpen);
+  const mode = useStore(commandPaletteMode);
 
   useWindowKeyDown((event) => {
-    if (event.key !== "k" || !event.metaKey || event.ctrlKey || event.altKey || event.repeat) {
-      return;
-    }
+    const pressedMode = modes.find((name) => commandPaletteModes[name].key === event.key);
+    if (!pressedMode || !event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
     if (!isOpen && event.target instanceof Element && event.target.closest(otherPopups)) return;
     event.preventDefault();
-    isCommandPaletteOpen.set(!isOpen);
+    if (isOpen && mode === pressedMode) isCommandPaletteOpen.set(false);
+    else openCommandPalette(pressedMode);
   });
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={(open) => isCommandPaletteOpen.set(open)}>
-      <Dialog.Content aria-label="Search" className="w-160">
-        <Commands />
+      <Dialog.Content aria-label={commandPaletteModes[mode].label} className="w-160">
+        <Commands key={mode} mode={mode} />
       </Dialog.Content>
     </Dialog.Root>
   );
 }
 
-function Commands() {
+function Commands({ mode }: { mode: CommandPaletteMode }) {
   const [query, setQuery] = useState("");
-  const groups = useCommandGroups(query.trim());
+  const groups = useCommandGroups(mode, query.trim());
 
   return (
     <CommandList
-      placeholder="Search or jump to…"
+      placeholder={commandPaletteModes[mode].placeholder}
       emptyMessage="No results"
       query={query}
       onQueryChange={setQuery}

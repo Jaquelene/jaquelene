@@ -12,7 +12,7 @@ export interface Command {
 }
 
 export interface CommandGroup {
-  label: string;
+  label?: string;
   items: readonly Command[];
 }
 
@@ -57,15 +57,13 @@ export function CommandList({
       </Autocomplete.Empty>
       <ScrollArea tabIndex={-1} className="max-h-[min(28rem,56dvh)]">
         <Autocomplete.List className={cn(dialogRows, "empty:hidden")}>
-          {(group: CommandGroup) => (
-            <Autocomplete.Group
-              key={group.label}
-              items={group.items}
-              className="flex flex-col gap-0.5"
-            >
-              <Autocomplete.GroupLabel className="flex h-8 items-center px-3 text-muted">
-                {group.label}
-              </Autocomplete.GroupLabel>
+          {(group: CommandGroup, index: number) => (
+            <Autocomplete.Group key={index} items={group.items} className="flex flex-col gap-0.5">
+              {group.label && (
+                <Autocomplete.GroupLabel className="flex h-8 items-center px-3 text-muted">
+                  {group.label}
+                </Autocomplete.GroupLabel>
+              )}
               <Autocomplete.Collection>
                 {(command: Command) => (
                   <Autocomplete.Item

@@ -1,0 +1,18 @@
+import Add01Icon from "@hugeicons-pro/core-stroke-rounded/Add01Icon";
+import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
+import { createStore } from "#renderer/store.ts";
+
+export const commandPaletteModes = {
+  create: { key: "n", label: "Create", placeholder: "Create…", icon: Add01Icon },
+  search: { key: "k", label: "Search", placeholder: "Search or jump to…", icon: Search01Icon },
+} as const;
+
+export type CommandPaletteMode = keyof typeof commandPaletteModes;
+
+export const isCommandPaletteOpen = createStore(false);
+export const commandPaletteMode = createStore<CommandPaletteMode>("search");
+
+export function openCommandPalette(mode: CommandPaletteMode) {
+  commandPaletteMode.set(mode);
+  isCommandPaletteOpen.set(true);
+}

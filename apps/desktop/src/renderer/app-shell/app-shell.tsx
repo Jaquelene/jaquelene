@@ -17,7 +17,7 @@ import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts"
 import { DeleteCampaignsDialog } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
 import { useApplyChatTextStyle } from "#renderer/chats/text-style.ts";
 import { CommandPalette } from "#renderer/command-palette/command-palette.tsx";
-import { SearchButton } from "#renderer/command-palette/search-button.tsx";
+import { PaletteButton } from "#renderer/command-palette/palette-button.tsx";
 import { DeleteNotesDialog } from "#renderer/notes/delete-notes-dialog.tsx";
 import { NoteDialog } from "#renderer/notes/note-dialog.tsx";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
@@ -39,7 +39,8 @@ export function AppShell() {
       <Shell.Root sidebar={sidebar}>
         <Shell.Sidebar>
           <Shell.SidebarHeader>
-            <SearchButton />
+            <PaletteButton mode="create" />
+            <PaletteButton mode="search" />
           </Shell.SidebarHeader>
           <Shell.SidebarContent
             key={section?.routeId}
