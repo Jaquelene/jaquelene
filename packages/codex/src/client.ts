@@ -1,0 +1,86 @@
+import { Effect, Exit, Scope, Semaphore, Stream } from "effect";
+import type { ChildProcessSpawner } from "effect/process";
+import { type ChatEvent, type ChatRequest, streamChat } from "./chat.ts";
+import { type Connection, connect, type ServerOptions } from "./connection.ts";
+import type { CodexError } from "./error.ts";
+import type { Result } from "./protocol.ts";
+
+export type { ChatEvent, ChatRequest, ChatUsage } from "./chat.ts";
+export { CodexError, type CodexErrorReason } from "./error.ts";
+
+export interface CodexModel {
+  readonly id: string;
+  readonly name: string;
+  readonly efforts: ReadonlyArray<string>;
+  readonly acceptsImages: boolean;
+}
+
+export interface CodexClient {
+  readonly isSignedIn: Effect.Effect<boolean, CodexError>;
+  readonly listModels: Effect.Effect<ReadonlyArray<CodexModel>, CodexError>;
+  readonly streamChat: (request: ChatRequest) => Stream.Stream<ChatEvent, CodexError>;
+}
+
+type ListedModel = Result<"model/list">["data"][number];
+
+function toModel(model: ListedModel): CodexModel {
+  return {
+    id: model.model,
+    name: model.displayName,
+    efforts: model.supportedReasoningEfforts.map(({ reasoningEffort }) => reasoningEffort),
+    acceptsImages: model.inputModalities.includes("image"),
+  };
+}
+
+export const makeCodexClient = Effect.fnUntraced(function* (options: ServerOptions) {
+  const scope = yield* Effect.scope;
+  const spawner = yield* Effect.context<ChildProcessSpawner.ChildProcessSpawner>();
+  const connecting = yield* Semaphore.make(1);
+  let current: Connection | undefined;
+
+  const open = Effect.gen(function* () {
+    const connectionScope = yield* Scope.fork(scope);
+    return yield* connect(options).pipe(
+      Scope.provide(connectionScope),
+      Effect.provideContext(spawner),
+      Effect.onExit((exit) =>
+        Exit.isFailure(exit) ? Scope.close(connectionScope, exit) : Effect.void,
+      ),
+    );
+  });
+
+  const connection = connecting.withPermit(
+    Effect.suspend(() =>
+      current?.isOpen()
+        ? Effect.succeed(current)
+        : Effect.tap(open, (opened) =>
+            Effect.sync(() => {
+              current = opened;
+            }),
+          ),
+    ),
+  );
+
+  const listModels = Effect.gen(function* () {
+    const { request } = yield* connection;
+    const models: ListedModel[] = [];
+    let cursor: string | null | undefined = null;
+    do {
+      const page: Result<"model/list"> = yield* request("model/list", { cursor });
+      models.push(...page.data);
+      cursor = page.nextCursor;
+    } while (cursor);
+    return models.filter(({ hidden }) => !hidden).map(toModel);
+  });
+
+  const client: CodexClient = {
+    isSignedIn: Effect.map(
+      Effect.flatMap(connection, ({ request }) => request("account/read", {})),
+      ({ account }) => account !== null,
+    ),
+    listModels,
+    streamChat: (request) =>
+      Stream.unwrap(Effect.map(connection, (opened) => streamChat(opened, request))),
+  };
+  return client;
+});

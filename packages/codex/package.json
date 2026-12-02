@@ -1,0 +1,11 @@
+{
+  "name": "@jaquelene/codex",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./client": "./src/client.ts"
+  },
+  "dependencies": {
+    "effect": "catalog:"
+  }
+}
