@@ -2,6 +2,7 @@ import { ipcRenderer, webFrame } from "electron";
 import {
   connectChannel,
   readyChannel,
+  settingsChannel,
   themeChannel,
   zoomChannel,
   zoomStepChannel,
@@ -31,4 +32,8 @@ window.addEventListener("message", ({ source, data, ports }) => {
 
 ipcRenderer.on(zoomStepChannel, (_event, step: unknown) => {
   window.postMessage({ type: zoomStepChannel, step }, "*");
+});
+
+ipcRenderer.on(settingsChannel, () => {
+  window.postMessage({ type: settingsChannel }, "*");
 });

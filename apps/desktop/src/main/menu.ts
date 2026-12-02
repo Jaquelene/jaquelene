@@ -1,5 +1,5 @@
 import { BrowserWindow, Menu, type MenuItemConstructorOptions } from "electron";
-import { zoomStepChannel } from "#bridge/channel.ts";
+import { settingsChannel, zoomStepChannel } from "#bridge/channel.ts";
 import type { ZoomStep } from "#bridge/zoom.ts";
 
 function zoomItem(label: string, accelerator: string, step: ZoomStep): MenuItemConstructorOptions {
@@ -13,7 +13,26 @@ function zoomItem(label: string, accelerator: string, step: ZoomStep): MenuItemC
 export function installMenu() {
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
-      { role: "appMenu" },
+      {
+        role: "appMenu",
+        submenu: [
+          { role: "about" },
+          { type: "separator" },
+          {
+            label: "Settings…",
+            accelerator: "CommandOrControl+,",
+            click: () => BrowserWindow.getFocusedWindow()?.webContents.send(settingsChannel),
+          },
+          { type: "separator" },
+          { role: "services" },
+          { type: "separator" },
+          { role: "hide" },
+          { role: "hideOthers" },
+          { role: "unhide" },
+          { type: "separator" },
+          { role: "quit" },
+        ],
+      },
       { role: "fileMenu" },
       { role: "editMenu" },
       {
