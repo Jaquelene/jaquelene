@@ -1,6 +1,7 @@
 import baidu from "@lobehub/icons-static-svg/icons/baidu.svg?inline";
 import bytedance from "@lobehub/icons-static-svg/icons/bytedance-color.svg?inline";
 import claude from "@lobehub/icons-static-svg/icons/claude-color.svg?inline";
+import codex from "@lobehub/icons-static-svg/icons/codex-color.svg?inline";
 import cohere from "@lobehub/icons-static-svg/icons/cohere-color.svg?inline";
 import deepseek from "@lobehub/icons-static-svg/icons/deepseek-color.svg?inline";
 import google from "@lobehub/icons-static-svg/icons/google-color.svg?inline";
@@ -37,6 +38,7 @@ function monochrome(src: string): Logo {
 
 const providerLogos: Record<ProviderId, Logo> = {
   openrouter: color(openRouterLight, openRouterDark),
+  codex: color(codex),
 };
 
 export const logos: Partial<Record<string, Logo>> = {
