@@ -36,28 +36,24 @@ export const makeCodexClient = Effect.fnUntraced(function* (options: ServerOptio
   const scope = yield* Effect.scope;
   const spawner = yield* Effect.context<ChildProcessSpawner.ChildProcessSpawner>();
   const connecting = yield* Semaphore.make(1);
-  let current: Connection | undefined;
+  let current: { readonly connection: Connection; readonly scope: Scope.Closeable } | undefined;
 
   const open = Effect.gen(function* () {
+    if (current) yield* Scope.close(current.scope, Exit.succeed(undefined));
+    current = undefined;
     const connectionScope = yield* Scope.fork(scope);
-    return yield* connect(options).pipe(
+    const connection = yield* connect(options).pipe(
       Scope.provide(connectionScope),
       Effect.provideContext(spawner),
-      Effect.onExit((exit) =>
-        Exit.isFailure(exit) ? Scope.close(connectionScope, exit) : Effect.void,
-      ),
+      Effect.onError((cause) => Scope.close(connectionScope, Exit.failCause(cause))),
     );
+    current = { connection, scope: connectionScope };
+    return connection;
   });
 
   const connection = connecting.withPermit(
     Effect.suspend(() =>
-      current?.isOpen()
-        ? Effect.succeed(current)
-        : Effect.tap(open, (opened) =>
-            Effect.sync(() => {
-              current = opened;
-            }),
-          ),
+      current?.connection.isOpen() ? Effect.succeed(current.connection) : open,
     ),
   );
 
@@ -74,10 +70,11 @@ export const makeCodexClient = Effect.fnUntraced(function* (options: ServerOptio
   });
 
   const client: CodexClient = {
-    isSignedIn: Effect.map(
-      Effect.flatMap(connection, ({ request }) => request("account/read", {})),
-      ({ account }) => account !== null,
-    ),
+    isSignedIn: Effect.gen(function* () {
+      const { request } = yield* connection;
+      const { account } = yield* request("account/read", {});
+      return account !== null;
+    }),
     listModels,
     streamChat: (request) =>
       Stream.unwrap(Effect.map(connection, (opened) => streamChat(opened, request))),
