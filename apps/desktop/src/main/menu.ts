@@ -1,0 +1,36 @@
+import { BrowserWindow, Menu, type MenuItemConstructorOptions } from "electron";
+import { zoomStepChannel } from "#bridge/channel.ts";
+import type { ZoomStep } from "#bridge/zoom.ts";
+
+function zoomItem(label: string, accelerator: string, step: ZoomStep): MenuItemConstructorOptions {
+  return {
+    label,
+    accelerator,
+    click: () => BrowserWindow.getFocusedWindow()?.webContents.send(zoomStepChannel, step),
+  };
+}
+
+export function installMenu() {
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      { role: "appMenu" },
+      { role: "fileMenu" },
+      { role: "editMenu" },
+      {
+        label: "View",
+        submenu: [
+          { role: "reload" },
+          { role: "forceReload" },
+          { role: "toggleDevTools" },
+          { type: "separator" },
+          zoomItem("Actual Size", "CommandOrControl+0", "reset"),
+          zoomItem("Zoom In", "CommandOrControl+=", "in"),
+          zoomItem("Zoom Out", "CommandOrControl+-", "out"),
+          { type: "separator" },
+          { role: "togglefullscreen" },
+        ],
+      },
+      { role: "windowMenu" },
+    ]),
+  );
+}

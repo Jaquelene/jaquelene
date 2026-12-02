@@ -20,6 +20,7 @@ import { CommandPalette } from "#renderer/command-palette/command-palette.tsx";
 import { SearchButton } from "#renderer/command-palette/search-button.tsx";
 import { DeleteNotesDialog } from "#renderer/notes/delete-notes-dialog.tsx";
 import { NoteDialog } from "#renderer/notes/note-dialog.tsx";
+import { useApplyInterfaceSize } from "#renderer/preferences/interface-size.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
 import { UpdateAnnouncement } from "#renderer/updater/update-announcement.ts";
 import { UpdateButton } from "#renderer/updater/update-button.tsx";
@@ -27,6 +28,7 @@ import { UpdateButton } from "#renderer/updater/update-button.tsx";
 export function AppShell() {
   useAnnounceReady();
   useConfineHeldPress();
+  useApplyInterfaceSize();
   useApplyPointerCursors();
   useApplyChatTextStyle();
   const sidebar = useSidebar();

@@ -3,6 +3,7 @@ import path from "node:path";
 import { app, BrowserWindow, shell } from "electron";
 import { readyChannel } from "#bridge/channel.ts";
 import { getBackgroundColor } from "#main/theme.ts";
+import { followZoom, minWindowSize, trafficLightPosition } from "#main/zoom.ts";
 
 const readyTimeoutMs = 3000;
 const devServerUrl = app.isPackaged ? undefined : process.env.VITE_DEV_SERVER_URL;
@@ -19,14 +20,14 @@ export async function createWindow() {
     windowStatePersistence: true,
     width: 1280,
     height: 800,
-    minWidth: 720,
-    minHeight: 480,
+    minWidth: minWindowSize.width,
+    minHeight: minWindowSize.height,
     show: false,
     backgroundColor: getBackgroundColor(),
     ...(process.platform === "darwin" && {
       titleBarStyle: "hidden",
       titleBarOverlay: true,
-      trafficLightPosition: { x: 18, y: 23 },
+      trafficLightPosition,
     }),
     webPreferences: {
       preload: path.join(import.meta.dirname, "preload.cjs"),
@@ -37,6 +38,7 @@ export async function createWindow() {
   });
 
   void showWhenReady(window);
+  followZoom(window);
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("https://")) void shell.openExternal(url);
     return { action: "deny" };
