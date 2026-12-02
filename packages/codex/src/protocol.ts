@@ -58,10 +58,7 @@ export const Notification = Schema.Union([
   Schema.TaggedStruct("item/reasoning/summaryTextDelta", Delta),
   Schema.TaggedStruct("thread/tokenUsage/updated", {
     threadId: Schema.String,
-    tokenUsage: Schema.Struct({
-      total: TokenUsage,
-      modelContextWindow: nullable(Schema.Number),
-    }),
+    tokenUsage: Schema.Struct({ total: TokenUsage }),
   }),
   Schema.TaggedStruct("turn/completed", {
     threadId: Schema.String,

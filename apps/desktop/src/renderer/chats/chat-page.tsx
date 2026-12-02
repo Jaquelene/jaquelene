@@ -129,7 +129,7 @@ export function ChatPage({ loadedChat, draft, usage, onDeleteAll }: Props) {
           <ChatDetails
             messages={messages}
             usage={usage}
-            contextLimit={modelSelection.selected?.model.contextLength}
+            contextLimit={modelSelection.selected?.model.contextLength ?? undefined}
           />
         }
       >

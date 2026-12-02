@@ -1,3 +1,4 @@
+import { NodeChildProcessSpawner, NodeFileSystem, NodePath } from "@effect/platform-node-shared";
 import { layerServerProtocol, type ServerPort } from "@jaquelene/port-rpc/server";
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
@@ -23,6 +24,10 @@ import { layerDatabase } from "#main/storage/database.ts";
 import { Theme } from "#main/theme.ts";
 import { Updater } from "#main/updater.ts";
 import { UsageStore } from "#main/usage/usage-store.ts";
+
+const layerChildProcesses = NodeChildProcessSpawner.layer.pipe(
+  Layer.provide([NodeFileSystem.layer, NodePath.layer]),
+);
 
 function listenForPorts(accept: (port: ServerPort) => void) {
   return listen(ipcMain, connectChannel, ({ ports: [port] }: IpcMainEvent) => {
@@ -92,7 +97,7 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
   Layer.provide([CampaignStore.layer, ChatStore.layer, NoteStore.layer]),
   Layer.provide([OpenRouter.layer, UsageStore.layer]),
   Layer.provide(layerDatabase),
-  Layer.provide(FetchHttpClient.layer),
+  Layer.provide([FetchHttpClient.layer, layerChildProcesses]),
   Layer.provide(layerServerProtocol(listenForPorts)),
   Layer.tapCause((cause) => Effect.logError("The backend couldn't start", cause)),
   Layer.provide(layerLog),

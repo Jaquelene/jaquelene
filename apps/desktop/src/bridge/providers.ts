@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-export const ProviderId = Schema.Literals(["openrouter"]);
+export const ProviderId = Schema.Literals(["openrouter", "codex"]);
 export type ProviderId = typeof ProviderId.Type;
 
 export const Effort = Schema.Literals(["none", "minimal", "low", "medium", "high", "xhigh", "max"]);
@@ -36,7 +36,7 @@ export const Model = Schema.Struct({
   id: Schema.String,
   maker: Brand,
   name: Schema.String,
-  contextLength: Schema.Number,
+  contextLength: Schema.NullOr(Schema.Number),
   pricing: Pricing,
   capabilities: Schema.Array(Capability),
   efforts: Schema.Array(Effort),
