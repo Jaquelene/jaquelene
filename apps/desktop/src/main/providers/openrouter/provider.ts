@@ -1,7 +1,12 @@
-import { type ChatError, type ChatErrorReason, streamChat } from "@jaquelene/openrouter/chat";
+import {
+  type ChatChunk,
+  type ChatError,
+  type ChatErrorReason,
+  streamChat,
+} from "@jaquelene/openrouter/chat";
 import { Effect, Stream } from "effect";
 import { HttpClient } from "effect/http";
-import { type ChatProvider, ReplyError } from "#main/providers/chat-provider.ts";
+import { type ChatProvider, ReplyError, type ReplyEvent } from "#main/providers/chat-provider.ts";
 import { makeOpenRouterModels } from "#main/providers/openrouter/models.ts";
 import { OpenRouter } from "#main/providers/openrouter/openrouter.ts";
 
@@ -31,6 +36,23 @@ function toReplyError({ reason, detail }: ChatError) {
   });
 }
 
+function toReplyEvents<E, R>(chunks: Stream.Stream<ChatChunk, E, R>) {
+  return Stream.suspend(() => {
+    let isServed = false;
+    return Stream.flatMap(chunks, ({ text, thinking, upstreamProvider, generationId, usage }) => {
+      const events: ReplyEvent[] = [];
+      if (!isServed && (upstreamProvider || generationId)) {
+        isServed = true;
+        events.push({ _tag: "Served", upstreamProvider, generationId });
+      }
+      if (thinking) events.push({ _tag: "Thinking", text: thinking });
+      if (text) events.push({ _tag: "Text", text });
+      if (usage) events.push({ _tag: "Usage", usage });
+      return Stream.fromIterable(events);
+    });
+  });
+}
+
 export const makeOpenRouterProvider = Effect.gen(function* () {
   const http = yield* HttpClient.HttpClient;
   const openRouter = yield* OpenRouter;
@@ -50,9 +72,9 @@ export const makeOpenRouterProvider = Effect.gen(function* () {
     reply: ({ chatId, model, effort, messages }) =>
       Stream.fromEffect(requireAccount).pipe(
         Stream.flatMap((account) =>
-          Stream.mapError(
-            streamChat({ ...account, model, effort, messages, sessionId: chatId }),
-            toReplyError,
+          streamChat({ ...account, model, effort, messages, sessionId: chatId }).pipe(
+            Stream.mapError(toReplyError),
+            toReplyEvents,
           ),
         ),
         Stream.provideService(HttpClient.HttpClient, http),

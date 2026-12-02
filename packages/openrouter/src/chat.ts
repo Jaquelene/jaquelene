@@ -156,6 +156,8 @@ const readChunk = Effect.fnUntraced(function* (data: string) {
   };
 });
 
+export type ChatChunk = Effect.Success<ReturnType<typeof readChunk>>;
+
 export function streamChat(request: ChatRequest) {
   return Stream.suspend(() => {
     let finishReason: string | null = null;

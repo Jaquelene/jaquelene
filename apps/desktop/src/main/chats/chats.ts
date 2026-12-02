@@ -23,10 +23,10 @@ import { ChatContexts } from "#main/chats/chat-contexts.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { createMessage } from "#main/chats/create-message.ts";
 import { makePendingReplies } from "#main/chats/pending-replies.ts";
-import { ChatProviders, type ReplyChunk, ReplyError } from "#main/providers/chat-provider.ts";
+import { ChatProviders, type ReplyEvent, ReplyError } from "#main/providers/chat-provider.ts";
 
 const updateInterval = "33 millis";
-const maxChunksPerUpdate = 256;
+const maxEventsPerUpdate = 256;
 
 interface NewMessage {
   readonly text: string;
@@ -41,12 +41,16 @@ function createReply() {
   return createMessage({ role: "assistant", status: "streaming", text: "" });
 }
 
-function addChunk(reply: ChatMessage, chunk: ReplyChunk): ChatMessage {
-  return {
-    ...reply,
-    thinking: reply.thinking + chunk.thinking,
-    text: reply.text + chunk.text,
-  };
+type WritingEvent = Extract<ReplyEvent, { _tag: "Text" | "Thinking" }>;
+
+function isWriting(event: ReplyEvent): event is WritingEvent {
+  return event._tag === "Text" || event._tag === "Thinking";
+}
+
+function addWriting(reply: ChatMessage, { _tag, text }: WritingEvent): ChatMessage {
+  return _tag === "Text"
+    ? { ...reply, text: reply.text + text }
+    : { ...reply, thinking: reply.thinking + text };
 }
 
 function getOutcome(exit: Exit.Exit<unknown, ReplyError>): Pick<ChatMessage, "status" | "error"> {
@@ -153,9 +157,10 @@ export class Chats extends Context.Service<
         const messages = buildRequestMessages(context, yield* store.messages(chatId));
 
         yield* providers[provider].reply({ chatId, messageId, model, effort, messages }).pipe(
-          Stream.groupedWithin(maxChunksPerUpdate, updateInterval),
-          Stream.runForEach((chunks) =>
-            changeReply(chatId, (reply) => chunks.reduce(addChunk, reply)),
+          Stream.filter(isWriting),
+          Stream.groupedWithin(maxEventsPerUpdate, updateInterval),
+          Stream.runForEach((events) =>
+            changeReply(chatId, (reply) => events.reduce(addWriting, reply)),
           ),
         );
         if (!replies.get(chatId)?.text) {
