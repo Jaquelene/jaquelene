@@ -84,7 +84,7 @@ type ListProps = Pick<Props, "selected" | "searchRef" | "onChoose">;
 function ProviderView({ provider, ...list }: ListProps & { provider: Provider }) {
   const { models } = provider;
   if (models._tag === "Loading") return <ModelListSkeleton />;
-  if (models._tag !== "Ready") return <ProviderStatus provider={provider} status={models._tag} />;
+  if (models._tag !== "Ready") return <ProviderStatus provider={provider} models={models} />;
 
   const effort = list.selected?.choice.effort ?? null;
   return (

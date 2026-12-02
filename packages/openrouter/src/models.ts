@@ -22,6 +22,17 @@ function splitName(id: string, fullName: string) {
   return { maker: { id: makerIds[slug] ?? slug, name: makerName }, name };
 }
 
+export interface OpenRouterModel {
+  readonly id: string;
+  readonly maker: { readonly id: string; readonly name: string };
+  readonly name: string;
+  readonly contextLength: number;
+  readonly promptPrice: number;
+  readonly completionPrice: number;
+  readonly capabilities: ReadonlyArray<"vision" | "reasoning">;
+  readonly efforts: ReadonlyArray<Effort>;
+}
+
 const ModelsResponse = Schema.Struct({ data: Schema.Array(Schema.Unknown) });
 
 const ApiModel = Schema.Struct({
@@ -87,7 +98,7 @@ export const listModels = Effect.fnUntraced(function* ({ key, zeroDataRetention 
         !choosesAnotherModel(model) &&
         (!allowedIds || allowedIds.has(model.id)),
     )
-    .map((model) => ({
+    .map((model): OpenRouterModel => ({
       id: model.id,
       ...splitName(model.id, model.name),
       contextLength: model.context_length,

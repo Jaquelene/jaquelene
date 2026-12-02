@@ -5,16 +5,16 @@ import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
 
 interface Props {
   provider: Provider;
-  status: Exclude<ModelsState["_tag"], "Loading" | "Ready">;
+  models: Exclude<ModelsState, { _tag: "Loading" | "Ready" }>;
 }
 
-export function ProviderStatus({ provider, status }: Props) {
+export function ProviderStatus({ provider, models }: Props) {
   return (
     <div className="grid flex-1 place-content-center justify-items-center gap-4 text-center text-muted">
       <BrandLogo brand={provider} />
       <p>
-        {status === "Disconnected"
-          ? `Connect ${provider.name} to use its models`
+        {models._tag === "ActionNeeded"
+          ? models.message
           : `Couldn’t load models from ${provider.name}`}
       </p>
       <Button nativeButton={false} render={<Link to="/settings/providers" />}>
