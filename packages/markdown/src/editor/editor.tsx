@@ -18,7 +18,7 @@ import { createPortal } from "react-dom";
 import type { RenderLink } from "#markdown/custom-link.tsx";
 import { formattingKeymap } from "#markdown/editor/formatting.ts";
 import { hangingIndents } from "#markdown/editor/hanging-indents.ts";
-import { type LinkChip, linkChips } from "#markdown/editor/link-chips.ts";
+import { type FollowLink, type LinkChip, linkChips } from "#markdown/editor/link-chips.ts";
 import { linkDecorations, unstyledLinkMarks } from "#markdown/editor/link-decorations.ts";
 import { linkOpening } from "#markdown/editor/link-opening.ts";
 import { type Trigger, triggers } from "#markdown/editor/triggers.ts";
@@ -82,6 +82,7 @@ interface Props {
   className?: string;
   triggerMenus?: Readonly<Record<string, ComponentType<{ trigger: Trigger }>>>;
   renderLink?: RenderLink;
+  onFollowLink?: FollowLink;
   onChange: (text: string) => void;
   onSubmit?: () => void;
 }
@@ -96,6 +97,7 @@ export function MarkdownEditor({
   className,
   triggerMenus = {},
   renderLink,
+  onFollowLink,
   onChange,
   onSubmit,
 }: Props) {
@@ -108,6 +110,7 @@ export function MarkdownEditor({
   const handleChange = useEffectEvent(onChange);
   const handleSubmit = useEffectEvent(() => onSubmit?.());
   const isChip = useEffectEvent((link: MarkdownLink) => Boolean(renderLink?.(link)));
+  const followLink = useEffectEvent<FollowLink>((link, element) => onFollowLink?.(link, element));
 
   const createView = useEffectEvent((parent: HTMLElement) => {
     const doc = toDocument(defaultValue);
@@ -120,6 +123,7 @@ export function MarkdownEditor({
           triggers(Object.keys(triggerMenus), setTrigger),
           linkChips({
             isChip: (link) => isChip(link),
+            follow: (link, element) => followLink(link, element),
             onMount: (chip) => setChips((current) => [...current, chip]),
             onUnmount: (element) =>
               setChips((current) => current.filter((chip) => chip.element !== element)),

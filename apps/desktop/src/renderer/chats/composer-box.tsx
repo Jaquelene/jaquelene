@@ -3,7 +3,7 @@ import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { type ReactNode, type RefObject, type SubmitEvent, useEffect, useState } from "react";
 import { noteLinkOpener } from "#renderer/editor/openers.ts";
 import { NoteLinkMenu } from "#renderer/notes/note-link-menu.tsx";
-import { renderNoteChip } from "#renderer/notes/note-link.tsx";
+import { renderNoteChip, useFollowNoteLink } from "#renderer/notes/note-link.tsx";
 import type { Store } from "#renderer/store.ts";
 
 const triggerMenus = { [noteLinkOpener]: NoteLinkMenu };
@@ -28,6 +28,7 @@ export function ComposerBox({
   children,
 }: Props) {
   const [initialText] = useState(draft.get);
+  const followNoteLink = useFollowNoteLink();
 
   useEffect(() => {
     const showDraft = () => editor.current?.setText(draft.get());
@@ -52,6 +53,7 @@ export function ComposerBox({
           placeholder={placeholder}
           triggerMenus={triggerMenus}
           renderLink={renderNoteChip}
+          onFollowLink={followNoteLink}
           defaultValue={initialText}
           onChange={draft.set}
           onSubmit={onSubmit}

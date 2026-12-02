@@ -38,7 +38,7 @@
   }
 
   & [data-command-held] {
-    & [data-href] {
+    & :is([data-href], .md-chip) {
       cursor: var(--control-cursor);
     }
 
