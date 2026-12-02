@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Effect, Stream } from "effect";
 import type { ProviderId } from "#bridge/providers.ts";
-import type { ChatProvider, ReplyChunk } from "#main/providers/chat-provider.ts";
+import type { ChatProvider, ReplyEvent } from "#main/providers/chat-provider.ts";
 import type { UsageRecord, UsageStore } from "#main/usage/usage-store.ts";
 
 export function recordUsage(
@@ -26,16 +26,17 @@ export function recordUsage(
           createdAt: Date.now(),
         };
 
-        const save = ({ upstreamProvider, generationId, usage }: ReplyChunk) =>
+        const save = (event: ReplyEvent) =>
           Effect.suspend(() => {
-            if (saved && !usage) return Effect.void;
+            if (event._tag === "Served") {
+              const { upstreamProvider, generationId } = event;
+              record = { ...record, upstreamProvider, generationId };
+            } else if (event._tag === "Usage") {
+              record = { ...record, usage: event.usage };
+            } else if (saved) {
+              return Effect.void;
+            }
             saved = true;
-            record = {
-              ...record,
-              usage,
-              upstreamProvider: upstreamProvider ?? record.upstreamProvider,
-              generationId: generationId ?? record.generationId,
-            };
             return Effect.ignoreCause(store.save(record), { log: true });
           });
 

@@ -13,20 +13,22 @@ export interface ReplyRequest extends Pick<ModelChoice, "model" | "effort"> {
   readonly messages: ReadonlyArray<RequestMessage>;
 }
 
-export interface ReplyChunk {
-  readonly text: string;
-  readonly thinking: string;
-  readonly upstreamProvider: string | null;
-  readonly generationId: string | null;
-  readonly usage: Usage | null;
-}
+export type ReplyEvent =
+  | { readonly _tag: "Text"; readonly text: string }
+  | { readonly _tag: "Thinking"; readonly text: string }
+  | {
+      readonly _tag: "Served";
+      readonly upstreamProvider: string | null;
+      readonly generationId: string | null;
+    }
+  | { readonly _tag: "Usage"; readonly usage: Usage };
 
 export class ReplyError extends Data.TaggedError("ReplyError")<{ readonly message: string }> {}
 
 export interface ChatProvider {
   readonly name: string;
   readonly models: Stream.Stream<ModelsState>;
-  readonly reply: (request: ReplyRequest) => Stream.Stream<ReplyChunk, ReplyError>;
+  readonly reply: (request: ReplyRequest) => Stream.Stream<ReplyEvent, ReplyError>;
 }
 
 export class ChatProviders extends Context.Service<
