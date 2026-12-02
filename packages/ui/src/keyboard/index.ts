@@ -3,18 +3,13 @@ interface Modifiers {
   ctrlKey: boolean;
 }
 
-function isMac() {
-  return document.documentElement.dataset.platform === "mac";
-}
+const isMac = document.documentElement.dataset.platform === "mac";
+const command = isMac ? { label: "⌘", aria: "Meta+" } : { label: "Ctrl+", aria: "Control+" };
 
 export function isCommandKey({ metaKey, ctrlKey }: Modifiers) {
-  return isMac() ? metaKey && !ctrlKey : ctrlKey && !metaKey;
+  return isMac ? metaKey && !ctrlKey : ctrlKey && !metaKey;
 }
 
-export function labelCommandShortcut(key: string) {
-  return isMac() ? `⌘${key}` : `Ctrl+${key}`;
-}
-
-export function describeCommandShortcut(key: string) {
-  return isMac() ? `Meta+${key}` : `Control+${key}`;
+export function commandShortcut(key: string) {
+  return { label: command.label + key, aria: command.aria + key };
 }

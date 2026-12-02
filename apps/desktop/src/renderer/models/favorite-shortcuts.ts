@@ -1,4 +1,4 @@
-import { isCommandKey, labelCommandShortcut } from "@jaquelene/ui/keyboard";
+import { commandShortcut, isCommandKey } from "@jaquelene/ui/keyboard";
 import type { ModelChoice, Provider } from "#bridge/providers.ts";
 import { useFavoriteModels } from "#renderer/models/favorite-models.ts";
 import { findOption, isSameModel, type ModelSelection } from "#renderer/models/model-choice.ts";
@@ -30,6 +30,6 @@ export function useFavoriteShortcutLabels(providers: readonly Provider[]) {
 
   return (choice: ModelChoice) => {
     const index = choices.findIndex((other) => isSameModel(other, choice));
-    return index === -1 ? undefined : labelCommandShortcut(String(index + 1));
+    return index === -1 ? undefined : commandShortcut(String(index + 1)).label;
   };
 }

@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { describeCommandShortcut, labelCommandShortcut } from "@jaquelene/ui/keyboard";
+import { commandShortcut } from "@jaquelene/ui/keyboard";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import {
   type CommandPaletteMode,
@@ -9,14 +9,14 @@ import {
 
 export function PaletteButton({ mode }: { mode: CommandPaletteMode }) {
   const { key, label, icon } = commandPaletteModes[mode];
-  const shortcutKey = key.toUpperCase();
+  const shortcut = commandShortcut(key.toUpperCase());
 
   return (
     <TooltipButton
       label={label}
-      shortcut={labelCommandShortcut(shortcutKey)}
+      shortcut={shortcut.label}
       side="bottom"
-      aria-keyshortcuts={describeCommandShortcut(shortcutKey)}
+      aria-keyshortcuts={shortcut.aria}
       onClick={() => openCommandPalette(mode)}
     >
       <HugeiconsIcon icon={icon} />
