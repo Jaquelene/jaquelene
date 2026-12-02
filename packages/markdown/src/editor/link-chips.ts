@@ -11,6 +11,8 @@ import {
 import { visibleDecorations } from "#markdown/editor/visible-decorations.ts";
 import { getLinkParts, type MarkdownLink, readLink } from "#markdown/syntax.ts";
 
+const chipClass = "md-chip";
+
 export type FollowLink = (link: MarkdownLink, editor: HTMLElement) => void;
 
 export interface LinkChip {
@@ -48,7 +50,7 @@ class ChipWidget extends WidgetType {
 
   override toDOM() {
     const element = document.createElement("span");
-    element.className = "md-chip";
+    element.className = chipClass;
     element.toggleAttribute("data-selected", this.isSelected);
     this.options.onMount({ key: crypto.randomUUID(), link: this.link, element });
     return element;
@@ -114,7 +116,7 @@ export function linkChips(options: Options) {
   }
 
   function findClickedChip(view: EditorView, { target, button }: MouseEvent) {
-    const element = button === 0 && target instanceof Element && target.closest(".md-chip");
+    const element = button === 0 && target instanceof Element && target.closest(`.${chipClass}`);
     return element ? findChip(view, view.posAtDOM(element)) : undefined;
   }
 
