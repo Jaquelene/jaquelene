@@ -5,7 +5,7 @@ import { defaultNoteName } from "#bridge/notes.ts";
 import { noteLinkOpener, slashOpener } from "#renderer/editor/openers.ts";
 import { SlashMenu } from "#renderer/editor/slash-menu.tsx";
 import { EditingNoteId } from "#renderer/notes/editing-note-id.ts";
-import { renderNoteChip } from "#renderer/notes/note-link.tsx";
+import { renderNoteChip, useFollowNoteLink } from "#renderer/notes/note-link.tsx";
 import { NoteLinkMenu } from "#renderer/notes/note-link-menu.tsx";
 import type { OpenNote } from "#renderer/notes/notes.ts";
 import { SaveError } from "#renderer/save-error.tsx";
@@ -22,6 +22,7 @@ interface Props {
 export function NoteEditor({ openNote, autoFocus, scrollId }: Props) {
   const { id, name, text } = useStore(openNote);
   const editor = useRef<MarkdownEditorHandle>(null);
+  const followNoteLink = useFollowNoteLink();
 
   function handleNameKeyDown(event: KeyboardEvent) {
     if (event.nativeEvent.isComposing || event.key !== "Enter") return;
@@ -58,6 +59,7 @@ export function NoteEditor({ openNote, autoFocus, scrollId }: Props) {
             placeholder={`Start writing, type ${noteLinkOpener} to link a note or ${slashOpener} for commands…`}
             triggerMenus={triggerMenus}
             renderLink={renderNoteChip}
+            onFollowLink={followNoteLink}
             defaultValue={text}
             onChange={(newText) => openNote.set({ ...openNote.get(), text: newText })}
           />
