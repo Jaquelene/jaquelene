@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { replaceNoteLinks } from "#bridge/notes.ts";
+import { createNoteLinkReplacer } from "#bridge/notes.ts";
 import { formatTokens } from "#renderer/format-tokens.ts";
 import { notes, type OpenNote } from "#renderer/notes/notes.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
@@ -19,7 +19,7 @@ function formatEstimate(characterCount: number) {
 
 export function NoteDetails({ openNote }: { openNote: OpenNote }) {
   const { text } = useSettledStore(openNote, settleMs);
-  const namedText = replaceNoteLinks(text, useStore(notes) ?? []).trim();
+  const namedText = createNoteLinkReplacer(useStore(notes) ?? [])(text).trim();
   const wordCount = namedText.match(word)?.length ?? 0;
 
   return (
