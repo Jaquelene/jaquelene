@@ -28,10 +28,18 @@ const readSavedModels = Effect.gen(function* () {
   Effect.catch((error) => Effect.as(logFailure("Couldn't read the saved models", error), null)),
 );
 
-function toModel({ promptPrice, completionPrice, ...model }: OpenRouterModel): Model {
+function toModel({
+  promptPricePerMillion,
+  completionPricePerMillion,
+  ...model
+}: OpenRouterModel): Model {
   return {
     ...model,
-    pricing: { _tag: "Metered", inputPerMillion: promptPrice, outputPerMillion: completionPrice },
+    pricing: {
+      _tag: "Metered",
+      inputPerMillion: promptPricePerMillion,
+      outputPerMillion: completionPricePerMillion,
+    },
   };
 }
 

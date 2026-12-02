@@ -27,8 +27,8 @@ export interface OpenRouterModel {
   readonly maker: { readonly id: string; readonly name: string };
   readonly name: string;
   readonly contextLength: number;
-  readonly promptPrice: number;
-  readonly completionPrice: number;
+  readonly promptPricePerMillion: number;
+  readonly completionPricePerMillion: number;
   readonly capabilities: ReadonlyArray<"vision" | "reasoning">;
   readonly efforts: ReadonlyArray<Effort>;
 }
@@ -102,8 +102,8 @@ export const listModels = Effect.fnUntraced(function* ({ key, zeroDataRetention 
       id: model.id,
       ...splitName(model.id, model.name),
       contextLength: model.context_length,
-      promptPrice: model.pricing.prompt * tokensPerPrice,
-      completionPrice: model.pricing.completion * tokensPerPrice,
+      promptPricePerMillion: model.pricing.prompt * tokensPerPrice,
+      completionPricePerMillion: model.pricing.completion * tokensPerPrice,
       capabilities: getCapabilities(model),
       efforts: Effort.literals.filter((effort) =>
         model.reasoning?.supported_efforts?.includes(effort),
