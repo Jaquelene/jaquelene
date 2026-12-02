@@ -19,26 +19,37 @@ function zoomItem(label: string, accelerator: string, step: ZoomStep) {
   return commandItem(label, accelerator, zoomStepChannel, step);
 }
 
+function platformMenus(): MenuItemConstructorOptions[] {
+  const settingsItem = commandItem("Settings…", "CommandOrControl+,", openSettingsChannel);
+  if (process.platform !== "darwin") {
+    return [{ label: "File", submenu: [settingsItem, { type: "separator" }, { role: "quit" }] }];
+  }
+
+  return [
+    {
+      role: "appMenu",
+      submenu: [
+        { role: "about" },
+        { type: "separator" },
+        settingsItem,
+        { type: "separator" },
+        { role: "services" },
+        { type: "separator" },
+        { role: "hide" },
+        { role: "hideOthers" },
+        { role: "unhide" },
+        { type: "separator" },
+        { role: "quit" },
+      ],
+    },
+    { role: "fileMenu" },
+  ];
+}
+
 export function installMenu() {
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
-      {
-        role: "appMenu",
-        submenu: [
-          { role: "about" },
-          { type: "separator" },
-          commandItem("Settings…", "CommandOrControl+,", openSettingsChannel),
-          { type: "separator" },
-          { role: "services" },
-          { type: "separator" },
-          { role: "hide" },
-          { role: "hideOthers" },
-          { role: "unhide" },
-          { type: "separator" },
-          { role: "quit" },
-        ],
-      },
-      { role: "fileMenu" },
+      ...platformMenus(),
       { role: "editMenu" },
       {
         label: "View",
