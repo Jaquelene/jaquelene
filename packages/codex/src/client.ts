@@ -1,11 +1,11 @@
 import { Effect, Exit, Scope, Semaphore, Stream } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
-import { type ChatEvent, type ChatRequest, streamChat } from "./chat.ts";
+import { type ChatEvent, type ChatRequest, makeStreamChat } from "./chat.ts";
 import { type Connection, connect, type ServerOptions } from "./connection.ts";
 import type { CodexError } from "./error.ts";
 import type { Result } from "./protocol.ts";
 
-export type { ChatEvent, ChatRequest, ChatUsage } from "./chat.ts";
+export type { ChatEvent, ChatMessage, ChatRequest, ChatUsage } from "./chat.ts";
 export { CodexError, type CodexErrorReason } from "./error.ts";
 
 export interface CodexModel {
@@ -68,6 +68,8 @@ export const makeCodexClient = Effect.fnUntraced(function* (options: ServerOptio
     } while (cursor);
     return models.filter(({ hidden }) => !hidden).map(toModel);
   });
+
+  const streamChat = makeStreamChat();
 
   const client: CodexClient = {
     isSignedIn: Effect.gen(function* () {

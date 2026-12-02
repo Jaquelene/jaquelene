@@ -9,7 +9,7 @@ import { Effect, Scope, Stream } from "effect";
 import { ChildProcessSpawner } from "effect/process";
 import { type ChatProvider, ReplyError, type ReplyEvent } from "#main/providers/chat-provider.ts";
 import { makeCodexModels } from "#main/providers/codex/models.ts";
-import { toPrompt } from "#main/providers/codex/prompt.ts";
+import { toConversation } from "#main/providers/codex/conversation.ts";
 import { loginShellEnv } from "#main/shell-env.ts";
 import { dataPath } from "#main/storage/data-file.ts";
 
@@ -59,10 +59,10 @@ export const makeCodexProvider = Effect.gen(function* () {
   const provider: ChatProvider = {
     name: "Codex",
     models: yield* makeCodexModels(client),
-    reply: ({ model, effort, messages }) =>
+    reply: ({ chatId, model, effort, messages }) =>
       Stream.unwrap(
         Effect.map(client, ({ streamChat }) =>
-          streamChat({ model, effort, ...toPrompt(messages) }),
+          streamChat({ conversationId: chatId, model, effort, ...toConversation(messages) }),
         ),
       ).pipe(Stream.mapError(toReplyError), Stream.map(toReplyEvent)),
   };
