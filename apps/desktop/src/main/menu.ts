@@ -25,6 +25,7 @@ export function installMenu() {
           { type: "separator" },
           zoomItem("Actual Size", "CommandOrControl+0", "reset"),
           zoomItem("Zoom In", "CommandOrControl+=", "in"),
+          { ...zoomItem("Zoom In", "CommandOrControl+Plus", "in"), visible: false },
           zoomItem("Zoom Out", "CommandOrControl+-", "out"),
           { type: "separator" },
           { role: "togglefullscreen" },
