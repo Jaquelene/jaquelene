@@ -3,7 +3,7 @@ import { Context, Effect, Layer } from "effect";
 import { SqlClient } from "effect/sql";
 import type { CampaignSetup } from "#bridge/campaigns.ts";
 import type { Chat } from "#bridge/chats.ts";
-import { replaceNoteLinks } from "#bridge/notes.ts";
+import { createNoteLinkReplacer } from "#bridge/notes.ts";
 import { type CampaignNote, CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { Chats } from "#main/chats/chats.ts";
@@ -41,7 +41,7 @@ export class Campaigns extends Context.Service<
           if (missingId) return yield* Effect.die(new Error(`Note ${missingId} does not exist`));
 
           const openingNote = included.find(({ id }) => id === openingId);
-          const openingText = replaceNoteLinks(openingNote?.text ?? "", included).trim();
+          const openingText = createNoteLinkReplacer(included)(openingNote?.text ?? "").trim();
           const notes = included
             .filter((note) => note !== openingNote)
             .map((note): CampaignNote => ({ ...note, role: getRole(note.id, setup) }));
