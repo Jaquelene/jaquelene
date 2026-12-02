@@ -41,10 +41,18 @@ export function getAddress(url: string) {
   return removeEscapes(url.replace(/^<(.*)>$/, "$1"));
 }
 
+const openableHref = /^(https?:\/\/|mailto:)/i;
+const emailAddress = /^[^\s@/:]+@[^\s@/:]+\.[^\s@/:]+$/;
+
+function toHref(address: string) {
+  if (/^www\./i.test(address)) return `https://${address}`;
+  if (emailAddress.test(address)) return `mailto:${address}`;
+  return address;
+}
+
 export function getHref(url: string) {
-  const address = getAddress(url);
-  const href = /^www\./i.test(address) ? `https://${address}` : address;
-  return /^https:\/\//i.test(href) && URL.canParse(href) ? href : undefined;
+  const href = toHref(getAddress(url));
+  return openableHref.test(href) && URL.canParse(href) ? href : undefined;
 }
 
 export interface MarkdownLink {
