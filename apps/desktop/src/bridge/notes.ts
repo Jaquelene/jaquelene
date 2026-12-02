@@ -38,11 +38,16 @@ export function findLinkedNoteIds(text: string) {
   return Array.from(text.matchAll(noteLink), ([, , id]) => id);
 }
 
-export function replaceNoteLinks(text: string, notes: readonly NoteSummary[]) {
-  return text.replace(noteLink, (_link, label: string, id: string) => {
-    const note = notes.find((candidate) => candidate.id === id);
-    return note ? getNoteName(note) : label.replace(/\\(.)/g, "$1");
-  });
+export function createNoteLinkReplacer(notes: readonly NoteSummary[]) {
+  const names = new Map<string, string>();
+  for (const note of notes) {
+    if (!names.has(note.id)) names.set(note.id, getNoteName(note));
+  }
+  return (text: string) =>
+    text.replace(
+      noteLink,
+      (_link, label: string, id: string) => names.get(id) ?? label.replace(/\\(.)/g, "$1"),
+    );
 }
 
 const NoteTargets = { noteIds: Schema.Array(Schema.String) };

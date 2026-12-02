@@ -15,7 +15,6 @@ export interface ChatUsage {
   readonly cacheWriteTokens: number;
   readonly outputTokens: number;
   readonly reasoningTokens: number;
-  readonly contextWindow: number | null;
 }
 
 export type ChatEvent =
@@ -30,7 +29,7 @@ function toStep(event: ServerEvent): Effect.Effect<ChatEvent | "Done" | null, Co
     case "item/reasoning/summaryTextDelta":
       return Effect.succeed({ _tag: "Thinking", text: event.delta });
     case "thread/tokenUsage/updated": {
-      const { total, modelContextWindow } = event.tokenUsage;
+      const { total } = event.tokenUsage;
       return Effect.succeed({
         _tag: "Usage",
         usage: {
@@ -39,7 +38,6 @@ function toStep(event: ServerEvent): Effect.Effect<ChatEvent | "Done" | null, Co
           cacheWriteTokens: total.cacheWriteInputTokens,
           outputTokens: total.outputTokens,
           reasoningTokens: total.reasoningOutputTokens,
-          contextWindow: modelContextWindow ?? null,
         },
       });
     }
@@ -82,6 +80,9 @@ export function streamChat(
         summary: "auto",
       });
       let isFinished = false;
+      const finish = Effect.sync(() => {
+        isFinished = true;
+      });
       yield* Effect.addFinalizer(() =>
         isFinished
           ? Effect.void
@@ -90,12 +91,14 @@ export function streamChat(
 
       return Stream.fromSubscription(subscription).pipe(
         Stream.filter((event) => event._tag === "Closed" || event.threadId === threadId),
-        Stream.mapEffect(toStep),
-        Stream.takeWhile((step) => {
-          isFinished = step === "Done";
-          return !isFinished;
-        }),
-        Stream.filter((step): step is ChatEvent => step !== null && step !== "Done"),
+        Stream.mapEffect((event) =>
+          toStep(event).pipe(
+            Effect.tap((step) => (step === "Done" ? finish : Effect.void)),
+            Effect.tapError(() => finish),
+          ),
+        ),
+        Stream.takeWhile((step) => step !== "Done"),
+        Stream.filter((step) => step !== null),
       );
     }),
   );
