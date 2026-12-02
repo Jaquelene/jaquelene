@@ -1,12 +1,7 @@
-interface Modifiers {
-  metaKey: boolean;
-  ctrlKey: boolean;
-}
-
 const isMac = document.documentElement.dataset.platform === "mac";
 const command = isMac ? { label: "⌘", aria: "Meta+" } : { label: "Ctrl+", aria: "Control+" };
 
-export function isCommandKey({ metaKey, ctrlKey }: Modifiers) {
+export function isCommandKey({ metaKey, ctrlKey }: Pick<KeyboardEvent, "metaKey" | "ctrlKey">) {
   return isMac ? metaKey && !ctrlKey : ctrlKey && !metaKey;
 }
 
