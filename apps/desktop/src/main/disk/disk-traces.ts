@@ -4,7 +4,7 @@ import { app, shell } from "electron";
 import type { DiskTracePlace, DiskTrace, DiskTraceKind } from "#bridge/disk.ts";
 import { findFiles, listFiles, measure } from "#main/disk/files.ts";
 import { logFailure } from "#main/log.ts";
-import { isDatabaseFile, measureTables } from "#main/storage/database.ts";
+import { isDatabaseFile, measureTables, type TableSize } from "#main/storage/database.ts";
 import { tryStorage } from "#main/storage/storage-error.ts";
 
 const appFilePattern = /^\.?app\.jaquelene\.desktop(\.|$)/;
@@ -30,10 +30,7 @@ interface Target {
   location?: string;
 }
 
-interface TableSize {
-  name: string;
-  bytes: number;
-}
+type TraceLocation = Omit<DiskTrace, "kind" | "bytes">;
 
 interface Source {
   place: DiskTracePlace;
@@ -47,10 +44,6 @@ function getKind(place: DiskTracePlace, file: string): DiskTraceKind {
   if (place !== "appData") return "other";
 
   return profileCachePattern.test(path.basename(file)) ? "caches" : "other";
-}
-
-function isDatabaseTarget({ place, file }: Target) {
-  return place === "appData" && isDatabaseFile(path.basename(file));
 }
 
 async function findAppData(): Promise<Target[]> {
@@ -119,48 +112,39 @@ function abbreviateHome(file: string, home: string) {
 function splitDatabase(
   bytes: number,
   tables: readonly TableSize[],
-  location: Omit<DiskTrace, "kind" | "bytes">,
+  location: TraceLocation,
 ): DiskTrace[] {
-  const bytesByKind = new Map<DiskTraceKind, number>();
-  let tableBytes = 0;
-  for (const table of tables) {
-    const kind = tableKinds[table.name];
-    if (!kind) continue;
-    tableBytes += table.bytes;
-    bytesByKind.set(kind, (bytesByKind.get(kind) ?? 0) + table.bytes);
-  }
-  bytesByKind.set("other", (bytesByKind.get("other") ?? 0) + Math.max(0, bytes - tableBytes));
-  return Array.from(bytesByKind, ([kind, kindBytes]) => ({ kind, ...location, bytes: kindBytes }));
+  const traces = tables.flatMap(({ name, bytes }) => {
+    const kind = tableKinds[name];
+    return kind ? [{ kind, ...location, bytes }] : [];
+  });
+  const tableBytes = traces.reduce((total, trace) => total + trace.bytes, 0);
+  return [...traces, { kind: "other", ...location, bytes: Math.max(0, bytes - tableBytes) }];
 }
 
 async function findTraces(signal: AbortSignal, tables: readonly TableSize[]) {
   const targets = await findTargets();
   signal.throwIfAborted();
   const home = app.getPath("home");
-  const userData = app.getPath("userData");
   const measured = await Promise.all(
-    targets.map(async (target) => ({ target, bytes: await measure(target.file, signal) })),
+    targets.map(async ({ place, file, location = file }) => ({
+      isDatabase: place === "appData" && isDatabaseFile(path.basename(file)),
+      kind: getKind(place, file),
+      place,
+      path: location,
+      displayPath: abbreviateHome(location, home),
+      bytes: await measure(file, signal),
+    })),
   );
 
-  let databaseBytes = 0;
   const traces: DiskTrace[] = [];
-  for (const { target, bytes } of measured) {
-    if (isDatabaseTarget(target)) {
-      databaseBytes += bytes;
-      continue;
-    }
-    const { place, file, location = file } = target;
-    const displayPath = abbreviateHome(location, home);
-    traces.push({ kind: getKind(place, file), place, path: location, displayPath, bytes });
+  let database: { location: TraceLocation; bytes: number } | undefined;
+  for (const { isDatabase, kind, bytes, ...location } of measured) {
+    if (!isDatabase) traces.push({ kind, ...location, bytes });
+    else database = { location, bytes: bytes + (database?.bytes ?? 0) };
   }
-  const databaseLocation = {
-    place: "appData" as const,
-    path: userData,
-    displayPath: abbreviateHome(userData, home),
-  };
-  const databaseTraces =
-    databaseBytes > 0 ? splitDatabase(databaseBytes, tables, databaseLocation) : [];
-  return [...traces, ...databaseTraces].filter(({ bytes }) => bytes > 0);
+  if (database) traces.push(...splitDatabase(database.bytes, tables, database.location));
+  return traces.filter(({ bytes }) => bytes > 0);
 }
 
 export const diskTraces = Stream.tick(measureInterval).pipe(

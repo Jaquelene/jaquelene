@@ -11,9 +11,14 @@ export function isDatabaseFile(name: string) {
   return name === databaseName || name.startsWith(`${databaseName}-`);
 }
 
+export interface TableSize {
+  name: string;
+  bytes: number;
+}
+
 export const measureTables = Effect.flatMap(
   SqlClient.SqlClient,
-  (sql) => sql<{ name: string; bytes: number }>`
+  (sql) => sql<TableSize>`
     SELECT schema.tbl_name AS name, sum(stat.pgsize) AS bytes
     FROM dbstat AS stat JOIN sqlite_schema AS schema ON schema.name = stat.name
     WHERE stat.aggregate = TRUE
