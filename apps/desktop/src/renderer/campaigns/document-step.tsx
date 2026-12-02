@@ -6,31 +6,31 @@ import { Item } from "@jaquelene/ui/item";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { getEntryName, type EntrySummary } from "#bridge/entries.ts";
-import { EntryOptions } from "#renderer/campaigns/entry-options.tsx";
-import { openEntryDialog } from "#renderer/entries/entry-dialog-state.ts";
-import { createDraftEntry } from "#renderer/entries/entries.ts";
+import { getDocumentName, type DocumentSummary } from "#bridge/documents.ts";
+import { DocumentOptions } from "#renderer/campaigns/document-options.tsx";
+import { openDocumentDialog } from "#renderer/documents/document-dialog-state.ts";
+import { createDraftDocument } from "#renderer/documents/documents.ts";
 
 interface Props {
   label: string;
-  selected: EntrySummary | undefined;
-  entries: readonly EntrySummary[];
+  selected: DocumentSummary | undefined;
+  documents: readonly DocumentSummary[];
   usedIds: ReadonlySet<string | null>;
-  onSelect: (entryId: string | null) => void;
+  onSelect: (documentId: string | null) => void;
 }
 
-export function EntryStep({ label, selected, entries, usedIds, onSelect }: Props) {
+export function DocumentStep({ label, selected, documents, usedIds, onSelect }: Props) {
   const [isChoosing, setIsChoosing] = useState(false);
   const mainControl = useRef<HTMLButtonElement>(null);
   const chooseButton = useRef<HTMLButtonElement>(null);
 
-  function edit(entryId: string) {
-    void openEntryDialog(entryId, () => mainControl.current);
+  function edit(documentId: string) {
+    void openDocumentDialog(documentId, () => mainControl.current);
   }
 
-  function choose(entryId: string) {
+  function choose(documentId: string) {
     setIsChoosing(false);
-    onSelect(entryId);
+    onSelect(documentId);
   }
 
   function clear() {
@@ -46,10 +46,10 @@ export function EntryStep({ label, selected, entries, usedIds, onSelect }: Props
             ref={mainControl}
             variant="ghost"
             className="max-w-60 min-w-0"
-            aria-label={`Edit ${getEntryName(selected)}`}
+            aria-label={`Edit ${getDocumentName(selected)}`}
             onClick={() => edit(selected.id)}
           >
-            <span className="truncate">{getEntryName(selected)}</span>
+            <span className="truncate">{getDocumentName(selected)}</span>
           </Button>
           <TooltipButton label="Clear" onClick={clear}>
             <HugeiconsIcon icon={Cancel01Icon} />
@@ -57,10 +57,10 @@ export function EntryStep({ label, selected, entries, usedIds, onSelect }: Props
         </Item.Control>
       ) : (
         <Item.Control key="empty">
-          <Button ref={mainControl} onClick={() => edit(createDraftEntry(onSelect))}>
+          <Button ref={mainControl} onClick={() => edit(createDraftDocument(onSelect))}>
             New
           </Button>
-          {entries.length > 0 && (
+          {documents.length > 0 && (
             <Button ref={chooseButton} onClick={() => setIsChoosing(true)}>
               Choose
             </Button>
@@ -73,7 +73,7 @@ export function EntryStep({ label, selected, entries, usedIds, onSelect }: Props
           className="w-160"
           finalFocus={() => chooseButton.current ?? mainControl.current}
         >
-          <EntryOptions entries={entries} usedIds={usedIds} onSelect={choose} />
+          <DocumentOptions documents={documents} usedIds={usedIds} onSelect={choose} />
         </Dialog.Content>
       </Dialog.Root>
     </>

@@ -2,7 +2,7 @@
 @import "@jaquelene/ui/styles.css";
 @import "@jaquelene/markdown/styles.css";
 @import "./chats/styles.css";
-@import "./entries/styles.css";
+@import "./documents/styles.css";
 @import "./side-panel/styles.css";
 
 #root {

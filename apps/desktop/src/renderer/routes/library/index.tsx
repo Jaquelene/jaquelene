@@ -1,19 +1,19 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { NoEntries } from "#renderer/entries/no-entries.tsx";
-import { loadEntrySummaries } from "#renderer/entries/entries.ts";
+import { NoDocuments } from "#renderer/documents/no-documents.tsx";
+import { loadDocumentSummaries } from "#renderer/documents/documents.ts";
 
 export const Route = createFileRoute("/library/")({
   staticData: { title: "Library" },
   preload: false,
   gcTime: 0,
   loader: async ({ abortController: { signal } }) => {
-    const [entry] = await loadEntrySummaries(signal);
-    if (!entry) return;
+    const [document] = await loadDocumentSummaries(signal);
+    if (!document) return;
     throw redirect({
-      to: "/library/entries/$entryId",
-      params: { entryId: entry.id },
+      to: "/library/documents/$documentId",
+      params: { documentId: document.id },
       replace: true,
     });
   },
-  component: NoEntries,
+  component: NoDocuments,
 });

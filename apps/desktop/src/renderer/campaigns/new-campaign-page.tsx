@@ -19,11 +19,11 @@ import {
   fillSetup,
 } from "#renderer/campaigns/campaign-draft.ts";
 import { CampaignName } from "#renderer/campaigns/campaign-name.tsx";
-import { EntryStep } from "#renderer/campaigns/entry-step.tsx";
-import { loadEntrySummaries, entries, saveEntries } from "#renderer/entries/entries.ts";
+import { DocumentStep } from "#renderer/campaigns/document-step.tsx";
+import { loadDocumentSummaries, documents, saveDocuments } from "#renderer/documents/documents.ts";
 import { useStore } from "#renderer/store.ts";
 
-const entrySteps = [
+const documentSteps = [
   {
     key: "worldId",
     label: "World",
@@ -41,21 +41,21 @@ const entrySteps = [
   },
 ] as const;
 
-const steps = [{ key: "name", label: "Name" } as const, ...entrySteps];
+const steps = [{ key: "name", label: "Name" } as const, ...documentSteps];
 
 export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignSetup[] }) {
   const navigate = useNavigate();
   const draft = useStore(campaignDraft);
-  const allEntries = useStore(entries) ?? [];
+  const allDocuments = useStore(documents) ?? [];
   const [isStarting, setIsStarting] = useState(false);
   const nextButton = useRef<HTMLButtonElement>(null);
 
-  const setup = fillSetup(draft, pastSetups, allEntries);
+  const setup = fillSetup(draft, pastSetups, allDocuments);
   const chosenIds = Object.values(setup);
   const isNaming = draft.step === "name";
-  const openEntryStep = entrySteps.find(({ key }) => key === draft.step);
-  const [entryStep, setEntryStep] = useState(openEntryStep ?? entrySteps[0]);
-  if (openEntryStep && openEntryStep !== entryStep) setEntryStep(openEntryStep);
+  const openDocumentStep = documentSteps.find(({ key }) => key === draft.step);
+  const [documentStep, setDocumentStep] = useState(openDocumentStep ?? documentSteps[0]);
+  if (openDocumentStep && openDocumentStep !== documentStep) setDocumentStep(openDocumentStep);
   const stepIndex = steps.findIndex(({ key }) => key === draft.step);
   const isLastStep = stepIndex === steps.length - 1;
   const title = draft.title.trim();
@@ -83,9 +83,9 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
   async function start() {
     setIsStarting(true);
     try {
-      await saveEntries();
-      const savedEntries = await loadEntrySummaries();
-      const savedSetup = fillSetup(campaignDraft.get(), pastSetups, savedEntries);
+      await saveDocuments();
+      const savedDocuments = await loadDocumentSummaries();
+      const savedSetup = fillSetup(campaignDraft.get(), pastSetups, savedDocuments);
       const { id: campaignId } = await callBackend((backend) =>
         backend.StartCampaign({ ...savedSetup, title }),
       );
@@ -112,16 +112,16 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
               <Item.Group>
                 <Item.Root>
                   <Item.Content aria-live="polite">
-                    <div>{entryStep.label}</div>
-                    <Item.Description>{entryStep.description}</Item.Description>
+                    <div>{documentStep.label}</div>
+                    <Item.Description>{documentStep.description}</Item.Description>
                   </Item.Content>
-                  <EntryStep
-                    key={entryStep.key}
-                    label={entryStep.label}
-                    selected={allEntries.find(({ id }) => id === setup[entryStep.key])}
-                    entries={allEntries.filter(({ id }) => !chosenIds.includes(id))}
-                    usedIds={new Set(pastSetups.map((past) => past[entryStep.key]))}
-                    onSelect={(entryId) => update({ [entryStep.key]: entryId })}
+                  <DocumentStep
+                    key={documentStep.key}
+                    label={documentStep.label}
+                    selected={allDocuments.find(({ id }) => id === setup[documentStep.key])}
+                    documents={allDocuments.filter(({ id }) => !chosenIds.includes(id))}
+                    usedIds={new Set(pastSetups.map((past) => past[documentStep.key]))}
+                    onSelect={(documentId) => update({ [documentStep.key]: documentId })}
                   />
                 </Item.Root>
               </Item.Group>

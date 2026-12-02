@@ -3,21 +3,21 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
 import { useRef } from "react";
 import { BackToApp } from "#renderer/app-shell/back-to-app.tsx";
-import { EntryList } from "#renderer/entries/entry-list.tsx";
-import { useOpenNewEntry } from "#renderer/entries/use-open-new-entry.ts";
+import { DocumentList } from "#renderer/documents/document-list.tsx";
+import { useOpenNewDocument } from "#renderer/documents/use-open-new-document.ts";
 
 export function LibrarySidebar() {
-  const openNewEntry = useOpenNewEntry();
-  const newEntry = useRef<HTMLButtonElement>(null);
+  const openNewDocument = useOpenNewDocument();
+  const newDocument = useRef<HTMLButtonElement>(null);
 
   return (
     <Nav.Root aria-label="Library">
       <BackToApp />
-      <Nav.Item render={<button ref={newEntry} type="button" />} onClick={openNewEntry}>
+      <Nav.Item render={<button ref={newDocument} type="button" />} onClick={openNewDocument}>
         <HugeiconsIcon icon={NoteAddIcon} />
-        New entry
+        New document
       </Nav.Item>
-      <EntryList focusWhenEmpty={newEntry} />
+      <DocumentList focusWhenEmpty={newDocument} />
     </Nav.Root>
   );
 }

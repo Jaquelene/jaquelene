@@ -6,33 +6,33 @@ import { Dialog } from "@jaquelene/ui/dialog";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { getEntryName } from "#bridge/entries.ts";
+import { getDocumentName } from "#bridge/documents.ts";
 import type { FinalFocus } from "#renderer/final-focus.ts";
 import { ItemTitle } from "#renderer/items/item-title.tsx";
-import { deleteEntriesPrompt } from "#renderer/entries/delete-entries-dialog.tsx";
+import { deleteDocumentsPrompt } from "#renderer/documents/delete-documents-dialog.tsx";
 import {
-  closeEntryDialog,
-  entryDialog,
-  openEntryDialog,
-} from "#renderer/entries/entry-dialog-state.ts";
-import { EntryDetails } from "#renderer/entries/entry-details.tsx";
-import { EntryEditor } from "#renderer/entries/entry-editor.tsx";
-import { entries, type OpenEntry } from "#renderer/entries/entries.ts";
+  closeDocumentDialog,
+  documentDialog,
+  openDocumentDialog,
+} from "#renderer/documents/document-dialog-state.ts";
+import { DocumentDetails } from "#renderer/documents/document-details.tsx";
+import { DocumentEditor } from "#renderer/documents/document-editor.tsx";
+import { documents, type OpenDocument } from "#renderer/documents/documents.ts";
 import { SidePanelPopover } from "#renderer/side-panel/side-panel-popover.tsx";
 import { useStore } from "#renderer/store.ts";
 
-export function EntryDialog() {
+export function DocumentDialog() {
   const router = useRouter();
-  const { isOpen, trail, finalFocus } = useStore(entryDialog);
-  const openEntry = trail.at(-1);
+  const { isOpen, trail, finalFocus } = useStore(documentDialog);
+  const openDocument = trail.at(-1);
 
-  useEffect(() => router.subscribe("onBeforeNavigate", closeEntryDialog), [router]);
+  useEffect(() => router.subscribe("onBeforeNavigate", closeDocumentDialog), [router]);
 
   return (
-    <Dialog.Root open={isOpen} onOpenChange={(open) => !open && closeEntryDialog()}>
-      {openEntry && (
-        <EntryDialogContent
-          openEntry={openEntry}
+    <Dialog.Root open={isOpen} onOpenChange={(open) => !open && closeDocumentDialog()}>
+      {openDocument && (
+        <DocumentDialogContent
+          openDocument={openDocument}
           previousId={trail.at(-2)?.get().id}
           finalFocus={finalFocus}
         />
@@ -42,16 +42,16 @@ export function EntryDialog() {
 }
 
 interface ContentProps {
-  openEntry: OpenEntry;
+  openDocument: OpenDocument;
   previousId: string | undefined;
   finalFocus: FinalFocus;
 }
 
-function EntryDialogContent({ openEntry, previousId, finalFocus }: ContentProps) {
+function DocumentDialogContent({ openDocument, previousId, finalFocus }: ContentProps) {
   const navigate = useNavigate();
-  const entry = useStore(openEntry);
-  const name = getEntryName(entry);
-  const isCreated = useStore(entries)?.some(({ id }) => id === entry.id);
+  const document = useStore(openDocument);
+  const name = getDocumentName(document);
+  const isCreated = useStore(documents)?.some(({ id }) => id === document.id);
 
   return (
     <Dialog.Content
@@ -62,38 +62,41 @@ function EntryDialogContent({ openEntry, previousId, finalFocus }: ContentProps)
     >
       <header className="flex h-12 items-center gap-1 px-3">
         {previousId !== undefined && (
-          <TooltipButton label="Back" onClick={() => void openEntryDialog(previousId)}>
+          <TooltipButton label="Back" onClick={() => void openDocumentDialog(previousId)}>
             <HugeiconsIcon icon={ArrowLeft02Icon} />
           </TooltipButton>
         )}
         <div className="mr-auto min-w-0 pl-1 font-medium">
           {isCreated ? (
-            <ItemTitle id={entry.id} name={name} deletePrompt={deleteEntriesPrompt} />
+            <ItemTitle id={document.id} name={name} deletePrompt={deleteDocumentsPrompt} />
           ) : (
             <span className="block truncate">{name}</span>
           )}
         </div>
-        <SidePanelPopover label="Entry details">
-          <EntryDetails openEntry={openEntry} />
+        <SidePanelPopover label="Document details">
+          <DocumentDetails openDocument={openDocument} />
         </SidePanelPopover>
         {isCreated && (
           <TooltipButton
             label="Open in Library"
             onClick={() =>
-              void navigate({ to: "/library/entries/$entryId", params: { entryId: entry.id } })
+              void navigate({
+                to: "/library/documents/$documentId",
+                params: { documentId: document.id },
+              })
             }
           >
             <HugeiconsIcon icon={BookOpen01Icon} />
           </TooltipButton>
         )}
-        <TooltipButton label="Close" onClick={closeEntryDialog}>
+        <TooltipButton label="Close" onClick={closeDocumentDialog}>
           <HugeiconsIcon icon={Cancel01Icon} />
         </TooltipButton>
       </header>
-      <EntryEditor
-        key={entry.id}
-        openEntry={openEntry}
-        autoFocus={entry.name === "" ? "name" : "text"}
+      <DocumentEditor
+        key={document.id}
+        openDocument={openDocument}
+        autoFocus={document.name === "" ? "name" : "text"}
       />
     </Dialog.Content>
   );

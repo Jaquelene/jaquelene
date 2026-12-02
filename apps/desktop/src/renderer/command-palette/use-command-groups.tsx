@@ -5,11 +5,11 @@ import NoteAddIcon from "@hugeicons-pro/core-stroke-rounded/NoteAddIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { CommandGroup } from "@jaquelene/ui/command-list";
 import { useNavigate } from "@tanstack/react-router";
-import { getEntryName } from "#bridge/entries.ts";
+import { getDocumentName } from "#bridge/documents.ts";
 import { chats } from "#renderer/chats/chats.ts";
 import type { CommandPaletteMode } from "#renderer/command-palette/command-palette-state.ts";
-import { entries } from "#renderer/entries/entries.ts";
-import { useOpenNewEntry } from "#renderer/entries/use-open-new-entry.ts";
+import { documents } from "#renderer/documents/documents.ts";
+import { useOpenNewDocument } from "#renderer/documents/use-open-new-document.ts";
 import { search } from "#renderer/search.ts";
 import { settingsSections } from "#renderer/settings/settings-sections.ts";
 import { useStore } from "#renderer/store.ts";
@@ -22,13 +22,14 @@ function withItems(groups: CommandGroup[]) {
 
 export function useCommandGroups(mode: CommandPaletteMode, query: string): CommandGroup[] {
   const navigate = useNavigate();
-  const openNewEntry = useOpenNewEntry();
+  const openNewDocument = useOpenNewDocument();
 
-  const entryCommands = (useStore(entries) ?? []).map((entry) => ({
-    id: entry.id,
-    label: getEntryName(entry),
+  const documentCommands = (useStore(documents) ?? []).map((document) => ({
+    id: document.id,
+    label: getDocumentName(document),
     icon: <HugeiconsIcon icon={Note01Icon} />,
-    run: () => void navigate({ to: "/library/entries/$entryId", params: { entryId: entry.id } }),
+    run: () =>
+      void navigate({ to: "/library/documents/$documentId", params: { documentId: document.id } }),
   }));
   const campaignCommands = (useStore(chats) ?? []).map((campaign) => ({
     id: campaign.id,
@@ -44,10 +45,10 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
       run: () => void navigate({ to: "/campaigns/new" }),
     },
     {
-      id: "new-entry",
-      label: "New entry",
+      id: "new-document",
+      label: "New document",
       icon: <HugeiconsIcon icon={NoteAddIcon} />,
-      run: () => void openNewEntry(),
+      run: () => void openNewDocument(),
     },
   ];
   const settings = settingsSections.flatMap(({ pages }) =>
@@ -64,13 +65,13 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
   }
   if (query === "") {
     return withItems([
-      { label: "Recent entries", items: entryCommands.slice(0, recentLimit) },
+      { label: "Recent documents", items: documentCommands.slice(0, recentLimit) },
       { label: "Recent campaigns", items: campaignCommands.slice(0, recentLimit) },
       { label: "Actions", items: actions },
     ]);
   }
   return withItems([
-    { label: "Entries", items: search(entryCommands, query) },
+    { label: "Documents", items: search(documentCommands, query) },
     { label: "Campaigns", items: search(campaignCommands, query) },
     { label: "Actions", items: search(actions, query) },
     { label: "Settings", items: search(settings, query) },

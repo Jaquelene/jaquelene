@@ -1,2 +1,2 @@
-export const entryLinkOpener = "@";
+export const documentLinkOpener = "@";
 export const slashOpener = "/";

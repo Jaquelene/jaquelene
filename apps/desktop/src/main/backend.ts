@@ -15,7 +15,7 @@ import { DraftStore } from "#main/chats/draft-store.ts";
 import { diskTraces, showDiskTrace } from "#main/disk/disk-traces.ts";
 import { listen } from "#main/listen.ts";
 import { layerLog } from "#main/log.ts";
-import { EntryStore } from "#main/entries/entry-store.ts";
+import { DocumentStore } from "#main/documents/document-store.ts";
 import { ChatProviders } from "#main/providers/chat-provider.ts";
 import { OpenRouter } from "#main/providers/openrouter/openrouter.ts";
 import { layerChatProviders, watchProviders } from "#main/providers/providers.ts";
@@ -36,7 +36,7 @@ const layerHandlers = BackendRpcs.toLayer(
     const campaignStore = yield* CampaignStore;
     const changelog = yield* Changelog;
     const draftStore = yield* DraftStore;
-    const entryStore = yield* EntryStore;
+    const documentStore = yield* DocumentStore;
     const openRouter = yield* OpenRouter;
     const chatProviders = yield* ChatProviders;
     const chats = yield* Chats;
@@ -64,12 +64,12 @@ const layerHandlers = BackendRpcs.toLayer(
       SaveDraft: ({ chatId, text }) => draftStore.save(chatId, text),
       StopReply: ({ chatId }) => chats.stop(chatId),
       DeleteChats: ({ chatIds }) => chats.delete(chatIds),
-      WatchEntries: () => entryStore.changes,
-      GetEntry: ({ id }) => entryStore.get(id),
-      CreateEntry: (entry) => entryStore.create(entry),
-      SaveEntry: (entry) => entryStore.save(entry),
-      CountLinkingEntries: ({ entryIds }) => entryStore.countLinkingEntries(entryIds),
-      DeleteEntries: ({ entryIds }) => entryStore.delete(entryIds),
+      WatchDocuments: () => documentStore.changes,
+      GetDocument: ({ id }) => documentStore.get(id),
+      CreateDocument: (document) => documentStore.create(document),
+      SaveDocument: (document) => documentStore.save(document),
+      CountLinkingDocuments: ({ documentIds }) => documentStore.countLinkingDocuments(documentIds),
+      DeleteDocuments: ({ documentIds }) => documentStore.delete(documentIds),
       WatchDiskTraces: () => diskTraces,
       ShowDiskTrace: ({ path }) => showDiskTrace(path),
       GetReleaseNotes: ({ from, to }) => changelog.getReleaseNotes(from, to),
@@ -89,7 +89,7 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
   Layer.provide([Campaigns.layer, Changelog.layer, DraftStore.layer, Theme.layer, Updater.layer]),
   Layer.provide(Chats.layer),
   Layer.provide([layerCampaignContexts, layerChatProviders]),
-  Layer.provide([CampaignStore.layer, ChatStore.layer, EntryStore.layer]),
+  Layer.provide([CampaignStore.layer, ChatStore.layer, DocumentStore.layer]),
   Layer.provide([OpenRouter.layer, UsageStore.layer]),
   Layer.provide(layerDatabase),
   Layer.provide(FetchHttpClient.layer),

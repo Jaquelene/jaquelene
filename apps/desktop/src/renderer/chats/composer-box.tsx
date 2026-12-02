@@ -1,12 +1,12 @@
 import { MarkdownEditor, type MarkdownEditorHandle } from "@jaquelene/markdown/editor";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { type ReactNode, type RefObject, type SubmitEvent, useEffect, useState } from "react";
-import { entryLinkOpener } from "#renderer/editor/openers.ts";
-import { EntryLinkMenu } from "#renderer/entries/entry-link-menu.tsx";
-import { renderEntryChip } from "#renderer/entries/entry-link.tsx";
+import { documentLinkOpener } from "#renderer/editor/openers.ts";
+import { DocumentLinkMenu } from "#renderer/documents/document-link-menu.tsx";
+import { renderDocumentChip } from "#renderer/documents/document-link.tsx";
 import type { Store } from "#renderer/store.ts";
 
-const triggerMenus = { [entryLinkOpener]: EntryLinkMenu };
+const triggerMenus = { [documentLinkOpener]: DocumentLinkMenu };
 
 interface Props {
   editor: RefObject<MarkdownEditorHandle | null>;
@@ -51,7 +51,7 @@ export function ComposerBox({
           className="min-h-12 chat-text"
           placeholder={placeholder}
           triggerMenus={triggerMenus}
-          renderLink={renderEntryChip}
+          renderLink={renderDocumentChip}
           defaultValue={initialText}
           onChange={draft.set}
           onSubmit={onSubmit}

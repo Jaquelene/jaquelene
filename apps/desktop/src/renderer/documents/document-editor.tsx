@@ -1,0 +1,68 @@
+import { MarkdownEditor, type MarkdownEditorHandle } from "@jaquelene/markdown/editor";
+import { ScrollArea } from "@jaquelene/ui/scroll-area";
+import { type KeyboardEvent, useRef } from "react";
+import { defaultDocumentName } from "#bridge/documents.ts";
+import { documentLinkOpener, slashOpener } from "#renderer/editor/openers.ts";
+import { SlashMenu } from "#renderer/editor/slash-menu.tsx";
+import { EditingDocumentId } from "#renderer/documents/editing-document-id.ts";
+import { renderDocumentChip } from "#renderer/documents/document-link.tsx";
+import { DocumentLinkMenu } from "#renderer/documents/document-link-menu.tsx";
+import type { OpenDocument } from "#renderer/documents/documents.ts";
+import { SaveError } from "#renderer/save-error.tsx";
+import { useStore } from "#renderer/store.ts";
+
+const triggerMenus = { [documentLinkOpener]: DocumentLinkMenu, [slashOpener]: SlashMenu };
+
+interface Props {
+  openDocument: OpenDocument;
+  autoFocus?: "name" | "text" | undefined;
+  scrollId?: string;
+}
+
+export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
+  const { id, name, text } = useStore(openDocument);
+  const editor = useRef<MarkdownEditorHandle>(null);
+
+  function handleNameKeyDown(event: KeyboardEvent) {
+    if (event.nativeEvent.isComposing || event.key !== "Enter") return;
+    event.preventDefault();
+    editor.current?.focus();
+  }
+
+  return (
+    <EditingDocumentId value={id}>
+      <div className="flex h-full flex-col">
+        <SaveError autosave={openDocument} />
+        <ScrollArea
+          className="document-viewport flex-1"
+          contentClassName="document flex min-h-full flex-col"
+          data-scroll-restoration-id={scrollId}
+        >
+          <input
+            autoFocus={autoFocus === "name"}
+            aria-label="Name"
+            className="document-name bg-transparent font-medium outline-none placeholder:text-muted"
+            placeholder={defaultDocumentName}
+            value={name}
+            onChange={(event) =>
+              openDocument.set({ ...openDocument.get(), name: event.currentTarget.value })
+            }
+            onKeyDown={handleNameKeyDown}
+          />
+          <MarkdownEditor
+            ref={editor}
+            autoFocus={autoFocus === "text"}
+            className="flex-1"
+            label="Text"
+            variant="document"
+            placeholder={`Start writing, type ${documentLinkOpener} to link a document or ${slashOpener} for commands…`}
+            triggerMenus={triggerMenus}
+            renderLink={renderDocumentChip}
+            defaultValue={text}
+            onChange={(newText) => openDocument.set({ ...openDocument.get(), text: newText })}
+          />
+        </ScrollArea>
+      </div>
+    </EditingDocumentId>
+  );
+}

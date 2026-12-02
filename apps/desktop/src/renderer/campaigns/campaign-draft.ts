@@ -1,5 +1,5 @@
 import type { CampaignSetup } from "#bridge/campaigns.ts";
-import type { EntrySummary } from "#bridge/entries.ts";
+import type { DocumentSummary } from "#bridge/documents.ts";
 import { createStore } from "#renderer/store.ts";
 
 interface CampaignDraft extends Partial<CampaignSetup> {
@@ -14,11 +14,12 @@ export const campaignDraft = createStore(emptyCampaignDraft);
 export function fillSetup(
   draft: Partial<CampaignSetup>,
   pastSetups: readonly CampaignSetup[],
-  entries: readonly EntrySummary[],
+  documents: readonly DocumentSummary[],
 ): CampaignSetup {
-  function findUnused(entryId: string | null | undefined, ...usedIds: unknown[]) {
-    const isAvailable = !usedIds.includes(entryId) && entries.some(({ id }) => id === entryId);
-    return entryId && isAvailable ? entryId : null;
+  function findUnused(documentId: string | null | undefined, ...usedIds: unknown[]) {
+    const isAvailable =
+      !usedIds.includes(documentId) && documents.some(({ id }) => id === documentId);
+    return documentId && isAvailable ? documentId : null;
   }
 
   const worldId = findUnused(draft.worldId);

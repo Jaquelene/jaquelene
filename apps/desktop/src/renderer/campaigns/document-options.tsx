@@ -2,22 +2,22 @@ import Note01Icon from "@hugeicons-pro/core-stroke-rounded/Note01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CommandList } from "@jaquelene/ui/command-list";
 import { useState } from "react";
-import { getEntryName, type EntrySummary } from "#bridge/entries.ts";
+import { getDocumentName, type DocumentSummary } from "#bridge/documents.ts";
 import { search } from "#renderer/search.ts";
 
 interface Props {
-  entries: readonly EntrySummary[];
+  documents: readonly DocumentSummary[];
   usedIds: ReadonlySet<string | null>;
-  onSelect: (entryId: string) => void;
+  onSelect: (documentId: string) => void;
 }
 
-export function EntryOptions({ entries, usedIds, onSelect }: Props) {
+export function DocumentOptions({ documents, usedIds, onSelect }: Props) {
   const [query, setQuery] = useState("");
-  const options = entries.map((entry) => ({
-    id: entry.id,
-    label: getEntryName(entry),
+  const options = documents.map((document) => ({
+    id: document.id,
+    label: getDocumentName(document),
     icon: <HugeiconsIcon icon={Note01Icon} />,
-    run: () => onSelect(entry.id),
+    run: () => onSelect(document.id),
   }));
 
   function findOptions(isUsed: boolean) {
@@ -27,12 +27,12 @@ export function EntryOptions({ entries, usedIds, onSelect }: Props) {
 
   const groups = [
     { label: "Used before", items: findOptions(true) },
-    { label: "Entries", items: findOptions(false) },
+    { label: "Documents", items: findOptions(false) },
   ];
 
   return (
     <CommandList
-      placeholder="Choose an entry…"
+      placeholder="Choose a document…"
       emptyMessage="No results"
       query={query}
       onQueryChange={setQuery}

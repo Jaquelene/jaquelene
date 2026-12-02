@@ -2,7 +2,7 @@ import { Markdown } from "@jaquelene/markdown";
 import type { ReactNode } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { Reply } from "#renderer/chats/reply.tsx";
-import { renderEntryLink } from "#renderer/entries/entry-link.tsx";
+import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
 
 interface Props {
   message: ChatMessage;
@@ -17,7 +17,7 @@ export function Message({ message, actions }: Props) {
       <div className="group/message relative">
         {isPrompt ? (
           <div className="ml-auto w-fit max-w-[80%] rounded-2xl bg-bubble px-3.5 py-2 chat-text">
-            <Markdown text={message.text} renderLink={renderEntryLink} />
+            <Markdown text={message.text} renderLink={renderDocumentLink} />
           </div>
         ) : (
           <Reply key={message.id} message={message} />

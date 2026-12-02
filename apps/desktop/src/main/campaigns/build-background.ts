@@ -1,16 +1,16 @@
-import { getEntryName, type EntrySummary, replaceEntryLinks } from "#bridge/entries.ts";
-import type { CampaignEntry } from "#main/campaigns/campaign-store.ts";
+import { getDocumentName, type DocumentSummary, replaceDocumentLinks } from "#bridge/documents.ts";
+import type { CampaignDocument } from "#main/campaigns/campaign-store.ts";
 
 export function buildBackground(
-  campaignEntries: readonly CampaignEntry[],
-  namedEntries: readonly EntrySummary[],
+  campaignDocuments: readonly CampaignDocument[],
+  namedDocuments: readonly DocumentSummary[],
 ) {
-  return campaignEntries
-    .flatMap((entry) => {
-      const text = replaceEntryLinks(entry.text, namedEntries).trim();
+  return campaignDocuments
+    .flatMap((document) => {
+      const text = replaceDocumentLinks(document.text, namedDocuments).trim();
       if (text === "") return [];
-      if (entry.role === "instructions") return text;
-      return `<entry name=${JSON.stringify(getEntryName(entry))}>\n${text}\n</entry>`;
+      if (document.role === "instructions") return text;
+      return `<document name=${JSON.stringify(getDocumentName(document))}>\n${text}\n</document>`;
     })
     .join("\n\n");
 }

@@ -5,7 +5,7 @@ import { ChatPage } from "#renderer/chats/chat-page.tsx";
 import { loadChatUsage } from "#renderer/chats/chat-usage.ts";
 import { loadChat } from "#renderer/chats/chats.ts";
 import { loadDraft } from "#renderer/chats/drafts.ts";
-import { entries } from "#renderer/entries/entries.ts";
+import { documents } from "#renderer/documents/documents.ts";
 import { providers } from "#renderer/providers/providers.ts";
 
 export const Route = createFileRoute("/campaigns/$campaignId")({
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/campaigns/$campaignId")({
       loadChat(campaignId, signal),
       loadDraft(campaignId, signal),
       loadChatUsage(campaignId),
-      entries.load(),
+      documents.load(),
       providers.load(),
     ]);
     if (!loadedChat) throw redirect({ to: "/", replace: true });
