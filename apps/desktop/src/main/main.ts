@@ -2,6 +2,7 @@ import path from "node:path";
 import { ManagedRuntime } from "effect";
 import { app, BrowserWindow, dialog } from "electron";
 import { layerBackend } from "#main/backend.ts";
+import { installMenu } from "#main/menu.ts";
 import { createWindow } from "#main/window.ts";
 
 if (!app.isPackaged) {
@@ -30,6 +31,7 @@ void app.whenReady().then(async () => {
     app.quit();
     return;
   }
+  installMenu();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) void createWindow();
   });
