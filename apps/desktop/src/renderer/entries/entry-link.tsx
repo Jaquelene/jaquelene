@@ -3,21 +3,21 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { MarkdownLink } from "@jaquelene/markdown";
 import { Link, linkOptions, useNavigate } from "@tanstack/react-router";
 import type { MouseEvent } from "react";
-import { findNoteId, getNoteName } from "#bridge/notes.ts";
-import { openNoteDialog } from "#renderer/notes/note-dialog-state.ts";
-import { notes } from "#renderer/notes/notes.ts";
-import { useOpenNoteId } from "#renderer/notes/use-open-note-id.ts";
+import { findEntryId, getEntryName } from "#bridge/entries.ts";
+import { openEntryDialog } from "#renderer/entries/entry-dialog-state.ts";
+import { entries } from "#renderer/entries/entries.ts";
+import { useOpenEntryId } from "#renderer/entries/use-open-entry-id.ts";
 import { useStore } from "#renderer/store.ts";
 
 const chip = "inline-flex max-w-full items-center gap-1 rounded-md bg-fill px-1.5 indent-0";
 
-export function renderNoteLink({ url, label }: MarkdownLink, tabIndex?: number) {
-  const id = findNoteId(url);
-  return id && <NoteLink id={id} label={label} tabIndex={tabIndex} />;
+export function renderEntryLink({ url, label }: MarkdownLink, tabIndex?: number) {
+  const id = findEntryId(url);
+  return id && <EntryLink id={id} label={label} tabIndex={tabIndex} />;
 }
 
-export function renderNoteChip(link: MarkdownLink) {
-  return renderNoteLink(link, -1);
+export function renderEntryChip(link: MarkdownLink) {
+  return renderEntryLink(link, -1);
 }
 
 interface Props {
@@ -26,22 +26,22 @@ interface Props {
   tabIndex: number | undefined;
 }
 
-function NoteLink({ id, label, tabIndex }: Props) {
+function EntryLink({ id, label, tabIndex }: Props) {
   const navigate = useNavigate();
-  const isInLibrary = useOpenNoteId() !== undefined;
-  const note = useStore(notes)?.find((candidate) => candidate.id === id);
+  const isInLibrary = useOpenEntryId() !== undefined;
+  const entry = useStore(entries)?.find((candidate) => candidate.id === id);
   const icon = <HugeiconsIcon icon={Note01Icon} className="size-3.5 shrink-0 text-muted" />;
 
-  if (!note) {
+  if (!entry) {
     return (
-      <span title="This note doesn’t exist" className={`${chip} text-muted line-through`}>
+      <span title="This entry doesn’t exist" className={`${chip} text-muted line-through`}>
         {icon}
         <span className="truncate">{label}</span>
       </span>
     );
   }
 
-  const link = linkOptions({ to: "/library/notes/$noteId", params: { noteId: id } });
+  const link = linkOptions({ to: "/library/entries/$entryId", params: { entryId: id } });
 
   function handleClick(event: MouseEvent<HTMLElement>) {
     if (isInLibrary && !event.metaKey) return;
@@ -52,7 +52,7 @@ function NoteLink({ id, label, tabIndex }: Props) {
     }
     const { currentTarget } = event;
     const editor = currentTarget.closest<HTMLElement>("[contenteditable=true]");
-    void openNoteDialog(id, () => editor ?? currentTarget);
+    void openEntryDialog(id, () => editor ?? currentTarget);
   }
 
   return (
@@ -64,7 +64,7 @@ function NoteLink({ id, label, tabIndex }: Props) {
       className={`${chip} interactive text-inherit no-underline`}
     >
       {icon}
-      <span className="truncate">{getNoteName(note)}</span>
+      <span className="truncate">{getEntryName(entry)}</span>
     </Link>
   );
 }

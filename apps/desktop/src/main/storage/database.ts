@@ -142,6 +142,15 @@ const migrations = Migrator.fromRecord({
       )
     `;
   }),
+  "0008_entries": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE notes RENAME TO entries`;
+    yield* sql`ALTER TABLE campaign_notes RENAME TO campaign_entries`;
+    yield* sql`ALTER TABLE campaign_entries RENAME COLUMN note_id TO entry_id`;
+    for (const table of ["entries", "campaign_entries", "messages", "drafts"]) {
+      yield* sql`UPDATE ${sql(table)} SET text = replace(text, '](note:', '](entry:')`;
+    }
+  }),
 });
 
 const eraseOldDeletedData = Effect.gen(function* () {

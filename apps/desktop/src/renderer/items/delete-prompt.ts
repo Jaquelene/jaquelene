@@ -7,12 +7,12 @@ export interface DeleteRequest {
   finalFocus: FinalFocus;
 }
 
-export function createDeletePrompt(noun: string) {
+export function createDeletePrompt(noun: string, pluralNoun = `${noun}s`) {
   const handle = Dialog.createAlertHandle<DeleteRequest>();
 
   return {
     handle,
-    getNoun: (count: number) => (count === 1 ? noun : `${noun}s`),
+    getNoun: (count: number) => (count === 1 ? noun : pluralNoun),
     open: (items: readonly ListItem[], finalFocus: FinalFocus = () => true) =>
       handle.openWithPayload({ items, finalFocus }),
   };

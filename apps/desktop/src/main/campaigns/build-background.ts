@@ -1,16 +1,16 @@
-import { getNoteName, type NoteSummary, replaceNoteLinks } from "#bridge/notes.ts";
-import type { CampaignNote } from "#main/campaigns/campaign-store.ts";
+import { getEntryName, type EntrySummary, replaceEntryLinks } from "#bridge/entries.ts";
+import type { CampaignEntry } from "#main/campaigns/campaign-store.ts";
 
 export function buildBackground(
-  campaignNotes: readonly CampaignNote[],
-  namedNotes: readonly NoteSummary[],
+  campaignEntries: readonly CampaignEntry[],
+  namedEntries: readonly EntrySummary[],
 ) {
-  return campaignNotes
-    .flatMap((note) => {
-      const text = replaceNoteLinks(note.text, namedNotes).trim();
+  return campaignEntries
+    .flatMap((entry) => {
+      const text = replaceEntryLinks(entry.text, namedEntries).trim();
       if (text === "") return [];
-      if (note.role === "instructions") return text;
-      return `<note name=${JSON.stringify(getNoteName(note))}>\n${text}\n</note>`;
+      if (entry.role === "instructions") return text;
+      return `<entry name=${JSON.stringify(getEntryName(entry))}>\n${text}\n</entry>`;
     })
     .join("\n\n");
 }

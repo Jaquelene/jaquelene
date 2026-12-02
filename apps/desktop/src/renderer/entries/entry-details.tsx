@@ -1,13 +1,13 @@
 import { Schema } from "effect";
 import { useDeferredValue } from "react";
-import { replaceNoteLinks } from "#bridge/notes.ts";
+import { replaceEntryLinks } from "#bridge/entries.ts";
 import { formatTokens } from "#renderer/format-tokens.ts";
-import { notes, type OpenNote } from "#renderer/notes/notes.ts";
+import { entries, type OpenEntry } from "#renderer/entries/entries.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
 import { PanelCard, PanelRow } from "#renderer/side-panel/panel-card.tsx";
 import { useStore } from "#renderer/store.ts";
 
-const openPreference = createPreference("note.panel.statistics", Schema.Boolean, true);
+const openPreference = createPreference("entry.panel.statistics", Schema.Boolean, true);
 const charactersPerToken = 4;
 const word = /[\p{L}\p{M}\p{N}]+(?:['’-][\p{L}\p{M}\p{N}]+)*/gu;
 const countFormat = new Intl.NumberFormat("en");
@@ -17,9 +17,9 @@ function formatEstimate(characterCount: number) {
   return `~${formatTokens(Math.ceil(characterCount / charactersPerToken))}`;
 }
 
-export function NoteDetails({ openNote }: { openNote: OpenNote }) {
-  const { text } = useDeferredValue(useStore(openNote));
-  const namedText = replaceNoteLinks(text, useStore(notes) ?? []).trim();
+export function EntryDetails({ openEntry }: { openEntry: OpenEntry }) {
+  const { text } = useDeferredValue(useStore(openEntry));
+  const namedText = replaceEntryLinks(text, useStore(entries) ?? []).trim();
   const wordCount = namedText.match(word)?.length ?? 0;
 
   return (

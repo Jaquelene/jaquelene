@@ -1,26 +1,26 @@
 import { MarkdownEditor, type MarkdownEditorHandle } from "@jaquelene/markdown/editor";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { type KeyboardEvent, useRef } from "react";
-import { defaultNoteName } from "#bridge/notes.ts";
-import { noteLinkOpener, slashOpener } from "#renderer/editor/openers.ts";
+import { defaultEntryName } from "#bridge/entries.ts";
+import { entryLinkOpener, slashOpener } from "#renderer/editor/openers.ts";
 import { SlashMenu } from "#renderer/editor/slash-menu.tsx";
-import { EditingNoteId } from "#renderer/notes/editing-note-id.ts";
-import { renderNoteChip } from "#renderer/notes/note-link.tsx";
-import { NoteLinkMenu } from "#renderer/notes/note-link-menu.tsx";
-import type { OpenNote } from "#renderer/notes/notes.ts";
+import { EditingEntryId } from "#renderer/entries/editing-entry-id.ts";
+import { renderEntryChip } from "#renderer/entries/entry-link.tsx";
+import { EntryLinkMenu } from "#renderer/entries/entry-link-menu.tsx";
+import type { OpenEntry } from "#renderer/entries/entries.ts";
 import { SaveError } from "#renderer/save-error.tsx";
 import { useStore } from "#renderer/store.ts";
 
-const triggerMenus = { [noteLinkOpener]: NoteLinkMenu, [slashOpener]: SlashMenu };
+const triggerMenus = { [entryLinkOpener]: EntryLinkMenu, [slashOpener]: SlashMenu };
 
 interface Props {
-  openNote: OpenNote;
+  openEntry: OpenEntry;
   autoFocus?: "name" | "text" | undefined;
   scrollId?: string;
 }
 
-export function NoteEditor({ openNote, autoFocus, scrollId }: Props) {
-  const { id, name, text } = useStore(openNote);
+export function EntryEditor({ openEntry, autoFocus, scrollId }: Props) {
+  const { id, name, text } = useStore(openEntry);
   const editor = useRef<MarkdownEditorHandle>(null);
 
   function handleNameKeyDown(event: KeyboardEvent) {
@@ -30,22 +30,22 @@ export function NoteEditor({ openNote, autoFocus, scrollId }: Props) {
   }
 
   return (
-    <EditingNoteId value={id}>
+    <EditingEntryId value={id}>
       <div className="flex h-full flex-col">
-        <SaveError autosave={openNote} />
+        <SaveError autosave={openEntry} />
         <ScrollArea
-          className="note-viewport flex-1"
-          contentClassName="note flex min-h-full flex-col"
+          className="entry-viewport flex-1"
+          contentClassName="entry flex min-h-full flex-col"
           data-scroll-restoration-id={scrollId}
         >
           <input
             autoFocus={autoFocus === "name"}
             aria-label="Name"
-            className="note-name bg-transparent font-medium outline-none placeholder:text-muted"
-            placeholder={defaultNoteName}
+            className="entry-name bg-transparent font-medium outline-none placeholder:text-muted"
+            placeholder={defaultEntryName}
             value={name}
             onChange={(event) =>
-              openNote.set({ ...openNote.get(), name: event.currentTarget.value })
+              openEntry.set({ ...openEntry.get(), name: event.currentTarget.value })
             }
             onKeyDown={handleNameKeyDown}
           />
@@ -55,14 +55,14 @@ export function NoteEditor({ openNote, autoFocus, scrollId }: Props) {
             className="flex-1"
             label="Text"
             variant="document"
-            placeholder={`Start writing, type ${noteLinkOpener} to link a note or ${slashOpener} for commands…`}
+            placeholder={`Start writing, type ${entryLinkOpener} to link an entry or ${slashOpener} for commands…`}
             triggerMenus={triggerMenus}
-            renderLink={renderNoteChip}
+            renderLink={renderEntryChip}
             defaultValue={text}
-            onChange={(newText) => openNote.set({ ...openNote.get(), text: newText })}
+            onChange={(newText) => openEntry.set({ ...openEntry.get(), text: newText })}
           />
         </ScrollArea>
       </div>
-    </EditingNoteId>
+    </EditingEntryId>
   );
 }

@@ -1,22 +1,22 @@
 import { Effect, Layer } from "effect";
-import { replaceNoteLinks } from "#bridge/notes.ts";
+import { replaceEntryLinks } from "#bridge/entries.ts";
 import { buildBackground } from "#main/campaigns/build-background.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { ChatContexts } from "#main/chats/chat-contexts.ts";
-import { NoteStore } from "#main/notes/note-store.ts";
+import { EntryStore } from "#main/entries/entry-store.ts";
 
 export const layerCampaignContexts = Layer.effect(ChatContexts)(
   Effect.gen(function* () {
     const campaignStore = yield* CampaignStore;
-    const noteStore = yield* NoteStore;
+    const entryStore = yield* EntryStore;
 
     return ChatContexts.of({
       get: Effect.fnUntraced(function* (chatId) {
-        const campaignNotes = yield* campaignStore.notes(chatId);
-        const namedNotes = [...campaignNotes, ...(yield* noteStore.list)];
+        const campaignEntries = yield* campaignStore.entries(chatId);
+        const namedEntries = [...campaignEntries, ...(yield* entryStore.list)];
         return {
-          background: buildBackground(campaignNotes, namedNotes),
-          replaceLinks: (text) => replaceNoteLinks(text, namedNotes),
+          background: buildBackground(campaignEntries, namedEntries),
+          replaceLinks: (text) => replaceEntryLinks(text, namedEntries),
         };
       }),
     });

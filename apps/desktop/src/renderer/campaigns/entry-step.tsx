@@ -6,31 +6,31 @@ import { Item } from "@jaquelene/ui/item";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { getNoteName, type NoteSummary } from "#bridge/notes.ts";
-import { NoteOptions } from "#renderer/campaigns/note-options.tsx";
-import { openNoteDialog } from "#renderer/notes/note-dialog-state.ts";
-import { createDraftNote } from "#renderer/notes/notes.ts";
+import { getEntryName, type EntrySummary } from "#bridge/entries.ts";
+import { EntryOptions } from "#renderer/campaigns/entry-options.tsx";
+import { openEntryDialog } from "#renderer/entries/entry-dialog-state.ts";
+import { createDraftEntry } from "#renderer/entries/entries.ts";
 
 interface Props {
   label: string;
-  selected: NoteSummary | undefined;
-  notes: readonly NoteSummary[];
+  selected: EntrySummary | undefined;
+  entries: readonly EntrySummary[];
   usedIds: ReadonlySet<string | null>;
-  onSelect: (noteId: string | null) => void;
+  onSelect: (entryId: string | null) => void;
 }
 
-export function NoteStep({ label, selected, notes, usedIds, onSelect }: Props) {
+export function EntryStep({ label, selected, entries, usedIds, onSelect }: Props) {
   const [isChoosing, setIsChoosing] = useState(false);
   const mainControl = useRef<HTMLButtonElement>(null);
   const chooseButton = useRef<HTMLButtonElement>(null);
 
-  function edit(noteId: string) {
-    void openNoteDialog(noteId, () => mainControl.current);
+  function edit(entryId: string) {
+    void openEntryDialog(entryId, () => mainControl.current);
   }
 
-  function choose(noteId: string) {
+  function choose(entryId: string) {
     setIsChoosing(false);
-    onSelect(noteId);
+    onSelect(entryId);
   }
 
   function clear() {
@@ -46,10 +46,10 @@ export function NoteStep({ label, selected, notes, usedIds, onSelect }: Props) {
             ref={mainControl}
             variant="ghost"
             className="max-w-60 min-w-0"
-            aria-label={`Edit ${getNoteName(selected)}`}
+            aria-label={`Edit ${getEntryName(selected)}`}
             onClick={() => edit(selected.id)}
           >
-            <span className="truncate">{getNoteName(selected)}</span>
+            <span className="truncate">{getEntryName(selected)}</span>
           </Button>
           <TooltipButton label="Clear" onClick={clear}>
             <HugeiconsIcon icon={Cancel01Icon} />
@@ -57,10 +57,10 @@ export function NoteStep({ label, selected, notes, usedIds, onSelect }: Props) {
         </Item.Control>
       ) : (
         <Item.Control key="empty">
-          <Button ref={mainControl} onClick={() => edit(createDraftNote(onSelect))}>
+          <Button ref={mainControl} onClick={() => edit(createDraftEntry(onSelect))}>
             New
           </Button>
-          {notes.length > 0 && (
+          {entries.length > 0 && (
             <Button ref={chooseButton} onClick={() => setIsChoosing(true)}>
               Choose
             </Button>
@@ -73,7 +73,7 @@ export function NoteStep({ label, selected, notes, usedIds, onSelect }: Props) {
           className="w-160"
           finalFocus={() => chooseButton.current ?? mainControl.current}
         >
-          <NoteOptions notes={notes} usedIds={usedIds} onSelect={choose} />
+          <EntryOptions entries={entries} usedIds={usedIds} onSelect={choose} />
         </Dialog.Content>
       </Dialog.Root>
     </>

@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 import { callBackend } from "#renderer/backend/client.ts";
 import type { ListItem } from "#renderer/items/list-item.ts";
 
-export function LinkingNotesWarning({ items }: { items: readonly ListItem[] }) {
+export function LinkingEntriesWarning({ items }: { items: readonly ListItem[] }) {
   const [count, setCount] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
-    const noteIds = items.map(({ id }) => id);
-    callBackend((backend) => backend.CountLinkingNotes({ noteIds }), controller.signal).then(
+    const entryIds = items.map(({ id }) => id);
+    callBackend((backend) => backend.CountLinkingEntries({ entryIds }), controller.signal).then(
       setCount,
       () => undefined,
     );
@@ -18,6 +18,6 @@ export function LinkingNotesWarning({ items }: { items: readonly ListItem[] }) {
   if (count === 0) return null;
   const target = items.length === 1 ? "it" : "them";
   return count === 1
-    ? ` 1 other note links to ${target}.`
-    : ` ${count} other notes link to ${target}.`;
+    ? ` 1 other entry links to ${target}.`
+    : ` ${count} other entries link to ${target}.`;
 }

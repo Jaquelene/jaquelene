@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { callBackend } from "#renderer/backend/client.ts";
 import { NewCampaignPage } from "#renderer/campaigns/new-campaign-page.tsx";
-import { notes } from "#renderer/notes/notes.ts";
+import { entries } from "#renderer/entries/entries.ts";
 
 export const Route = createFileRoute("/campaigns/new")({
   staticData: { title: "New campaign" },
@@ -10,7 +10,7 @@ export const Route = createFileRoute("/campaigns/new")({
   loader: async ({ abortController: { signal } }) => {
     const [pastSetups] = await Promise.all([
       callBackend((backend) => backend.GetCampaignSetups(), signal),
-      notes.load(),
+      entries.load(),
     ]);
     return pastSetups;
   },

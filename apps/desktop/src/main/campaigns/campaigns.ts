@@ -3,15 +3,15 @@ import { Context, Effect, Layer } from "effect";
 import { SqlClient } from "effect/sql";
 import type { CampaignSetup } from "#bridge/campaigns.ts";
 import type { Chat } from "#bridge/chats.ts";
-import { replaceNoteLinks } from "#bridge/notes.ts";
-import { type CampaignNote, CampaignStore } from "#main/campaigns/campaign-store.ts";
+import { replaceEntryLinks } from "#bridge/entries.ts";
+import { type CampaignEntry, CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { Chats } from "#main/chats/chats.ts";
 import { createMessage } from "#main/chats/create-message.ts";
-import { NoteStore } from "#main/notes/note-store.ts";
+import { EntryStore } from "#main/entries/entry-store.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
-function getRole(id: string, setup: CampaignSetup): CampaignNote["role"] {
+function getRole(id: string, setup: CampaignSetup): CampaignEntry["role"] {
   if (id === setup.instructionsId) return "instructions";
   return id === setup.worldId ? "world" : "linked";
 }
@@ -28,23 +28,23 @@ export class Campaigns extends Context.Service<
       const campaignStore = yield* CampaignStore;
       const chats = yield* Chats;
       const chatStore = yield* ChatStore;
-      const noteStore = yield* NoteStore;
+      const entryStore = yield* EntryStore;
 
       return Campaigns.of({
         start: Effect.fnUntraced(function* (title, setup) {
           const { worldId, instructionsId, openingId } = setup;
           const chosenIds = [instructionsId, worldId, openingId].filter((id) => id !== null);
-          const included = yield* noteStore.followLinks(chosenIds);
+          const included = yield* entryStore.followLinks(chosenIds);
           const missingId = chosenIds.find(
             (chosenId) => !included.some(({ id }) => id === chosenId),
           );
-          if (missingId) return yield* Effect.die(new Error(`Note ${missingId} does not exist`));
+          if (missingId) return yield* Effect.die(new Error(`Entry ${missingId} does not exist`));
 
-          const openingNote = included.find(({ id }) => id === openingId);
-          const openingText = replaceNoteLinks(openingNote?.text ?? "", included).trim();
-          const notes = included
-            .filter((note) => note !== openingNote)
-            .map((note): CampaignNote => ({ ...note, role: getRole(note.id, setup) }));
+          const openingEntry = included.find(({ id }) => id === openingId);
+          const openingText = replaceEntryLinks(openingEntry?.text ?? "", included).trim();
+          const entries = included
+            .filter((entry) => entry !== openingEntry)
+            .map((entry): CampaignEntry => ({ ...entry, role: getRole(entry.id, setup) }));
           const chat: Chat = { id: randomUUID(), title, choice: null };
           const messages =
             openingText === ""
@@ -53,7 +53,7 @@ export class Campaigns extends Context.Service<
           yield* chatStore
             .create(chat, messages)
             .pipe(
-              Effect.andThen(campaignStore.create(chat.id, setup, notes)),
+              Effect.andThen(campaignStore.create(chat.id, setup, entries)),
               sql.withTransaction,
               runQuery,
             );

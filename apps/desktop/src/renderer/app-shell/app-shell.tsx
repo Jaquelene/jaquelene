@@ -18,8 +18,8 @@ import { DeleteCampaignsDialog } from "#renderer/campaigns/delete-campaigns-dial
 import { useApplyChatTextStyle } from "#renderer/chats/text-style.ts";
 import { CommandPalette } from "#renderer/command-palette/command-palette.tsx";
 import { PaletteButton } from "#renderer/command-palette/palette-button.tsx";
-import { DeleteNotesDialog } from "#renderer/notes/delete-notes-dialog.tsx";
-import { NoteDialog } from "#renderer/notes/note-dialog.tsx";
+import { DeleteEntriesDialog } from "#renderer/entries/delete-entries-dialog.tsx";
+import { EntryDialog } from "#renderer/entries/entry-dialog.tsx";
 import { useApplyInterfaceSize } from "#renderer/preferences/interface-size.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
 import { UpdateAnnouncement } from "#renderer/updater/update-announcement.ts";
@@ -85,9 +85,9 @@ export function AppShell() {
         </Shell.Panel>
       </Shell.Root>
       <CommandPalette />
-      <NoteDialog />
+      <EntryDialog />
       <DeleteCampaignsDialog />
-      <DeleteNotesDialog />
+      <DeleteEntriesDialog />
       <UpdateAnnouncement />
       <Toaster closeIcon={<HugeiconsIcon icon={Cancel01Icon} />} />
     </Tooltip.Provider>
