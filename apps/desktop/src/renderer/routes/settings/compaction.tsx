@@ -38,14 +38,14 @@ function Compaction() {
       <Item.Group>
         <PreferenceSwitchItem
           preference={compactionEnabled}
-          label="Summarize long chats"
+          label="Compact long chats"
           description="When a chat outgrows its model, earlier messages are replaced with a summary"
         />
         {enabled && (
           <>
             <PreferenceSelectItem
               preference={compactionThreshold}
-              label="Summarize when context is"
+              label="Compact when context is"
               description="Later keeps more word for word, but each reply costs more"
               options={CompactionThreshold.literals}
               getLabel={(threshold) => thresholdLabels[threshold]}
@@ -53,7 +53,7 @@ function Compaction() {
             <PreferenceSelectItem
               preference={compactionRecent}
               label="Recent messages kept word for word"
-              description="How much of the latest conversation is never summarized"
+              description="How much of the latest conversation is never compacted"
               options={RecentLength.literals}
               getLabel={(recent) => recentLabels[recent]}
             />

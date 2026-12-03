@@ -11,6 +11,7 @@ import {
 } from "#bridge/usage.ts";
 import { logFailure } from "#main/log.ts";
 import type { ReplyResult } from "#main/providers/chat-provider.ts";
+import { runQuery } from "#main/storage/run-query.ts";
 import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 import { getPeriodStarts } from "#main/usage/period-starts.ts";
 
@@ -50,6 +51,7 @@ export class UsageStore extends Context.Service<
     readonly save: (record: UsageRecord) => Effect.Effect<void, SqlError.SqlError>;
     readonly watch: (range: UsageRange) => Stream.Stream<UsageSummary | null>;
     readonly watchChat: (chatId: string) => Stream.Stream<ReadonlyArray<ReplyUsage> | null>;
+    readonly lastRequestAt: (chatId: string) => Effect.Effect<number | null>;
   }
 >()("@jaquelene/desktop/UsageStore") {
   static readonly layer = Layer.effect(UsageStore)(
@@ -161,6 +163,13 @@ export class UsageStore extends Context.Service<
           ),
         watch: (range) => reloadAfterSaves(summarize(range)),
         watchChat: (chatId) => reloadAfterSaves(findReplies(chatId)),
+        lastRequestAt: (chatId) =>
+          sql<{ createdAt: number | null }>`
+            SELECT MAX(created_at) AS created_at FROM usage WHERE chat_id = ${chatId}
+          `.pipe(
+            Effect.map(([row]) => row?.createdAt ?? null),
+            runQuery,
+          ),
       });
     }),
   );

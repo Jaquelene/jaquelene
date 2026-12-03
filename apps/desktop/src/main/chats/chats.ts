@@ -18,6 +18,7 @@ import {
   type ChatMessage,
   ChatNotFound,
 } from "#bridge/chats.ts";
+import type { CompactionOutcome } from "#bridge/compaction.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
 import { type CompactionStep, isToolStep, type ReplyStep, type ToolStep } from "#bridge/steps.ts";
 import { buildRequestMessages } from "#main/chats/build-request-messages.ts";
@@ -25,7 +26,7 @@ import { ChatContexts, type ChatTools, type FinishedStatus } from "#main/chats/c
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { createMessage } from "#main/chats/create-message.ts";
 import { makePendingReplies } from "#main/chats/pending-replies.ts";
-import { Compactor } from "#main/compaction/compactor.ts";
+import { type CompactionRequest, Compactor } from "#main/compaction/compactor.ts";
 import {
   ChatProviders,
   getReplyResult,
@@ -155,6 +156,14 @@ export class Chats extends Context.Service<
       chatId: string,
       messageId: string,
     ) => Effect.Effect<void, ChatNotFound | ChatBusy>;
+    readonly offerCompaction: (
+      chatId: string,
+      choice: ModelChoice,
+    ) => Effect.Effect<number | null, ChatNotFound>;
+    readonly compact: (
+      chatId: string,
+      choice: ModelChoice,
+    ) => Effect.Effect<CompactionOutcome | null, ChatNotFound | ChatBusy>;
     readonly stop: (chatId: string) => Effect.Effect<void>;
     readonly delete: (chatIds: ReadonlyArray<string>) => Effect.Effect<void>;
   }
@@ -186,11 +195,21 @@ export class Chats extends Context.Service<
           return chat ? Effect.succeed(chat) : new ChatNotFound();
         });
 
-      const prepareChange = Effect.fnUntraced(function* (chatId: string) {
+      const findIdleChat = Effect.fnUntraced(function* (chatId: string) {
         const chat = yield* findChat(chatId);
         if (replies.get(chatId)?.status === "streaming") return yield* new ChatBusy();
-        yield* replies.save(chatId);
         return chat;
+      });
+
+      const prepareChange = (chatId: string) =>
+        Effect.tap(findIdleChat(chatId), () => replies.save(chatId));
+
+      const compactionRequest = Effect.fnUntraced(function* (
+        { id: chatId, kind }: Chat,
+        choice: ModelChoice,
+      ): Effect.fn.Return<CompactionRequest> {
+        const context = yield* contexts[kind](chatId);
+        return { kind, chatId, choice, context, history: yield* store.messages(chatId) };
       });
 
       const openChat = Effect.fnUntraced(function* (chatId: string) {
@@ -218,21 +237,18 @@ export class Chats extends Context.Service<
         });
 
       const generate = Effect.fnUntraced(function* (
-        { id: chatId, kind }: Chat,
+        chat: Chat,
         messageId: string,
         choice: ModelChoice,
       ) {
+        const chatId = chat.id;
         const { provider, model, effort } = choice;
-        const { tools, ...context } = yield* contexts[kind](chatId);
-        const compacted = yield* compactor.prepare({
-          kind,
-          chatId,
-          messageId,
-          choice,
-          context,
-          history: yield* store.messages(chatId),
-          report: (step) => changeReply(chatId, (reply) => withCompaction(reply, step)),
-        });
+        const request = yield* compactionRequest(chat, choice);
+        const { context } = request;
+        const { tools } = context;
+        const compacted = yield* compactor.prepare(request, (step) =>
+          changeReply(chatId, (reply) => withCompaction(reply, step)),
+        );
         let messages = buildRequestMessages(context, compacted);
 
         const runTool = (chatTools: ChatTools, call: ToolCall) =>
@@ -383,6 +399,16 @@ export class Chats extends Context.Service<
           yield* reopenChat(chatId);
           yield* publishActivity(chatId, "selectVersion");
         }, runExclusively),
+        offerCompaction: (chatId, choice) =>
+          findChat(chatId).pipe(
+            Effect.flatMap((chat) => compactionRequest(chat, choice)),
+            Effect.flatMap(compactor.offer),
+          ),
+        compact: (chatId, choice) =>
+          findIdleChat(chatId).pipe(
+            Effect.flatMap((chat) => compactionRequest(chat, choice)),
+            Effect.flatMap(compactor.compact),
+          ),
         stop: (chatId) => FiberMap.remove(running, chatId).pipe(Semaphore.withPermit(lock)),
         delete: Effect.fnUntraced(function* (chatIds) {
           yield* Effect.forEach(chatIds, (chatId) => FiberMap.remove(running, chatId), {

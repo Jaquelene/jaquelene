@@ -7,6 +7,8 @@ const minFoldShare = 0.1;
 const maxKeepShare = 0.35;
 const summaryShare = 0.08;
 const summaryTokenRange = { min: 1_000, max: 6_000 };
+const offerShare = 0.5;
+const maxOfferTokens = 100_000;
 
 const thresholdShares: Record<CompactionThreshold, number> = {
   early: 0.5,
@@ -67,13 +69,18 @@ function findCut(messages: ReadonlyArray<ChatMessage>, keepTokens: number) {
   return 0;
 }
 
+export function isWorthOffering(budget: Budget, tokens: number) {
+  return tokens >= Math.min(maxOfferTokens, budget.limit * offerShare);
+}
+
 export function planCompaction(
   budget: Budget,
   fixedTokens: number,
   messages: ReadonlyArray<ChatMessage>,
+  force = false,
 ): Plan | null {
   const before = fixedTokens + countMessageTokens(messages);
-  if (before <= budget.limit) return null;
+  if (!force && before <= budget.limit) return null;
   const cut = findCut(messages, budget.keepTokens);
   const fold = messages.slice(0, cut);
   if (fold.length === 0 || countMessageTokens(fold) < budget.limit * minFoldShare) return null;
