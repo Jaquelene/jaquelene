@@ -5,7 +5,7 @@ interface SelectionState {
   anchor: string | undefined;
 }
 
-interface SelectOptions {
+export interface SelectOptions {
   extend: boolean;
   toggle: boolean;
 }
@@ -58,6 +58,11 @@ export function createSelection() {
         const [start, end] = [order.indexOf(from), order.indexOf(id)].sort((a, b) => a - b);
         const range = order.slice(start, end + 1);
         update(new Set(toggle ? [...ids, ...range] : range), from);
+        return;
+      }
+
+      if (!toggle) {
+        update(new Set([id]), id);
         return;
       }
 

@@ -2,37 +2,84 @@ import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
 import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ContextMenu } from "@jaquelene/ui/context-menu";
+import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
-import { type ReactNode, useRef } from "react";
+import { type KeyboardEvent, type MouseEvent, type ReactNode, useRef } from "react";
 import type { Asset } from "#bridge/assets.ts";
 import { assetUrl, getImageName } from "#renderer/assets/assets.ts";
-import { type Box, justify } from "#renderer/assets/justify.ts";
+import { type Box, findNeighbor, justify } from "#renderer/assets/justify.ts";
+import type { SelectOptions } from "#renderer/items/selection.ts";
 import { OptionsMenu } from "#renderer/options-menu.tsx";
 import { useElementWidth } from "#renderer/use-element-width.ts";
 
 const captionHeight = 28;
 const tileGap = 8;
 const layout = { targetHeight: 130, maxHeight: 190, gap: tileGap, rowGap: tileGap + captionHeight };
+const only: SelectOptions = { extend: false, toggle: false };
 
 function aspectOf({ width, height }: Asset) {
   return width > 0 && height > 0 ? Math.min(3, Math.max(0.5, width / height)) : 1;
 }
 
+function findTile(target: EventTarget) {
+  return target instanceof Element ? target.closest<HTMLElement>("[data-tile-index]") : null;
+}
+
 interface Props {
   images: readonly Asset[];
-  selectedId: string | undefined;
-  onSelect: (assetId: string) => void;
+  selectedIds: ReadonlySet<string>;
+  onSelect: (assetId: string, options: SelectOptions) => void;
+  onDeselect?: () => void;
   onOpen?: (assetId: string) => void;
   renderMenu?: (image: Asset) => ReactNode;
 }
 
-export function ImageGrid({ images, selectedId, onSelect, onOpen, renderMenu }: Props) {
+export function ImageGrid({
+  images,
+  selectedIds,
+  onSelect,
+  onDeselect,
+  onOpen,
+  renderMenu,
+}: Props) {
   const container = useRef<HTMLDivElement>(null);
   const width = useElementWidth(container);
   const { boxes, height } = justify(images.map(aspectOf), { width, ...layout });
 
+  function handleKeyDown(event: KeyboardEvent) {
+    const tile = findTile(event.target);
+    if (!tile || event.altKey || isCommandKey(event)) return;
+    const index = Number(tile.dataset.tileIndex);
+    const image = images[index];
+    if (event.key === "Enter" && image && onOpen) {
+      event.preventDefault();
+      onOpen(image.id);
+      return;
+    }
+    const neighbor = findNeighbor(boxes, index, event.key);
+    const target = neighbor === undefined ? undefined : images[neighbor];
+    if (!target) return;
+    event.preventDefault();
+    container.current
+      ?.querySelector<HTMLElement>(`[data-tile-index="${neighbor}"] button`)
+      ?.focus();
+    onSelect(target.id, { extend: event.shiftKey, toggle: false });
+  }
+
+  function handleClick(event: MouseEvent) {
+    const { target, currentTarget } = event;
+    const isBackground =
+      target instanceof Node && currentTarget.contains(target) && !findTile(target);
+    if (isBackground && !event.shiftKey && !isCommandKey(event)) onDeselect?.();
+  }
+
   return (
-    <ScrollArea className="min-h-0 flex-1" contentClassName="p-3">
+    <ScrollArea
+      className="min-h-0 flex-1"
+      contentClassName="p-3"
+      onKeyDown={handleKeyDown}
+      onClick={handleClick}
+    >
       <div ref={container} className="relative" style={{ height: height + captionHeight }}>
         {images.map((image, index) => {
           const box = boxes[index];
@@ -40,10 +87,11 @@ export function ImageGrid({ images, selectedId, onSelect, onOpen, renderMenu }: 
             box && (
               <ImageTile
                 key={image.id}
+                index={index}
                 image={image}
                 box={box}
-                isSelected={image.id === selectedId}
-                onSelect={() => onSelect(image.id)}
+                isSelected={selectedIds.has(image.id)}
+                onSelect={(options) => onSelect(image.id, options)}
                 onOpen={() => onOpen?.(image.id)}
                 menu={renderMenu?.(image)}
               />
@@ -56,28 +104,35 @@ export function ImageGrid({ images, selectedId, onSelect, onOpen, renderMenu }: 
 }
 
 interface TileProps {
+  index: number;
   image: Asset;
   box: Box;
   isSelected: boolean;
-  onSelect: () => void;
+  onSelect: (options: SelectOptions) => void;
   onOpen: () => void;
   menu: ReactNode;
 }
 
-function ImageTile({ image, box, isSelected, onSelect, onOpen, menu }: TileProps) {
+function ImageTile({ index, image, box, isSelected, onSelect, onOpen, menu }: TileProps) {
   const name = getImageName(image);
+
+  function selectIfUnselected() {
+    if (!isSelected) onSelect(only);
+  }
+
   const tile = (
     <div
+      data-tile-index={index}
       className="group absolute"
       style={{ left: box.left, top: box.top, width: box.width }}
-      onContextMenu={onSelect}
+      onContextMenu={selectIfUnselected}
     >
       <button
         type="button"
         aria-pressed={isSelected}
         title={name}
         className="group/tile flex w-full flex-col text-left outline-none"
-        onClick={onSelect}
+        onClick={(event) => onSelect({ extend: event.shiftKey, toggle: isCommandKey(event) })}
         onDoubleClick={onOpen}
       >
         <span
@@ -110,7 +165,11 @@ function ImageTile({ image, box, isSelected, onSelect, onOpen, menu }: TileProps
       </button>
       {menu && (
         <div className="absolute top-1.5 right-1.5 rounded-full bg-overlay opacity-0 shadow-sm transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 group-data-popup-open:opacity-100 has-data-popup-open:opacity-100">
-          <OptionsMenu label={`Options for ${name}`} align="end">
+          <OptionsMenu
+            label={`Options for ${name}`}
+            align="end"
+            onOpenChange={(open) => open && selectIfUnselected()}
+          >
             {menu}
           </OptionsMenu>
         </div>

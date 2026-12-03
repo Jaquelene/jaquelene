@@ -78,7 +78,12 @@ function ImagePickerForm({ action, selectedId: initialId, onPick }: ImagePickReq
         </Dialog.Field>
       )}
       {shown.length > 0 ? (
-        <ImageGrid images={shown} selectedId={selectedId} onSelect={setSelectedId} onOpen={pick} />
+        <ImageGrid
+          images={shown}
+          selectedIds={new Set(selectedId === undefined ? [] : [selectedId])}
+          onSelect={setSelectedId}
+          onOpen={pick}
+        />
       ) : (
         <p className="grid flex-1 place-content-center text-muted">
           {images.length > 0 ? "No images match that search" : "No images yet"}
