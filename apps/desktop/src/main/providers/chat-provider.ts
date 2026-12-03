@@ -16,7 +16,7 @@ export interface ToolDefinition {
 
 export interface ToolServer {
   readonly url: string;
-  readonly headers: Readonly<Record<string, string>>;
+  readonly headersFor: (chatId: string) => Readonly<Record<string, string>>;
 }
 
 export interface ToolSet {

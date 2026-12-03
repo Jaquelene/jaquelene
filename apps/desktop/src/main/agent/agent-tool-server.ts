@@ -2,14 +2,23 @@ import { randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import { Context, Effect, Layer } from "effect";
-import { McpProtocol, McpServer } from "effect/ai";
+import { McpProtocol, McpSchema, McpServer } from "effect/ai";
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { app } from "electron";
 import { AgentToolkit } from "#main/agent/agent-toolkit.ts";
 import type { ToolServer } from "#main/providers/chat-provider.ts";
+import { ToolCaller } from "#main/tools/tool-caller.ts";
 
 const path = "/mcp";
 const tokenBytes = 32;
+const chatHeader = "x-jaquelene-chat";
+
+const IdentifyCaller = McpServer.middleware<{ provides: ToolCaller }>()((effect, { headers }) => {
+  const chatId = headers[chatHeader];
+  return chatId
+    ? Effect.provideService(effect, ToolCaller, { chatId })
+    : Effect.fail(new McpSchema.InvalidRequest({ message: "Missing the chat header." }));
+});
 
 export class AgentToolServer extends Context.Service<AgentToolServer, ToolServer>()(
   "@jaquelene/desktop/AgentToolServer",
@@ -23,7 +32,7 @@ export class AgentToolServer extends Context.Service<AgentToolServer, ToolServer
         version: app.getVersion(),
         path,
         protocols: [McpProtocol.v2025_11_25, McpProtocol.v2025_06_18, McpProtocol.v2025_03_26],
-        registrations: McpServer.toolkit(AgentToolkit),
+        registrations: McpServer.toolkit(AgentToolkit).pipe(Layer.provide(IdentifyCaller.layer)),
       });
 
       const serve = HttpRouter.serve(endpoint, {
@@ -39,7 +48,10 @@ export class AgentToolServer extends Context.Service<AgentToolServer, ToolServer
 
       const address = Layer.effect(AgentToolServer)(
         HttpServer.addressFormattedWith((url) =>
-          Effect.succeed({ url: url + path, headers: { Authorization: authorization } }),
+          Effect.succeed({
+            url: url + path,
+            headersFor: (chatId) => ({ Authorization: authorization, [chatHeader]: chatId }),
+          }),
         ),
       );
 

@@ -1,5 +1,7 @@
 import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
+import FilePlusIcon from "@hugeicons-pro/core-stroke-rounded/FilePlusIcon";
 import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
+import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
 import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
 import Wrench01Icon from "@hugeicons-pro/core-stroke-rounded/Wrench01Icon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
@@ -28,6 +30,15 @@ function useStepLook(step: ToolStep): { icon: IconSvgElement; label: string } {
         label: `Read ${document ? getDocumentName(document) : "a deleted document"}`,
       };
     }
+    case "EditDocument": {
+      const document = documentList?.find(({ id }) => id === step.id);
+      return {
+        icon: PencilEdit02Icon,
+        label: `Proposed an edit to ${document ? getDocumentName(document) : "a deleted document"}`,
+      };
+    }
+    case "CreateDocument":
+      return { icon: FilePlusIcon, label: `Proposed a new document, “${step.name}”` };
     case "ListCampaigns":
       return { icon: CompassIcon, label: "Listed campaigns" };
     case "ReadCampaign":
