@@ -1,5 +1,6 @@
 import { toasts } from "@jaquelene/ui/toast";
 import { Effect } from "effect";
+import { maxAssetBytes } from "#bridge/assets.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 
@@ -13,6 +14,7 @@ function reportRejected(names: readonly string[]) {
 }
 
 async function addFile(file: File) {
+  if (file.size > maxAssetBytes) return null;
   const bytes = new Uint8Array(await file.arrayBuffer());
   return callBackend((backend) =>
     backend.AddAsset({ bytes, name: file.name }).pipe(Effect.orElseSucceed(() => null)),

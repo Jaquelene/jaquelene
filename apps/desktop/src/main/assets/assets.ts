@@ -4,7 +4,7 @@ import path from "node:path";
 import { normalizeImage } from "@jaquelene/imaging";
 import { Context, Duration, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
-import { Asset, UnsupportedAsset } from "#bridge/assets.ts";
+import { Asset, maxAssetBytes, UnsupportedAsset } from "#bridge/assets.ts";
 import { listFiles } from "#main/disk/files.ts";
 import { logFailure } from "#main/log.ts";
 import { dataPath, readDataFile, writeDataFile } from "#main/storage/data-file.ts";
@@ -13,7 +13,6 @@ import { nullIfMissing, tryStorage } from "#main/storage/storage-error.ts";
 import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 
 export const assetDirectory = "assets";
-const maxBytes = 20 * 1024 * 1024;
 const strayGrace = Duration.toMillis("1 day");
 
 function assetFile(assetId: string) {
@@ -84,7 +83,7 @@ export class Assets extends Context.Service<
           Stream.mapEffect(() => runQuery(findAssets(undefined))),
         ),
         add: Effect.fnUntraced(function* (bytes, name) {
-          if (bytes.length > maxBytes) return yield* new UnsupportedAsset();
+          if (bytes.length > maxAssetBytes) return yield* new UnsupportedAsset();
           const image = yield* Effect.promise(() => normalizeImage(bytes).catch(() => null));
           if (!image) return yield* new UnsupportedAsset();
           const { data, mime, width, height } = image;

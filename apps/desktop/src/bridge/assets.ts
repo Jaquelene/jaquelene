@@ -2,10 +2,10 @@ import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 export const assetScheme = "asset";
+export const maxAssetBytes = 20 * 1024 * 1024;
 
-export function assetUrl(assetId: string, pixels?: number) {
-  const url = `${assetScheme}://${assetId}`;
-  return pixels === undefined ? url : `${url}?size=${Math.ceil(pixels)}`;
+export function assetUrl(assetId: string, pixels: number) {
+  return `${assetScheme}://${assetId}?size=${Math.ceil(pixels)}`;
 }
 
 export const Asset = Schema.Struct({
