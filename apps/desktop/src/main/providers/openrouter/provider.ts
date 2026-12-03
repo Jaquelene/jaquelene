@@ -1,9 +1,5 @@
-import {
-  type ChatChunk,
-  type ChatError,
-  type ChatErrorReason,
-  streamChat,
-} from "@jaquelene/openrouter/chat";
+import { type ChatChunk, streamChat } from "@jaquelene/openrouter/chat";
+import type { RequestError, RequestErrorReason } from "@jaquelene/openrouter/error";
 import { Effect, Stream } from "effect";
 import { HttpClient } from "effect/http";
 import {
@@ -17,7 +13,7 @@ import {
 import { makeOpenRouterModels } from "#main/providers/openrouter/models.ts";
 import { OpenRouter } from "#main/providers/openrouter/openrouter.ts";
 
-const failures: Record<ChatErrorReason, ReplyFailure> = {
+const failures: Record<RequestErrorReason, ReplyFailure> = {
   InvalidKey: {
     reason: "setup",
     message: "OpenRouter doesn’t accept your key. Replace it in Settings › Providers.",
@@ -35,13 +31,13 @@ const failures: Record<ChatErrorReason, ReplyFailure> = {
   Failed: { reason: "other", message: "OpenRouter couldn’t finish this reply." },
 };
 
-const reasonsWithDetail: ReadonlySet<ChatErrorReason> = new Set([
+const reasonsWithDetail: ReadonlySet<RequestErrorReason> = new Set([
   "NoProvider",
   "Blocked",
   "Failed",
 ]);
 
-function toReplyError({ reason, detail }: ChatError) {
+function toReplyError({ reason, detail }: RequestError) {
   return makeReplyError(
     failures[reason],
     "OpenRouter",

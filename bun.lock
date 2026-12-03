@@ -69,6 +69,7 @@
       "name": "@jaquelene/image-generation",
       "dependencies": {
         "@jaquelene/codex": "workspace:*",
+        "@jaquelene/openrouter": "workspace:*",
         "effect": "catalog:",
       },
     },

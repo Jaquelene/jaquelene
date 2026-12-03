@@ -1,0 +1,35 @@
+import { Effect, Schema } from "effect";
+import { HttpClientRequest, HttpClientResponse } from "effect/http";
+import { type Account, providerPreferences } from "./account.ts";
+import { asRequestError, failWithResponse, RequestError } from "./error.ts";
+import { optional } from "./optional.ts";
+import { send } from "./request.ts";
+
+export interface ImageRequest extends Account {
+  readonly model: string;
+  readonly prompt: string;
+}
+
+const ImageResponse = Schema.Struct({
+  data: Schema.Array(Schema.Struct({ b64_json: optional(Schema.Uint8ArrayFromBase64) })),
+});
+
+export const generateImage = Effect.fnUntraced(function* (request: ImageRequest) {
+  const response = yield* send(
+    HttpClientRequest.post("/images").pipe(
+      HttpClientRequest.bodyJsonUnsafe({
+        model: request.model,
+        prompt: request.prompt,
+        n: 1,
+        response_format: "b64_json",
+        provider: providerPreferences(request),
+      }),
+    ),
+    request.key,
+  );
+  if (response.status !== 200) return yield* failWithResponse(response);
+  const { data } = yield* HttpClientResponse.schemaBodyJson(ImageResponse)(response);
+  const image = data[0]?.b64_json;
+  if (!image) return yield* new RequestError({ reason: "Failed", detail: "No image returned." });
+  return image;
+}, Effect.mapError(asRequestError));
