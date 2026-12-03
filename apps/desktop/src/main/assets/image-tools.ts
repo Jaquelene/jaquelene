@@ -1,5 +1,5 @@
 import type { ImageGenerationErrorReason } from "@jaquelene/image-generation";
-import { Effect, Schema, Stream } from "effect";
+import { Effect, Option, Schema, Stream } from "effect";
 import { Tool, Toolkit } from "effect/ai";
 import { toolInputs } from "#bridge/steps.ts";
 import { Assets } from "#main/assets/assets.ts";
@@ -11,7 +11,6 @@ const cannotMakeImages =
   "This chat's model can't make images. Tell the user to choose a model that can.";
 
 const failures: Record<ImageGenerationErrorReason, string> = {
-  Unsupported: cannotMakeImages,
   Setup: "The model's provider isn't set up to make images.",
   UsageLimit: "The provider's image limit or credits ran out.",
   RateLimited: "Too many images were requested. Wait a moment before trying again.",
@@ -51,7 +50,7 @@ export const makeImageToolHandlers = Effect.gen(function* () {
           Stream.filter((event) => event._tag === "Generated"),
           Stream.runHead,
         );
-        if (image._tag === "None") return yield* Effect.fail(failures.Failed);
+        if (Option.isNone(image)) return yield* Effect.fail(failures.Failed);
         const assetId = yield* assets.add(image.value.data, name);
         return { assetId };
       }).pipe(

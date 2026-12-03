@@ -187,7 +187,7 @@ export const makeHarnessProvider = <Client extends HarnessClient<Reason>, Reason
         harness.detailedFailures.includes(reason) ? detail : undefined,
       );
 
-    const { images } = harness;
+    const generator = harness.images && Effect.map(client, harness.images);
     const provider: ChatProvider = {
       name: harness.name,
       models: Stream.unwrap(
@@ -214,11 +214,10 @@ export const makeHarnessProvider = <Client extends HarnessClient<Reason>, Reason
           Stream.mapError(toReplyError),
           Stream.flatMap((event) => Stream.fromIterable(toReplyEvents(event))),
         ),
-      images: images && {
-        canGenerate: (model) =>
-          Effect.flatMap(client, (opened) => images(opened).canGenerate(model)),
+      images: generator && {
+        canGenerate: (model) => Effect.flatMap(generator, (images) => images.canGenerate(model)),
         generate: (request) =>
-          Stream.unwrap(Effect.map(client, (opened) => images(opened).generate(request))),
+          Stream.unwrap(Effect.map(generator, (images) => images.generate(request))),
       },
     };
     return provider;

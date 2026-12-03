@@ -39,10 +39,9 @@ const failures: Record<CodexErrorReason, ReplyFailure> = {
 };
 
 function toModel(model: CodexModel, makesImages: boolean) {
-  const capabilities: ReadonlyArray<Capability> = [
-    ...(model.acceptsImages ? ["vision" as const] : []),
-    ...(makesImages ? ["imageGeneration" as const] : []),
-  ];
+  const capabilities: Capability[] = [];
+  if (model.acceptsImages) capabilities.push("vision");
+  if (makesImages) capabilities.push("imageGeneration");
   return toHarnessModel(model, {
     maker: { id: "openai", name: "OpenAI" },
     pricing: { _tag: "Subscription" },

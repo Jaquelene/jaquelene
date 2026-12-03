@@ -10,7 +10,6 @@ export type ImageEvent =
   | { readonly _tag: "Generated"; readonly data: Uint8Array };
 
 export type ImageGenerationErrorReason =
-  | "Unsupported"
   | "Setup"
   | "UsageLimit"
   | "RateLimited"

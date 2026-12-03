@@ -86,7 +86,7 @@ export const makeOpenRouterProvider = Effect.gen(function* () {
 
   const images = yield* makeOpenRouterImageGenerator(
     openRouter.account.pipe(
-      Effect.catch(() => Effect.succeed(null)),
+      Effect.orElseSucceed(() => null),
       Effect.flatMap((account) =>
         account ? Effect.succeed(account) : new ImageGenerationError({ reason: "Setup" }),
       ),
