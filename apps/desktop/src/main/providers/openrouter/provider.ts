@@ -39,7 +39,8 @@ function toReplyError({ reason, detail }: ChatError) {
 function toReplyEvents<E, R>(chunks: Stream.Stream<ChatChunk, E, R>) {
   return Stream.suspend(() => {
     let isServed = false;
-    return Stream.flatMap(chunks, ({ text, thinking, upstreamProvider, generationId, usage }) => {
+    return Stream.flatMap(chunks, (chunk) => {
+      const { text, thinking, toolCalls, upstreamProvider, generationId, usage } = chunk;
       const events: ReplyEvent[] = [];
       if (!isServed && (upstreamProvider || generationId)) {
         isServed = true;
@@ -47,6 +48,7 @@ function toReplyEvents<E, R>(chunks: Stream.Stream<ChatChunk, E, R>) {
       }
       if (thinking) events.push({ _tag: "Thinking", text: thinking });
       if (text) events.push({ _tag: "Text", text });
+      for (const call of toolCalls) events.push({ _tag: "ToolCall", call });
       if (usage) events.push({ _tag: "Usage", usage });
       return Stream.fromIterable(events);
     });
@@ -69,10 +71,10 @@ export const makeOpenRouterProvider = Effect.gen(function* () {
   const provider: ChatProvider = {
     name: "OpenRouter",
     models: yield* makeOpenRouterModels,
-    reply: ({ chatId, model, effort, messages }) =>
+    reply: ({ chatId, model, effort, messages, tools }) =>
       Stream.fromEffect(requireAccount).pipe(
         Stream.flatMap((account) =>
-          streamChat({ ...account, model, effort, messages, sessionId: chatId }).pipe(
+          streamChat({ ...account, model, effort, tools, messages, sessionId: chatId }).pipe(
             Stream.mapError(toReplyError),
             toReplyEvents,
           ),

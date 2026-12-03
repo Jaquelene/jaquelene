@@ -8,6 +8,13 @@ import {
 } from "#bridge/documents.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
+import { maxMatches, snippetLead, snippetLength } from "#main/tools/tool-text.ts";
+
+export const DocumentMatch = Schema.Struct({
+  ...DocumentSummary.fields,
+  snippet: Schema.String,
+});
+export type DocumentMatch = typeof DocumentMatch.Type;
 
 export class DocumentStore extends Context.Service<
   DocumentStore,
@@ -15,6 +22,7 @@ export class DocumentStore extends Context.Service<
     readonly list: Effect.Effect<ReadonlyArray<DocumentSummary>>;
     readonly changes: Stream.Stream<ReadonlyArray<DocumentSummary>>;
     readonly get: (id: string) => Effect.Effect<Document | null>;
+    readonly search: (query: string) => Effect.Effect<ReadonlyArray<DocumentMatch>>;
     readonly followLinks: (
       startIds: ReadonlyArray<string>,
     ) => Effect.Effect<ReadonlyArray<Document>>;
@@ -34,6 +42,25 @@ export class DocumentStore extends Context.Service<
         Request: Schema.Void,
         Result: DocumentSummary,
         execute: () => sql`SELECT id, name FROM documents ORDER BY updated_at DESC`,
+      });
+
+      const findMatches = SqlSchema.findAll({
+        Request: Schema.String,
+        Result: DocumentMatch,
+        execute: (query) => {
+          const pattern = `%${query.replace(/[!%_]/g, "!$&")}%`;
+          return sql`
+            SELECT
+              id, name,
+              substr(
+                text, max(1, instr(lower(text), lower(${query})) - ${snippetLead}), ${snippetLength}
+              ) AS snippet
+            FROM documents
+            WHERE name LIKE ${pattern} ESCAPE '!' OR text LIKE ${pattern} ESCAPE '!'
+            ORDER BY updated_at DESC
+            LIMIT ${maxMatches}
+          `;
+        },
       });
 
       const findDocuments = SqlSchema.findAll({
@@ -77,6 +104,7 @@ export class DocumentStore extends Context.Service<
           Stream.changes,
         ),
         get,
+        search: (query) => runQuery(findMatches(query)),
         followLinks: Effect.fnUntraced(function* (startIds) {
           const ids = new Set(startIds);
           const followed: Document[] = [];

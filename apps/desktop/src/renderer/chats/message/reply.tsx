@@ -5,13 +5,14 @@ import { Collapsible } from "@jaquelene/ui/collapsible";
 import { type ReactNode, use } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
+import { ToolSteps } from "#renderer/chats/message/tool-steps.tsx";
 import { showThinking } from "#renderer/chats/show-thinking.ts";
 import { useIsQuiet } from "#renderer/chats/use-is-quiet.ts";
 import { useRevealedText } from "#renderer/chats/use-revealed-text.ts";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
 import { useStore } from "#renderer/store.ts";
 
-export function Reply({ message }: { message: ChatMessage }) {
+export function ReplyContent({ message }: { message: ChatMessage }) {
   const { id, status, text, error } = message;
   const thinking = useStore(showThinking) ? message.thinking : "";
   const isStreaming = status === "streaming";
@@ -25,6 +26,7 @@ export function Reply({ message }: { message: ChatMessage }) {
           <RevealedText text={thinking} isUnfinished={isUnfinished} />
         </Thinking>
       )}
+      {message.steps.length > 0 && <ToolSteps steps={message.steps} />}
       {text && (
         <RevealedText
           text={text}

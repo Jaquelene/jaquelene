@@ -10,9 +10,13 @@ const ChatRow = Schema.Struct({
   choice: Schema.NullOr(Schema.fromJsonString(ModelChoice)),
 });
 
+const StepsJson = Schema.fromJsonString(ChatMessage.fields.steps);
+const encodeSteps = Schema.encodeSync(StepsJson);
+
 const MessageRow = Schema.Struct({
   ...ChatMessage.fields,
   versionIds: Schema.fromJsonString(ChatMessage.fields.versionIds),
+  steps: StepsJson,
 });
 
 const noChoice = { provider: null, model: null, effort: null };
@@ -102,8 +106,8 @@ export class ChatStore extends Context.Service<
         execute: (chatId) => sql`
           ${withThread(sql, chatId)}
           SELECT
-            messages.id, messages.role, messages.status, messages.thinking, messages.text,
-            messages.error,
+            messages.id, messages.role, messages.status, messages.thinking, messages.steps,
+            messages.text, messages.error,
             json_group_array(
               IFNULL(version.id, messages.id) ORDER BY version.created_at, version.rowid
             ) AS version_ids
@@ -126,6 +130,7 @@ export class ChatStore extends Context.Service<
         for (const message of messages) {
           const row = {
             ...Struct.omit(message, ["versionIds"]),
+            steps: encodeSteps(message.steps),
             ...(choice ?? noChoice),
             chatId,
             parentId: lastId,
@@ -240,10 +245,11 @@ export class ChatStore extends Context.Service<
               WHERE version.id = ${messageId} AND latest.id = chats.last_message_id
             )
           `.pipe(Effect.asVoid, runQuery),
-        trySaveReply: ({ id, status, thinking, text, error }) =>
+        trySaveReply: ({ id, status, thinking, steps, text, error }) =>
           sql`
             UPDATE messages
-            SET status = ${status}, thinking = ${thinking}, text = ${text}, error = ${error}
+            SET status = ${status}, thinking = ${thinking}, steps = ${encodeSteps(steps)},
+              text = ${text}, error = ${error}
             WHERE id = ${id} AND status = 'streaming'
           `.pipe(Effect.asVoid),
         delete: (chatIds) =>

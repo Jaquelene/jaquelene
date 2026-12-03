@@ -2,20 +2,38 @@ import { Context, Data, type Stream } from "effect";
 import type { ModelChoice, ModelsState, ProviderId } from "#bridge/providers.ts";
 import type { Usage } from "#main/usage/usage-store.ts";
 
-export interface RequestMessage {
-  readonly role: "system" | "user" | "assistant";
-  readonly content: string;
+export interface ToolCall {
+  readonly id: string;
+  readonly name: string;
+  readonly arguments: string;
 }
+
+export interface ToolDefinition {
+  readonly name: string;
+  readonly description: string;
+  readonly parameters: unknown;
+}
+
+export type RequestMessage =
+  | { readonly role: "system" | "user"; readonly content: string }
+  | {
+      readonly role: "assistant";
+      readonly content: string;
+      readonly toolCalls?: ReadonlyArray<ToolCall>;
+    }
+  | { readonly role: "tool"; readonly toolCallId: string; readonly content: string };
 
 export interface ReplyRequest extends Pick<ModelChoice, "model" | "effort"> {
   readonly chatId: string;
   readonly messageId: string;
   readonly messages: ReadonlyArray<RequestMessage>;
+  readonly tools: ReadonlyArray<ToolDefinition>;
 }
 
 export type ReplyEvent =
   | { readonly _tag: "Text"; readonly text: string }
   | { readonly _tag: "Thinking"; readonly text: string }
+  | { readonly _tag: "ToolCall"; readonly call: ToolCall }
   | {
       readonly _tag: "Served";
       readonly upstreamProvider: string | null;

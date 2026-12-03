@@ -1,13 +1,13 @@
-import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { type Ref, useMemo, useState } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { ContextChip } from "#renderer/agent/context-chip.tsx";
 import { useViewedContext } from "#renderer/agent/use-viewed-context.ts";
 import { callBackend } from "#renderer/backend/client.ts";
-import { ChatViewportContext } from "#renderer/chats/chat-viewport.ts";
+import { ChatScrollArea } from "#renderer/chats/chat-scroll-area.tsx";
 import { createOpenChat, type OpenChat } from "#renderer/chats/chats.ts";
-import { Composer, type ComposerHandle } from "#renderer/chats/composer.tsx";
-import { Message } from "#renderer/chats/message.tsx";
+import { Composer } from "#renderer/chats/composer/index.ts";
+import { MessageComposer } from "#renderer/chats/message-composer/index.ts";
+import { Message } from "#renderer/chats/message/index.ts";
 import { Transcript } from "#renderer/chats/transcript.tsx";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
 import { createStore, type ReadableStore, useStore } from "#renderer/store.ts";
@@ -16,7 +16,11 @@ const draft = createStore("");
 const noChat = createStore<OpenChat | undefined>(undefined);
 
 function renderMessage(message: ChatMessage) {
-  return <Message message={message} />;
+  return (
+    <Message.Root message={message}>
+      {message.role === "user" ? <Message.Prompt /> : <Message.Reply />}
+    </Message.Root>
+  );
 }
 
 export function useAgentChat(chatId: string | null) {
@@ -28,7 +32,7 @@ export function useAgentChat(chatId: string | null) {
 }
 
 interface Props {
-  composer?: Ref<ComposerHandle>;
+  composer?: Ref<Composer.Handle>;
   chatId: string | null;
   conversation: OpenChat | undefined;
   onStart: (chatId: string) => void;
@@ -41,28 +45,16 @@ export function AgentConversation({ composer, chatId, conversation, onStart }: P
   const viewed = useViewedContext();
   const [dismissedKey, setDismissedKey] = useState<string>();
   const shared = viewed?.key === dismissedKey ? undefined : viewed;
-  const [viewport, setViewport] = useState<HTMLElement | null>(null);
 
   return (
-    <ScrollArea
-      ref={setViewport}
+    <ChatScrollArea
       className="min-h-0 flex-1"
       footer={
         <div className="chat-column pb-4">
-          <Composer
+          <MessageComposer.Root
             ref={composer}
-            autoFocus
             draft={draft}
             modelSelection={modelSelection}
-            tray={
-              shared && (
-                <ContextChip
-                  context={shared.context}
-                  name={shared.name}
-                  onRemove={() => setDismissedKey(shared.key)}
-                />
-              )
-            }
             onSend={async (message) => {
               const id = await callBackend((backend) =>
                 backend.SendAgentMessage({ ...message, chatId, context: shared?.context ?? null }),
@@ -74,20 +66,34 @@ export function AgentConversation({ composer, chatId, conversation, onStart }: P
                 ? () => callBackend((backend) => backend.StopReply({ chatId }))
                 : undefined
             }
-          />
+          >
+            {shared && (
+              <Composer.Tray>
+                <ContextChip
+                  context={shared.context}
+                  name={shared.name}
+                  onRemove={() => setDismissedKey(shared.key)}
+                />
+              </Composer.Tray>
+            )}
+            <Composer.Form>
+              <MessageComposer.Editor autoFocus />
+              <Composer.Actions>
+                <MessageComposer.ModelPicker />
+                <MessageComposer.Send />
+              </Composer.Actions>
+            </Composer.Form>
+            <MessageComposer.Errors />
+          </MessageComposer.Root>
         </div>
       }
     >
-      {viewport && (
-        <ChatViewportContext value={viewport}>
-          <Transcript
-            key={chatId}
-            messages={messages}
-            isReplying={isReplying}
-            renderMessage={renderMessage}
-          />
-        </ChatViewportContext>
-      )}
-    </ScrollArea>
+      <Transcript
+        key={chatId}
+        messages={messages}
+        isReplying={isReplying}
+        renderMessage={renderMessage}
+      />
+    </ChatScrollArea>
   );
 }
