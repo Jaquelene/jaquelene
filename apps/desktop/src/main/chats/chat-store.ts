@@ -266,13 +266,19 @@ export class ChatStore extends Context.Service<
             )
           `.pipe(Effect.asVoid, runQuery),
         trySaveReply: ({ id, status, steps, text, error, endedAt, waitedMs }) =>
-          sql`
-            UPDATE messages
-            SET status = ${status}, steps = ${encodeSteps(steps)},
-              text = ${text}, error = ${error}, ended_at = ${endedAt}, waited_ms = ${waitedMs}
-            WHERE id = ${id} AND status = 'streaming'
-            RETURNING id
-          `.pipe(Effect.map((rows) => rows.length > 0)),
+          Effect.gen(function* () {
+            const [saved] = yield* sql<{ chatId: string }>`
+              UPDATE messages
+              SET status = ${status}, steps = ${encodeSteps(steps)},
+                text = ${text}, error = ${error}, ended_at = ${endedAt}, waited_ms = ${waitedMs}
+              WHERE id = ${id} AND status = 'streaming'
+              RETURNING chat_id
+            `;
+            if (saved && endedAt !== null) {
+              yield* sql`UPDATE chats SET updated_at = ${endedAt} WHERE id = ${saved.chatId}`;
+            }
+            return saved !== undefined;
+          }).pipe(sql.withTransaction),
         delete: (chatIds) =>
           sql`DELETE FROM chats WHERE ${sql.in("id", chatIds)}`.pipe(
             Effect.andThen(writeAheadLog.truncate),
