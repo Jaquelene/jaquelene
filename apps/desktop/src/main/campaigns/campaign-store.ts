@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { CampaignSetup } from "#bridge/campaigns.ts";
-import { Document, type DocumentSummary } from "#bridge/documents.ts";
+import { Document, DocumentSummary } from "#bridge/documents.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
 export const CampaignDocument = Schema.Struct({
@@ -51,6 +51,17 @@ export class CampaignStore extends Context.Service<
         `,
       });
 
+      const findSummaries = SqlSchema.findAll({
+        Request: Schema.String,
+        Result: DocumentSummary,
+        execute: (chatId) => sql`
+          SELECT document_id AS id, name
+          FROM campaign_documents
+          WHERE chat_id = ${chatId}
+          ORDER BY position
+        `,
+      });
+
       const documents = (chatId: string) => runQuery(findDocuments(chatId));
 
       return CampaignStore.of({
@@ -58,8 +69,7 @@ export class CampaignStore extends Context.Service<
         documents,
         documentChanges: (chatId) =>
           SubscriptionRef.changes(changeCount).pipe(
-            Stream.mapEffect(() => documents(chatId)),
-            Stream.map((list) => list.map(({ id, name }) => ({ id, name }))),
+            Stream.mapEffect(() => runQuery(findSummaries(chatId))),
             Stream.changes,
           ),
         getDocument: (chatId, id) =>
