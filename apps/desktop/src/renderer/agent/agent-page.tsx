@@ -1,9 +1,11 @@
 import { useNavigate } from "@tanstack/react-router";
 import { agentChatLink } from "#renderer/agent/agent-chats.ts";
 import { AgentConversation, useAgentChat } from "#renderer/agent/agent-conversation.tsx";
+import type { OpenChat } from "#renderer/chats/chats.ts";
 
-export function AgentPage({ chatId }: { chatId: string | null }) {
-  const conversation = useAgentChat(chatId);
+export function AgentPage({ loadedChat }: { loadedChat?: OpenChat }) {
+  const chatId = loadedChat?.chat.id ?? null;
+  const conversation = useAgentChat(chatId) ?? loadedChat;
   const navigate = useNavigate();
 
   return (

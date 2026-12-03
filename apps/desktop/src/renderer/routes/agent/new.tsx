@@ -4,5 +4,5 @@ import { AgentPage } from "#renderer/agent/agent-page.tsx";
 
 export const Route = createFileRoute("/agent/new")({
   staticData: { title: newChatTitle },
-  component: () => <AgentPage chatId={null} />,
+  component: () => <AgentPage />,
 });
