@@ -7,10 +7,8 @@ import { SeriesItem } from "#renderer/series-item.tsx";
 const kindDetails: Record<DiskTraceKind, { label: string; description: string; color: string }> = {
   campaigns: { label: "Campaigns", description: "Chats and drafts", color: "bg-series-1" },
   documents: { label: "Documents", description: "Your library", color: "bg-series-2" },
-  usage: { label: "Usage history", description: "Tokens and costs", color: "bg-series-3" },
-  updates: { label: "Updates", description: "Downloaded updates", color: "bg-series-4" },
-  caches: { label: "Caches", description: "Faster loading", color: "bg-series-5" },
-  other: { label: "Other", description: "Settings, logs and leftovers", color: "bg-series-other" },
+  caches: { label: "Caches", description: "Faster loading", color: "bg-series-3" },
+  other: { label: "Other", description: "Settings, logs and updates", color: "bg-series-other" },
 };
 
 export function DiskUsage({ traces }: { traces: readonly DiskTrace[] }) {

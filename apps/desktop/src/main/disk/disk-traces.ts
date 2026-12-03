@@ -22,7 +22,6 @@ const tableKinds: Record<string, DiskTraceKind> = {
   campaign_documents: "campaigns",
   campaign_setups: "campaigns",
   documents: "documents",
-  usage: "usage",
 };
 
 interface Target {
@@ -40,7 +39,6 @@ interface Source {
 }
 
 function getKind(place: DiskTracePlace, file: string): DiskTraceKind {
-  if (place === "updateFiles") return "updates";
   if (place === "caches") return "caches";
   if (place !== "appData") return "other";
 
