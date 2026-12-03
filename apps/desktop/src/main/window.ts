@@ -2,9 +2,10 @@ import { once } from "node:events";
 import path from "node:path";
 import { app, BrowserWindow, shell } from "electron";
 import { readyChannel } from "#bridge/channel.ts";
-import { platform, sharePlatform } from "#main/platform.ts";
+import { sharePlatform } from "#main/platform.ts";
 import { getBackgroundColor } from "#main/theme.ts";
-import { followZoom, minWindowSize, trafficLightPosition } from "#main/zoom.ts";
+import { windowFrame } from "#main/window-frame.ts";
+import { followZoom, minWindowSize } from "#main/zoom.ts";
 
 const readyTimeoutMs = 3000;
 const devServerUrl = app.isPackaged ? undefined : process.env.VITE_DEV_SERVER_URL;
@@ -25,11 +26,7 @@ export async function createWindow() {
     minHeight: minWindowSize.height,
     show: false,
     backgroundColor: getBackgroundColor(),
-    ...(platform === "mac" && {
-      titleBarStyle: "hidden",
-      titleBarOverlay: true,
-      trafficLightPosition,
-    }),
+    ...windowFrame.options,
     webPreferences: {
       preload: path.join(import.meta.dirname, "preload.cjs"),
       contextIsolation: true,

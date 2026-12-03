@@ -1,17 +1,8 @@
 import { type BrowserWindow, type Rectangle, screen, type Size } from "electron";
 import { zoomChannel } from "#bridge/channel.ts";
-import { platform } from "#main/platform.ts";
+import { windowFrame } from "#main/window-frame.ts";
 
 export const minWindowSize = { width: 720, height: 480 };
-export const trafficLightPosition = { x: 18, y: 23 };
-const headerCenterY = 30;
-
-function trafficLightsAt(factor: number) {
-  return {
-    x: trafficLightPosition.x,
-    y: trafficLightPosition.y + Math.round(headerCenterY * (factor - 1)),
-  };
-}
 
 function minimumSize(factor: number, workArea: Size): Size {
   const scale = Math.max(factor, 1);
@@ -51,7 +42,7 @@ export function followZoom(window: BrowserWindow) {
     if (bounds.width < minimum.width || bounds.height < minimum.height) {
       window.setBounds(growWithin(workArea, bounds, minimum));
     }
-    if (platform === "mac") window.setWindowButtonPosition(trafficLightsAt(factor));
+    windowFrame.positionButtons?.(window, factor);
   }
 
   window.webContents.ipc.on(zoomChannel, (_event, next: number) => {
