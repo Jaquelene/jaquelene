@@ -1,3 +1,4 @@
+import BubbleChatIcon from "@hugeicons-pro/core-stroke-rounded/BubbleChatIcon";
 import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
 import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
@@ -6,7 +7,7 @@ import type { IconSvgElement } from "@hugeicons/react";
 import type { Asset, AssetUsage } from "#bridge/assets.ts";
 
 interface ImageFilter {
-  show: "covers" | "documents" | "unused" | undefined;
+  show: "covers" | "documents" | "chats" | "unused" | undefined;
   label: string;
   emptyLabel: string;
   icon: IconSvgElement;
@@ -15,7 +16,7 @@ interface ImageFilter {
 
 export type ImageFilterId = ImageFilter["show"];
 
-const noUsage: AssetUsage = { covers: [], documents: [] };
+const noUsage: AssetUsage = { covers: [], documents: [], chats: [] };
 
 const allImages: ImageFilter = {
   show: undefined,
@@ -42,11 +43,18 @@ export const imageFilters: readonly ImageFilter[] = [
     matches: ({ documents }) => documents.length > 0,
   },
   {
+    show: "chats",
+    label: "In chats",
+    emptyLabel: "No images in chats",
+    icon: BubbleChatIcon,
+    matches: ({ chats }) => chats.length > 0,
+  },
+  {
     show: "unused",
     label: "Unused",
     emptyLabel: "No unused images",
     icon: Unlink02Icon,
-    matches: ({ covers, documents }) => covers.length === 0 && documents.length === 0,
+    matches: (usage) => Object.values(usage).every((places) => places.length === 0),
   },
 ];
 

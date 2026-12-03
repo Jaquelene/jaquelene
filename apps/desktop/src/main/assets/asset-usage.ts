@@ -8,7 +8,7 @@ const mayEmbedAsset = `%](${getAssetLink("")}%`;
 
 export const findAssetUsage = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
-  const [covers, documents] = yield* runQuery(
+  const [covers, documents, chats] = yield* runQuery(
     Effect.all([
       sql<{ assetId: string; title: string }>`
         SELECT campaign_covers.asset_id, chats.title
@@ -19,22 +19,32 @@ export const findAssetUsage = Effect.gen(function* () {
         UNION ALL
         SELECT name, text FROM campaign_documents WHERE text LIKE ${mayEmbedAsset}
       `,
+      sql<{ assetId: string; title: string }>`
+        SELECT DISTINCT step.value ->> '$.assetId' AS asset_id, chats.title
+        FROM messages
+        JOIN chats ON chats.id = messages.chat_id
+        JOIN json_each(messages.steps) AS step
+        WHERE messages.steps LIKE '%"GenerateImage"%'
+          AND step.value ->> '$._tag' = 'GenerateImage'
+          AND step.value ->> '$.assetId' IS NOT NULL
+      `,
     ]),
   );
 
-  const usage: Record<string, { covers: Set<string>; documents: Set<string> }> = {};
+  const usage: Record<string, Record<keyof AssetUsage, Set<string>>> = {};
   const usageOf = (assetId: string) =>
-    (usage[assetId] ??= { covers: new Set(), documents: new Set() });
+    (usage[assetId] ??= { covers: new Set(), documents: new Set(), chats: new Set() });
   for (const { assetId, title } of covers) usageOf(assetId).covers.add(title);
+  for (const { assetId, title } of chats) usageOf(assetId).chats.add(title);
   for (const document of documents) {
     for (const assetId of findEmbeddedAssetIds(document.text)) {
       usageOf(assetId).documents.add(getDocumentName(document));
     }
   }
   return Object.fromEntries(
-    Object.entries(usage).map(([assetId, { covers, documents }]): [string, AssetUsage] => [
+    Object.entries(usage).map(([assetId, sets]): [string, AssetUsage] => [
       assetId,
-      { covers: [...covers], documents: [...documents] },
+      { covers: [...sets.covers], documents: [...sets.documents], chats: [...sets.chats] },
     ]),
   );
 });

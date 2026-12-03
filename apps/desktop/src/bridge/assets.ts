@@ -44,6 +44,7 @@ export type ImportedAssets = typeof ImportedAssets.Type;
 export const AssetUsage = Schema.Struct({
   covers: Schema.Array(Schema.String),
   documents: Schema.Array(Schema.String),
+  chats: Schema.Array(Schema.String),
 });
 export type AssetUsage = typeof AssetUsage.Type;
 

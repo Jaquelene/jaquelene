@@ -17,11 +17,13 @@ function UsageWarning({ items }: { items: readonly ListItem[] }) {
   const used = items.map(({ id }) => usageOf(usage, id));
   const covers = new Set(used.flatMap(({ covers }) => covers));
   const documents = new Set(used.flatMap(({ documents }) => documents));
+  const chats = new Set(used.flatMap(({ chats }) => chats));
   return (
     <>
       {covers.size > 0 &&
         ` ${covers.size === 1 ? "Cover" : "Covers"} of ${listNames([...covers])}.`}
       {documents.size > 0 && ` Shown in ${listNames([...documents])}.`}
+      {chats.size > 0 && ` Made in ${listNames([...chats])}.`}
     </>
   );
 }
