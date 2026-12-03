@@ -1,4 +1,4 @@
-import Note01Icon from "@hugeicons-pro/core-stroke-rounded/Note01Icon";
+import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { MarkdownLink } from "@jaquelene/markdown";
 import { Link, linkOptions, useNavigate } from "@tanstack/react-router";
@@ -43,7 +43,7 @@ export function renderDocumentChip({ url, label }: MarkdownLink) {
 function ChipContent({ name }: { name: string }) {
   return (
     <>
-      <HugeiconsIcon icon={Note01Icon} className="size-3.5 shrink-0 text-muted" />
+      <HugeiconsIcon icon={FileTextIcon} className="size-3.5 shrink-0 text-muted" />
       <span className="truncate">{name}</span>
     </>
   );
