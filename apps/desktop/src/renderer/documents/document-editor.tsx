@@ -47,8 +47,9 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
   );
 
   function handleNameKeyDown(event: KeyboardEvent) {
-    if (event.nativeEvent.isComposing || !["Enter", "ArrowDown"].includes(event.key)) return;
-    if (event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) return;
+    const modified = event.shiftKey || event.altKey || event.metaKey || event.ctrlKey;
+    const leaves = event.key === "Enter" || (event.key === "ArrowDown" && !modified);
+    if (event.nativeEvent.isComposing || !leaves) return;
     event.preventDefault();
     editor.current?.focus();
   }

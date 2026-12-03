@@ -8,8 +8,9 @@
 
 .document {
   --document-margin: max(8ch, calc((100% - 64ch) / 2));
+  --document-placeholder: --alpha(var(--color-muted) / 45%);
   --markdown-editor-padding: 0 var(--document-margin) 40cqh;
-  --markdown-editor-placeholder: --alpha(var(--color-muted) / 45%);
+  --markdown-editor-placeholder: var(--document-placeholder);
 
   @apply font-geist-mono;
   font-size: 1rem;
@@ -20,6 +21,6 @@
   padding: 12cqh var(--document-margin) 1lh;
 
   &::placeholder {
-    color: var(--markdown-editor-placeholder);
+    color: var(--document-placeholder);
   }
 }
