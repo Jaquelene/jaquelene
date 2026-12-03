@@ -2,7 +2,7 @@ import type { Stream } from "effect";
 import { type BackendClient, watchBackend } from "#renderer/backend/client.ts";
 import { createStore, type ReadableStore } from "#renderer/store.ts";
 
-interface LiveValue<Value> extends ReadableStore<Value | undefined> {
+export interface LiveValue<Value> extends ReadableStore<Value | undefined> {
   load: () => Promise<void>;
 }
 
