@@ -1,5 +1,5 @@
 import { Item } from "@jaquelene/ui/item";
-import type { ModelUsage } from "#bridge/usage.ts";
+import type { FailureReason, ModelUsage } from "#bridge/usage.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
 import { findOption } from "#renderer/models/model-choice.ts";
 import { providers } from "#renderer/providers/providers.ts";
@@ -17,13 +17,21 @@ function getCells({ requests, inputTokens, outputTokens, cost }: ModelUsage) {
   ];
 }
 
-function describeOutcomes({ failed, stopped }: ModelUsage) {
-  return [
-    failed > 0 && `${formatCount(failed)} failed`,
-    stopped > 0 && `${formatCount(stopped)} stopped`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+const failureLabels: Record<FailureReason, string> = {
+  setup: "needed setup",
+  limit: "hit a limit",
+  unavailable: "unavailable",
+  tooLong: "too long",
+  blocked: "blocked",
+  other: "failed",
+};
+
+function describeOutcomes({ failures, stopped }: ModelUsage) {
+  const outcomes = failures.map(
+    ({ reason, count }) => `${formatCount(count)} ${failureLabels[reason]}`,
+  );
+  if (stopped > 0) outcomes.push(`${formatCount(stopped)} stopped`);
+  return outcomes.join(" · ");
 }
 
 export function ModelTable({ models }: { models: readonly ModelUsage[] }) {
