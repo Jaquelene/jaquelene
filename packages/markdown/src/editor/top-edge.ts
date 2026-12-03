@@ -128,12 +128,12 @@ function setValue(view: EditorView, value: string) {
 function replace(view: EditorView, from: number, to: number, text: string) {
   const { state } = view;
   const top = topOf(state);
-  const pasted = state.toText(text);
-  const first = pasted.line(1);
+  const inserted = state.toText(text);
+  const first = inserted.line(1);
   const head = top.slice(0, from) + first.text;
   const tail = top.slice(to);
-  if (pasted.lines === 1) return setValue(view, head + tail);
-  const flowed = pasted.sliceString(first.to + 1);
+  if (inserted.lines === 1) return setValue(view, head + tail);
+  const flowed = inserted.sliceString(first.to + 1);
   const carried = flowed + tail;
   view.dispatch({
     changes: { from: 0, insert: state.doc.length > 0 ? `${carried}\n` : carried },
