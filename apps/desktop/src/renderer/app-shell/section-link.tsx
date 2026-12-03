@@ -1,4 +1,5 @@
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import { type Shortcut, shortcutAria } from "@jaquelene/ui/keyboard";
 import { Nav } from "@jaquelene/ui/nav";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Link, useMatch } from "@tanstack/react-router";
@@ -8,6 +9,7 @@ interface Props {
   to: "/agent" | "/library" | "/settings";
   label: string;
   icon: IconSvgElement;
+  shortcut?: Shortcut;
 }
 
 export function SectionLink(section: Props) {
@@ -16,22 +18,25 @@ export function SectionLink(section: Props) {
     shouldThrow: false,
     select: () => true,
   });
-  const { label, icon } = isOpen ? back : section;
-  const shortcut = isOpen ? back.shortcut : undefined;
+  const { label, icon, shortcut } = isOpen ? back : section;
   const link = isOpen ? <ReturnLink /> : <Link to={section.to} />;
 
   return (
     <Tooltip.Root>
       <Tooltip.Trigger
         render={
-          <Nav.IconItem aria-label={label} aria-keyshortcuts={shortcut?.aria} render={link} />
+          <Nav.IconItem
+            aria-label={label}
+            aria-keyshortcuts={shortcut && shortcutAria(shortcut)}
+            render={link}
+          />
         }
       >
         <HugeiconsIcon icon={icon} />
       </Tooltip.Trigger>
       <Tooltip.Content>
         {label}
-        {shortcut && <Tooltip.Shortcut>{shortcut.label}</Tooltip.Shortcut>}
+        {shortcut && <Tooltip.Shortcut shortcut={shortcut} />}
       </Tooltip.Content>
     </Tooltip.Root>
   );

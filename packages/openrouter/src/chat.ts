@@ -152,19 +152,23 @@ export interface ChatRequest extends Account {
 }
 
 function toApiMessage(message: ChatMessage) {
-  if (message.role === "tool") {
-    return { role: "tool", tool_call_id: message.toolCallId, content: message.content };
+  switch (message.role) {
+    case "tool":
+      return { role: "tool", tool_call_id: message.toolCallId, content: message.content };
+    case "assistant":
+      if (!message.toolCalls?.length) return { role: "assistant", content: message.content };
+      return {
+        role: "assistant",
+        content: message.content || null,
+        tool_calls: message.toolCalls.map(({ id, name, arguments: input }) => ({
+          id,
+          type: "function",
+          function: { name, arguments: input },
+        })),
+      };
+    default:
+      return message;
   }
-  if (message.role !== "assistant" || !message.toolCalls?.length) return message;
-  return {
-    role: "assistant",
-    content: message.content || null,
-    tool_calls: message.toolCalls.map(({ id, name, arguments: input }) => ({
-      id,
-      type: "function",
-      function: { name, arguments: input },
-    })),
-  };
 }
 
 function toApiTool({ name, description, parameters }: ChatTool) {

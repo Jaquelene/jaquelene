@@ -1,11 +1,11 @@
 import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { escapeShortcut } from "@jaquelene/ui/keyboard";
+import { escapeShortcut, shortcutAria } from "@jaquelene/ui/keyboard";
 import { Nav } from "@jaquelene/ui/nav";
 import { Link, type LinkComponentProps, rootRouteId, useNavigate } from "@tanstack/react-router";
 import { sectionPages } from "#renderer/app-shell/section-pages.ts";
 import { useStore } from "#renderer/store.ts";
-import { isShortcutKeyDown, useWindowKeyDown } from "#renderer/use-window-key-down.ts";
+import { useShortcut } from "#renderer/use-shortcut.ts";
 
 export const back = {
   label: "Back",
@@ -24,13 +24,12 @@ export function ReturnLink(props: Omit<LinkComponentProps, "to" | "href">) {
 export function BackLink() {
   const navigate = useNavigate();
 
-  useWindowKeyDown((event) => {
-    if (event.key !== "Escape" || !isShortcutKeyDown(event)) return;
+  useShortcut(back.shortcut, () => {
     void navigate({ to: ".", href: getReturnHref(sectionPages.get()) });
   });
 
   return (
-    <Nav.Item aria-keyshortcuts={back.shortcut.aria} render={<ReturnLink />}>
+    <Nav.Item aria-keyshortcuts={shortcutAria(back.shortcut)} render={<ReturnLink />}>
       <HugeiconsIcon icon={back.icon} />
       {back.label}
     </Nav.Item>

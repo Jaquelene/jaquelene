@@ -38,13 +38,11 @@ export const makeAgentTools = Effect.gen(function* () {
       Effect.gen(function* () {
         const input: Schema.Json = yield* Effect.try(() => JSON.parse(json.trim() || "{}"));
         const results = yield* toolkit.handle(name as AgentToolName, input);
-        const result = yield* Stream.runLast(results);
-        const failed = Option.match(result, { onNone: () => true, onSome: (r) => r.isFailure });
-        const output = Option.match(result, {
-          onNone: () => failedOutput,
-          onSome: ({ encodedResult }) => toOutput(encodedResult),
-        });
-        const toolResult: ToolResult = { output, step: toStep(name, input, failed) };
+        const result = Option.getOrUndefined(yield* Stream.runLast(results));
+        const toolResult: ToolResult = {
+          output: result ? toOutput(result.encodedResult) : failedOutput,
+          step: toStep(name, input, result?.isFailure ?? true),
+        };
         return toolResult;
       }).pipe(
         Effect.catch(() =>
