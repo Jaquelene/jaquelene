@@ -34,7 +34,7 @@ export function SettingsDialog() {
         aria-label="Settings"
         className="grid h-180 max-h-full w-232 grid-cols-[13rem_minmax(0,1fr)]"
       >
-        <Nav.Root aria-label="Settings" className="content-start border-r border-line px-2 pb-2">
+        <Nav.Root aria-label="Settings pages" className="content-start border-r border-line px-2 pb-2">
           {settingsSections.map((section) => (
             <Nav.Group key={section.label}>
               <Nav.GroupLabel>{section.label}</Nav.GroupLabel>
