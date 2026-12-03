@@ -11,6 +11,7 @@
 * **codex:** add an app-server client ([#68](https://github.com/Jaquelene/jaquelene/issues/68)) ([de9dfb1](https://github.com/Jaquelene/jaquelene/commit/de9dfb189640f058d72cede1af47ee858b1ff505))
 * **codex:** keep one conversation per chat ([#76](https://github.com/Jaquelene/jaquelene/issues/76)) ([77d9853](https://github.com/Jaquelene/jaquelene/commit/77d9853a223033286e1e9a2d3eca9029cdc26dc7))
 * **disk:** split database usage into campaigns, notes and usage history ([#66](https://github.com/Jaquelene/jaquelene/issues/66)) ([af2edc3](https://github.com/Jaquelene/jaquelene/commit/af2edc34fdf6189f3ae80a969547559ae987eddf))
+* **keyboard:** use Ctrl for command shortcuts outside macOS ([#72](https://github.com/Jaquelene/jaquelene/issues/72)) ([fac870d](https://github.com/Jaquelene/jaquelene/commit/fac870d57bbe553b411a4fddb4bf373a00f9c757))
 * **markdown:** follow every editor link with ⌘-click ([#74](https://github.com/Jaquelene/jaquelene/issues/74)) ([35b6aa4](https://github.com/Jaquelene/jaquelene/commit/35b6aa48bac1d153ca8a2b08be38be05ad7e3ed3))
 * **markdown:** open http and email links, edit chips as text ([#69](https://github.com/Jaquelene/jaquelene/issues/69)) ([adb7a42](https://github.com/Jaquelene/jaquelene/commit/adb7a42be77f8869faa3957fcd16a4c1d68c9883))
 * **providers:** add Codex ([#71](https://github.com/Jaquelene/jaquelene/issues/71)) ([b69f3f4](https://github.com/Jaquelene/jaquelene/commit/b69f3f431ae8daca0fb3652a5e8554bed85ab22f))
