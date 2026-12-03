@@ -1,4 +1,6 @@
 import type { ChatMessage } from "#bridge/chats.ts";
+import { useAgentDisplay } from "#renderer/agent/agent-display.ts";
+import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
 import { Composer } from "#renderer/chats/composer/index.ts";
 import { MessageComposer } from "#renderer/chats/message-composer/index.ts";
 import { Message } from "#renderer/chats/message/index.ts";
@@ -17,29 +19,31 @@ const prompt: ChatMessage = {
   ...completed,
   id: "prompt",
   role: "user",
-  text: "*I shake the rain from my coat and step up to the bar.* “Got a room for the night?”",
+  text: "Can you make my opening hit harder?",
 };
 
 const reply: ChatMessage = {
   ...completed,
   id: "reply",
   role: "assistant",
-  text: `*The innkeeper looks up from her ledger and eyes the mud on your boots.*
+  text: `Start in the middle of the action, and save the backstory for later:
 
-“One left, top of the stairs. It’s warm, and it’s dry.”
+> The knock comes again, *slower this time*, and the candle goes out.
 
-*She slides a brass key across the bar, but keeps one finger on it.*
-
-“If something knocks tonight, **don’t answer**. It’s never a guest.”`,
+This drops the reader into the scene **before** they know who is knocking.`,
 };
 
 const draft = createStore("");
 
-export function ChatPreview() {
-  const modelSelection = useModelSelection("campaign");
+export function AgentPreview() {
+  const modelSelection = useModelSelection("agent");
 
   return (
-    <div inert className="rounded-xl border border-line p-4">
+    <ChatDisplayScope
+      display={useAgentDisplay()}
+      inert
+      className="rounded-xl border border-line p-4"
+    >
       <div className="mx-chat-gutter">
         <Message.Root message={prompt}>
           <Message.Prompt />
@@ -57,6 +61,6 @@ export function ChatPreview() {
           </Composer.Actions>
         </Composer.Form>
       </MessageComposer.Root>
-    </div>
+    </ChatDisplayScope>
   );
 }

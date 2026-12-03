@@ -22,7 +22,6 @@ import { findSection } from "#renderer/app-shell/section.ts";
 import { useAnnounceReady } from "#renderer/app-shell/use-announce-ready.ts";
 import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
 import { DeleteCampaignsDialog } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
-import { useApplyChatTextStyle } from "#renderer/chats/text-style.ts";
 import { CommandPalette } from "#renderer/command-palette/command-palette.tsx";
 import { PaletteButton } from "#renderer/command-palette/palette-button.tsx";
 import { DeleteDocumentsDialog } from "#renderer/documents/delete-documents-dialog.tsx";
@@ -38,7 +37,6 @@ export function AppShell() {
   useConfineHeldPress();
   useApplyInterfaceSize();
   useApplyPointerCursors();
-  useApplyChatTextStyle();
   useSettingsCommand();
   const sidebar = useSidebar();
   const section = useMatches({ select: findSection });

@@ -1,6 +1,7 @@
-import BubbleChatIcon from "@hugeicons-pro/core-stroke-rounded/BubbleChatIcon";
+import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
 import DashboardSpeed02Icon from "@hugeicons-pro/core-stroke-rounded/DashboardSpeed02Icon";
 import HardDriveIcon from "@hugeicons-pro/core-stroke-rounded/HardDriveIcon";
+import Navigation03Icon from "@hugeicons-pro/core-stroke-rounded/Navigation03Icon";
 import PaintBoardIcon from "@hugeicons-pro/core-stroke-rounded/PaintBoardIcon";
 import Plug01Icon from "@hugeicons-pro/core-stroke-rounded/Plug01Icon";
 import RefreshDotIcon from "@hugeicons-pro/core-stroke-rounded/RefreshDotIcon";
@@ -18,7 +19,8 @@ export const settingsSections = [
     label: "AI",
     pages: [
       { to: "/settings/providers", label: "Providers", icon: Plug01Icon },
-      { to: "/settings/chat", label: "Chat", icon: BubbleChatIcon },
+      { to: "/settings/campaigns", label: "Campaigns", icon: CompassIcon },
+      { to: "/settings/agent", label: "Agent", icon: Navigation03Icon },
       { to: "/settings/usage", label: "Usage", icon: DashboardSpeed02Icon },
     ],
   },

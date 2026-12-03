@@ -4,17 +4,16 @@ import { Markdown } from "@jaquelene/markdown";
 import { Collapsible } from "@jaquelene/ui/collapsible";
 import { type ReactNode, use } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
+import { useChatDisplay } from "#renderer/chats/chat-display.tsx";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 import { ToolSteps } from "#renderer/chats/message/tool-steps.tsx";
-import { showThinking } from "#renderer/chats/show-thinking.ts";
 import { useIsQuiet } from "#renderer/chats/use-is-quiet.ts";
 import { useRevealedText } from "#renderer/chats/use-revealed-text.ts";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
-import { useStore } from "#renderer/store.ts";
 
 export function ReplyContent({ message }: { message: ChatMessage }) {
   const { id, status, text, error } = message;
-  const thinking = useStore(showThinking) ? message.thinking : "";
+  const thinking = useChatDisplay().showThinking ? message.thinking : "";
   const isStreaming = status === "streaming";
   const isUnfinished = status !== "complete";
   const isThinking = isStreaming && thinking !== "" && text === "";
