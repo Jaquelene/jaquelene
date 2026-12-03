@@ -4,7 +4,7 @@ import type { Connection, ServerEvent } from "./connection.ts";
 export interface ThreadSetup {
   readonly model: string;
   readonly instructions: string;
-  readonly config: Readonly<Record<string, unknown>> | null;
+  readonly config: Readonly<Record<string, unknown>>;
 }
 
 export interface TurnSetup {

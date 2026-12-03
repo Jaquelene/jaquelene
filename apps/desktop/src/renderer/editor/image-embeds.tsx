@@ -9,12 +9,12 @@ import { type Embed, embedControls, type EmbedRenderer } from "@jaquelene/markdo
 import { ContextMenu } from "@jaquelene/ui/context-menu";
 import { IconButton } from "@jaquelene/ui/icon-button";
 import { Menu } from "@jaquelene/ui/menu";
-import { type Asset, findAssetId, getAssetLink, type NamedAsset } from "#bridge/assets.ts";
-import { addImageFiles, assets, assetUrl } from "#renderer/assets/assets.ts";
+import { findAssetId, getAssetLink, type NamedAsset } from "#bridge/assets.ts";
+import { addImageFiles, assets } from "#renderer/assets/assets.ts";
 import { imagePicker } from "#renderer/assets/image-picker.tsx";
+import { Picture } from "#renderer/assets/picture.tsx";
 import { useStore } from "#renderer/store.ts";
 
-const maxHeight = 480;
 const controls = { [embedControls]: "" };
 
 export function toImageLink({ id, name }: NamedAsset): MarkdownLink {
@@ -26,10 +26,6 @@ export const imageEmbeds: EmbedRenderer = {
   render: (embed) => <ImageEmbed embed={embed} />,
   fromFiles: async (files) => (await addImageFiles(files)).map(toImageLink),
 };
-
-function fittedWidth({ width, height }: Asset) {
-  return width > 0 && height > 0 ? Math.min(width, (maxHeight * width) / height) : maxHeight;
-}
 
 function ImageEmbed({ embed }: { embed: Embed }) {
   const images = useStore(assets);
@@ -63,20 +59,6 @@ function ImageEmbed({ embed }: { embed: Embed }) {
       </ContextMenu.Trigger>
       <ContextMenu.Content>{items}</ContextMenu.Content>
     </ContextMenu.Root>
-  );
-}
-
-function Picture({ image, label }: { image: Asset; label: string }) {
-  const width = fittedWidth(image);
-
-  return (
-    <img
-      src={assetUrl(image.id, width)}
-      alt={label}
-      decoding="async"
-      className="max-w-full bg-fill object-contain"
-      style={{ width, aspectRatio: `${image.width} / ${image.height}` }}
-    />
   );
 }
 

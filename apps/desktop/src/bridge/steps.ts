@@ -12,6 +12,7 @@ export const toolInputs = {
   ReadCampaign: { id: Schema.String },
   ReadCampaignMessages: { id: Schema.String, before: Schema.optionalKey(Schema.Number) },
   SearchCampaign: { id: Schema.String, query: Schema.String },
+  GenerateImage: { name: Schema.String, prompt: Schema.String },
 } satisfies Record<string, Schema.Struct.Fields>;
 
 export const StepStatus = Schema.Literals(["running", "done", "failed", "declined", "blocked"]);
@@ -40,6 +41,11 @@ export const ToolStep = Schema.Union([
   Schema.TaggedStruct("ReadCampaign", { ...toolInputs.ReadCampaign, ...progress }),
   Schema.TaggedStruct("ReadCampaignMessages", { ...toolInputs.ReadCampaignMessages, ...progress }),
   Schema.TaggedStruct("SearchCampaign", { ...toolInputs.SearchCampaign, ...progress }),
+  Schema.TaggedStruct("GenerateImage", {
+    name: Schema.String,
+    assetId: Schema.optionalKey(Schema.String),
+    ...progress,
+  }),
   Schema.TaggedStruct("UnknownTool", { name: Schema.String, ...progress }),
 ]);
 export type ToolStep = typeof ToolStep.Type;

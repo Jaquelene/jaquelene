@@ -1,3 +1,5 @@
+import { ImageGenerationError } from "@jaquelene/image-generation";
+import { makeOpenRouterImageGenerator } from "@jaquelene/image-generation/openrouter";
 import { type ChatChunk, streamChat } from "@jaquelene/openrouter/chat";
 import type { RequestError, RequestErrorReason } from "@jaquelene/openrouter/error";
 import { Effect, Stream } from "effect";
@@ -82,9 +84,19 @@ export const makeOpenRouterProvider = Effect.gen(function* () {
     ),
   );
 
+  const images = yield* makeOpenRouterImageGenerator(
+    openRouter.account.pipe(
+      Effect.catch(() => Effect.succeed(null)),
+      Effect.flatMap((account) =>
+        account ? Effect.succeed(account) : new ImageGenerationError({ reason: "Setup" }),
+      ),
+    ),
+  );
+
   const provider: ChatProvider = {
     name: "OpenRouter",
     models: yield* makeOpenRouterModels,
+    images,
     reply: ({ chatId, model, effort, messages, tools }) =>
       Stream.fromEffect(requireAccount).pipe(
         Stream.flatMap((account) =>
