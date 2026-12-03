@@ -4,6 +4,7 @@ import {
   type CompactionSettings,
   type CompactionThreshold,
   defaultCompactionSettings,
+  defaultInstructions,
   type RecentLength,
 } from "#bridge/compaction.ts";
 import { callBackend } from "#renderer/backend/client.ts";
@@ -35,7 +36,15 @@ export const compactionRecent = field("recent");
 export const compactionModel = field("model");
 export const compactionInstructions = field("instructions");
 
-export const instructionsLabels: Record<ChatKind, string> = {
+export function setInstructions(kind: ChatKind, text: string | null) {
+  const custom = text?.trim();
+  compactionInstructions.set({
+    ...compactionInstructions.get(),
+    [kind]: custom && custom !== defaultInstructions[kind] ? custom : null,
+  });
+}
+
+export const chatKindLabels: Record<ChatKind, string> = {
   campaign: "Campaigns",
   agent: "Agent",
 };

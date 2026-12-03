@@ -9,23 +9,16 @@ import { type SubmitEvent, useState } from "react";
 import type { ChatKind } from "#bridge/chats.ts";
 import { defaultInstructions } from "#bridge/compaction.ts";
 import {
+  chatKindLabels,
   compactionInstructions,
-  instructionsLabels,
+  setInstructions,
 } from "#renderer/compaction/compaction-settings.ts";
 import { useStore } from "#renderer/store.ts";
-
-function save(kind: ChatKind, text: string | null) {
-  const custom = text?.trim();
-  compactionInstructions.set({
-    ...compactionInstructions.get(),
-    [kind]: custom && custom !== defaultInstructions[kind] ? custom : null,
-  });
-}
 
 export function InstructionsItem({ kind }: { kind: ChatKind }) {
   const [open, setOpen] = useState(false);
   const custom = useStore(compactionInstructions)[kind];
-  const label = instructionsLabels[kind];
+  const label = chatKindLabels[kind];
 
   return (
     <Item.Root>
@@ -63,12 +56,12 @@ function InstructionsForm({ kind, initial, onDone }: FormProps) {
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    save(kind, text);
+    setInstructions(kind, text);
     onDone();
   }
 
   function reset() {
-    save(kind, null);
+    setInstructions(kind, null);
     onDone();
   }
 
