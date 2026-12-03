@@ -5,9 +5,9 @@ import Navigation03Icon from "@hugeicons-pro/core-stroke-rounded/Navigation03Ico
 import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { CommandGroup } from "@jaquelene/ui/command-list";
-import { useMatch, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { agentChatLink, agentChats } from "#renderer/agent/agent-chats.ts";
-import { changeAgentPanel } from "#renderer/agent/agent-panel-state.ts";
+import { frontmostAgentHost, panelChatId } from "#renderer/agent/agent-panel-state.ts";
 import { campaignLink, campaigns } from "#renderer/campaigns/campaigns.ts";
 import type { CommandPaletteMode } from "#renderer/command-palette/command-palette-state.ts";
 import { toDocumentCommand } from "#renderer/documents/document-command.tsx";
@@ -26,7 +26,6 @@ function withItems(groups: CommandGroup[]) {
 export function useCommandGroups(mode: CommandPaletteMode, query: string): CommandGroup[] {
   const navigate = useNavigate();
   const openNewDocument = useOpenNewDocument();
-  const isAgentOpen = useMatch({ from: "/agent", shouldThrow: false, select: () => true });
 
   const documentCommands = (useStore(documents) ?? []).map((document) =>
     toDocumentCommand(document, () => void navigate(documentLink(document.id))),
@@ -60,10 +59,12 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
       id: "new-agent-chat",
       label: "New agent chat",
       icon: <HugeiconsIcon icon={PencilEdit02Icon} />,
-      run: () =>
-        isAgentOpen
-          ? void navigate({ to: "/agent/new" })
-          : changeAgentPanel({ isOpen: true, chatId: null }),
+      run: () => {
+        const host = frontmostAgentHost();
+        if (!host) return void navigate({ to: "/agent/new" });
+        panelChatId.set(null);
+        host.showAgent();
+      },
     },
   ];
   const settings = settingsSections.flatMap(({ pages }) =>

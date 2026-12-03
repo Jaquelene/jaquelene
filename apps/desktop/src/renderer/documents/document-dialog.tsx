@@ -5,16 +5,16 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { getDocumentName } from "#bridge/documents.ts";
+import { HeaderActionsTarget } from "#renderer/app-shell/header-actions.tsx";
 import { deleteDocumentsPrompt } from "#renderer/documents/delete-documents-dialog.tsx";
-import { DocumentDetails } from "#renderer/documents/document-details.tsx";
 import {
   closeDocumentDialog,
   documentDialog,
   openDocumentDialog,
 } from "#renderer/documents/document-dialog-state.ts";
-import { DocumentEditor } from "#renderer/documents/document-editor.tsx";
+import { DocumentWorkspace } from "#renderer/documents/document-workspace.tsx";
 import {
   documentLink,
   documents,
@@ -23,7 +23,6 @@ import {
 } from "#renderer/documents/documents.ts";
 import type { FinalFocus } from "#renderer/final-focus.ts";
 import { ItemTitle } from "#renderer/items/item-title.tsx";
-import { SidePanelPopover } from "#renderer/side-panel/side-panel-popover.tsx";
 import { useStore } from "#renderer/store.ts";
 
 export function DocumentDialog() {
@@ -54,10 +53,13 @@ interface ContentProps {
 
 function DocumentDialogContent({ openDocument, previous, finalFocus }: ContentProps) {
   const navigate = useNavigate();
-  const document = useStore(openDocument);
-  const name = getDocumentName(document);
+  const [actions, setActions] = useState<HTMLElement | null>(null);
+  const { id, name: initialName } = openDocument.get();
+  const name = getDocumentName({
+    name: useSyncExternalStore(openDocument.subscribe, () => openDocument.get().name),
+  });
   const isInLibrary =
-    useStore(documents)?.some(({ id }) => id === document.id) &&
+    useStore(documents)?.some((summary) => summary.id === id) &&
     openDocument.source === librarySource;
 
   return (
@@ -65,9 +67,9 @@ function DocumentDialogContent({ openDocument, previous, finalFocus }: ContentPr
       aria-label={name}
       initialFocus={false}
       finalFocus={finalFocus}
-      className="grid h-180 max-h-full w-190 grid-rows-[auto_minmax(0,1fr)]"
+      className="flex h-full w-full flex-col"
     >
-      <header className="flex h-12 items-center gap-1 px-3">
+      <header className="flex h-12 shrink-0 items-center gap-1 border-b border-line px-3">
         {previous && (
           <TooltipButton
             label="Back"
@@ -78,19 +80,14 @@ function DocumentDialogContent({ openDocument, previous, finalFocus }: ContentPr
         )}
         <div className="mr-auto min-w-0 pl-1 font-medium">
           {isInLibrary ? (
-            <ItemTitle id={document.id} name={name} deletePrompt={deleteDocumentsPrompt} />
+            <ItemTitle id={id} name={name} deletePrompt={deleteDocumentsPrompt} />
           ) : (
             <span className="block truncate">{name}</span>
           )}
         </div>
-        <SidePanelPopover label="Document details">
-          <DocumentDetails openDocument={openDocument} />
-        </SidePanelPopover>
+        <div ref={setActions} className="flex shrink-0 items-center" />
         {isInLibrary && (
-          <TooltipButton
-            label="Open in Library"
-            onClick={() => void navigate(documentLink(document.id))}
-          >
+          <TooltipButton label="Open in Library" onClick={() => void navigate(documentLink(id))}>
             <HugeiconsIcon icon={BookOpen01Icon} />
           </TooltipButton>
         )}
@@ -98,11 +95,15 @@ function DocumentDialogContent({ openDocument, previous, finalFocus }: ContentPr
           <HugeiconsIcon icon={Cancel01Icon} />
         </TooltipButton>
       </header>
-      <DocumentEditor
-        key={document.id}
-        openDocument={openDocument}
-        autoFocus={document.name === "" ? "name" : "text"}
-      />
+      <div className="min-h-0 flex-1">
+        <HeaderActionsTarget value={actions}>
+          <DocumentWorkspace
+            key={id}
+            openDocument={openDocument}
+            autoFocus={initialName === "" ? "name" : "text"}
+          />
+        </HeaderActionsTarget>
+      </div>
     </Dialog.Content>
   );
 }

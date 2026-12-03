@@ -5,7 +5,7 @@ import { useAgentDisplay } from "#renderer/agent/agent-display.ts";
 import { ApprovalCard } from "#renderer/agent/approval-card.tsx";
 import { approvals } from "#renderer/agent/approvals.ts";
 import { ContextChip } from "#renderer/agent/context-chip.tsx";
-import { useViewedContext } from "#renderer/agent/use-viewed-context.ts";
+import type { SharedContext } from "#renderer/agent/shared-context.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
 import { ChatScrollArea } from "#renderer/chats/chat-scroll-area.tsx";
@@ -42,10 +42,19 @@ interface Props {
   composer?: Ref<Composer.Handle>;
   chatId: string | null;
   conversation: OpenChat | undefined;
+  shared?: SharedContext;
+  autoFocus?: boolean;
   onStart: (chatId: string) => void;
 }
 
-export function AgentConversation({ composer, chatId, conversation, onStart }: Props) {
+export function AgentConversation({
+  composer,
+  chatId,
+  conversation,
+  shared,
+  autoFocus,
+  onStart,
+}: Props) {
   const messages = conversation?.messages ?? [];
   const isReplying = messages.at(-1)?.status === "streaming";
   const display = useAgentDisplay();
@@ -61,6 +70,8 @@ export function AgentConversation({ composer, chatId, conversation, onStart }: P
                 composer={composer}
                 chatId={chatId}
                 isReplying={isReplying}
+                shared={shared}
+                autoFocus={autoFocus}
                 onStart={onStart}
               />
             </Suspense>
@@ -78,16 +89,25 @@ export function AgentConversation({ composer, chatId, conversation, onStart }: P
   );
 }
 
-interface ComposerProps extends Pick<Props, "composer" | "chatId" | "onStart"> {
+interface ComposerProps extends Pick<
+  Props,
+  "composer" | "chatId" | "shared" | "autoFocus" | "onStart"
+> {
   isReplying: boolean;
 }
 
-function AgentComposer({ composer, chatId, isReplying, onStart }: ComposerProps) {
+function AgentComposer({
+  composer,
+  chatId,
+  isReplying,
+  shared: offered,
+  autoFocus,
+  onStart,
+}: ComposerProps) {
   const draft = use(chatId ? loadDraft(chatId) : newChatDraft);
   const modelSelection = useModelSelection("agent");
-  const viewed = useViewedContext();
   const [dismissedKey, setDismissedKey] = useState<string>();
-  const shared = viewed?.key === dismissedKey ? undefined : viewed;
+  const shared = offered?.key === dismissedKey ? undefined : offered;
   const waiting = useStore(approvals)?.filter((pending) => pending.chatId === chatId) ?? [];
   const [approval] = waiting;
 
@@ -122,7 +142,7 @@ function AgentComposer({ composer, chatId, isReplying, onStart }: ComposerProps)
         )}
       </Composer.Tray>
       <Composer.Form>
-        <MessageComposer.Editor autoFocus />
+        <MessageComposer.Editor autoFocus={autoFocus} />
         <Composer.Actions>
           <MessageComposer.ModelPicker />
           <MessageComposer.Send />
