@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { Effect, Stream } from "effect";
 import type { ChatMessage } from "#bridge/chats.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
+import { formatTranscript } from "#main/chats/format-transcript.ts";
 import type { ChatProvider, ReplyError } from "#main/providers/chat-provider.ts";
 
-const roleLabels: Record<ChatMessage["role"], string> = { user: "USER", assistant: "ASSISTANT" };
 const wordsPerToken = 0.75;
 
 export interface SummaryRequest {
@@ -24,9 +24,7 @@ function tagged(tag: string, text: string) {
 }
 
 function buildPrompt({ background, previous, messages, maxTokens, replaceLinks }: SummaryRequest) {
-  const transcript = messages
-    .map(({ role, text }) => `${roleLabels[role]}: ${replaceLinks(text).trim()}`)
-    .join("\n\n");
+  const transcript = formatTranscript(messages, replaceLinks);
   const words = Math.round(maxTokens * wordsPerToken);
   const task = previous
     ? `Rewrite the summary so it also covers the transcript that follows it, in at most ${words} words.`

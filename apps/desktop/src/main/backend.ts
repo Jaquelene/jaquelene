@@ -32,6 +32,8 @@ import { layerLog } from "#main/log.ts";
 import { ChatProviders } from "#main/providers/chat-provider.ts";
 import { OpenRouter } from "#main/providers/openrouter/openrouter.ts";
 import { layerChatProviders, watchProviders } from "#main/providers/providers.ts";
+import { RecallSettingsStore } from "#main/recall/recall-settings.ts";
+import { Recaller } from "#main/recall/recaller.ts";
 import { Statistics } from "#main/statistics/statistics.ts";
 import { layerDatabase } from "#main/storage/database.ts";
 import { Theme } from "#main/theme.ts";
@@ -69,6 +71,7 @@ const layerHandlers = BackendRpcs.toLayer(
     const compactionSettings = yield* CompactionSettingsStore;
     const compactionStore = yield* CompactionStore;
     const compactor = yield* Compactor;
+    const recallSettings = yield* RecallSettingsStore;
     const statistics = yield* Statistics;
     const theme = yield* Theme;
     const updater = yield* Updater;
@@ -124,6 +127,8 @@ const layerHandlers = BackendRpcs.toLayer(
       EditCompaction: ({ chatId, throughId, summary }) =>
         compactor.edit(chatId, throughId, summary),
       UndoCompaction: ({ chatId, throughId }) => compactor.undo(chatId, throughId),
+      WatchRecallSettings: () => recallSettings.changes,
+      SetRecallSettings: ({ settings }) => recallSettings.set(settings),
       WatchDocuments: () => documentStore.changes,
       GetDocument: ({ id }) => documentStore.get(id),
       CreateDocument: (document) => documentStore.create(document),
@@ -162,7 +167,7 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
     Updater.layer,
   ]),
   Layer.provide(Chats.layer),
-  Layer.provide(Compactor.layer),
+  Layer.provide([Compactor.layer, Recaller.layer]),
   Layer.provide(layerChatContexts),
   Layer.provide(AgentToolServer.layer),
   Layer.provide(layerAgentToolHandlers),
@@ -175,6 +180,7 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
     ChatStore.layer,
     CompactionSettingsStore.layer,
     CompactionStore.layer,
+    RecallSettingsStore.layer,
     DocumentStore.layer,
   ]),
   Layer.provide([OpenRouter.layer, UsageStore.layer]),

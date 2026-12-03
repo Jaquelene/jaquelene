@@ -1,7 +1,7 @@
 import type { ChatMessage } from "#bridge/chats.ts";
 import type { CompactionThreshold, RecentLength } from "#bridge/compaction.ts";
+import { countTokens } from "#main/chats/count-tokens.ts";
 
-const charsPerToken = 3.5;
 const fallbackContextLength = 128_000;
 const minFoldShare = 0.1;
 const maxKeepShare = 0.35;
@@ -21,10 +21,6 @@ const recentTokens: Record<RecentLength, number> = {
   medium: 12_000,
   long: 24_000,
 };
-
-export function countTokens(...texts: ReadonlyArray<string>) {
-  return texts.reduce((total, text) => total + Math.ceil(text.length / charsPerToken), 0);
-}
 
 function countMessageTokens(messages: ReadonlyArray<ChatMessage>) {
   return countTokens(...messages.map(({ text }) => text));

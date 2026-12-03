@@ -20,10 +20,10 @@ import {
 import type { ModelChoice } from "#bridge/providers.ts";
 import type { CompactionStep } from "#bridge/steps.ts";
 import type { ChatContext } from "#main/chats/chat-contexts.ts";
+import { countTokens } from "#main/chats/count-tokens.ts";
 import { CompactionSettingsStore } from "#main/compaction/compaction-settings.ts";
 import { CompactionStore } from "#main/compaction/compaction-store.ts";
 import {
-  countTokens,
   isWorthOffering,
   makeBudget,
   type Plan,
