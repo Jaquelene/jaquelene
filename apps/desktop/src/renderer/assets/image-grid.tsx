@@ -4,8 +4,16 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { ContextMenu } from "@jaquelene/ui/context-menu";
 import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
-import { type KeyboardEvent, type MouseEvent, type ReactNode, type Ref, useRef } from "react";
-import type { Asset } from "#bridge/assets.ts";
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  type Ref,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import type { Asset, NamedAsset } from "#bridge/assets.ts";
 import { assetUrl, getImageName } from "#renderer/assets/assets.ts";
 import { type Box, findNeighbor, justify } from "#renderer/assets/justify.ts";
 import { findItemId } from "#renderer/items/selectable-row.tsx";
@@ -26,8 +34,26 @@ export function findTileButton(container: Element, assetId: string) {
   return container.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(assetId)}"] > button`);
 }
 
+interface Reveal {
+  assetId: string;
+}
+
+export function useRevealAdded(beforeReveal: () => void) {
+  const [reveal, setReveal] = useState<Reveal>();
+
+  function revealAdded(added: readonly NamedAsset[]) {
+    const last = added.at(-1);
+    if (!last) return;
+    beforeReveal();
+    setReveal({ assetId: last.id });
+  }
+
+  return { reveal, revealAdded };
+}
+
 interface Props {
   images: readonly Asset[];
+  reveal?: Reveal | undefined;
   selectedIds: ReadonlySet<string>;
   onSelect: (assetId: string, options: SelectOptions) => void;
   onDeselect?: () => void;
@@ -39,6 +65,7 @@ interface Props {
 
 export function ImageGrid({
   images,
+  reveal,
   selectedIds,
   onSelect,
   onDeselect,
@@ -50,6 +77,16 @@ export function ImageGrid({
   const container = useRef<HTMLDivElement>(null);
   const width = useElementWidth(container);
   const { boxes, height } = justify(images.map(aspectOf), { width, ...layout });
+  const revealed = useRef<Reveal>(undefined);
+
+  useLayoutEffect(() => {
+    if (!reveal || reveal === revealed.current || !container.current) return;
+    const button = findTileButton(container.current, reveal.assetId);
+    if (!button) return;
+    revealed.current = reveal;
+    button.focus();
+    onSelect(reveal.assetId, only);
+  });
 
   function handleKeyDown(event: KeyboardEvent) {
     const assetId = findItemId(event.target);
