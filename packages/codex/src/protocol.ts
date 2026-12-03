@@ -54,18 +54,33 @@ export type Result<M extends Method> = (typeof results)[M]["Type"];
 
 const Delta = { threadId: Schema.String, delta: Schema.String };
 
+const McpToolCall = {
+  type: Schema.Literal("mcpToolCall"),
+  id: Schema.String,
+  server: Schema.String,
+  tool: Schema.String,
+  arguments: Schema.Unknown,
+};
+
 export const Notification = Schema.Union([
   Schema.TaggedStruct("item/agentMessage/delta", Delta),
   Schema.TaggedStruct("item/reasoning/summaryTextDelta", Delta),
+  Schema.TaggedStruct("item/started", {
+    threadId: Schema.String,
+    item: Schema.Struct(McpToolCall),
+  }),
   Schema.TaggedStruct("item/completed", {
     threadId: Schema.String,
     item: Schema.Struct({
-      type: Schema.Literal("mcpToolCall"),
-      id: Schema.String,
-      server: Schema.String,
-      tool: Schema.String,
-      arguments: Schema.Unknown,
+      ...McpToolCall,
       status: Schema.String,
+      durationMs: nullable(Schema.Number),
+      result: nullable(
+        Schema.Struct({
+          content: Schema.Array(Schema.Unknown),
+          structuredContent: Schema.optionalKey(Schema.Unknown),
+        }),
+      ),
     }),
   }),
   Schema.TaggedStruct("thread/tokenUsage/updated", {

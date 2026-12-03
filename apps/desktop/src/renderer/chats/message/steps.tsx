@@ -1,0 +1,270 @@
+import ArrowRight01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowRight01Icon";
+import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
+import FilePlusIcon from "@hugeicons-pro/core-stroke-rounded/FilePlusIcon";
+import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
+import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
+import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
+import Wrench01Icon from "@hugeicons-pro/core-stroke-rounded/Wrench01Icon";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import { Collapsible } from "@jaquelene/ui/collapsible";
+import { use, useEffect, useState } from "react";
+import { getDocumentName } from "#bridge/documents.ts";
+import type { ToolStep } from "#bridge/tool-steps.ts";
+import { campaigns } from "#renderer/campaigns/campaigns.ts";
+import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
+import { documents } from "#renderer/documents/documents.ts";
+import { useStore } from "#renderer/store.ts";
+
+interface Look {
+  icon: IconSvgElement;
+  doing: string;
+  did: string;
+  summarize: (count: number) => string;
+}
+
+interface Names {
+  document: (id: string) => string;
+  campaign: (id: string) => string;
+}
+
+function countOf(count: number, noun: string) {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
+
+function times(count: number) {
+  return count === 1 ? "" : ` ${count} times`;
+}
+
+function lookOf(step: ToolStep, names: Names): Look {
+  switch (step._tag) {
+    case "SearchDocuments": {
+      const what = step.query ? `documents for “${step.query}”` : null;
+      return {
+        icon: Search01Icon,
+        doing: what ? `Searching ${what}` : "Listing documents",
+        did: what ? `Searched ${what}` : "Listed documents",
+        summarize: (count) => `searched documents${times(count)}`,
+      };
+    }
+    case "ReadDocument": {
+      const name = names.document(step.id);
+      return {
+        icon: FileTextIcon,
+        doing: `Reading ${name}`,
+        did: `Read ${name}`,
+        summarize: (count) => `read ${countOf(count, "document")}`,
+      };
+    }
+    case "EditDocument": {
+      const name = names.document(step.id);
+      return {
+        icon: PencilEdit02Icon,
+        doing: `Waiting for your OK to edit ${name}`,
+        did: step.status === "done" ? `Edited ${name}` : `Edit to ${name}`,
+        summarize: (count) => `proposed ${countOf(count, "edit")}`,
+      };
+    }
+    case "CreateDocument": {
+      const name = `“${getDocumentName(step)}”`;
+      return {
+        icon: FilePlusIcon,
+        doing: `Waiting for your OK to create ${name}`,
+        did: step.status === "done" ? `Created ${name}` : `New document ${name}`,
+        summarize: (count) => `proposed ${countOf(count, "new document")}`,
+      };
+    }
+    case "ListCampaigns":
+      return {
+        icon: CompassIcon,
+        doing: "Listing campaigns",
+        did: "Listed campaigns",
+        summarize: (count) => `listed campaigns${times(count)}`,
+      };
+    case "ReadCampaign": {
+      const name = names.campaign(step.id);
+      return {
+        icon: CompassIcon,
+        doing: `Reading ${name}`,
+        did: `Read ${name}`,
+        summarize: (count) => `read ${countOf(count, "campaign")}`,
+      };
+    }
+    case "ReadCampaignMessages": {
+      const which = step.before === undefined ? "the latest" : "earlier";
+      const name = names.campaign(step.id);
+      return {
+        icon: CompassIcon,
+        doing: `Reading ${which} messages in ${name}`,
+        did: `Read ${which} messages in ${name}`,
+        summarize: (count) => `read ${countOf(count, "page")} of messages`,
+      };
+    }
+    case "SearchCampaign": {
+      const what = `${names.campaign(step.id)} for “${step.query}”`;
+      return {
+        icon: Search01Icon,
+        doing: `Searching ${what}`,
+        did: `Searched ${what}`,
+        summarize: (count) => `searched campaigns${times(count)}`,
+      };
+    }
+    case "UnknownTool":
+      return {
+        icon: Wrench01Icon,
+        doing: `Using ${step.name}`,
+        did: `Used ${step.name}`,
+        summarize: (count) => `used ${countOf(count, "other tool")}`,
+      };
+  }
+}
+
+function useNames(): Names {
+  const documentList = useStore(documents);
+  const campaignList = useStore(campaigns);
+  return {
+    document: (id) => {
+      const document = documentList?.find((known) => known.id === id);
+      return document ? getDocumentName(document) : "a deleted document";
+    },
+    campaign: (id) => campaignList?.find((known) => known.id === id)?.title ?? "a deleted campaign",
+  };
+}
+
+function formatDuration(ms: number) {
+  const seconds = Math.max(1, Math.round(ms / 1000));
+  return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+}
+
+function useElapsed(startedAt: number) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return formatDuration(now - startedAt);
+}
+
+function LineCounts({ added, removed }: { added: number; removed: number }) {
+  if (added === 0 && removed === 0) return null;
+  return (
+    <span className="shrink-0 tabular-nums">
+      {added > 0 && <span className="text-success">+{added}</span>}
+      {added > 0 && removed > 0 && " "}
+      {removed > 0 && <span className="text-danger">−{removed}</span>}
+    </span>
+  );
+}
+
+function lineCountsOf(steps: readonly ToolStep[]) {
+  let added = 0;
+  let removed = 0;
+  for (const step of steps) {
+    if ("added" in step && step.status === "done") {
+      added += step.added;
+      removed += step.removed;
+    }
+  }
+  return { added, removed };
+}
+
+const outcomeLabels = { failed: "Failed", declined: "Declined", stopped: "Stopped" } as const;
+
+function StepLine({ step, isStopped }: { step: ToolStep; isStopped: boolean }) {
+  const { icon, did } = lookOf(step, useNames());
+  const outcome = isStopped && step.status === "running" ? "stopped" : step.status;
+  return (
+    <li className="flex min-w-0 items-center gap-2">
+      <HugeiconsIcon icon={icon} className="size-4 shrink-0" />
+      <span className="truncate">{did}</span>
+      {"added" in step && <LineCounts added={step.added} removed={step.removed} />}
+      {outcome !== "running" && outcome !== "done" && (
+        <span className={outcome === "failed" ? "text-danger" : ""}>{outcomeLabels[outcome]}</span>
+      )}
+      {step.tookMs !== null && (
+        <span className="shrink-0 tabular-nums">{formatDuration(step.tookMs)}</span>
+      )}
+    </li>
+  );
+}
+
+function ActiveStep({ step }: { step: ToolStep }) {
+  const { icon, doing } = lookOf(step, useNames());
+  const elapsed = useElapsed(step.startedAt);
+  return (
+    <p className="flex min-w-0 items-center gap-2">
+      <HugeiconsIcon icon={icon} className="size-4 shrink-0" />
+      <span className="truncate shimmer-text">{doing}…</span>
+      <span className="shrink-0 tabular-nums">{elapsed}</span>
+    </p>
+  );
+}
+
+function summarize(steps: readonly ToolStep[], names: Names) {
+  const groups = new Map<ToolStep["_tag"], { step: ToolStep; count: number }>();
+  for (const step of steps) {
+    const group = groups.get(step._tag);
+    groups.set(step._tag, { step: group?.step ?? step, count: (group?.count ?? 0) + 1 });
+  }
+  const text = Array.from(groups.values(), ({ step, count }) =>
+    lookOf(step, names).summarize(count),
+  ).join(", ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+const openStepIds = new Set<string>();
+
+interface Props {
+  id: string;
+  steps: readonly ToolStep[];
+  isStreaming: boolean;
+}
+
+export function Steps({ id, steps, isStreaming }: Props) {
+  const names = useNames();
+  const holdTranscript = use(HoldTranscriptContext);
+  const active = isStreaming ? steps.findLast(({ status }) => status === "running") : undefined;
+
+  if (active) {
+    return (
+      <div className="font-sans text-sm text-muted">
+        <ActiveStep step={active} />
+      </div>
+    );
+  }
+
+  const [only] = steps;
+  if (steps.length === 1 && only) {
+    return (
+      <ol className="font-sans text-sm text-muted">
+        <StepLine step={only} isStopped={!isStreaming} />
+      </ol>
+    );
+  }
+
+  function changeOpen(isOpen: boolean) {
+    holdTranscript();
+    if (isOpen) openStepIds.add(id);
+    else openStepIds.delete(id);
+  }
+
+  return (
+    <Collapsible.Root
+      defaultOpen={openStepIds.has(id)}
+      onOpenChange={changeOpen}
+      className="font-sans text-sm text-muted"
+    >
+      <Collapsible.Trigger className="-ml-1.5 text-muted">
+        <span className="truncate">{summarize(steps, names)}</span>
+        <LineCounts {...lineCountsOf(steps)} />
+        <HugeiconsIcon icon={ArrowRight01Icon} />
+      </Collapsible.Trigger>
+      <Collapsible.Panel>
+        <ol className="mt-2 grid gap-1 border-l border-edge pl-3">
+          {steps.map((step) => (
+            <StepLine key={step.callId} step={step} isStopped={!isStreaming} />
+          ))}
+        </ol>
+      </Collapsible.Panel>
+    </Collapsible.Root>
+  );
+}

@@ -19,8 +19,9 @@ import {
   ChatNotFound,
 } from "#bridge/chats.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
+import type { ToolStep } from "#bridge/tool-steps.ts";
 import { buildRequestMessages } from "#main/chats/build-request-messages.ts";
-import { ChatContexts } from "#main/chats/chat-contexts.ts";
+import { ChatContexts, type ChatTools, type FinishedStatus } from "#main/chats/chat-contexts.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { createMessage } from "#main/chats/create-message.ts";
 import { makePendingReplies } from "#main/chats/pending-replies.ts";
@@ -57,6 +58,11 @@ export interface ChatActivity {
 }
 
 type WritingEvent = Extract<ReplyEvent, { _tag: "Text" | "Thinking" }>;
+type ToolEvent = Extract<ReplyEvent, { _tag: "ToolStarted" | "ToolFinished" }>;
+
+function isToolEvent(event: ReplyEvent): event is ToolEvent {
+  return event._tag === "ToolStarted" || event._tag === "ToolFinished";
+}
 
 function isWriting(event: ReplyEvent): event is WritingEvent {
   return event._tag === "Text" || event._tag === "Thinking";
@@ -66,6 +72,20 @@ function addWriting(reply: ChatMessage, { _tag, text }: WritingEvent): ChatMessa
   return _tag === "Text"
     ? { ...reply, text: reply.text + text }
     : { ...reply, thinking: reply.thinking + text };
+}
+
+function withStep(reply: ChatMessage, step: ToolStep): ChatMessage {
+  const isKnown = reply.steps.some(({ callId }) => callId === step.callId);
+  return {
+    ...reply,
+    steps: isKnown
+      ? reply.steps.map((known) => (known.callId === step.callId ? step : known))
+      : [...reply.steps, step],
+  };
+}
+
+function finishStep(step: ToolStep, status: FinishedStatus, tookMs = Date.now() - step.startedAt) {
+  return { ...step, status, tookMs };
 }
 
 function getOutcome(exit: Exit.Exit<unknown, ReplyError>): Pick<ChatMessage, "status" | "error"> {
@@ -171,6 +191,29 @@ export class Chats extends Context.Service<
         const { tools, ...context } = yield* contexts[kind](chatId);
         let messages = buildRequestMessages(context, yield* store.messages(chatId));
 
+        const runTool = (chatTools: ChatTools, call: ToolCall) =>
+          Effect.gen(function* () {
+            const step = chatTools.describe(call, Date.now());
+            yield* changeReply(chatId, (reply) => withStep(reply, step));
+            const result = yield* chatTools.run(call, chatId);
+            yield* changeReply(chatId, (reply) => withStep(reply, finishStep(step, result.status)));
+            return { ...result, call };
+          });
+
+        const followTool = (chatTools: ChatTools, event: ToolEvent) =>
+          changeReply(chatId, (reply) => {
+            const known = reply.steps.find(({ callId }) => callId === event.call.id);
+            if (event._tag === "ToolStarted") {
+              return withStep(reply, known ?? chatTools.describe(event.call, Date.now()));
+            }
+            const { call, result, failed, tookMs } = event;
+            const step = known ?? chatTools.describe(call, Date.now() - (tookMs ?? 0));
+            return withStep(
+              reply,
+              finishStep(step, chatTools.statusOf(result, failed), tookMs ?? undefined),
+            );
+          });
+
         const rounds = Effect.gen(function* () {
           for (let round = 1; ; round++) {
             const calls: ToolCall[] = [];
@@ -179,13 +222,7 @@ export class Chats extends Context.Service<
               .reply({ chatId, messageId, model, effort, messages, tools: tools ?? null })
               .pipe(
                 Stream.tap((event) => {
-                  if (event._tag === "ToolUsed" && tools) {
-                    const step = tools.describe(event.call, event.failed);
-                    return changeReply(chatId, (reply) => ({
-                      ...reply,
-                      steps: [...reply.steps, step],
-                    }));
-                  }
+                  if (isToolEvent(event)) return tools ? followTool(tools, event) : Effect.void;
                   return Effect.sync(() => {
                     if (event._tag === "ToolCall") calls.push(event.call);
                     if (event._tag === "Text") text += event.text;
@@ -199,13 +236,10 @@ export class Chats extends Context.Service<
               );
             if (!tools || calls.length === 0 || round === maxToolRounds) break;
 
-            const results = yield* Effect.forEach(calls, (call) =>
-              Effect.map(tools.run(call, chatId), (result) => ({ ...result, call })),
-            );
+            const results = yield* Effect.forEach(calls, (call) => runTool(tools, call));
             yield* changeReply(chatId, (reply) => ({
               ...reply,
               text: reply.text && reply.text + paragraphBreak,
-              steps: [...reply.steps, ...results.map(({ step }) => step)],
             }));
             messages = [
               ...messages,
