@@ -91,8 +91,7 @@ const migrations = Migrator.fromRecord({
     yield* sql`
       CREATE TABLE events (
         id INTEGER PRIMARY KEY,
-        chat_id TEXT NOT NULL,
-        chat_kind TEXT NOT NULL,
+        chat_id TEXT NOT NULL REFERENCES chats (id) ON DELETE CASCADE,
         action TEXT NOT NULL,
         created_at INTEGER NOT NULL
       )

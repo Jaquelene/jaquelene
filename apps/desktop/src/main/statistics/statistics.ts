@@ -77,17 +77,18 @@ export class Statistics extends Context.Service<
         Request: Schema.Void,
         Result: Schema.Struct({ chatId: Schema.String, playedAt: Schema.Number }),
         execute: () => sql`
-          SELECT chat_id, MAX(created_at) AS played_at
+          SELECT events.chat_id, MAX(events.created_at) AS played_at
           FROM events
-          WHERE chat_kind = 'campaign'
-          GROUP BY chat_id
+          JOIN chats ON chats.id = events.chat_id
+          WHERE chats.kind = 'campaign'
+          GROUP BY events.chat_id
         `,
       });
 
       const record = (chatId: string, action: EventAction) =>
         sql`
-          INSERT INTO events (chat_id, chat_kind, action, created_at)
-          SELECT id, kind, ${action}, ${Date.now()} FROM chats WHERE id = ${chatId}
+          INSERT INTO events (chat_id, action, created_at)
+          SELECT id, ${action}, ${Date.now()} FROM chats WHERE id = ${chatId}
         `.pipe(
           waitWhileBusy,
           Effect.catch((error) => logFailure("Couldn't record an event", error)),
