@@ -3,7 +3,7 @@ import type { AgentContext } from "#bridge/agent.ts";
 import { createDocumentLinkReplacer } from "#bridge/documents.ts";
 import { AgentStore } from "#main/agent/agent-store.ts";
 import { makeAgentTools } from "#main/agent/agent-tools.ts";
-import { makeDescribeCampaign } from "#main/campaigns/describe-campaign.ts";
+import { makeCampaignReader } from "#main/campaigns/campaign-reader.ts";
 import type { ChatContext } from "#main/chats/chat-contexts.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
 import { describeDocument } from "#main/documents/format-document.ts";
@@ -17,8 +17,16 @@ const sharedIntro = "The user shared these with you:";
 export const makeAgentContexts = Effect.gen(function* () {
   const agentStore = yield* AgentStore;
   const documentStore = yield* DocumentStore;
-  const describeCampaign = yield* makeDescribeCampaign;
+  const reader = yield* makeCampaignReader;
   const tools = yield* makeAgentTools;
+
+  const describeCampaign = Effect.fnUntraced(function* (campaignId: string) {
+    const overview = yield* reader.overview(campaignId);
+    const latest = yield* reader.messages(campaignId);
+    if (!overview || !latest) return null;
+    const campaign = JSON.stringify({ id: campaignId, ...overview, latestMessages: latest });
+    return `<campaign>\n${campaign}\n</campaign>`;
+  });
 
   const describe = (context: AgentContext, replaceLinks: (text: string) => string) =>
     context._tag === "Campaign"

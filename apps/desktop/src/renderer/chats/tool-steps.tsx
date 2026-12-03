@@ -12,6 +12,8 @@ import { useStore } from "#renderer/store.ts";
 function useStepLook(step: ToolStep): { icon: IconSvgElement; label: string } {
   const documentList = useStore(documents);
   const campaignList = useStore(campaigns);
+  const campaignTitle = (campaignId: string) =>
+    campaignList?.find(({ id }) => id === campaignId)?.title ?? "a deleted campaign";
 
   switch (step._tag) {
     case "SearchDocuments":
@@ -28,10 +30,18 @@ function useStepLook(step: ToolStep): { icon: IconSvgElement; label: string } {
     }
     case "ListCampaigns":
       return { icon: CompassIcon, label: "Listed campaigns" };
-    case "ReadCampaign": {
-      const campaign = campaignList?.find(({ id }) => id === step.id);
-      return { icon: CompassIcon, label: `Read ${campaign?.title ?? "a deleted campaign"}` };
-    }
+    case "ReadCampaign":
+      return { icon: CompassIcon, label: `Read ${campaignTitle(step.id)}` };
+    case "ReadCampaignMessages":
+      return {
+        icon: CompassIcon,
+        label: `Read ${step.before === undefined ? "the latest" : "earlier"} messages in ${campaignTitle(step.id)}`,
+      };
+    case "SearchCampaign":
+      return {
+        icon: Search01Icon,
+        label: `Searched ${campaignTitle(step.id)} for “${step.query}”`,
+      };
     case "UnknownTool":
       return { icon: Wrench01Icon, label: `Used ${step.name}` };
   }

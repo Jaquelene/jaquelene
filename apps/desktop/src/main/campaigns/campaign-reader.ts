@@ -1,0 +1,113 @@
+import { Effect, Schema } from "effect";
+import { ChatMessage } from "#bridge/chats.ts";
+import { createDocumentLinkReplacer, getDocumentName } from "#bridge/documents.ts";
+import { CampaignDocument, CampaignStore } from "#main/campaigns/campaign-store.ts";
+import { ChatStore } from "#main/chats/chat-store.ts";
+import { DocumentStore } from "#main/documents/document-store.ts";
+import { cutText, maxMatches, snippetAround, toolTextLimit } from "#main/tools/tool-text.ts";
+
+const role = ChatMessage.fields.role;
+
+export const CampaignOverview = Schema.Struct({
+  title: Schema.String,
+  player: Schema.NullOr(Schema.String),
+  documents: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      name: Schema.String,
+      role: CampaignDocument.fields.role,
+      text: Schema.String,
+      isCut: Schema.Boolean,
+    }),
+  ),
+  messageCount: Schema.Number,
+});
+export type CampaignOverview = typeof CampaignOverview.Type;
+
+const TranscriptMessage = Schema.Struct({
+  index: Schema.Number,
+  role,
+  text: Schema.String,
+  isCut: Schema.Boolean,
+});
+type TranscriptMessage = typeof TranscriptMessage.Type;
+
+export const TranscriptPage = Schema.Struct({
+  messages: Schema.Array(TranscriptMessage),
+  hasEarlier: Schema.Boolean,
+});
+export type TranscriptPage = typeof TranscriptPage.Type;
+
+export const TranscriptMatch = Schema.Struct({
+  index: Schema.Number,
+  role,
+  snippet: Schema.String,
+});
+
+function pageBefore(transcript: readonly TranscriptMessage[], before?: number): TranscriptPage {
+  const earlier = transcript.filter(({ index }) => before === undefined || index < before);
+  const messages: TranscriptMessage[] = [];
+  let room = toolTextLimit;
+  for (let at = earlier.length - 1; at >= 0; at--) {
+    const message = earlier[at];
+    if (!message || (messages.length > 0 && message.text.length > room)) break;
+    const { text, isCut } = cutText(message.text, room);
+    messages.unshift({ ...message, text, isCut });
+    room -= text.length;
+  }
+  return { messages, hasEarlier: messages.length < earlier.length };
+}
+
+export const makeCampaignReader = Effect.gen(function* () {
+  const campaignStore = yield* CampaignStore;
+  const chatStore = yield* ChatStore;
+  const documentStore = yield* DocumentStore;
+
+  const open = Effect.fnUntraced(function* (campaignId: string) {
+    const campaign = (yield* chatStore.list).find(({ id }) => id === campaignId);
+    if (campaign?.kind !== "campaign") return null;
+    const documents = yield* campaignStore.documents(campaignId);
+    const replaceLinks = createDocumentLinkReplacer([...documents, ...(yield* documentStore.list)]);
+    const transcript = (yield* chatStore.messages(campaignId)).flatMap(({ role, text }, index) =>
+      text === "" ? [] : [{ index, role, text: replaceLinks(text).trim(), isCut: false }],
+    );
+    return { title: campaign.title, documents, replaceLinks, transcript };
+  });
+
+  return {
+    overview: (campaignId: string) =>
+      Effect.map(open(campaignId), (opened): CampaignOverview | null => {
+        if (!opened) return null;
+        const { title, documents, replaceLinks, transcript } = opened;
+        let room = toolTextLimit;
+        return {
+          title,
+          player: documents.find(({ role }) => role === "pc")?.name ?? null,
+          documents: documents.map((document) => {
+            const cut = cutText(replaceLinks(document.text).trim(), room);
+            room -= cut.text.length;
+            return {
+              id: document.id,
+              name: getDocumentName(document),
+              role: document.role,
+              ...cut,
+            };
+          }),
+          messageCount: transcript.length,
+        };
+      }),
+    messages: (campaignId: string, before?: number) =>
+      Effect.map(open(campaignId), (opened) => opened && pageBefore(opened.transcript, before)),
+    search: (campaignId: string, query: string) =>
+      Effect.map(
+        open(campaignId),
+        (opened) =>
+          opened &&
+          opened.transcript
+            .filter(({ text }) => text.toLowerCase().includes(query.toLowerCase()))
+            .slice(-maxMatches)
+            .reverse()
+            .map(({ index, role, text }) => ({ index, role, snippet: snippetAround(text, query) })),
+      ),
+  };
+});

@@ -8,10 +8,7 @@ import {
 } from "#bridge/documents.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
-
-const snippetLead = 80;
-const snippetLength = 240;
-const maxMatches = 20;
+import { maxMatches, snippetLead, snippetLength } from "#main/tools/tool-text.ts";
 
 export const DocumentMatch = Schema.Struct({
   ...DocumentSummary.fields,
