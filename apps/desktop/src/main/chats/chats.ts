@@ -5,6 +5,7 @@ import {
   Exit,
   FiberMap,
   Layer,
+  Option,
   PubSub,
   Semaphore,
   Stream,
@@ -133,6 +134,7 @@ export class Chats extends Context.Service<
   Chats,
   {
     readonly changes: (kind: ChatKind) => Stream.Stream<ReadonlyArray<Chat>>;
+    readonly replying: Stream.Stream<ReadonlyArray<string>>;
     readonly activity: Stream.Stream<ChatActivity>;
     readonly refresh: Effect.Effect<void>;
     readonly watch: (chatId: string) => Stream.Stream<ChatEvent, ChatNotFound>;
@@ -196,6 +198,16 @@ export class Chats extends Context.Service<
           publishActivity(chatId, "finishReply"),
         ),
       );
+      const replying = yield* SubscriptionRef.make<ReadonlyArray<string>>([]);
+      const setReply = (chatId: string, reply: ChatMessage) =>
+        Effect.andThen(
+          replies.set(chatId, reply),
+          SubscriptionRef.updateSome(replying, (ids) => {
+            const isReplying = reply.status === "streaming";
+            if (ids.includes(chatId) === isReplying) return Option.none();
+            return Option.some(isReplying ? [...ids, chatId] : ids.filter((id) => id !== chatId));
+          }),
+        );
       const running = yield* FiberMap.make<string>();
       const lock = yield* Semaphore.make(1);
       const runExclusively = <A, E>(effect: Effect.Effect<A, E>) =>
@@ -247,7 +259,7 @@ export class Chats extends Context.Service<
           const message = change(reply);
           const event: ChatEvent = { _tag: "MessageChanged", message };
           return Effect.andThen(
-            replies.set(chatId, message),
+            setReply(chatId, message),
             PubSub.publish(events, { chatId, event }),
           );
         });
@@ -373,7 +385,7 @@ export class Chats extends Context.Service<
 
       const startReply = (chat: Chat, reply: ChatMessage, choice: ModelChoice) =>
         Effect.andThen(
-          replies.set(chat.id, reply),
+          setReply(chat.id, reply),
           FiberMap.run(
             running,
             chat.id,
@@ -397,6 +409,7 @@ export class Chats extends Context.Service<
           SubscriptionRef.changes(chats).pipe(
             Stream.map((list) => list.filter((chat) => chat.kind === kind)),
           ),
+        replying: SubscriptionRef.changes(replying),
         activity: Stream.fromPubSub(activity),
         refresh: runExclusively(refreshChats),
         watch: (chatId) =>
