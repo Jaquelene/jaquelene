@@ -3,8 +3,7 @@ import { Kbd } from "@jaquelene/ui/kbd";
 import { type Shortcut, shortcutAria } from "@jaquelene/ui/keyboard";
 import { Nav } from "@jaquelene/ui/nav";
 import { Tooltip } from "@jaquelene/ui/tooltip";
-import { Link, useMatchRoute } from "@tanstack/react-router";
-import { back, ReturnLink } from "#renderer/app-shell/back-link.tsx";
+import { Link } from "@tanstack/react-router";
 
 interface Props {
   to: "/agent" | "/images" | "/library" | "/settings";
@@ -13,12 +12,7 @@ interface Props {
   shortcut?: Shortcut;
 }
 
-export function SectionLink(section: Props) {
-  const matchRoute = useMatchRoute();
-  const isOpen = matchRoute({ to: section.to, fuzzy: true, pending: true }) !== false;
-  const { label, icon, shortcut } = isOpen ? back : section;
-  const link = isOpen ? <ReturnLink /> : <Link to={section.to} />;
-
+export function SectionLink({ to, label, icon, shortcut }: Props) {
   return (
     <Tooltip.Root>
       <Tooltip.Trigger
@@ -26,7 +20,7 @@ export function SectionLink(section: Props) {
           <Nav.IconItem
             aria-label={label}
             aria-keyshortcuts={shortcut && shortcutAria(shortcut)}
-            render={link}
+            render={<Link to={to} />}
           />
         }
       >
