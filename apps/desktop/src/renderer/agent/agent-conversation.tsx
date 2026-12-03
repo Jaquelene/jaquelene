@@ -136,7 +136,7 @@ function AgentComposer({
       </Composer.Tray>
       <Composer.Shell
         contentKey={shared ? contextKey(shared.context) : null}
-        header={shared && <ContextChip context={shared.context} />}
+        header={shared && <ContextChip shared={shared} />}
       >
         <Composer.Form>
           <MessageComposer.Editor autoFocus={autoFocus} />

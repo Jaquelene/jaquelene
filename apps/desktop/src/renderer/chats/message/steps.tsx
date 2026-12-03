@@ -39,7 +39,7 @@ interface Look {
 type ActionStep = ToolStep | CompactionStep;
 
 interface Names {
-  document: (id: string) => string;
+  document: (id: string, campaignId?: string) => string;
   campaign: (id: string) => string;
 }
 
@@ -70,7 +70,7 @@ function lookOf(step: ActionStep, names: Names): Look {
       };
     }
     case "ReadDocument": {
-      const name = names.document(step.id);
+      const name = names.document(step.id, step.campaignId);
       return {
         icon: FileTextIcon,
         doing: `Reading ${name}`,
@@ -79,7 +79,7 @@ function lookOf(step: ActionStep, names: Names): Look {
       };
     }
     case "EditDocument": {
-      const name = names.document(step.id);
+      const name = names.document(step.id, step.campaignId);
       return {
         icon: PencilEdit02Icon,
         doing: `Waiting for your OK to edit ${name}`,
@@ -144,12 +144,17 @@ function lookOf(step: ActionStep, names: Names): Look {
 function useNames(): Names {
   const documentList = useStore(documents);
   const campaignList = useStore(campaigns);
+  const campaign = (id: string) =>
+    campaignList?.find((known) => known.id === id)?.title ?? "a deleted campaign";
   return {
-    document: (id) => {
+    document: (id, campaignId) => {
       const document = documentList?.find((known) => known.id === id);
+      if (campaignId !== undefined) {
+        return `${document ? getDocumentName(document) : "a document"} in ${campaign(campaignId)}`;
+      }
       return document ? getDocumentName(document) : "a deleted document";
     },
-    campaign: (id) => campaignList?.find((known) => known.id === id)?.title ?? "a deleted campaign",
+    campaign,
   };
 }
 

@@ -1,10 +1,12 @@
 import { Schema } from "effect";
-import { useState } from "react";
+import { useMemo } from "react";
+import { getDocumentName } from "#bridge/documents.ts";
 import { DocumentDetails } from "#renderer/documents/document-details.tsx";
 import { DocumentEditor } from "#renderer/documents/document-editor.tsx";
 import type { OpenDocument } from "#renderer/documents/documents.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
 import { SidePanelLayout } from "#renderer/side-panel/side-panel-layout.tsx";
+import { useStoreSelection } from "#renderer/store.ts";
 
 const openPreference = createPreference("document.panel", Schema.Boolean, true);
 
@@ -15,10 +17,15 @@ interface Props {
 }
 
 export function DocumentWorkspace({ openDocument, autoFocus, scrollId }: Props) {
-  const [shared] = useState(() => ({
-    context: openDocument.source.agentContext(openDocument.get().id),
-    persist: openDocument.persist,
-  }));
+  const name = useStoreSelection(openDocument, getDocumentName);
+  const shared = useMemo(
+    () => ({
+      context: openDocument.source.agentContext(openDocument.get().id),
+      name,
+      persist: openDocument.persist,
+    }),
+    [openDocument, name],
+  );
 
   return (
     <SidePanelLayout

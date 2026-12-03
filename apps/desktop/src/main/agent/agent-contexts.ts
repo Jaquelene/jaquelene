@@ -3,6 +3,7 @@ import type { AgentContext } from "#bridge/agent.ts";
 import { createDocumentLinkReplacer, getDocumentName } from "#bridge/documents.ts";
 import { AgentStore } from "#main/agent/agent-store.ts";
 import { makeAgentTools } from "#main/agent/agent-tools.ts";
+import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import type { ChatContext } from "#main/chats/chat-contexts.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
@@ -16,6 +17,7 @@ const sharedIntro =
 
 export const makeAgentContexts = Effect.gen(function* () {
   const agentStore = yield* AgentStore;
+  const campaignStore = yield* CampaignStore;
   const chatStore = yield* ChatStore;
   const documentStore = yield* DocumentStore;
   const tools = yield* makeAgentTools;
@@ -23,17 +25,32 @@ export const makeAgentContexts = Effect.gen(function* () {
   return Effect.fnUntraced(function* (chatId: string) {
     const documents = yield* documentStore.list;
     const chats = yield* chatStore.list;
-    const describe = ({ _tag, id }: AgentContext) => {
-      if (_tag === "Document") {
-        const document = documents.find((known) => known.id === id);
-        return document
-          ? [`- Document ${JSON.stringify(getDocumentName(document))}, id ${id}`]
-          : [];
+    const findCampaign = (id: string) =>
+      chats.find((known) => known.id === id && known.kind === "campaign");
+    const describe = Effect.fnUntraced(function* (context: AgentContext) {
+      switch (context._tag) {
+        case "Document": {
+          const document = documents.find((known) => known.id === context.id);
+          return document
+            ? [`- Document ${JSON.stringify(getDocumentName(document))}, id ${context.id}`]
+            : [];
+        }
+        case "Campaign": {
+          const campaign = findCampaign(context.id);
+          return campaign ? [`- Campaign ${JSON.stringify(campaign.title)}, id ${context.id}`] : [];
+        }
+        case "CampaignDocument": {
+          const campaign = findCampaign(context.campaignId);
+          const document = yield* campaignStore.getDocument(context.campaignId, context.id);
+          return campaign && document
+            ? [
+                `- Document ${JSON.stringify(getDocumentName(document))}, id ${context.id}, in campaign ${JSON.stringify(campaign.title)}, campaignId ${context.campaignId}`,
+              ]
+            : [];
+        }
       }
-      const campaign = chats.find((known) => known.id === id && known.kind === "campaign");
-      return campaign ? [`- Campaign ${JSON.stringify(campaign.title)}, id ${id}`] : [];
-    };
-    const shared = (yield* agentStore.context(chatId)).flatMap(describe);
+    });
+    const shared = (yield* Effect.forEach(yield* agentStore.context(chatId), describe)).flat();
     const context: ChatContext = {
       background: [
         instructions,
