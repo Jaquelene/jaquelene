@@ -66,7 +66,7 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
 
   useEffect(
     () =>
-      onDocumentChange(({ document }) => {
+      onDocumentChange((document) => {
         if (openDocument.source !== librarySource) return;
         if (document.id !== openDocument.get().id) return;
         openDocument.set(document);

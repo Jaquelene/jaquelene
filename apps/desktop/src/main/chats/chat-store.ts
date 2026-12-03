@@ -26,15 +26,6 @@ const MessageRow = Schema.Struct({
   knowledge: Schema.fromJsonString(ChatMessage.fields.knowledge),
 });
 
-const knowledgeObject = (sql: SqlClient.SqlClient) => sql`
-  json_object(
-    'documentId', message_knowledge.document_id,
-    'role', message_knowledge.role,
-    'name', message_knowledge.name,
-    'text', message_knowledge.text
-  )
-`;
-
 const noChoice = { provider: null, model: null, effort: null };
 
 export function withThreads(sql: SqlClient.SqlClient, chats: Statement.Fragment) {
@@ -150,7 +141,14 @@ export class ChatStore extends Context.Service<
             messages.id, messages.role, messages.status, messages.steps,
             messages.text, messages.error,
             (
-              SELECT json_group_array(${knowledgeObject(sql)} ORDER BY message_knowledge.position)
+              SELECT json_group_array(
+                json_object(
+                  'documentId', message_knowledge.document_id,
+                  'role', message_knowledge.role,
+                  'name', message_knowledge.name,
+                  'text', message_knowledge.text
+                ) ORDER BY message_knowledge.position
+              )
               FROM message_knowledge WHERE message_knowledge.message_id = messages.id
             ) AS knowledge,
             messages.created_at, messages.ended_at, messages.waited_ms,

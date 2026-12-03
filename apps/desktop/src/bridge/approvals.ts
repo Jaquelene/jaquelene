@@ -13,9 +13,6 @@ export const ApprovalAction = Schema.Union([
 ]);
 export type ApprovalAction = typeof ApprovalAction.Type;
 
-export const AppliedChange = Schema.Struct({ document: Document });
-export type AppliedChange = typeof AppliedChange.Type;
-
 export const AccessLevel = Schema.Literals(["read", "ask", "edit"]);
 export type AccessLevel = typeof AccessLevel.Type;
 
@@ -38,7 +35,7 @@ export class ApprovalRpcs extends RpcGroup.make(
     payload: { id: Schema.String, allow: Schema.Boolean },
     error: ApprovalFailed,
   }),
-  Rpc.make("WatchAppliedChanges", { success: AppliedChange, stream: true }),
+  Rpc.make("WatchAppliedChanges", { success: Document, stream: true }),
   Rpc.make("WatchAccessLevel", { success: AccessLevel, stream: true }),
   Rpc.make("SetAccessLevel", { payload: { level: AccessLevel } }),
 ) {}
