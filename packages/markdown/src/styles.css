@@ -45,9 +45,6 @@
 
     & a {
       @apply text-link underline underline-offset-2;
-    }
-
-    & :is(a, [data-link]) {
       cursor: pointer;
     }
 

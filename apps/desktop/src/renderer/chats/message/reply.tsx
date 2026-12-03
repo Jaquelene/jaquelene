@@ -37,9 +37,7 @@ export function ReplyContent({ message }: { message: ChatMessage }) {
         />
       )}
       {isStreaming && !isThinking && !isUsingTool && <Pause text={text} />}
-      {status === "stopped" && (
-        <p className="cursor-default font-sans text-sm text-muted select-none">Stopped</p>
-      )}
+      {status === "stopped" && <p className="font-sans text-sm text-muted select-none">Stopped</p>}
       {error && <p className="font-sans text-sm text-danger">{error}</p>}
     </div>
   );
@@ -76,7 +74,7 @@ function Thinking({ id, isActive, children }: ThinkingProps) {
 }
 
 function ThinkingLabel() {
-  return <span className="w-fit cursor-default shimmer-text select-none">Thinking…</span>;
+  return <span className="w-fit shimmer-text select-none">Thinking…</span>;
 }
 
 function Pause({ text }: { text: string }) {

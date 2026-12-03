@@ -79,7 +79,7 @@ function DocumentLink({ id, link }: { id: string; link: MarkdownLink }) {
   if (!target) return <MissingDocumentChip label={link.label} />;
 
   const content = <ChipContent name={getDocumentName(target.summary)} />;
-  const className = `${chip} interactive text-inherit no-underline`;
+  const className = `${chip} interactive cursor-pointer text-inherit no-underline`;
   function follow(event: MouseEvent<HTMLElement>) {
     event.preventDefault();
     followDocumentLink(link, event.currentTarget);
@@ -87,7 +87,7 @@ function DocumentLink({ id, link }: { id: string; link: MarkdownLink }) {
 
   if (target.source !== librarySource) {
     return (
-      <button type="button" data-link onClick={follow} className={className}>
+      <button type="button" onClick={follow} className={className}>
         {content}
       </button>
     );
