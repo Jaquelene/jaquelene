@@ -1,0 +1,11 @@
+{
+  "name": "@jaquelene/harness",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/harness.ts"
+  },
+  "dependencies": {
+    "effect": "catalog:"
+  }
+}

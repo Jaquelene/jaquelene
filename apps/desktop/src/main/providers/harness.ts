@@ -1,4 +1,5 @@
 import { mkdir } from "node:fs/promises";
+import type { ChatMessage, ChatRequest } from "@jaquelene/harness";
 import type { ImageGenerator } from "@jaquelene/image-generation";
 import { Effect, FiberHandle, Schedule, Scope, Stream, SubscriptionRef } from "effect";
 import { ChildProcessSpawner } from "effect/process";
@@ -21,27 +22,6 @@ interface HarnessModel {
   readonly id: string;
   readonly name: string;
   readonly efforts: ReadonlyArray<string>;
-}
-
-interface HarnessMessage {
-  readonly role: "user" | "assistant";
-  readonly text: string;
-}
-
-export interface HarnessRequest {
-  readonly conversation: {
-    readonly id: string;
-    readonly seed: Effect.Effect<Pick<HarnessRequest, "instructions" | "messages">>;
-  } | null;
-  readonly model: string;
-  readonly effort: string | null;
-  readonly instructions: string;
-  readonly toolServer: {
-    readonly name: string;
-    readonly url: string;
-    readonly headers: Readonly<Record<string, string>>;
-  } | null;
-  readonly messages: ReadonlyArray<HarnessMessage>;
 }
 
 interface HarnessToolCall {
@@ -71,9 +51,7 @@ interface HarnessError<Reason extends string> {
 }
 
 interface HarnessClient<Reason extends string> {
-  readonly streamChat: (
-    request: HarnessRequest,
-  ) => Stream.Stream<HarnessEvent, HarnessError<Reason>>;
+  readonly streamChat: (request: ChatRequest) => Stream.Stream<HarnessEvent, HarnessError<Reason>>;
 }
 
 interface HarnessSetup {
@@ -113,7 +91,7 @@ export function toHarnessModel(
 
 function isHarnessMessage(
   message: RequestMessage,
-): message is Extract<RequestMessage, { readonly role: HarnessMessage["role"] }> {
+): message is Extract<RequestMessage, { readonly role: ChatMessage["role"] }> {
   return message.role === "user" || message.role === "assistant";
 }
 

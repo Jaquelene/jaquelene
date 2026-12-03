@@ -1,13 +1,13 @@
+import type { ChatRequest } from "@jaquelene/harness";
 import { Effect, type Stream } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
-import { type ChatEvent, type ChatRequest, makeStreamChat } from "./chat.ts";
+import { type ChatEvent, makeStreamChat } from "./chat.ts";
 import type { ClaudeError } from "./error.ts";
 import { openSession } from "./session.ts";
 import { type ClaudeAccount, type ClaudeOptions, findExecutable, readAccount } from "./setup.ts";
 
-export type { ChatEvent, ChatMessage, ChatRequest, ChatUsage, ToolCall } from "./chat.ts";
+export type { ChatEvent, ChatUsage, ToolCall } from "./chat.ts";
 export { ClaudeError, type ClaudeErrorReason } from "./error.ts";
-export type { ToolServer } from "./session.ts";
 export type { ClaudeAccount, ClaudeOptions } from "./setup.ts";
 
 const defaultModel = "default";
