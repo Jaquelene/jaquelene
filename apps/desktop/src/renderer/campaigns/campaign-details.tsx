@@ -1,4 +1,5 @@
 import type { ChatMessage } from "#bridge/chats.ts";
+import { CampaignCoverCard } from "#renderer/campaigns/campaign-cover-card.tsx";
 import type { CampaignDocumentSource } from "#renderer/campaigns/campaign-document-source.ts";
 import { CampaignDocumentsCard } from "#renderer/campaigns/campaign-documents-card.tsx";
 import { ChatUsageCard } from "#renderer/chats/chat-usage-card.tsx";
@@ -31,6 +32,7 @@ export function CampaignDetails({
 
   return (
     <>
+      <CampaignCoverCard campaignId={campaignId} />
       <CampaignDocumentsCard source={documentSource} />
       <ChatUsageCard replies={replies} />
       <ContextCard tokens={getContextTokens(messages, replies)} limit={contextLimit} />
