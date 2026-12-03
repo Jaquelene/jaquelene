@@ -10,7 +10,7 @@ const role = ChatMessage.fields.role;
 
 export const CampaignOverview = Schema.Struct({
   title: Schema.String,
-  player: Schema.NullOr(Schema.String),
+  pc: Schema.NullOr(Schema.String),
   documents: Schema.Array(
     Schema.Struct({
       id: Schema.String,
@@ -71,11 +71,11 @@ function toOverview({
   replaceLinks,
   transcript,
 }: OpenCampaign): CampaignOverview {
-  const player = documents.find(({ role }) => role === "pc");
+  const pc = documents.find(({ role }) => role === "pc");
   let room = toolTextLimit;
   return {
     title,
-    player: player ? getDocumentName(player) : null,
+    pc: pc ? getDocumentName(pc) : null,
     documents: documents.map((document) => {
       const cut = cutText(replaceLinks(document.text).trim(), room);
       room -= cut.text.length;
