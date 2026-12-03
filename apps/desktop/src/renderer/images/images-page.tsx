@@ -8,6 +8,7 @@ import { type KeyboardEvent, useState } from "react";
 import type { Asset, NamedAsset } from "#bridge/assets.ts";
 import { assets, assetUsage, getImageName, searchImages } from "#renderer/assets/assets.ts";
 import { ImageGrid } from "#renderer/assets/image-grid.tsx";
+import { imageViewer } from "#renderer/assets/image-viewer.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import { deleteImagesPrompt } from "#renderer/images/delete-images-dialog.tsx";
 import { filterImages, findImageFilter } from "#renderer/images/image-filters.ts";
@@ -43,10 +44,14 @@ export function ImagesPage() {
     setQuery("");
     setSelectedId(added.at(-1)?.id);
   });
-  const isFiltered = filter.show !== undefined;
-  const filtered = usage || !isFiltered ? filterImages(images, usage ?? {}, filter) : [];
-  const shown = searchImages(filtered, query);
+  const isLoading = filter.show !== undefined && !usage;
+  const shown = isLoading ? [] : searchImages(filterImages(images, usage ?? {}, filter), query);
   const selected = shown.find(({ id }) => id === selectedId);
+
+  function open(assetId: string) {
+    const image = images.find(({ id }) => id === assetId);
+    if (image) imageViewer.openWithPayload(image);
+  }
 
   function handleKeyDown(event: KeyboardEvent) {
     if (!selected || (event.key !== "Backspace" && event.key !== "Delete")) return;
@@ -75,10 +80,11 @@ export function ImagesPage() {
           images={shown}
           selectedId={selectedId}
           onSelect={setSelectedId}
+          onOpen={open}
           renderMenu={(image) => <ImageActions image={image} />}
         />
       ) : (
-        (usage || !isFiltered) && (
+        !isLoading && (
           <p className="grid flex-1 place-content-center text-muted">
             {query ? "No images match that search" : filter.emptyLabel}
           </p>
