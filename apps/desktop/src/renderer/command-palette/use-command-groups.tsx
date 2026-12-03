@@ -1,7 +1,7 @@
 import Add01Icon from "@hugeicons-pro/core-stroke-rounded/Add01Icon";
 import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
-import Note01Icon from "@hugeicons-pro/core-stroke-rounded/Note01Icon";
-import NoteAddIcon from "@hugeicons-pro/core-stroke-rounded/NoteAddIcon";
+import FilePlusIcon from "@hugeicons-pro/core-stroke-rounded/FilePlusIcon";
+import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { CommandGroup } from "@jaquelene/ui/command-list";
 import { useNavigate } from "@tanstack/react-router";
@@ -27,7 +27,7 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
   const documentCommands = (useStore(documents) ?? []).map((document) => ({
     id: document.id,
     label: getDocumentName(document),
-    icon: <HugeiconsIcon icon={Note01Icon} />,
+    icon: <HugeiconsIcon icon={FileTextIcon} />,
     run: () =>
       void navigate({ to: "/library/documents/$documentId", params: { documentId: document.id } }),
   }));
@@ -47,7 +47,7 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
     {
       id: "new-document",
       label: "New document",
-      icon: <HugeiconsIcon icon={NoteAddIcon} />,
+      icon: <HugeiconsIcon icon={FilePlusIcon} />,
       run: () => void openNewDocument(),
     },
   ];

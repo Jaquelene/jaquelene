@@ -1,4 +1,4 @@
-import NoteAddIcon from "@hugeicons-pro/core-stroke-rounded/NoteAddIcon";
+import FilePlusIcon from "@hugeicons-pro/core-stroke-rounded/FilePlusIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
 import { useRef } from "react";
@@ -14,7 +14,7 @@ export function LibrarySidebar() {
     <Nav.Root aria-label="Library">
       <BackLink />
       <Nav.Item render={<button ref={newDocument} type="button" />} onClick={openNewDocument}>
-        <HugeiconsIcon icon={NoteAddIcon} />
+        <HugeiconsIcon icon={FilePlusIcon} />
         New document
       </Nav.Item>
       <DocumentList focusWhenEmpty={newDocument} />
