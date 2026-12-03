@@ -21,3 +21,8 @@ export function CampaignTitle() {
 export function CampaignPageName({ params, children }: PageNameProps) {
   return children(useCampaign(params.campaignId)?.title);
 }
+
+export function CampaignStatisticsPageName({ params, children }: PageNameProps) {
+  const title = useCampaign(params.campaignId)?.title;
+  return children(title && `${title} statistics`);
+}
