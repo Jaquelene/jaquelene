@@ -37,7 +37,7 @@ export interface UsageRecord extends Pick<ModelChoice, "provider" | "model"> {
 
 const ModelTotals = ModelUsage.mapFields(Struct.omit(["failures"]));
 
-const ModelFailures = Schema.Struct({
+const FailureCount = Schema.Struct({
   provider: ModelUsage.fields.provider,
   model: ModelUsage.fields.model,
   reason: FailureReason,
@@ -108,7 +108,7 @@ export class UsageStore extends Context.Service<
 
       const findFailures = SqlSchema.findAll({
         Request: Schema.Number,
-        Result: ModelFailures,
+        Result: FailureCount,
         execute: (start) => sql`
           SELECT provider, model, IFNULL(failure_reason, 'other') AS reason, COUNT(*) AS count
           FROM usage
@@ -136,8 +136,8 @@ export class UsageStore extends Context.Service<
         const failures = yield* findFailures(start);
         const models = (yield* findModels(start)).map((totals) => ({
           ...totals,
-          failures: failures.filter(
-            ({ provider, model }) => provider === totals.provider && model === totals.model,
+          failures: failures.flatMap(({ provider, model, ...failure }) =>
+            provider === totals.provider && model === totals.model ? [failure] : [],
           ),
         }));
         return { range, periods, models };
