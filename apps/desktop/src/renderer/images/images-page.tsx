@@ -7,9 +7,9 @@ import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
 import { useSearch } from "@tanstack/react-router";
 import { type KeyboardEvent, useRef, useState } from "react";
-import type { Asset, NamedAsset } from "#bridge/assets.ts";
+import type { Asset } from "#bridge/assets.ts";
 import { assets, assetUsage, getImageName, searchImages } from "#renderer/assets/assets.ts";
-import { findTileButton, ImageGrid, type Reveal } from "#renderer/assets/image-grid.tsx";
+import { findTileButton, ImageGrid, useRevealAdded } from "#renderer/assets/image-grid.tsx";
 import { imageViewer } from "#renderer/assets/image-viewer.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import type { FinalFocus } from "#renderer/final-focus.ts";
@@ -89,16 +89,11 @@ export function ImagesPage() {
   const selection = useSelection(shown, undefined);
   const selectedIds = useStoreSelection(selection, ({ ids }) => ids);
   const selected = shown.filter(({ id }) => selectedIds.has(id));
-  const [reveal, setReveal] = useState<Reveal>();
+  const { reveal, revealAdded } = useRevealAdded(() => setQuery(""));
   const searchInput = useRef<HTMLInputElement>(null);
   const { listRef, rowRef, createFinalFocus } = useListFocus(shown, searchInput, findTileButton);
 
-  const { dropProps, overlay } = useImageDrop((added: readonly NamedAsset[]) => {
-    const last = added.at(-1);
-    if (!last) return;
-    setQuery("");
-    setReveal({ assetId: last.id });
-  });
+  const { dropProps, overlay } = useImageDrop(revealAdded);
 
   function open(assetId: string) {
     const image = images.find(({ id }) => id === assetId);

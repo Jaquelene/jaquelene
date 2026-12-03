@@ -11,8 +11,9 @@ import {
   type Ref,
   useLayoutEffect,
   useRef,
+  useState,
 } from "react";
-import type { Asset } from "#bridge/assets.ts";
+import type { Asset, NamedAsset } from "#bridge/assets.ts";
 import { assetUrl, getImageName } from "#renderer/assets/assets.ts";
 import { type Box, findNeighbor, justify } from "#renderer/assets/justify.ts";
 import { findItemId } from "#renderer/items/selectable-row.tsx";
@@ -33,8 +34,21 @@ export function findTileButton(container: Element, assetId: string) {
   return container.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(assetId)}"] > button`);
 }
 
-export interface Reveal {
+interface Reveal {
   assetId: string;
+}
+
+export function useRevealAdded(beforeReveal: () => void) {
+  const [reveal, setReveal] = useState<Reveal>();
+
+  function revealAdded(added: readonly NamedAsset[]) {
+    const last = added.at(-1);
+    if (!last) return;
+    beforeReveal();
+    setReveal({ assetId: last.id });
+  }
+
+  return { reveal, revealAdded };
 }
 
 interface Props {
