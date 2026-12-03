@@ -1,14 +1,22 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { Effect } from "effect";
+import { byPlatform } from "#main/platform.ts";
 
 const marker = "__JAQUELENE_PATH__";
 const timeout = 5_000;
 
+const fallbackShell = byPlatform<string | undefined>({
+  mac: "/bin/zsh",
+  windows: undefined,
+  linux: "/bin/sh",
+});
+const loginShell = fallbackShell && (process.env.SHELL || fallbackShell);
+
 const readLoginPath = Effect.tryPromise(async () => {
-  const shell = process.env.SHELL || "/bin/zsh";
+  if (!loginShell) return undefined;
   const { stdout } = await promisify(execFile)(
-    shell,
+    loginShell,
     ["-ilc", `printf '${marker}%s${marker}' "$PATH"`],
     { timeout },
   );
