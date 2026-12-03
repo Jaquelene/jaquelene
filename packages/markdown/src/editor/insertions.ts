@@ -1,4 +1,5 @@
 import type { EditorState, TransactionSpec } from "@codemirror/state";
+import type { MarkdownLink } from "#markdown/syntax.ts";
 
 export type Insertion = (state: EditorState, from: number, to: number) => TransactionSpec;
 
@@ -28,11 +29,49 @@ export function insertMarkup(placement: Placement, before: string, after = ""): 
   };
 }
 
+function formatLink({ label, url }: MarkdownLink) {
+  return `[${label.replace(/[\\[\]`<*_~]/g, "\\$&")}](${url})`;
+}
+
+export function formatEmbed(link: MarkdownLink) {
+  return `!${formatLink(link)}`;
+}
+
 export function insertLink(label: string, url: string): Insertion {
-  const link = `[${label.replace(/[\\[\]`<*_~]/g, "\\$&")}](${url})`;
+  const link = formatLink({ label, url });
 
   return (state, from, to) => ({
     changes: { from, to, insert: state.sliceDoc(to, to + 1) === " " ? link : `${link} ` },
     selection: { anchor: from + link.length + 1 },
   });
+}
+
+function formatEmbeds(links: readonly MarkdownLink[]) {
+  return links.map(formatEmbed).join("\n");
+}
+
+export function insertEmbeds(links: readonly MarkdownLink[]): Insertion {
+  const embeds = formatEmbeds(links);
+
+  return (_state, from, to) => ({
+    changes: { from, to, insert: embeds },
+    selection: { anchor: from + embeds.length },
+  });
+}
+
+export function insertEmbedsBelow(links: readonly MarkdownLink[]): Insertion {
+  const embeds = formatEmbeds(links);
+
+  return (state, _from, to) => {
+    const line = state.doc.lineAt(to);
+    const isBlank = line.text.trim() === "";
+    const above = isBlank && line.number > 1 ? state.doc.line(line.number - 1) : line;
+    const breaks = Number(!isBlank) + Number(above.text.trim() !== "");
+    const start = isBlank ? line.from : line.to;
+    const insert = "\n".repeat(breaks) + embeds;
+    return {
+      changes: { from: start, to: line.to, insert },
+      selection: { anchor: start + insert.length },
+    };
+  };
 }

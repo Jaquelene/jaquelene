@@ -10,7 +10,7 @@ import {
 } from "@codemirror/view";
 import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { visibleDecorations } from "#markdown/editor/visible-decorations.ts";
-import { getLinkParts, type MarkdownLink, readLink } from "#markdown/syntax.ts";
+import { getLinkParts, isSameLink, type MarkdownLink, readLink } from "#markdown/syntax.ts";
 
 const chipClass = "md-chip";
 
@@ -41,12 +41,8 @@ class ChipWidget extends WidgetType {
     this.options = options;
   }
 
-  private hasSameLink({ link }: ChipWidget) {
-    return link.url === this.link.url && link.label === this.link.label;
-  }
-
   override eq(other: ChipWidget) {
-    return this.hasSameLink(other) && other.isSelected === this.isSelected;
+    return isSameLink(other.link, this.link) && other.isSelected === this.isSelected;
   }
 
   override toDOM() {
@@ -58,7 +54,7 @@ class ChipWidget extends WidgetType {
   }
 
   override updateDOM(element: HTMLElement, _view: EditorView, previous: ChipWidget) {
-    if (!this.hasSameLink(previous)) return false;
+    if (!isSameLink(previous.link, this.link)) return false;
     element.toggleAttribute("data-selected", this.isSelected);
     return true;
   }

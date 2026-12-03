@@ -9,6 +9,7 @@ import {
 import { EditorView, keymap, showTooltip, type Tooltip, tooltips } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import type { Insertion } from "#markdown/editor/insertions.ts";
+import { insertLater } from "#markdown/editor/pending-inserts.ts";
 
 const triggerKeys = ["ArrowDown", "ArrowUp", "Enter", "Tab"] as const;
 export type TriggerKey = (typeof triggerKeys)[number];
@@ -19,6 +20,7 @@ export interface Trigger {
   query: string;
   host: HTMLElement;
   replace: (insertion: Insertion) => void;
+  replaceLater: (insertion: Promise<Insertion | undefined>) => void;
   close: () => void;
   listenForKeys: (listener: KeyListener) => () => void;
 }
@@ -143,6 +145,14 @@ export function triggers(
                   scrollIntoView: true,
                   userEvent: completion,
                 }),
+              replaceLater: (insertion) => {
+                view.dispatch({
+                  changes: { from: trigger.from, to: view.state.selection.main.head },
+                  effects: closed.of(null),
+                  userEvent: "delete",
+                });
+                insertLater(view, insertion);
+              },
             }
           : undefined,
       );
