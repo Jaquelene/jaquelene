@@ -77,6 +77,36 @@ function submitOnEnter(submit: () => void) {
   return Prec.high(keymap.of([{ any: handleKey }]));
 }
 
+function exitTop(exit: () => void) {
+  function onFirstVisualLine(view: EditorView) {
+    const { main } = view.state.selection;
+    if (!main.empty) return false;
+    const here = view.coordsAtPos(main.head);
+    const start = view.coordsAtPos(0);
+    return Boolean(here && start && here.top < start.bottom);
+  }
+
+  function exitFrom(atTop: (view: EditorView) => boolean) {
+    return (view: EditorView) => {
+      if (!atTop(view)) return false;
+      exit();
+      return true;
+    };
+  }
+
+  return Prec.high(
+    keymap.of([
+      {
+        key: "Backspace",
+        run: exitFrom(
+          ({ state: { selection } }) => selection.main.empty && selection.main.head === 0,
+        ),
+      },
+      { key: "ArrowUp", run: exitFrom(onFirstVisualLine) },
+    ]),
+  );
+}
+
 function toDocument(text: string) {
   return Text.of(text.split(/\r\n?|\n/));
 }
@@ -107,6 +137,7 @@ interface Props {
   embedRenderer?: EmbedRenderer;
   onChange: (text: string) => void;
   onSubmit?: () => void;
+  onExitTop?: () => void;
 }
 
 export function MarkdownEditor({
@@ -123,6 +154,7 @@ export function MarkdownEditor({
   embedRenderer,
   onChange,
   onSubmit,
+  onExitTop,
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView>(null);
@@ -133,6 +165,7 @@ export function MarkdownEditor({
   const TriggerMenu = trigger && triggerMenus[trigger.opener];
   const handleChange = useEffectEvent(onChange);
   const handleSubmit = useEffectEvent(() => onSubmit?.());
+  const handleExitTop = useEffectEvent(() => onExitTop?.());
   const isChip = useEffectEvent((link: MarkdownLink) => Boolean(renderLink?.(link)));
   const followLink = useEffectEvent<FollowLink>((link, element) => onFollowLink?.(link, element));
   const isEmbed = useEffectEvent((url: string) => Boolean(embedRenderer?.recognizes(url)));
@@ -166,6 +199,7 @@ export function MarkdownEditor({
               })
             : [],
           onSubmit ? submitOnEnter(() => handleSubmit()) : [],
+          onExitTop ? exitTop(() => handleExitTop()) : [],
           variants[variant],
           writing,
           placeholder ? showPlaceholder(placeholder) : [],

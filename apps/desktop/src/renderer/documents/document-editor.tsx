@@ -33,6 +33,7 @@ interface Props {
 export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
   const { id, name, text } = useStore(openDocument);
   const editor = useRef<MarkdownEditorHandle>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
   const followDocumentLink = useFollowDocumentLink(openDocument.source);
 
   useEffect(
@@ -46,9 +47,17 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
   );
 
   function handleNameKeyDown(event: KeyboardEvent) {
-    if (event.nativeEvent.isComposing || event.key !== "Enter") return;
+    if (event.nativeEvent.isComposing || !["Enter", "ArrowDown"].includes(event.key)) return;
+    if (event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) return;
     event.preventDefault();
     editor.current?.focus();
+  }
+
+  function focusNameEnd() {
+    const input = nameInput.current;
+    if (!input) return;
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
   }
 
   return (
@@ -62,9 +71,10 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
             data-scroll-restoration-id={scrollId}
           >
             <input
+              ref={nameInput}
               autoFocus={autoFocus === "name"}
               aria-label="Name"
-              className="document-name bg-transparent font-medium outline-none placeholder:text-muted"
+              className="document-name bg-transparent font-medium outline-none"
               placeholder={defaultDocumentName}
               value={name}
               onChange={(event) =>
@@ -85,6 +95,7 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
               embedRenderer={imageEmbeds}
               defaultValue={text}
               onChange={(newText) => openDocument.set({ ...openDocument.get(), text: newText })}
+              onExitTop={focusNameEnd}
             />
           </ScrollArea>
         </div>
