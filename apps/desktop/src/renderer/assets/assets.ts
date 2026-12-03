@@ -1,6 +1,6 @@
 import { toasts } from "@jaquelene/ui/toast";
 import { Effect } from "effect";
-import { maxAssetBytes } from "#bridge/assets.ts";
+import { maxAssetBytes, type NamedAsset } from "#bridge/assets.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 
@@ -13,22 +13,26 @@ function reportRejected(names: readonly string[]) {
   });
 }
 
-async function addFile(file: File) {
+async function addFile(file: File): Promise<NamedAsset | null> {
   if (file.size > maxAssetBytes) return null;
+  const { name } = file;
   const bytes = new Uint8Array(await file.arrayBuffer());
   return callBackend((backend) =>
-    backend.AddAsset({ bytes, name: file.name }).pipe(Effect.orElseSucceed(() => null)),
+    backend.AddAsset({ bytes, name }).pipe(
+      Effect.map((id) => ({ id, name })),
+      Effect.orElseSucceed(() => null),
+    ),
   );
 }
 
 export async function addImageFiles(files: readonly File[]) {
-  const ids = await Promise.all(files.map(addFile));
-  reportRejected(files.filter((_, index) => ids[index] === null).map(({ name }) => name));
-  return ids.findLast((id) => id !== null) ?? undefined;
+  const added = await Promise.all(files.map(addFile));
+  reportRejected(files.filter((_, index) => added[index] === null).map(({ name }) => name));
+  return added.filter((asset) => asset !== null);
 }
 
 export async function importImages() {
   const { added, rejected } = await callBackend((backend) => backend.ImportAssets());
   reportRejected(rejected);
-  return added.at(-1);
+  return added;
 }

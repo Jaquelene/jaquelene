@@ -21,6 +21,6 @@ export function chooseCampaignCover(campaignId: string, currentId: string | unde
     title: "Choose cover",
     action: "Use as cover",
     selectedId: currentId,
-    onPick: (assetId) => setCampaignCover(campaignId, assetId),
+    onPick: ({ id }) => setCampaignCover(campaignId, id),
   });
 }

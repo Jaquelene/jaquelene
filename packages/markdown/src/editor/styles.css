@@ -74,6 +74,40 @@
   & .cm-focused .md-chip[data-selected] > * {
     @apply ring-2 ring-accent;
   }
+
+  & .md-embed {
+    @apply select-none;
+    padding-block: 0.75rem;
+    white-space: normal;
+    text-indent: 0;
+    cursor: default;
+
+    &:empty {
+      height: var(--md-embed-reserved);
+    }
+  }
+
+  & .md-embed-line {
+    white-space: nowrap;
+
+    & .md-embed {
+      display: inline-block;
+      width: 100%;
+      vertical-align: top;
+    }
+  }
+
+  & .cm-focused .md-embed[data-selected] > * {
+    @apply ring-2 ring-accent;
+  }
+
+  & .cm-editor[data-caret-hidden] .cm-content {
+    caret-color: transparent;
+  }
+
+  & .md-drop-line {
+    box-shadow: 0 2px var(--color-accent);
+  }
 }
 
 body .cm-tooltip.markdown-editor-trigger {

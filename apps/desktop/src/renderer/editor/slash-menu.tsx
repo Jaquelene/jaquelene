@@ -2,6 +2,7 @@ import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import Heading01Icon from "@hugeicons-pro/core-stroke-rounded/Heading01Icon";
 import Heading02Icon from "@hugeicons-pro/core-stroke-rounded/Heading02Icon";
 import Heading03Icon from "@hugeicons-pro/core-stroke-rounded/Heading03Icon";
+import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
 import LeftToRightListBulletIcon from "@hugeicons-pro/core-stroke-rounded/LeftToRightListBulletIcon";
 import LeftToRightListNumberIcon from "@hugeicons-pro/core-stroke-rounded/LeftToRightListNumberIcon";
 import Link01Icon from "@hugeicons-pro/core-stroke-rounded/Link01Icon";
@@ -10,7 +11,12 @@ import QuoteDownIcon from "@hugeicons-pro/core-stroke-rounded/QuoteDownIcon";
 import SourceCodeIcon from "@hugeicons-pro/core-stroke-rounded/SourceCodeIcon";
 import Table01Icon from "@hugeicons-pro/core-stroke-rounded/Table01Icon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
-import { type Insertion, insertMarkup, type Trigger } from "@jaquelene/markdown/editor";
+import {
+  embedOpener,
+  type Insertion,
+  insertMarkup,
+  type Trigger,
+} from "@jaquelene/markdown/editor";
 import { documentLinkOpener } from "#renderer/editor/openers.ts";
 import { TriggerMenu } from "#renderer/editor/trigger-menu.tsx";
 import { search } from "#renderer/search.ts";
@@ -76,8 +82,15 @@ const commandGroups: readonly { label: string; commands: readonly SlashCommand[]
     ],
   },
   {
-    label: "Links",
+    label: "Insert",
     commands: [
+      {
+        label: "Image",
+        keywords: ["picture", "photo", "embed"],
+        detail: embedOpener,
+        icon: Image01Icon,
+        insertion: insertMarkup("inline", embedOpener),
+      },
       {
         label: "Document",
         keywords: ["link", "mention"],

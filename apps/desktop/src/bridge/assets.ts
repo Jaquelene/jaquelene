@@ -4,20 +4,32 @@ import { Rpc, RpcGroup } from "effect/rpc";
 export const assetScheme = "asset";
 export const maxAssetBytes = 20 * 1024 * 1024;
 
+const assetLinkPrefix = "asset:";
+
 export function assetUrl(assetId: string, pixels: number) {
   return `${assetScheme}://${assetId}?size=${Math.ceil(pixels)}`;
 }
 
+export function getAssetLink(assetId: string) {
+  return assetLinkPrefix + assetId;
+}
+
+export function findAssetId(url: string) {
+  return url.startsWith(assetLinkPrefix) ? url.slice(assetLinkPrefix.length) : undefined;
+}
+
+export const NamedAsset = Schema.Struct({ id: Schema.String, name: Schema.String });
+export type NamedAsset = typeof NamedAsset.Type;
+
 export const Asset = Schema.Struct({
-  id: Schema.String,
-  name: Schema.String,
+  ...NamedAsset.fields,
   width: Schema.Number,
   height: Schema.Number,
 });
 export type Asset = typeof Asset.Type;
 
 export const ImportedAssets = Schema.Struct({
-  added: Schema.Array(Schema.String),
+  added: Schema.Array(NamedAsset),
   rejected: Schema.Array(Schema.String),
 });
 export type ImportedAssets = typeof ImportedAssets.Type;

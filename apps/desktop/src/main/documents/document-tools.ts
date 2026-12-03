@@ -50,7 +50,7 @@ const SearchDocuments = Tool.make("SearchDocuments", {
 
 const ReadDocument = Tool.make("ReadDocument", {
   description:
-    "Read a document's Markdown text. Links to other documents look like [Name](document:id). Very long text is cut, marked by isCut.",
+    "Read a document's Markdown text. Links to other documents look like [Name](document:id) and images look like ![Name](asset:id), which you can't see but should keep in place. Very long text is cut, marked by isCut.",
   parameters: Schema.Struct(toolInputs.ReadDocument),
   success: Schema.Struct({ ...Document.fields, isCut: Schema.Boolean }),
   failure: Schema.String,
