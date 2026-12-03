@@ -1,3 +1,4 @@
+import Analytics01Icon from "@hugeicons-pro/core-stroke-rounded/Analytics01Icon";
 import BookSearchIcon from "@hugeicons-pro/core-stroke-rounded/BookSearchIcon";
 import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
 import DashboardSpeed02Icon from "@hugeicons-pro/core-stroke-rounded/DashboardSpeed02Icon";
@@ -14,6 +15,7 @@ export const settingsSections = [
     pages: [
       { to: "/settings/appearance", label: "Appearance", icon: PaintBoardIcon },
       { to: "/settings/disk", label: "Disk", icon: HardDriveIcon },
+      { to: "/settings/statistics", label: "Statistics", icon: Analytics01Icon },
       { to: "/settings/updates", label: "Updates", icon: RefreshDotIcon },
     ],
   },
