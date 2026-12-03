@@ -40,6 +40,9 @@ export class CampaignStore extends Context.Service<
     readonly narrator: (chatId: string) => Effect.Effect<Document | null>;
     readonly narratorChanges: (chatId: string) => Stream.Stream<string | null>;
     readonly setNarrator: (chatId: string, narratorId: string | null) => Effect.Effect<void>;
+    readonly titlesNarratedBy: (
+      documentIds: ReadonlyArray<string>,
+    ) => Effect.Effect<ReadonlyArray<string>>;
     readonly covers: Stream.Stream<CampaignCovers>;
     readonly setCover: (chatId: string, assetId: string | null) => Effect.Effect<void>;
     readonly removeCovers: (assetIds: ReadonlyArray<string>) => Effect.Effect<void>;
@@ -106,6 +109,17 @@ export class CampaignStore extends Context.Service<
           sql`SELECT narrator_id FROM campaign_narrators WHERE chat_id = ${chatId}`,
       });
 
+      const findNarratedTitles = SqlSchema.findAll({
+        Request: Schema.fromJsonString(Schema.Array(Schema.String)),
+        Result: Schema.Struct({ title: Schema.String }),
+        execute: (documentIds) => sql`
+          SELECT chats.title
+          FROM campaign_narrators JOIN chats ON chats.id = campaign_narrators.chat_id
+          WHERE campaign_narrators.narrator_id IN (SELECT value FROM json_each(${documentIds}))
+          ORDER BY chats.updated_at DESC
+        `,
+      });
+
       const findSummaries = SqlSchema.findAll({
         Request: Schema.String,
         Result: CampaignDocumentSummary,
@@ -156,6 +170,11 @@ export class CampaignStore extends Context.Service<
           ),
         setNarrator: (chatId, narratorId) =>
           writeNarrator(chatId, narratorId).pipe(Effect.andThen(announce(narratorCount)), runQuery),
+        titlesNarratedBy: (documentIds) =>
+          findNarratedTitles(documentIds).pipe(
+            Effect.map((rows) => rows.map(({ title }) => title)),
+            runQuery,
+          ),
         covers: SubscriptionRef.changes(coverCount).pipe(
           Stream.mapEffect(() => runQuery(findCovers(undefined))),
           Stream.map((rows) => Object.fromEntries(rows.map((row) => [row.chatId, row.assetId]))),
