@@ -1,20 +1,21 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { AgentChatTitle } from "#renderer/agent/agent-chat-title.tsx";
-import { agentChats } from "#renderer/agent/agent-chats.ts";
 import { AgentPage } from "#renderer/agent/agent-page.tsx";
+import { loadChat } from "#renderer/chats/chats.ts";
 
 export const Route = createFileRoute("/agent/$chatId")({
   staticData: { title: <AgentChatTitle /> },
-  beforeLoad: async ({ params: { chatId } }) => {
-    await agentChats.load();
-    if (!agentChats.get()?.some(({ id }) => id === chatId)) {
-      throw redirect({ to: "/agent/new", replace: true });
-    }
+  preload: false,
+  gcTime: 0,
+  loader: async ({ params: { chatId }, abortController: { signal } }) => {
+    const loadedChat = await loadChat(chatId, signal);
+    if (!loadedChat) throw redirect({ to: "/agent/new", replace: true });
+    return loadedChat;
   },
   component: AgentChat,
 });
 
 function AgentChat() {
-  const { chatId } = Route.useParams();
-  return <AgentPage key={chatId} chatId={chatId} />;
+  const loadedChat = Route.useLoaderData();
+  return <AgentPage key={loadedChat.chat.id} loadedChat={loadedChat} />;
 }
