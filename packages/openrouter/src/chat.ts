@@ -11,6 +11,7 @@ import {
   type RequestErrorReason,
   toRequestError,
 } from "./error.ts";
+import { toImagePart } from "./image.ts";
 import { optional } from "./optional.ts";
 import { send } from "./request.ts";
 import { ApiUsage, readUsage } from "./usage.ts";
@@ -121,10 +122,7 @@ function toApiMessage(message: ChatMessage) {
 function toImagesMessage(urls: ReadonlyArray<string>) {
   return {
     role: "user",
-    content: [
-      { type: "text", text: toolImagesNote },
-      ...urls.map((url) => ({ type: "image_url", image_url: { url } })),
-    ],
+    content: [{ type: "text", text: toolImagesNote }, ...urls.map(toImagePart)],
   };
 }
 

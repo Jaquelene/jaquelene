@@ -12,6 +12,10 @@ export interface ImageRequest extends Account {
   readonly references?: ReadonlyArray<string>;
 }
 
+export function toImagePart(url: string) {
+  return { type: "image_url", image_url: { url } };
+}
+
 const ImageResponse = Schema.Struct({
   data: Schema.Array(Schema.Struct({ b64_json: optional(Schema.Uint8ArrayFromBase64) })),
   usage: optional(ApiUsage),
@@ -24,10 +28,7 @@ export const generateImage = Effect.fnUntraced(function* (request: ImageRequest)
         model: request.model,
         prompt: request.prompt,
         ...(request.references?.length && {
-          input_references: request.references.map((url) => ({
-            type: "image_url",
-            image_url: { url },
-          })),
+          input_references: request.references.map(toImagePart),
         }),
         n: 1,
         response_format: "b64_json",

@@ -63,18 +63,21 @@ export const makeImageToolHandlers = Effect.gen(function* () {
         const { provider, model } = choice;
         if (!(yield* images.canGenerate(model))) return yield* Effect.fail(cannotMakeImages);
 
-        const urls = yield* Effect.forEach(references, (assetId) =>
-          Effect.flatMap(assets.readRendition(assetId, referenceSize), (data) =>
-            data
-              ? Effect.succeed(dataUrl(renditionMime, data))
-              : Effect.fail(`No image has the asset id ${assetId}.`),
-          ),
+        const referenceUrls = yield* Effect.forEach(
+          references,
+          (assetId) =>
+            Effect.flatMap(assets.readRendition(assetId, referenceSize), (data) =>
+              data
+                ? Effect.succeed(dataUrl(renditionMime, data))
+                : Effect.fail(`No image has the asset id ${assetId}.`),
+            ),
+          { concurrency: "unbounded" },
         );
         const target = { provider, model, chatId, messageId: head.lastMessageId };
         const image = yield* recordImageUsage(
           usageStore,
           target,
-          images.generate({ model, prompt, references: urls }),
+          images.generate({ model, prompt, references: referenceUrls }),
         ).pipe(
           Stream.filter((event) => event._tag === "Generated"),
           Stream.runLast,
