@@ -64,7 +64,7 @@ export type UsageSummary = typeof UsageSummary.Type;
 export const ReplyUsage = Schema.Struct({
   messageId: Schema.String,
   kind: UsageKind,
-  outcome: Schema.NullOr(UsageOutcome),
+  outcome: UsageOutcome,
   inputTokens: Schema.NullOr(Schema.Number),
   outputTokens: Schema.NullOr(Schema.Number),
   cost: Schema.NullOr(Schema.Number),
