@@ -103,7 +103,7 @@ export function Shell({ contentKey, header, children }: ShellProps) {
   return (
     <div
       data-open={isOpen ? "" : undefined}
-      className="grid outer-rounded-2xl data-open:border data-open:border-line data-open:bg-fill/40 data-open:p-1 data-open:[&>form]:mx-0 data-open:[&>form]:inner-rounded-1"
+      className="grid outer-rounded-2xl data-open:border data-open:border-line data-open:bg-canvas data-open:p-1 data-open:[&>form]:mx-0 data-open:[&>form]:inner-rounded-1"
     >
       <SmoothHeight
         trigger={contentKey}

@@ -9,10 +9,16 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { IconButton, type IconButtonProps } from "#ui/icon-button/icon-button.tsx";
+import { ResizeHandle } from "#ui/resize-handle/resize-handle.tsx";
 import { ScrollArea } from "#ui/scroll-area/scroll-area.tsx";
 import { ShellContext, type SidebarState, useShell } from "#ui/shell/context.ts";
-import { ResizeHandle } from "#ui/shell/resize-handle.tsx";
-import { clampSidebarWidth, sidebarWidthProperty } from "#ui/shell/sidebar-width.ts";
+import {
+  clampSidebarWidth,
+  defaultSidebarWidth,
+  maxSidebarWidth,
+  minSidebarWidth,
+  sidebarWidthProperty,
+} from "#ui/shell/sidebar-width.ts";
 
 export { defaultSidebarWidth } from "#ui/shell/sidebar-width.ts";
 
@@ -54,7 +60,7 @@ export function Sidebar({
   children,
   ...props
 }: Omit<ComponentProps<"aside">, "id" | "inert">) {
-  const { collapsed, sidebarId } = useShell();
+  const { collapsed, sidebarId, width, onWidthChange, rootRef } = useShell();
 
   return (
     <aside
@@ -68,7 +74,17 @@ export function Sidebar({
       )}
     >
       {children}
-      <ResizeHandle />
+      <ResizeHandle
+        label="Resize sidebar"
+        edge="right"
+        target={rootRef}
+        property={sidebarWidthProperty}
+        value={width}
+        min={minSidebarWidth}
+        max={maxSidebarWidth}
+        defaultValue={defaultSidebarWidth}
+        onChange={onWidthChange}
+      />
     </aside>
   );
 }

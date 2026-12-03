@@ -1,0 +1,82 @@
+import { cn } from "cn";
+import { type KeyboardEvent, type PointerEvent, type RefObject, useRef } from "react";
+
+const keyboardStep = 16;
+
+interface Props {
+  label: string;
+  edge: "left" | "right";
+  target: RefObject<HTMLElement | null>;
+  property: string;
+  value: number;
+  min: number;
+  max: number;
+  defaultValue: number;
+  onChange: (value: number) => void;
+}
+
+export function ResizeHandle({
+  label,
+  edge,
+  target,
+  property,
+  value,
+  min,
+  max,
+  defaultValue,
+  onChange,
+}: Props) {
+  const direction = edge === "right" ? 1 : -1;
+  const start = useRef({ x: 0, value });
+  const dragged = useRef<number>(null);
+
+  const clamp = (next: number) => Math.round(Math.min(max, Math.max(min, next)));
+
+  function startDrag(event: PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0) return;
+    start.current = { x: event.clientX, value };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    target.current?.setAttribute("data-resizing", "");
+  }
+
+  function drag(event: PointerEvent<HTMLDivElement>) {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    const next = clamp(start.current.value + direction * (event.clientX - start.current.x));
+    dragged.current = next;
+    target.current?.style.setProperty(property, `${next}px`);
+  }
+
+  function endDrag() {
+    target.current?.removeAttribute("data-resizing");
+    if (dragged.current !== null) onChange(dragged.current);
+    dragged.current = null;
+  }
+
+  function resizeWithKeyboard(event: KeyboardEvent<HTMLDivElement>) {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    onChange(clamp(value + step * direction * keyboardStep));
+  }
+
+  return (
+    <div
+      role="separator"
+      tabIndex={0}
+      aria-label={label}
+      aria-orientation="vertical"
+      aria-valuemin={min}
+      aria-valuemax={max}
+      aria-valuenow={value}
+      onPointerDown={startDrag}
+      onPointerMove={drag}
+      onLostPointerCapture={endDrag}
+      onDoubleClick={() => onChange(defaultValue)}
+      onKeyDown={resizeWithKeyboard}
+      className={cn(
+        "window-no-drag absolute inset-y-2 z-10 w-2 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:left-1 after:w-px after:bg-muted after:mask-y-from-75% after:opacity-0 after:transition-opacity hover:after:opacity-100 hover:after:delay-150 focus-visible:after:bg-accent focus-visible:after:opacity-100 active:after:opacity-100 active:after:transition-none",
+        edge === "right" ? "-right-1" : "-left-1",
+      )}
+    />
+  );
+}
