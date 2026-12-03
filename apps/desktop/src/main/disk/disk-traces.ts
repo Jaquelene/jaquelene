@@ -114,7 +114,10 @@ interface FileTraces {
   database?: { location: TraceLocation; bytes: number };
 }
 
-function splitDatabase({ traces, database }: FileTraces, tables: readonly TableSize[]) {
+function splitDatabase(
+  { traces, database }: FileTraces,
+  tables: readonly TableSize[],
+): DiskTrace[] {
   if (!database) return traces;
   const { location, bytes } = database;
   const tableTraces = tables.flatMap(({ name, bytes }) => {
@@ -122,8 +125,8 @@ function splitDatabase({ traces, database }: FileTraces, tables: readonly TableS
     return kind ? [{ kind, ...location, bytes }] : [];
   });
   const tableBytes = tableTraces.reduce((total, trace) => total + trace.bytes, 0);
-  const rest: DiskTrace = { kind: "other", ...location, bytes: Math.max(0, bytes - tableBytes) };
-  return [...traces, ...tableTraces, rest].filter((trace) => trace.bytes > 0);
+  const remainder = Math.max(0, bytes - tableBytes);
+  return [...traces, ...tableTraces, { kind: "other", ...location, bytes: remainder }];
 }
 
 async function findTraces(signal: AbortSignal): Promise<FileTraces> {
@@ -144,7 +147,7 @@ async function findTraces(signal: AbortSignal): Promise<FileTraces> {
   const files: FileTraces = { traces: [] };
   for (const { isDatabase, kind, bytes, ...location } of measured) {
     if (isDatabase) files.database = { location, bytes: bytes + (files.database?.bytes ?? 0) };
-    else if (bytes > 0) files.traces.push({ kind, ...location, bytes });
+    else files.traces.push({ kind, ...location, bytes });
   }
   return files;
 }
@@ -172,7 +175,7 @@ const tableSizes = Stream.tick(tableMeasureInterval).pipe(
 export const diskTraces = Stream.zipLatestWith(
   fileTraces,
   tableSizes,
-  (files, tables) => files && splitDatabase(files, tables),
+  (files, tables) => files && splitDatabase(files, tables).filter(({ bytes }) => bytes > 0),
 );
 
 export function showDiskTrace(tracePath: string) {
