@@ -20,7 +20,7 @@ export const layerAssetProtocol = Layer.effectDiscard(
       const assetId = new URL(request.url).hostname;
       const asset = assetIdPattern.test(assetId) ? yield* assets.read(assetId) : null;
       if (!asset) return new Response(null, { status: 404 });
-      return new Response(new Uint8Array(asset.data), {
+      return new Response(asset.data, {
         headers: {
           "content-type": asset.mime,
           "cache-control": "max-age=31536000, immutable",

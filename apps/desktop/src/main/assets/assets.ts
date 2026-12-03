@@ -101,8 +101,7 @@ export class Assets extends Context.Service<
           const mime = detectMime(data);
           if (!mime || data.length > maxBytes) return yield* new UnsupportedAsset();
           const id = createHash("sha256").update(data).digest("hex");
-          const [stored] = yield* runQuery(findMime(id));
-          if (!stored) yield* Effect.orDie(writeDataFile(assetFile(id), data));
+          yield* Effect.orDie(writeDataFile(assetFile(id), data));
           yield* runQuery(sql`
             INSERT INTO assets ${sql.insert({ id, mime, createdAt: Date.now() })}
             ON CONFLICT (id) DO UPDATE SET created_at = excluded.created_at
