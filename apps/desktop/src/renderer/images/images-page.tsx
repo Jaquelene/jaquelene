@@ -110,14 +110,13 @@ export function ImagesPage() {
     if (image) imageViewer.openWithPayload(image);
   }
 
-  function focusAfterDelete(assetId: string): FinalFocus {
+  function finalFocusOn(assetId: string): FinalFocus {
     const fallback = createFinalFocus(assetId);
     return () => (listRef.current && findTileButton(listRef.current, assetId)) ?? fallback();
   }
 
-  function promptDelete(images: readonly Asset[], focusId: string | undefined) {
-    const id = focusId ?? images[0]?.id;
-    if (id !== undefined) deleteImagesPrompt.open(toListItems(images), focusAfterDelete(id));
+  function promptDelete(images: readonly Asset[], focusId = images[0]?.id) {
+    if (focusId !== undefined) deleteImagesPrompt.open(toListItems(images), finalFocusOn(focusId));
   }
 
   function handleKeyDown(event: KeyboardEvent) {
@@ -163,7 +162,7 @@ export function ImagesPage() {
           renderMenu={(image) => (
             <ImageActions
               images={selectedIds.has(image.id) ? selected : [image]}
-              finalFocus={focusAfterDelete(image.id)}
+              finalFocus={finalFocusOn(image.id)}
             />
           )}
         />
@@ -178,7 +177,7 @@ export function ImagesPage() {
         <ImagesFooter
           total={shown.length}
           selected={selected}
-          onDelete={() => promptDelete(selected, undefined)}
+          onDelete={() => promptDelete(selected)}
         />
       )}
       {overlay}
