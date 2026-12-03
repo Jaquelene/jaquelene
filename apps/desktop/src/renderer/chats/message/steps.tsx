@@ -152,25 +152,52 @@ function lookOf(step: ActionStep, names: Names): Look {
   }
 }
 
-function CampaignDocumentName({ id, campaignId }: { id: string; campaignId: string }) {
-  const copies = useStore(getCampaignDocuments(campaignId));
-  const campaign = useStore(campaigns)?.find((known) => known.id === campaignId);
-  if (!campaign) return "a document in a deleted campaign";
-  const copy = copies?.find((known) => known.id === id);
-  const name = copy ? getDocumentName(copy) : copies ? "a deleted document" : "a document";
-  return `${name} in ${campaign.title}`;
+function nameAmong<Item extends { id: string }>(
+  list: readonly Item[] | undefined,
+  id: string,
+  nameOf: (item: Item) => string,
+  noun: string,
+) {
+  if (!list) return `a ${noun}`;
+  const item = list.find((known) => known.id === id);
+  return item ? nameOf(item) : `a deleted ${noun}`;
+}
+
+function getCampaignName({ title }: { title: string }) {
+  return title;
+}
+
+interface CampaignDocumentProps {
+  id: string;
+  campaignId: string;
+}
+
+function CopyName({ id, campaignId }: CampaignDocumentProps) {
+  return nameAmong(useStore(getCampaignDocuments(campaignId)), id, getDocumentName, "document");
+}
+
+function CampaignDocumentName({ id, campaignId }: CampaignDocumentProps) {
+  const campaignList = useStore(campaigns);
+  const isCampaignGone = campaignList && !campaignList.some((known) => known.id === campaignId);
+  return (
+    <>
+      {isCampaignGone ? "a document" : <CopyName id={id} campaignId={campaignId} />} in{" "}
+      {nameAmong(campaignList, campaignId, getCampaignName, "campaign")}
+    </>
+  );
 }
 
 function useNames(): Names {
   const documentList = useStore(documents);
   const campaignList = useStore(campaigns);
   return {
-    document: (id, campaignId) => {
-      if (campaignId !== undefined) return <CampaignDocumentName id={id} campaignId={campaignId} />;
-      const document = documentList?.find((known) => known.id === id);
-      return document ? getDocumentName(document) : "a deleted document";
-    },
-    campaign: (id) => campaignList?.find((known) => known.id === id)?.title ?? "a deleted campaign",
+    document: (id, campaignId) =>
+      campaignId === undefined ? (
+        nameAmong(documentList, id, getDocumentName, "document")
+      ) : (
+        <CampaignDocumentName id={id} campaignId={campaignId} />
+      ),
+    campaign: (id) => nameAmong(campaignList, id, getCampaignName, "campaign"),
   };
 }
 
