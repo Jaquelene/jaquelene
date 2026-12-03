@@ -1,7 +1,7 @@
 import { Context, Duration, Effect, Layer, PubSub, Schema, Stream, Struct } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { ChatMessage } from "#bridge/chats.ts";
-import { ChatStatistics } from "#bridge/statistics.ts";
+import { ChatStatistics, type LastPlayedByChat } from "#bridge/statistics.ts";
 import { withThread } from "#main/chats/chat-store.ts";
 import { type ChatActivity, Chats } from "#main/chats/chats.ts";
 import { logFailure } from "#main/log.ts";
@@ -31,6 +31,7 @@ export class Statistics extends Context.Service<
   {
     readonly recordOpen: (chatId: string) => Effect.Effect<void>;
     readonly watchChat: (chatId: string) => Stream.Stream<ChatStatistics | null>;
+    readonly watchLastPlayed: Stream.Stream<LastPlayedByChat>;
   }
 >()("@jaquelene/desktop/Statistics") {
   static readonly layer = Layer.effect(Statistics)(
@@ -72,6 +73,17 @@ export class Statistics extends Context.Service<
         `,
       });
 
+      const findLastPlayed = SqlSchema.findAll({
+        Request: Schema.Void,
+        Result: Schema.Struct({ chatId: Schema.String, playedAt: Schema.Number }),
+        execute: () => sql`
+          SELECT chat_id, MAX(created_at) AS played_at
+          FROM events
+          WHERE chat_kind = 'campaign'
+          GROUP BY chat_id
+        `,
+      });
+
       const record = (chatId: string, action: EventAction) =>
         sql`
           INSERT INTO events (chat_id, chat_kind, action, created_at)
@@ -97,17 +109,29 @@ export class Statistics extends Context.Service<
           Effect.catch((error) => Effect.as(logFailure("Couldn't load statistics", error), null)),
         );
 
+      const loadLastPlayed = findLastPlayed(undefined).pipe(
+        Effect.map((rows) => Object.fromEntries(rows.map((row) => [row.chatId, row.playedAt]))),
+        waitWhileBusy,
+        Effect.catch((error) =>
+          Effect.as(logFailure("Couldn't load when campaigns were played", error), {}),
+        ),
+      );
+
+      const watchChanges = (isRelevant: (chatId: string) => boolean) =>
+        Stream.unwrap(
+          Effect.map(PubSub.subscribe(changedChatIds), (subscription) =>
+            Stream.concat(
+              Stream.succeed(undefined),
+              Stream.fromSubscription(subscription).pipe(Stream.filter(isRelevant)),
+            ),
+          ),
+        );
+
       return Statistics.of({
         recordOpen: (chatId) => record(chatId, "open"),
         watchChat: (chatId) =>
-          Stream.unwrap(
-            Effect.map(PubSub.subscribe(changedChatIds), (subscription) =>
-              Stream.concat(
-                Stream.succeed(chatId),
-                Stream.fromSubscription(subscription).pipe(Stream.filter((id) => id === chatId)),
-              ),
-            ),
-          ).pipe(Stream.mapEffect(loadChat)),
+          watchChanges((id) => id === chatId).pipe(Stream.mapEffect(() => loadChat(chatId))),
+        watchLastPlayed: watchChanges(() => true).pipe(Stream.mapEffect(() => loadLastPlayed)),
       });
     }),
   );

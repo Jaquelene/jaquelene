@@ -1,4 +1,5 @@
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import { Kbd } from "@jaquelene/ui/kbd";
 import { type Shortcut, shortcutAria } from "@jaquelene/ui/keyboard";
 import { Nav } from "@jaquelene/ui/nav";
 import { Tooltip } from "@jaquelene/ui/tooltip";
@@ -36,7 +37,7 @@ export function SectionLink(section: Props) {
       </Tooltip.Trigger>
       <Tooltip.Content>
         {label}
-        {shortcut && <Tooltip.Shortcut shortcut={shortcut} />}
+        {shortcut && <Kbd shortcut={shortcut} />}
       </Tooltip.Content>
     </Tooltip.Root>
   );
