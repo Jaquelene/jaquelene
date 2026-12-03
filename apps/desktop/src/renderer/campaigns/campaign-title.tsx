@@ -1,3 +1,4 @@
+import type { PageNameProps } from "#renderer/app-shell/page-name.tsx";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
 import { deleteCampaignsPrompt } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
 import { useOpenCampaignId } from "#renderer/campaigns/use-open-campaign-id.ts";
@@ -12,4 +13,8 @@ export function CampaignTitle() {
       <ItemTitle id={campaign.id} name={campaign.title} deletePrompt={deleteCampaignsPrompt} />
     )
   );
+}
+
+export function CampaignPageName({ params, children }: PageNameProps) {
+  return children(useStore(campaigns)?.find(({ id }) => id === params.campaignId)?.title);
 }
