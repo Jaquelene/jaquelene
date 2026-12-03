@@ -1,4 +1,5 @@
 import { MarkdownEditor, type MarkdownEditorHandle } from "@jaquelene/markdown/editor";
+import { escapeShortcut } from "@jaquelene/ui/keyboard";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import {
   type ReactNode,
@@ -14,7 +15,7 @@ import { DocumentLinkMenu } from "#renderer/documents/document-link-menu.tsx";
 import { renderDocumentChip, useFollowDocumentLink } from "#renderer/documents/document-link.tsx";
 import { documentLinkOpener } from "#renderer/editor/openers.ts";
 import type { Store } from "#renderer/store.ts";
-import { useEscape } from "#renderer/use-escape.ts";
+import { useScopedShortcut } from "#renderer/use-shortcut.ts";
 
 const triggerMenus = { [documentLinkOpener]: DocumentLinkMenu };
 
@@ -40,13 +41,13 @@ export function Root({ ref, draft, onSubmit, onEscape, children }: RootProps) {
     action();
   }
 
-  const escapeAnchor = useEscape<HTMLDivElement>(() => {
+  const escapeScope = useScopedShortcut<HTMLDivElement>(escapeShortcut, () => {
     if (onEscape) keepTyping(onEscape);
   });
 
   return (
     <ComposerContext value={{ editor, draft, keepTyping, submit: () => keepTyping(onSubmit) }}>
-      <div ref={escapeAnchor} className="grid">
+      <div ref={escapeScope} className="grid">
         {children}
       </div>
     </ComposerContext>

@@ -3,7 +3,7 @@ import { openSettingsChannel } from "#bridge/channel.ts";
 import { isCommandPaletteOpen } from "#renderer/command-palette/command-palette-state.ts";
 import { useMenuCommand } from "#renderer/use-menu-command.ts";
 
-export function useSettingsShortcut() {
+export function useSettingsCommand() {
   const router = useRouter();
 
   useMenuCommand(openSettingsChannel, () => {

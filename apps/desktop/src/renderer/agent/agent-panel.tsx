@@ -3,16 +3,17 @@ import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import Clock01Icon from "@hugeicons-pro/core-stroke-rounded/Clock01Icon";
 import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { escapeShortcut } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { agentChats, newChatTitle } from "#renderer/agent/agent-chats.ts";
+import { agentChatLink, agentChats, newChatTitle } from "#renderer/agent/agent-chats.ts";
 import { AgentConversation, useAgentChat } from "#renderer/agent/agent-conversation.tsx";
 import { agentPanel, changeAgentPanel } from "#renderer/agent/agent-panel-state.ts";
 import type { Composer } from "#renderer/chats/composer/index.ts";
 import { useStore } from "#renderer/store.ts";
-import { useEscape } from "#renderer/use-escape.ts";
+import { useScopedShortcut } from "#renderer/use-shortcut.ts";
 
 export function AgentPanel() {
   const { isOpen } = useStore(agentPanel);
@@ -28,7 +29,7 @@ function FloatingAgent({ isOpen }: { isOpen: boolean }) {
   const navigate = useNavigate();
 
   const isReplying = conversation?.messages.at(-1)?.status === "streaming";
-  const escapeAnchor = useEscape<HTMLElement>(() => {
+  const escapeScope = useScopedShortcut<HTMLElement>(escapeShortcut, () => {
     if (!isReplying) changeAgentPanel({ isOpen: false });
   });
 
@@ -38,12 +39,12 @@ function FloatingAgent({ isOpen }: { isOpen: boolean }) {
 
   function openAsPage() {
     changeAgentPanel({ isOpen: false });
-    void navigate(chatId ? { to: "/agent/$chatId", params: { chatId } } : { to: "/agent" });
+    void navigate(chatId ? agentChatLink(chatId) : { to: "/agent/new" });
   }
 
   return (
     <section
-      ref={escapeAnchor}
+      ref={escapeScope}
       role="dialog"
       aria-label="Agent"
       inert={!isOpen}

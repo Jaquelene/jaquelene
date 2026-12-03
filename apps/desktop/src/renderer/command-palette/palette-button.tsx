@@ -1,5 +1,4 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { commandShortcut } from "@jaquelene/ui/keyboard";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import {
   type CommandPaletteMode,
@@ -8,11 +7,11 @@ import {
 } from "#renderer/command-palette/command-palette-state.ts";
 
 export function PaletteButton({ mode }: { mode: CommandPaletteMode }) {
-  const { key, label, icon } = commandPaletteModes[mode];
+  const { shortcut, label, icon } = commandPaletteModes[mode];
   return (
     <TooltipButton
       label={label}
-      shortcut={commandShortcut(key.toUpperCase())}
+      shortcut={shortcut}
       side="bottom"
       onClick={() => openCommandPalette(mode)}
     >
