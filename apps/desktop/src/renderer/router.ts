@@ -5,6 +5,7 @@ import { PageError } from "#renderer/app-shell/page-error.tsx";
 import { PageLoading } from "#renderer/app-shell/page-loading.tsx";
 import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
 import { returnPage } from "#renderer/app-shell/return-page.ts";
+import { findSection } from "#renderer/app-shell/section.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
 import { routeTree } from "#renderer/routeTree.gen.ts";
 
@@ -25,8 +26,7 @@ export const router = createRouter({
 
 router.subscribe("onResolved", ({ toLocation }) => {
   lastPage.set(toLocation.href);
-  const section = router.state.matches.findLast((match) => match.staticData.sidebar);
-  if (section?.routeId === rootRouteId) returnPage.set(toLocation.href);
+  if (findSection(router.state.matches)?.routeId === rootRouteId) returnPage.set(toLocation.href);
 });
 
 declare module "@tanstack/react-router" {

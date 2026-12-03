@@ -11,6 +11,7 @@ import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Outlet, useMatches } from "@tanstack/react-router";
 import { HistoryControls } from "#renderer/app-shell/history-controls.tsx";
 import { PageTitle } from "#renderer/app-shell/page-title.tsx";
+import { findSection } from "#renderer/app-shell/section.ts";
 import { SectionLink } from "#renderer/app-shell/section-link.tsx";
 import { useAnnounceReady } from "#renderer/app-shell/use-announce-ready.ts";
 import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
@@ -34,9 +35,7 @@ export function AppShell() {
   useApplyChatTextStyle();
   useSettingsShortcut();
   const sidebar = useSidebar();
-  const section = useMatches({
-    select: (matches) => matches.findLast((match) => match.staticData.sidebar),
-  });
+  const section = useMatches({ select: findSection });
 
   return (
     <Tooltip.Provider>
