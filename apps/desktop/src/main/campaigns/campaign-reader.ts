@@ -58,12 +58,41 @@ function pageBefore(transcript: readonly TranscriptMessage[], before?: number): 
   return { messages, hasEarlier: messages.length < earlier.length };
 }
 
+interface OpenCampaign {
+  readonly title: string;
+  readonly documents: ReadonlyArray<CampaignDocument>;
+  readonly replaceLinks: (text: string) => string;
+  readonly transcript: ReadonlyArray<TranscriptMessage>;
+}
+
+function toOverview({
+  title,
+  documents,
+  replaceLinks,
+  transcript,
+}: OpenCampaign): CampaignOverview {
+  const player = documents.find(({ role }) => role === "pc");
+  let room = toolTextLimit;
+  return {
+    title,
+    player: player ? getDocumentName(player) : null,
+    documents: documents.map((document) => {
+      const cut = cutText(replaceLinks(document.text).trim(), room);
+      room -= cut.text.length;
+      return { id: document.id, name: getDocumentName(document), role: document.role, ...cut };
+    }),
+    messageCount: transcript.length,
+  };
+}
+
 export const makeCampaignReader = Effect.gen(function* () {
   const campaignStore = yield* CampaignStore;
   const chatStore = yield* ChatStore;
   const documentStore = yield* DocumentStore;
 
-  const open = Effect.fnUntraced(function* (campaignId: string) {
+  const open = Effect.fnUntraced(function* (
+    campaignId: string,
+  ): Effect.fn.Return<OpenCampaign | null> {
     const campaign = (yield* chatStore.list).find(({ id }) => id === campaignId);
     if (campaign?.kind !== "campaign") return null;
     const documents = yield* campaignStore.documents(campaignId);
@@ -76,26 +105,13 @@ export const makeCampaignReader = Effect.gen(function* () {
 
   return {
     overview: (campaignId: string) =>
-      Effect.map(open(campaignId), (opened): CampaignOverview | null => {
-        if (!opened) return null;
-        const { title, documents, replaceLinks, transcript } = opened;
-        let room = toolTextLimit;
-        return {
-          title,
-          player: documents.find(({ role }) => role === "pc")?.name ?? null,
-          documents: documents.map((document) => {
-            const cut = cutText(replaceLinks(document.text).trim(), room);
-            room -= cut.text.length;
-            return {
-              id: document.id,
-              name: getDocumentName(document),
-              role: document.role,
-              ...cut,
-            };
-          }),
-          messageCount: transcript.length,
-        };
-      }),
+      Effect.map(open(campaignId), (opened) => opened && toOverview(opened)),
+    preview: (campaignId: string) =>
+      Effect.map(
+        open(campaignId),
+        (opened) =>
+          opened && { ...toOverview(opened), latestMessages: pageBefore(opened.transcript) },
+      ),
     messages: (campaignId: string, before?: number) =>
       Effect.map(open(campaignId), (opened) => opened && pageBefore(opened.transcript, before)),
     search: (campaignId: string, query: string) =>
