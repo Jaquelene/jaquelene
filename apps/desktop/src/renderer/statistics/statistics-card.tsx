@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Duration, Schema } from "effect";
 import type { ChatStatistics } from "#bridge/statistics.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
 import { PanelCard, PanelRow } from "#renderer/side-panel/panel-card.tsx";
@@ -8,14 +8,14 @@ import { formatCount } from "#renderer/usage/format-usage.ts";
 
 const openPreference = createPreference("chat.panel.statistics", Schema.Boolean, true);
 
-const millisPerMinute = 60_000;
+const minute = Duration.toMillis("1 minute");
+const hour = Duration.toMillis("1 hour");
 const hourFormat = new Intl.NumberFormat("en", { style: "unit", unit: "hour" });
 const minuteFormat = new Intl.NumberFormat("en", { style: "unit", unit: "minute" });
 
 function formatDuration(millis: number) {
-  const totalMinutes = Math.floor(millis / millisPerMinute);
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = minuteFormat.format(totalMinutes % 60);
+  const hours = Math.floor(millis / hour);
+  const minutes = minuteFormat.format(Math.floor((millis % hour) / minute));
   return hours === 0 ? minutes : `${hourFormat.format(hours)} ${minutes}`;
 }
 

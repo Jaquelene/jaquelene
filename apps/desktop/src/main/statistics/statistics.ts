@@ -6,7 +6,7 @@ import { type ChatActivity, Chats } from "#main/chats/chats.ts";
 import { logFailure } from "#main/log.ts";
 import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 
-const sessionGap = Duration.toMillis("30 minutes");
+const sessionTimeout = Duration.toMillis("30 minutes");
 
 type EventAction = ChatActivity["action"] | "open";
 
@@ -44,8 +44,8 @@ export class Statistics extends Context.Service<
             SELECT
               COUNT(*) FILTER (WHERE action = 'edit') AS edits,
               COUNT(*) FILTER (WHERE action = 'regenerate') AS regenerations,
-              COUNT(*) FILTER (WHERE gap IS NULL OR gap > ${sessionGap}) AS sessions,
-              TOTAL(gap) FILTER (WHERE gap <= ${sessionGap}) AS play_time
+              COUNT(*) FILTER (WHERE gap IS NULL OR gap > ${sessionTimeout}) AS sessions,
+              TOTAL(gap) FILTER (WHERE gap <= ${sessionTimeout}) AS play_time
             FROM chat_events
           )
         `,
