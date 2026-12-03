@@ -8,6 +8,7 @@ import { Nav } from "@jaquelene/ui/nav";
 import { Shell } from "@jaquelene/ui/shell";
 import { Toaster } from "@jaquelene/ui/toast";
 import { Tooltip } from "@jaquelene/ui/tooltip";
+import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { Outlet, useMatches } from "@tanstack/react-router";
 import { HistoryControls } from "#renderer/app-shell/history-controls.tsx";
 import { PageTitle } from "#renderer/app-shell/page-title.tsx";
@@ -53,20 +54,9 @@ export function AppShell() {
           </Shell.SidebarContent>
           <Shell.SidebarFooter>
             <Nav.Root aria-label="App" className="flex">
-              <Tooltip.Root>
-                <Tooltip.Trigger
-                  render={
-                    <Nav.IconItem
-                      aria-label="Settings"
-                      render={<button type="button" />}
-                      onClick={() => void openSettings()}
-                    />
-                  }
-                >
-                  <HugeiconsIcon icon={Settings01Icon} />
-                </Tooltip.Trigger>
-                <Tooltip.Content>Settings</Tooltip.Content>
-              </Tooltip.Root>
+              <TooltipButton label="Settings" onClick={() => void openSettings()}>
+                <HugeiconsIcon icon={Settings01Icon} />
+              </TooltipButton>
               <SectionLink to="/library" label="Library" icon={BookOpen01Icon} />
             </Nav.Root>
             <UpdateButton />

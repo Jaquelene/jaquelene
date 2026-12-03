@@ -54,7 +54,7 @@ export function SettingsDialog() {
         </Nav.Root>
         <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)]">
           <header className="flex h-12 items-center gap-1 px-3">
-            <Dialog.Title className="mr-auto min-h-0 px-1">{label}</Dialog.Title>
+            <h2 className="mr-auto min-w-0 truncate pl-1 font-medium">{label}</h2>
             <TooltipButton label="Close" onClick={closeSettings}>
               <HugeiconsIcon icon={Cancel01Icon} />
             </TooltipButton>
