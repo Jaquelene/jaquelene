@@ -1,9 +1,13 @@
 import { Item } from "@jaquelene/ui/item";
-import type { LiveChatStatistics } from "#renderer/statistics/chat-statistics.ts";
-import { statisticSections } from "#renderer/statistics/statistics.ts";
-import { useStore } from "#renderer/store.ts";
+import type { StatisticSection } from "#renderer/statistics/statistics.ts";
+import { type ReadableStore, useStore } from "#renderer/store.ts";
 
-export function StatisticsPage({ statistics }: { statistics: LiveChatStatistics }) {
+interface Props<Values> {
+  statistics: ReadableStore<Values | null | undefined>;
+  sections: ReadonlyArray<StatisticSection<Values>>;
+}
+
+export function StatisticsPage<Values>({ statistics, sections }: Props<Values>) {
   const values = useStore(statistics);
 
   if (!values) {
@@ -16,7 +20,7 @@ export function StatisticsPage({ statistics }: { statistics: LiveChatStatistics 
 
   return (
     <Item.Sections>
-      {statisticSections.map(({ title, statistics }) => (
+      {sections.map(({ title, statistics }) => (
         <Item.Section key={title}>
           <Item.SectionTitle>{title}</Item.SectionTitle>
           <Item.Group>

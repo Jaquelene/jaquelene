@@ -1,6 +1,6 @@
 import { toasts } from "@jaquelene/ui/toast";
 import { Schema } from "effect";
-import { Activity, useEffect, useMemo, useRef, useState } from "react";
+import { Activity, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { callBackend } from "#renderer/backend/client.ts";
@@ -25,7 +25,7 @@ import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
 import { SidePanelLayout } from "#renderer/side-panel/side-panel-layout.tsx";
-import type { LiveChatStatistics } from "#renderer/statistics/chat-statistics.ts";
+import { type LiveChatStatistics, useRecordOpen } from "#renderer/statistics/chat-statistics.ts";
 import { type Store, useStore } from "#renderer/store.ts";
 
 const panelPreference = createPreference("campaign.panel", Schema.Boolean, true);
@@ -58,9 +58,7 @@ export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
   const isReplying = latest?.status === "streaming";
   const choice = modelSelection.selected?.choice;
 
-  useEffect(() => {
-    void callBackend((backend) => backend.RecordChatOpened({ chatId }));
-  }, [chatId]);
+  useRecordOpen(chatId);
 
   const regenerate =
     choice &&

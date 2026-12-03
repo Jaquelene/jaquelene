@@ -1,10 +1,15 @@
 import { Duration } from "effect";
-import type { ChatStatistics } from "#bridge/statistics.ts";
+import type { ChatStatistics, OverallStatistics } from "#bridge/statistics.ts";
 import { formatCount } from "#renderer/usage/format-usage.ts";
 
-interface Statistic {
+interface Statistic<Values> {
   readonly label: string;
-  readonly format: (statistics: ChatStatistics) => string;
+  readonly format: (values: Values) => string;
+}
+
+export interface StatisticSection<Values> {
+  readonly title: string;
+  readonly statistics: ReadonlyArray<Statistic<Values>>;
 }
 
 const minute = Duration.toMillis("1 minute");
@@ -27,33 +32,43 @@ function formatAverageWords({ messages, words }: ChatStatistics["assistant"]) {
   return messages === 0 ? "–" : `${formatCount(Math.round(words / messages))} words`;
 }
 
-export const timePlayed: Statistic = {
+function count<Values>(label: string, select: (values: Values) => number): Statistic<Values> {
+  return { label, format: (values) => formatCount(select(values)) };
+}
+
+function within<Key extends keyof OverallStatistics>(
+  key: Key,
+  { label, format }: Statistic<OverallStatistics[Key]>,
+  relabel = label,
+): Statistic<OverallStatistics> {
+  return { label: relabel, format: (values) => format(values[key]) };
+}
+
+export const timePlayed: Statistic<ChatStatistics> = {
   label: "Time played",
   format: ({ playTime }) => formatDuration(playTime),
 };
-const sessions: Statistic = { label: "Sessions", format: ({ sessions }) => formatCount(sessions) };
-const yourMessages: Statistic = {
-  label: "Your messages",
-  format: ({ user }) => formatCount(user.messages),
+const sessions = count<ChatStatistics>("Sessions", ({ sessions }) => sessions);
+const daysPlayed = count<ChatStatistics>("Days played", ({ daysPlayed }) => daysPlayed);
+const firstPlayed: Statistic<ChatStatistics> = {
+  label: "First played",
+  format: ({ firstPlayed }) => formatDate(firstPlayed),
 };
-const replies: Statistic = {
-  label: "Replies",
-  format: ({ assistant }) => formatCount(assistant.messages),
-};
+const yourMessages = count<ChatStatistics>("Your messages", ({ user }) => user.messages);
+const yourWords = count<ChatStatistics>("Your words", ({ user }) => user.words);
+const replies = count<ChatStatistics>("Replies", ({ assistant }) => assistant.messages);
+const replyWords = count<ChatStatistics>("Reply words", ({ assistant }) => assistant.words);
 
 export const headlineStatistics = [timePlayed, sessions, yourMessages, replies];
 
-export const statisticSections: ReadonlyArray<{
-  readonly title: string;
-  readonly statistics: readonly Statistic[];
-}> = [
+export const chatStatisticSections: ReadonlyArray<StatisticSection<ChatStatistics>> = [
   {
     title: "Play",
     statistics: [
       timePlayed,
       sessions,
-      { label: "Days played", format: ({ daysPlayed }) => formatCount(daysPlayed) },
-      { label: "First played", format: ({ firstPlayed }) => formatDate(firstPlayed) },
+      daysPlayed,
+      firstPlayed,
       { label: "Last played", format: ({ lastPlayed }) => formatDate(lastPlayed) },
     ],
   },
@@ -61,18 +76,61 @@ export const statisticSections: ReadonlyArray<{
     title: "Writing",
     statistics: [
       yourMessages,
-      { label: "Your words", format: ({ user }) => formatCount(user.words) },
+      yourWords,
       replies,
-      { label: "Reply words", format: ({ assistant }) => formatCount(assistant.words) },
+      replyWords,
       { label: "Average reply", format: ({ assistant }) => formatAverageWords(assistant) },
     ],
   },
   {
     title: "Revisions",
     statistics: [
-      { label: "Edits", format: ({ edits }) => formatCount(edits) },
-      { label: "Regenerations", format: ({ regenerations }) => formatCount(regenerations) },
-      { label: "Deletions", format: ({ deletions }) => formatCount(deletions) },
+      count("Edits", ({ edits }) => edits),
+      count("Regenerations", ({ regenerations }) => regenerations),
+      count("Deletions", ({ deletions }) => deletions),
+    ],
+  },
+];
+
+export const overallStatisticSections: ReadonlyArray<StatisticSection<OverallStatistics>> = [
+  {
+    title: "Campaigns",
+    statistics: [
+      count("Campaigns", ({ campaigns }) => campaigns.chats),
+      within("campaigns", timePlayed),
+      within("campaigns", sessions),
+      within("campaigns", daysPlayed),
+      within("campaigns", firstPlayed),
+    ],
+  },
+  {
+    title: "Campaign writing",
+    statistics: [
+      within("campaigns", yourMessages),
+      within("campaigns", yourWords),
+      within("campaigns", replies),
+      within("campaigns", replyWords),
+    ],
+  },
+  {
+    title: "Agent",
+    statistics: [
+      count("Conversations", ({ agent }) => agent.chats),
+      within("agent", timePlayed, "Time spent"),
+      within("agent", yourMessages),
+      within("agent", replies),
+    ],
+  },
+  {
+    title: "Agent tools",
+    statistics: [
+      count("Tool calls", ({ tools }) => tools.calls),
+      count("Failed", ({ tools }) => tools.failed),
+      count("Declined or blocked", ({ tools }) => tools.declined),
+      count("Documents edited", ({ tools }) => tools.documentsEdited),
+      count("Documents created", ({ tools }) => tools.documentsCreated),
+      count("Lines added", ({ tools }) => tools.linesAdded),
+      count("Lines removed", ({ tools }) => tools.linesRemoved),
     ],
   },
 ];

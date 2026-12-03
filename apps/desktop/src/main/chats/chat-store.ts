@@ -1,5 +1,5 @@
 import { Context, Effect, Layer, Schema, Struct } from "effect";
-import { SqlClient, type SqlError, SqlSchema } from "effect/sql";
+import { SqlClient, type SqlError, SqlSchema, type Statement } from "effect/sql";
 import { Chat, type ChatKind, ChatMessage } from "#bridge/chats.ts";
 import { ModelChoice } from "#bridge/providers.ts";
 import { runQuery } from "#main/storage/run-query.ts";
@@ -21,10 +21,10 @@ const MessageRow = Schema.Struct({
 
 const noChoice = { provider: null, model: null, effort: null };
 
-export function withThread(sql: SqlClient.SqlClient, chatId: string) {
+export function withThreads(sql: SqlClient.SqlClient, chats: Statement.Fragment) {
   return sql`
     WITH RECURSIVE thread (id, depth) AS (
-      SELECT last_message_id, 0 FROM chats WHERE id = ${chatId}
+      SELECT last_message_id, 0 FROM chats WHERE ${chats}
       UNION ALL
       SELECT messages.parent_id, thread.depth + 1
       FROM thread
@@ -32,6 +32,10 @@ export function withThread(sql: SqlClient.SqlClient, chatId: string) {
       WHERE messages.parent_id IS NOT NULL
     )
   `;
+}
+
+export function withThread(sql: SqlClient.SqlClient, chatId: string) {
+  return withThreads(sql, sql`chats.id = ${chatId}`);
 }
 
 export interface ChatContentSize {
