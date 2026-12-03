@@ -5,6 +5,8 @@ import { DocumentToolkit, makeDocumentToolHandlers } from "#main/documents/docum
 
 export const AgentToolkit = Toolkit.merge(DocumentToolkit, CampaignToolkit);
 
-export const makeAgentToolHandlers = Effect.gen(function* () {
-  return { ...(yield* makeDocumentToolHandlers), ...(yield* makeCampaignToolHandlers) };
-});
+export const layerAgentToolHandlers = AgentToolkit.toLayer(
+  Effect.gen(function* () {
+    return { ...(yield* makeDocumentToolHandlers), ...(yield* makeCampaignToolHandlers) };
+  }),
+);

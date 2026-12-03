@@ -31,10 +31,6 @@ function isSameHistory(a: ReadonlyArray<ChatMessage>, b: ReadonlyArray<ChatMessa
   );
 }
 
-function isSameToolServer(a: ToolServer | null, b: ToolServer | null) {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
-
 function toConfig(toolServer: ToolServer | null) {
   if (!toolServer) return null;
   const { name, url, headers } = toolServer;
@@ -83,7 +79,7 @@ export function makeConversations() {
     if (
       known?.connection === connection &&
       known.instructions === instructions &&
-      isSameToolServer(known.toolServer, toolServer) &&
+      known.toolServer?.url === toolServer?.url &&
       isSameHistory(known.history, history)
     ) {
       return { threadId: known.threadId, totals: known.totals };

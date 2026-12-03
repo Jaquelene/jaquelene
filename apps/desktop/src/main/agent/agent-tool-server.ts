@@ -5,7 +5,7 @@ import { Context, Effect, Layer } from "effect";
 import { McpProtocol, McpServer } from "effect/ai";
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { app } from "electron";
-import { AgentToolkit, makeAgentToolHandlers } from "#main/agent/agent-toolkit.ts";
+import { AgentToolkit } from "#main/agent/agent-toolkit.ts";
 import type { ToolServer } from "#main/providers/chat-provider.ts";
 
 const path = "/mcp";
@@ -23,9 +23,7 @@ export class AgentToolServer extends Context.Service<AgentToolServer, ToolServer
         version: app.getVersion(),
         path,
         protocols: [McpProtocol.v2025_11_25, McpProtocol.v2025_06_18, McpProtocol.v2025_03_26],
-        registrations: McpServer.toolkit(AgentToolkit).pipe(
-          Layer.provide(AgentToolkit.toLayer(makeAgentToolHandlers)),
-        ),
+        registrations: McpServer.toolkit(AgentToolkit),
       });
 
       const serve = HttpRouter.serve(endpoint, {

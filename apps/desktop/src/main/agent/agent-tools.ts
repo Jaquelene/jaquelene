@@ -2,7 +2,7 @@ import { Effect, Option, Schema, Stream } from "effect";
 import { Tool } from "effect/ai";
 import { ToolStep } from "#bridge/tool-steps.ts";
 import { AgentToolServer } from "#main/agent/agent-tool-server.ts";
-import { AgentToolkit, makeAgentToolHandlers } from "#main/agent/agent-toolkit.ts";
+import { AgentToolkit } from "#main/agent/agent-toolkit.ts";
 import type { ChatTools, ToolResult } from "#main/chats/chat-contexts.ts";
 
 type AgentToolName = keyof typeof AgentToolkit.tools;
@@ -29,7 +29,7 @@ function toOutput(encoded: unknown) {
 
 export const makeAgentTools = Effect.gen(function* () {
   const server = yield* AgentToolServer;
-  const toolkit = yield* Effect.provide(AgentToolkit, AgentToolkit.toLayer(makeAgentToolHandlers));
+  const toolkit = yield* AgentToolkit;
 
   const tools: ChatTools = {
     server,
