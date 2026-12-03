@@ -64,11 +64,12 @@ export class UsageStore extends Context.Service<
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       const saveCount = yield* SubscriptionRef.make(0);
+      yield* runQuery(sql`UPDATE usage SET outcome = 'stopped' WHERE outcome IS NULL`);
 
-      const fromSource = (source: UsageSource) =>
+      const settledFrom = (source: UsageSource) =>
         source === "all"
-          ? sql`TRUE`
-          : sql`chat_id IN (SELECT id FROM chats WHERE kind = ${source})`;
+          ? sql`outcome IS NOT NULL`
+          : sql`outcome IS NOT NULL AND chat_id IN (SELECT id FROM chats WHERE kind = ${source})`;
 
       const costOf = (kind: UsageKind) =>
         sql`IIF(COUNT(id) FILTER (WHERE kind = ${kind}) = 0, 0, SUM(cost) FILTER (WHERE kind = ${kind}))`;
@@ -77,7 +78,7 @@ export class UsageStore extends Context.Service<
         Request: UsageSource,
         Result: Schema.Struct({ createdAt: Schema.Number }),
         execute: (source) => sql`
-          SELECT created_at FROM usage WHERE ${fromSource(source)} ORDER BY created_at LIMIT 1
+          SELECT created_at FROM usage WHERE ${settledFrom(source)} ORDER BY created_at LIMIT 1
         `,
       });
 
@@ -100,7 +101,7 @@ export class UsageStore extends Context.Service<
             ${costOf("image")} AS image_cost
           FROM periods
           LEFT JOIN usage
-            ON created_at >= start AND created_at < next_start AND ${fromSource(source)}
+            ON created_at >= start AND created_at < next_start AND ${settledFrom(source)}
           GROUP BY start
           ORDER BY start
         `,
@@ -114,16 +115,16 @@ export class UsageStore extends Context.Service<
             provider, model, kind, COUNT(*) AS requests,
             COUNT(*) FILTER (WHERE outcome = 'stopped') AS stopped,
             COUNT(*) FILTER (
-              WHERE outcome IS NOT 'failed' AND (input_tokens IS NULL OR output_tokens IS NULL)
+              WHERE outcome <> 'failed' AND (input_tokens IS NULL OR output_tokens IS NULL)
             ) AS unknown_tokens,
-            COUNT(*) FILTER (WHERE outcome IS NOT 'failed' AND cost IS NULL) AS unknown_costs,
+            COUNT(*) FILTER (WHERE outcome <> 'failed' AND cost IS NULL) AS unknown_costs,
             SUM(input_tokens) AS input_tokens,
             SUM(cached_input_tokens) AS cached_input_tokens,
             SUM(output_tokens) AS output_tokens,
             SUM(reasoning_tokens) AS reasoning_tokens,
             SUM(cost) AS cost
           FROM usage
-          WHERE created_at >= ${start} AND ${fromSource(source)}
+          WHERE created_at >= ${start} AND ${settledFrom(source)}
           GROUP BY provider, model, kind
           ORDER BY SUM(cost) DESC NULLS LAST, requests DESC
         `,
@@ -135,7 +136,7 @@ export class UsageStore extends Context.Service<
         execute: ({ source, start }) => sql`
           SELECT provider, model, kind, IFNULL(failure_reason, 'other') AS reason, COUNT(*) AS count
           FROM usage
-          WHERE created_at >= ${start} AND outcome = 'failed' AND ${fromSource(source)}
+          WHERE created_at >= ${start} AND outcome = 'failed' AND ${settledFrom(source)}
           GROUP BY provider, model, kind, reason
           ORDER BY count DESC
         `,
@@ -147,7 +148,7 @@ export class UsageStore extends Context.Service<
         execute: (chatId) => sql`
           SELECT message_id, kind, outcome, input_tokens, output_tokens, cost
           FROM usage
-          WHERE chat_id = ${chatId} AND outcome IS NOT 'failed'
+          WHERE chat_id = ${chatId} AND outcome IN ('complete', 'stopped')
         `,
       });
 

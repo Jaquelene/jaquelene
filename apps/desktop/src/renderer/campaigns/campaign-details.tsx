@@ -44,9 +44,7 @@ export function CampaignDetails({
   statistics,
   contextLimit,
 }: Props) {
-  const recorded = useStore(usage) ?? [];
-  const streaming = messages.findLast(({ status }) => status === "streaming");
-  const replies = recorded.filter(({ messageId }) => messageId !== streaming?.id);
+  const replies = useStore(usage) ?? [];
   const context = { tokens: getContextTokens(messages, replies), limit: contextLimit };
   const [liveCompactions] = useState(() =>
     createLiveValue((backend) => backend.WatchCompactions({ chatId: campaignId })),

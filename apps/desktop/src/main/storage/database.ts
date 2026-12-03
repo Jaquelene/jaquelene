@@ -376,6 +376,10 @@ const migrations = Migrator.fromRecord({
     yield* sql`ALTER TABLE new_campaign_setups RENAME TO campaign_setups`;
     yield* sql`DROP TABLE narrators`;
   }),
+  "0019_usage_outcomes": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`UPDATE usage SET outcome = 'complete' WHERE outcome IS NULL`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(
