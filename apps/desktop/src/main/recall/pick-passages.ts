@@ -6,11 +6,10 @@ const maxQueryTerms = 64;
 
 export function toSearchQuery(texts: ReadonlyArray<string>) {
   const terms = new Set<string>();
-  for (const text of texts) {
-    for (const [term] of text.toLowerCase().matchAll(termPattern)) {
-      if (terms.size === maxQueryTerms) break;
-      terms.add(term);
-    }
+  const words = texts.flatMap((text) => Array.from(text.toLowerCase().matchAll(termPattern)));
+  for (const [term] of words) {
+    if (terms.size === maxQueryTerms) break;
+    terms.add(term);
   }
   return terms.size === 0 ? null : Array.from(terms, (term) => `"${term}"`).join(" OR ");
 }
