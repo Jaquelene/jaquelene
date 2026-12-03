@@ -11,7 +11,13 @@ import { Markdown } from "@jaquelene/markdown";
 import { Collapsible } from "@jaquelene/ui/collapsible";
 import { use, useEffect, useState } from "react";
 import { getDocumentName } from "#bridge/documents.ts";
-import { isToolStep, type ReplyStep, type ThoughtStep, type ToolStep } from "#bridge/steps.ts";
+import {
+  isStepRunning,
+  isToolStep,
+  type ReplyStep,
+  type ThoughtStep,
+  type ToolStep,
+} from "#bridge/steps.ts";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
@@ -177,16 +183,10 @@ const outcomeLabels = {
   stopped: "Stopped",
 } as const;
 
-const thinkingIcon = AiBrain03Icon;
-
 function previewOf(text: string, from: "start" | "end") {
   const lines = text.split("\n").map((line) => line.replace(/[#*_`>]/g, "").trim());
   const meaningful = lines.filter((line) => line !== "");
   return (from === "start" ? meaningful[0] : meaningful.at(-1)) ?? "";
-}
-
-function isRunning(step: ReplyStep) {
-  return step._tag === "Thought" ? step.tookMs === null : step.status === "running";
 }
 
 function ThoughtLine({ step }: { step: ThoughtStep }) {
@@ -195,7 +195,7 @@ function ThoughtLine({ step }: { step: ThoughtStep }) {
     <li className="min-w-0">
       <Collapsible.Root onOpenChange={holdTranscript}>
         <Collapsible.Trigger className="-ml-1.5 max-w-full text-muted">
-          <HugeiconsIcon icon={thinkingIcon} className="size-4 shrink-0" />
+          <HugeiconsIcon icon={AiBrain03Icon} className="size-4 shrink-0" />
           <span className="shrink-0">Thought</span>
           <span className="truncate opacity-70">{previewOf(step.text, "start")}</span>
           {step.tookMs !== null && (
@@ -243,7 +243,7 @@ function ActiveStep({ step }: { step: ReplyStep }) {
   const elapsed = useElapsed(step.startedAt);
   const { icon, doing } = isToolStep(step)
     ? lookOf(step, names)
-    : { icon: thinkingIcon, doing: "Thinking" };
+    : { icon: AiBrain03Icon, doing: "Thinking" };
   return (
     <p className="flex min-w-0 items-center gap-2">
       <HugeiconsIcon icon={icon} className="size-4 shrink-0" />
@@ -282,7 +282,7 @@ interface Props {
 export function Steps({ id, steps, isStreaming }: Props) {
   const names = useNames();
   const holdTranscript = use(HoldTranscriptContext);
-  const active = isStreaming ? steps.findLast(isRunning) : undefined;
+  const active = isStreaming ? steps.findLast(isStepRunning) : undefined;
 
   if (active) {
     return (

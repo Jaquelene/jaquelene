@@ -51,3 +51,7 @@ export type ReplyStep = typeof ReplyStep.Type;
 export function isToolStep(step: ReplyStep): step is ToolStep {
   return step._tag !== "Thought";
 }
+
+export function isStepRunning(step: ReplyStep) {
+  return isToolStep(step) ? step.status === "running" : step.tookMs === null;
+}
