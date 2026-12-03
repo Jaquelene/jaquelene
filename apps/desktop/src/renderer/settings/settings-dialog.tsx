@@ -30,10 +30,7 @@ export function SettingsDialog() {
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={(open) => !open && closeSettings()}>
-      <Dialog.Content
-        aria-label="Settings"
-        className="grid h-180 max-h-full w-232 grid-cols-[13rem_minmax(0,1fr)]"
-      >
+      <Dialog.Content aria-label="Settings" fill className="grid grid-cols-[13rem_minmax(0,1fr)]">
         <Nav.Root
           aria-label="Settings pages"
           className="content-start border-r border-line px-2 pb-2"
@@ -56,13 +53,13 @@ export function SettingsDialog() {
           ))}
         </Nav.Root>
         <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)]">
-          <header className="flex h-12 items-center gap-1 px-3">
-            <h2 className="mr-auto min-w-0 truncate pl-1 font-medium">{label}</h2>
+          <header className="flex h-12 items-center justify-end px-3">
             <TooltipButton label="Close" onClick={closeSettings}>
               <HugeiconsIcon icon={Cancel01Icon} />
             </TooltipButton>
           </header>
-          <ScrollArea key={page} contentClassName="flex flex-col px-6 pb-8">
+          <ScrollArea key={page} contentClassName="mx-auto flex max-w-2xl flex-col px-6 pb-8">
+            <h2 className="pb-4 font-medium">{label}</h2>
             <Page />
           </ScrollArea>
         </div>

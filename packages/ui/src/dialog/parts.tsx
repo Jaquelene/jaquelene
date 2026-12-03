@@ -15,7 +15,11 @@ export const createAlertHandle = AlertDialog.createHandle;
 
 const timing = "duration-200 ease-out data-ending-style:duration-150 data-ending-style:ease-in";
 
-export function Content({ className, ...props }: WithClassName<Dialog.Popup.Props>) {
+interface ContentProps extends WithClassName<Dialog.Popup.Props> {
+  fill?: boolean;
+}
+
+export function Content({ fill, className, ...props }: ContentProps) {
   return (
     <Dialog.Portal>
       <Dialog.Backdrop
@@ -24,13 +28,19 @@ export function Content({ className, ...props }: WithClassName<Dialog.Popup.Prop
           "window-no-drag fixed inset-0 bg-blanket transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0",
         )}
       />
-      <Dialog.Viewport className="fixed inset-0 flex flex-col items-center p-4 before:max-h-[12vh] before:grow after:grow">
+      <Dialog.Viewport
+        className={cn(
+          "fixed inset-0 flex flex-col items-center",
+          fill ? "p-13" : "p-4 before:max-h-[12vh] before:grow after:grow",
+        )}
+      >
         <Dialog.Popup
           {...props}
           className={cn(
             popupMotion,
             timing,
-            "surface-overlay outer-rounded-2xl w-120 max-w-full overflow-hidden outline-none",
+            "surface-overlay outer-rounded-2xl max-w-full overflow-hidden outline-none",
+            fill ? "h-full w-6xl" : "w-120",
             className,
           )}
         />
