@@ -1,7 +1,7 @@
 import { Markdown } from "@jaquelene/markdown";
 import { createContext, type ReactNode, use } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
-import { CopyButton, renderCopyCodeButton } from "#renderer/chats/copy-button.tsx";
+import { CopyButton, renderCopyCodeButton } from "#renderer/chats/message/action-button.tsx";
 import { MessageTime } from "#renderer/chats/message/message-time.tsx";
 import { ReplyContent } from "#renderer/chats/message/reply.tsx";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
@@ -66,7 +66,14 @@ export function Actions({ children }: { children: ReactNode }) {
 
 export function Copy() {
   const { text } = useMessage();
-  return text !== "" && <CopyButton text={text} failure="Couldn’t copy the message" />;
+  return (
+    text !== "" && (
+      <CopyButton
+        copy={() => navigator.clipboard.writeText(text)}
+        failure="Couldn’t copy the message"
+      />
+    )
+  );
 }
 
 export function Time() {

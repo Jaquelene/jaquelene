@@ -35,6 +35,7 @@ import {
   type RequestMessage,
   type ToolCall,
 } from "#main/providers/chat-provider.ts";
+import { Recaller } from "#main/recall/recaller.ts";
 
 const updateInterval = "33 millis";
 const maxEventsPerUpdate = 256;
@@ -175,6 +176,7 @@ export class Chats extends Context.Service<
       const store = yield* ChatStore;
       const contexts = yield* ChatContexts;
       const compactor = yield* Compactor;
+      const recaller = yield* Recaller;
       yield* store.stopUnfinishedReplies;
 
       const chats = yield* SubscriptionRef.make(yield* store.list);
@@ -268,7 +270,8 @@ export class Chats extends Context.Service<
             ? changeReply(chatId, (reply) => withCompaction(reply, step))
             : Effect.void,
         );
-        let messages = buildRequestMessages(request.context, compacted);
+        const recalled = yield* recaller.recall({ ...request, compacted });
+        let messages = buildRequestMessages(request.context, compacted, recalled);
 
         const runTool = (chatTools: ChatTools, call: ToolCall) =>
           Effect.gen(function* () {

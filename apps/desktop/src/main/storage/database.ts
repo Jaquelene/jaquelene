@@ -297,7 +297,37 @@ const migrations = Migrator.fromRecord({
     yield* sql`DROP TABLE campaign_setups`;
     yield* sql`ALTER TABLE new_campaign_setups RENAME TO campaign_setups`;
   }),
-  "0015_reply_timing": Effect.gen(function* () {
+  "0015_message_search": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE VIRTUAL TABLE message_search USING fts5(
+        text,
+        content = 'messages',
+        content_rowid = 'rowid',
+        tokenize = 'unicode61 remove_diacritics 2'
+      )
+    `;
+    yield* sql`
+      CREATE TRIGGER message_search_insert AFTER INSERT ON messages BEGIN
+        INSERT INTO message_search (rowid, text) VALUES (new.rowid, new.text);
+      END
+    `;
+    yield* sql`
+      CREATE TRIGGER message_search_delete AFTER DELETE ON messages BEGIN
+        INSERT INTO message_search (message_search, rowid, text)
+        VALUES ('delete', old.rowid, old.text);
+      END
+    `;
+    yield* sql`
+      CREATE TRIGGER message_search_update AFTER UPDATE OF text ON messages BEGIN
+        INSERT INTO message_search (message_search, rowid, text)
+        VALUES ('delete', old.rowid, old.text);
+        INSERT INTO message_search (rowid, text) VALUES (new.rowid, new.text);
+      END
+    `;
+    yield* sql`INSERT INTO message_search (message_search) VALUES ('rebuild')`;
+  }),
+  "0016_reply_timing": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE messages ADD COLUMN ended_at INTEGER`;
     yield* sql`ALTER TABLE messages ADD COLUMN waited_ms INTEGER NOT NULL DEFAULT 0`;

@@ -2,7 +2,7 @@ import { Markdown } from "@jaquelene/markdown";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { isStepRunning, isThought } from "#bridge/steps.ts";
 import { useChatDisplay } from "#renderer/chats/chat-display.tsx";
-import { renderCopyCodeButton } from "#renderer/chats/copy-button.tsx";
+import { renderCopyCodeButton } from "#renderer/chats/message/action-button.tsx";
 import { GeneratedImages } from "#renderer/chats/message/generated-images.tsx";
 import { Steps } from "#renderer/chats/message/steps.tsx";
 import { useIsQuiet } from "#renderer/chats/use-is-quiet.ts";

@@ -35,6 +35,8 @@ export class UnsupportedAsset extends Schema.TaggedError<UnsupportedAsset>()(
   {},
 ) {}
 
+export class AssetNotFound extends Schema.TaggedError<AssetNotFound>()("AssetNotFound", {}) {}
+
 export class AssetRpcs extends RpcGroup.make(
   Rpc.make("WatchAssets", { success: Schema.Array(Asset), stream: true }),
   Rpc.make("AddAsset", {
@@ -43,4 +45,6 @@ export class AssetRpcs extends RpcGroup.make(
     error: UnsupportedAsset,
   }),
   Rpc.make("ImportAssets", { success: ImportedAssets }),
+  Rpc.make("SaveAsset", { payload: NamedAsset.fields, error: AssetNotFound }),
+  Rpc.make("CopyAsset", { payload: { id: Schema.String }, error: AssetNotFound }),
 ) {}

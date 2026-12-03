@@ -9,6 +9,7 @@ import { DocumentRpcs } from "#bridge/documents.ts";
 import { NarratorRpcs } from "#bridge/narrators.ts";
 import { OpenRouterRpcs } from "#bridge/openrouter.ts";
 import { ProviderRpcs } from "#bridge/providers.ts";
+import { RecallRpcs } from "#bridge/recall.ts";
 import { ReleaseNotesRpcs } from "#bridge/release-notes.ts";
 import { StatisticsRpcs } from "#bridge/statistics.ts";
 import { ThemeRpcs } from "#bridge/theme.ts";
@@ -26,6 +27,7 @@ export class BackendRpcs extends OpenRouterRpcs.merge(
   DiskRpcs,
   DocumentRpcs,
   NarratorRpcs,
+  RecallRpcs,
   ReleaseNotesRpcs,
   StatisticsRpcs,
   ThemeRpcs,

@@ -20,10 +20,10 @@ import {
 import type { ModelChoice } from "#bridge/providers.ts";
 import type { CompactionStep } from "#bridge/steps.ts";
 import type { ChatContext } from "#main/chats/chat-contexts.ts";
+import { countTokens } from "#main/chats/count-tokens.ts";
 import { CompactionSettingsStore } from "#main/compaction/compaction-settings.ts";
 import { CompactionStore } from "#main/compaction/compaction-store.ts";
 import {
-  countTokens,
   isWorthOffering,
   makeBudget,
   type Plan,
@@ -281,8 +281,8 @@ export class Compactor extends Context.Service<
         const loaded = yield* load(request);
         const tokens = sizeOf(loaded.backgroundTokens, loaded.resumed);
         if (!isWorthOffering(loaded.budget, tokens)) return null;
-        const lastRequestAt = yield* usageStore.lastRequestAt(request.chatId);
-        if (lastRequestAt !== null && Date.now() - lastRequestAt < cacheExpiryMs) return null;
+        const lastReplyAt = yield* usageStore.lastReplyAt(request.chatId);
+        if (lastReplyAt !== null && Date.now() - lastReplyAt < cacheExpiryMs) return null;
         return loaded.plan(true) ? tokens : null;
       });
 
