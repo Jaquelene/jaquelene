@@ -5,6 +5,7 @@ export const DiskTraceKind = Schema.Literals([
   "campaigns",
   "agent",
   "documents",
+  "images",
   "caches",
   "other",
 ]);
