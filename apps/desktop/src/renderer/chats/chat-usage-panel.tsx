@@ -28,9 +28,7 @@ export function ChatCostSummary({ replies }: Props) {
 export function ChatUsageDetails({ replies }: Props) {
   return (
     <dl className="grid gap-2">
-      <PanelRow label="Cost">
-        <ChatCostSummary replies={replies} />
-      </PanelRow>
+      <PanelRow label="Cost">{formatTotal(replies, "cost", formatCost)}</PanelRow>
       <PanelRow label="Input">{formatTotal(replies, "inputTokens", formatTokenCount)}</PanelRow>
       <PanelRow label="Output">{formatTotal(replies, "outputTokens", formatTokenCount)}</PanelRow>
     </dl>
