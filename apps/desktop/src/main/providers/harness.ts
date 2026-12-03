@@ -190,6 +190,7 @@ export const makeHarnessProvider = <Client extends HarnessClient<Reason>, Reason
     const generator = harness.images && Effect.map(client, harness.images);
     const provider: ChatProvider = {
       name: harness.name,
+      kind: "session",
       models: Stream.unwrap(
         FiberHandle.run(updating, keepUpdated, { onlyIfMissing: true }).pipe(
           Effect.as(SubscriptionRef.changes(state)),
