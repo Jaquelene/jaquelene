@@ -1,13 +1,13 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
 import { Link } from "@tanstack/react-router";
-import { BackToApp } from "#renderer/app-shell/back-to-app.tsx";
+import { BackLink } from "#renderer/app-shell/back-link.tsx";
 import { settingsSections } from "#renderer/settings/settings-sections.ts";
 
 export function SettingsSidebar() {
   return (
     <Nav.Root aria-label="Settings">
-      <BackToApp />
+      <BackLink />
       {settingsSections.map((section) => (
         <Nav.Group key={section.label}>
           <Nav.GroupLabel>{section.label}</Nav.GroupLabel>
