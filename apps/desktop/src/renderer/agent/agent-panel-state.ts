@@ -1,25 +1,18 @@
 import { useEffect, useEffectEvent } from "react";
-import { createStore } from "#renderer/store.ts";
 
-interface AgentHost {
-  readonly showAgent: () => void;
-  readonly toggleAgent: () => void;
+const hosts: (() => void)[] = [];
+
+export function toggleFrontmostAgent() {
+  const toggle = hosts.at(-1);
+  toggle?.();
+  return toggle !== undefined;
 }
 
-export const panelChatId = createStore<string | null>(null);
-
-const hosts: AgentHost[] = [];
-
-export function frontmostAgentHost(): AgentHost | undefined {
-  return hosts.at(-1);
-}
-
-export function useAgentHost({ showAgent, toggleAgent }: AgentHost) {
-  const show = useEffectEvent(showAgent);
+export function useAgentHost(toggleAgent: () => void) {
   const toggle = useEffectEvent(toggleAgent);
 
   useEffect(() => {
-    const host: AgentHost = { showAgent: () => show(), toggleAgent: () => toggle() };
+    const host = () => toggle();
     hosts.push(host);
     return () => {
       hosts.splice(hosts.indexOf(host), 1);

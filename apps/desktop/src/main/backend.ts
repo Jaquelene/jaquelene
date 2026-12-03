@@ -76,6 +76,7 @@ const layerHandlers = BackendRpcs.toLayer(
       WatchProviders: () => watchProviders(chatProviders),
       GetCampaignSetups: () => campaignStore.setups,
       SendAgentMessage: ({ chatId, ...message }) => agent.send(chatId, message),
+      WatchAgentThreads: ({ context }) => agent.threads(context),
       WatchApprovals: () => approvals.changes,
       AnswerApproval: ({ id, allow }) => approvals.answer(id, allow),
       WatchAppliedChanges: () => approvals.applied,

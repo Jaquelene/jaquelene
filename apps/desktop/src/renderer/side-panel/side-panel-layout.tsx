@@ -13,7 +13,7 @@ import {
 import { flushSync } from "react-dom";
 import { useAgentHost } from "#renderer/agent/agent-panel-state.ts";
 import { AgentPanel } from "#renderer/agent/agent-panel.tsx";
-import type { SharedContext } from "#renderer/agent/shared-context.ts";
+import { contextKey, type SharedContext } from "#renderer/agent/shared-context.ts";
 import { agentShortcut } from "#renderer/agent/use-agent-shortcut.ts";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
 import type { Composer } from "#renderer/chats/composer/index.ts";
@@ -48,7 +48,7 @@ interface Props {
   openPreference: Store<boolean>;
   contentWidth: string;
   details: ReactNode;
-  shared: SharedContext | undefined;
+  shared: SharedContext;
   children: (inset: string) => ReactNode;
 }
 
@@ -108,7 +108,8 @@ export function SidePanelLayout({
     return () => observer.disconnect();
   }, []);
 
-  function showAgent() {
+  function toggleAgent() {
+    if (agent.isOpen) return agent.setOpen(false);
     flushSync(() => {
       agent.setOpen(true);
       setFocusesAgent(true);
@@ -116,12 +117,7 @@ export function SidePanelLayout({
     composer.current?.focus();
   }
 
-  function toggleAgent() {
-    if (agent.isOpen) agent.setOpen(false);
-    else showAgent();
-  }
-
-  useAgentHost({ showAgent, toggleAgent });
+  useAgentHost(toggleAgent);
 
   const agentInset = agentInsets ? `var(${agentWidthProperty})` : "0px";
   const style: CSSProperties & Record<`--${string}`, string> = {
@@ -169,7 +165,12 @@ export function SidePanelLayout({
             className={`absolute inset-y-0 right-0 z-20 flex w-(--agent-pane-width) max-w-full flex-col transition-transform ${motion} ${agent.isOpen ? "" : "translate-x-full"} ${agentDocks ? "border-l border-line bg-(--current-surface)" : "surface-overlay"}`}
           >
             {hasOpenedAgent && (
-              <AgentPanel composer={composer} shared={shared} autoFocus={focusesAgent} />
+              <AgentPanel
+                key={contextKey(shared.context)}
+                composer={composer}
+                shared={shared}
+                autoFocus={focusesAgent}
+              />
             )}
             <ResizeHandle
               label="Resize agent"
