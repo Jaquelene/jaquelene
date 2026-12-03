@@ -1,5 +1,60 @@
 # Changelog
 
+## [0.6.0](https://github.com/Jaquelene/jaquelene/compare/v0.5.0...v0.6.0) (2026-12-03)
+
+
+### Features
+
+* **agent:** choose how much the agent may change on its own ([#127](https://github.com/Jaquelene/jaquelene/issues/127)) ([d1256c4](https://github.com/Jaquelene/jaquelene/commit/d1256c4e8bcf1510ab67c00b47405b5540adc7f9))
+* **agent:** let the agent generate images in chats ([#162](https://github.com/Jaquelene/jaquelene/issues/162)) ([dc0e957](https://github.com/Jaquelene/jaquelene/commit/dc0e957f7bd6ae0910f68284c61aa61f8a06ccf5))
+* **agent:** move the agent into the side panel and open documents in a full viewer ([#138](https://github.com/Jaquelene/jaquelene/issues/138)) ([3bf6954](https://github.com/Jaquelene/jaquelene/commit/3bf695403a9c989bcbfd28eef035741a6c1894a5))
+* **agent:** read and edit a campaign's own documents with the document tools ([#151](https://github.com/Jaquelene/jaquelene/issues/151)) ([c2e302a](https://github.com/Jaquelene/jaquelene/commit/c2e302a2aae52c969b684a4452df414b32adad5b))
+* **agent:** resizable agent pane beside details, sharing whatever is open ([#142](https://github.com/Jaquelene/jaquelene/issues/142)) ([1d8a7de](https://github.com/Jaquelene/jaquelene/commit/1d8a7deac0679939a617ad48734809358d7d0b63))
+* **agent:** show tool steps live, then as a summary with outcomes and timing ([#124](https://github.com/Jaquelene/jaquelene/issues/124)) ([20b0cec](https://github.com/Jaquelene/jaquelene/commit/20b0cecd7b674a8ff2371d70724bac5f39edde35))
+* **assets:** pick images from a searchable library dialog ([#135](https://github.com/Jaquelene/jaquelene/issues/135)) ([bf73607](https://github.com/Jaquelene/jaquelene/commit/bf7360777be08f1a89d1af40594473649385349f))
+* **assets:** store images as content-addressed files served over asset:// ([#122](https://github.com/Jaquelene/jaquelene/issues/122)) ([516e63c](https://github.com/Jaquelene/jaquelene/commit/516e63c12e6032b5e1fb869e2df4683a608d9e87))
+* **campaigns:** give campaigns a cover picked from the image library ([#136](https://github.com/Jaquelene/jaquelene/issues/136)) ([10daf1e](https://github.com/Jaquelene/jaquelene/commit/10daf1eb3f7c936bf28f945e0b3b72c8c2eeeb90))
+* **campaigns:** mention library documents in a campaign to add them ([#143](https://github.com/Jaquelene/jaquelene/issues/143)) ([c3e7d72](https://github.com/Jaquelene/jaquelene/commit/c3e7d72565d2bc741ea319446ca038a8d53c3caa))
+* **campaigns:** tell each campaign's story through a swappable narrator ([#165](https://github.com/Jaquelene/jaquelene/issues/165)) ([4a14808](https://github.com/Jaquelene/jaquelene/commit/4a14808dd9a35ff9cbd86300951bf0ac278d16ff))
+* **chats:** copy messages and show when messages and steps happened ([#150](https://github.com/Jaquelene/jaquelene/issues/150)) ([2362917](https://github.com/Jaquelene/jaquelene/commit/2362917db8b14ca3c0dc1ff5da472d05b8c34045))
+* **chats:** reveal generated images, open them full size, save and copy them ([#169](https://github.com/Jaquelene/jaquelene/issues/169)) ([a6c350f](https://github.com/Jaquelene/jaquelene/commit/a6c350f3ec3eed33db9176621748fc613be6b1a4))
+* **chats:** show thinking as steps in the timeline, like tool use ([#132](https://github.com/Jaquelene/jaquelene/issues/132)) ([8d2d8d4](https://github.com/Jaquelene/jaquelene/commit/8d2d8d42a82ddda404a9f4427706021b83ee8a9d))
+* **chats:** show when each step started on its line ([#154](https://github.com/Jaquelene/jaquelene/issues/154)) ([e4c8739](https://github.com/Jaquelene/jaquelene/commit/e4c8739a3f38afc527f5ddb60a784ed3c56e4929))
+* **chats:** time replies, breaks, steps and chat list the way Starlight does ([#170](https://github.com/Jaquelene/jaquelene/issues/170)) ([ff8ae45](https://github.com/Jaquelene/jaquelene/commit/ff8ae45b3a39c37abc09eaf1379cfa9673291e40))
+* **claude:** add a Claude Code client package ([#137](https://github.com/Jaquelene/jaquelene/issues/137)) ([9df2f91](https://github.com/Jaquelene/jaquelene/commit/9df2f9168b4d002143ce1033298e157152dc7f3b))
+* **compaction:** keep a compaction history per campaign, out of the story ([#157](https://github.com/Jaquelene/jaquelene/issues/157)) ([3ba0e02](https://github.com/Jaquelene/jaquelene/commit/3ba0e02d5c4bb72900fb92c9becada5b6db0cf5d))
+* **compaction:** offer to compact long campaigns after a break ([#147](https://github.com/Jaquelene/jaquelene/issues/147)) ([26ed3fc](https://github.com/Jaquelene/jaquelene/commit/26ed3fcbf1795e15b77266924866e436bd1d9467))
+* **compaction:** summarize earlier messages when a chat outgrows its model ([#146](https://github.com/Jaquelene/jaquelene/issues/146)) ([120465c](https://github.com/Jaquelene/jaquelene/commit/120465c623dddd58838cdf1667ecca2b286535c6))
+* **documents:** drop closing heading marks when joining a line onto the title ([#168](https://github.com/Jaquelene/jaquelene/issues/168)) ([6f1304f](https://github.com/Jaquelene/jaquelene/commit/6f1304f5381443baac9df1fe9d16248668005f0d))
+* **documents:** drop leading block markup when joining a line onto the title ([#155](https://github.com/Jaquelene/jaquelene/issues/155)) ([05992ed](https://github.com/Jaquelene/jaquelene/commit/05992edd6081cad90362e339d24420622e4f3421))
+* **documents:** embed library images with paste, drop and an image menu ([#140](https://github.com/Jaquelene/jaquelene/issues/140)) ([42ea0d1](https://github.com/Jaquelene/jaquelene/commit/42ea0d1f887a3a5d6ba4969960fc9597c02a235a))
+* **documents:** flow multi-line pastes in the title into the text ([#158](https://github.com/Jaquelene/jaquelene/issues/158)) ([86467f6](https://github.com/Jaquelene/jaquelene/commit/86467f6045c459d859de42ed214386652a497168))
+* **documents:** keep the caret's column when moving down from the title ([#160](https://github.com/Jaquelene/jaquelene/issues/160)) ([4a37a80](https://github.com/Jaquelene/jaquelene/commit/4a37a8006e807b6f1e744fce61a6288faf461c35))
+* **documents:** keep the caret's column when moving up into the title ([#161](https://github.com/Jaquelene/jaquelene/issues/161)) ([f0e3ee8](https://github.com/Jaquelene/jaquelene/commit/f0e3ee87ec150df0955e981444221646d6b5a68e))
+* **documents:** show and search folders in document pickers ([#133](https://github.com/Jaquelene/jaquelene/issues/133)) ([2ba9b97](https://github.com/Jaquelene/jaquelene/commit/2ba9b97828eced92b28701c096570a2013948c4d))
+* **documents:** split and join the title with the text, and share one placeholder colour ([#148](https://github.com/Jaquelene/jaquelene/issues/148)) ([b9b2ca3](https://github.com/Jaquelene/jaquelene/commit/b9b2ca3b3e57b635a4d7d399946c03903d7775ed))
+* **documents:** undo and redo the title and text as one history ([#153](https://github.com/Jaquelene/jaquelene/issues/153)) ([20fe37a](https://github.com/Jaquelene/jaquelene/commit/20fe37afe412a25ddf471d92dc167025783ed739))
+* **image-generation:** add the image generation engine with a Codex adapter ([#152](https://github.com/Jaquelene/jaquelene/issues/152)) ([6106c27](https://github.com/Jaquelene/jaquelene/commit/6106c279ff2722dffb3bf347458d0080f9558abf))
+* **image-generation:** generate images with OpenRouter models ([#159](https://github.com/Jaquelene/jaquelene/issues/159)) ([9c8b27a](https://github.com/Jaquelene/jaquelene/commit/9c8b27a4e710bc2ba4717effec52793d3250603a))
+* **images:** add an Images section to browse, rename and delete images ([#163](https://github.com/Jaquelene/jaquelene/issues/163)) ([215c9e7](https://github.com/Jaquelene/jaquelene/commit/215c9e71e04c70d2baa26622a74ba900ed0290e6))
+* **imaging:** normalize images and serve resized renditions through sharp ([#128](https://github.com/Jaquelene/jaquelene/issues/128)) ([8c0183b](https://github.com/Jaquelene/jaquelene/commit/8c0183b30039950a556cb88877ce017d380c5741))
+* **library:** file documents into folders ([#126](https://github.com/Jaquelene/jaquelene/issues/126)) ([58ec1aa](https://github.com/Jaquelene/jaquelene/commit/58ec1aac474fe359b0a240627f5fa895541cd6b2))
+* **providers:** add Claude Code as a provider ([#139](https://github.com/Jaquelene/jaquelene/issues/139)) ([1a7b5c5](https://github.com/Jaquelene/jaquelene/commit/1a7b5c5cbfab4016451353140d29cbdb2a160e82))
+* **recall:** bring back compacted passages related to the latest message ([#166](https://github.com/Jaquelene/jaquelene/issues/166)) ([1c78645](https://github.com/Jaquelene/jaquelene/commit/1c78645b6d2b2d9640c6a5b8e7c17a4d1eba59b0))
+* **side-panel:** replace stacked cards with a drill-in panel ([#134](https://github.com/Jaquelene/jaquelene/issues/134)) ([74c82ea](https://github.com/Jaquelene/jaquelene/commit/74c82ea631902fb9ba994f9f441a9fa6b68931d6))
+* **statistics:** add an overall statistics page with campaign, agent and tool totals ([#156](https://github.com/Jaquelene/jaquelene/issues/156)) ([9c9f0a1](https://github.com/Jaquelene/jaquelene/commit/9c9f0a1fd5cc00cc9cd1aa9950faa857462a1928))
+* **usage:** record image generation usage and cost ([#164](https://github.com/Jaquelene/jaquelene/issues/164)) ([9a39f8b](https://github.com/Jaquelene/jaquelene/commit/9a39f8bf8d7cd4d08dc677a0af9058a758346dcc))
+* **usage:** show spending per campaign and filter usage by campaigns or the agent ([#167](https://github.com/Jaquelene/jaquelene/issues/167)) ([52406d2](https://github.com/Jaquelene/jaquelene/commit/52406d20961e54bac845c60a94dfabfa3f35557c))
+
+
+### Bug Fixes
+
+* **agent:** dock the agent pane, drop thread history and match chip corners to the shell ([#149](https://github.com/Jaquelene/jaquelene/issues/149)) ([2a4b2f7](https://github.com/Jaquelene/jaquelene/commit/2a4b2f7a065600a8dd74edeb5ffa8c9a1f060b6e))
+* **chats:** default cursor on reply chrome, pointer on links ([#131](https://github.com/Jaquelene/jaquelene/issues/131)) ([4055e30](https://github.com/Jaquelene/jaquelene/commit/4055e3001d1f6a91e164cf93c03ae2807497ca52))
+* **disk:** count reply usage records with the chats they belong to ([#130](https://github.com/Jaquelene/jaquelene/issues/130)) ([7d1e074](https://github.com/Jaquelene/jaquelene/commit/7d1e074b8e45787b3134c6247e4ee0aae1750b31))
+* **documents:** dim placeholders and move between title and text with the keyboard ([#145](https://github.com/Jaquelene/jaquelene/issues/145)) ([887bcc9](https://github.com/Jaquelene/jaquelene/commit/887bcc98fb1f52318ee3f5ae192f6f8c294dac03))
+* **shell:** render section sidebars inside their routes ([#141](https://github.com/Jaquelene/jaquelene/issues/141)) ([5dbef0c](https://github.com/Jaquelene/jaquelene/commit/5dbef0c4afff45f4ebdf2d7ad8af32e0aaa7b601))
+
 ## [0.5.0](https://github.com/Jaquelene/jaquelene/compare/v0.4.0...v0.5.0) (2026-12-03)
 
 
