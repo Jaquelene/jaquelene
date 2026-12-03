@@ -227,6 +227,24 @@ const migrations = Migrator.fromRecord({
       )
     `;
   }),
+  "0012_compaction_details": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE compactions ADD COLUMN trigger TEXT`;
+    yield* sql`ALTER TABLE compactions ADD COLUMN covered INTEGER`;
+    yield* sql`ALTER TABLE compactions ADD COLUMN tokens_before INTEGER`;
+    yield* sql`ALTER TABLE compactions ADD COLUMN tokens_after INTEGER`;
+    yield* sql`ALTER TABLE compactions ADD COLUMN provider TEXT`;
+    yield* sql`ALTER TABLE compactions ADD COLUMN model TEXT`;
+    yield* sql`
+      UPDATE messages SET steps = (
+        SELECT json_group_array(json(value))
+        FROM json_each(messages.steps)
+        WHERE json_extract(value, '$._tag') <> 'Compaction'
+      )
+      WHERE steps LIKE '%"Compaction"%'
+        AND chat_id IN (SELECT id FROM chats WHERE kind = 'campaign')
+    `;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(
