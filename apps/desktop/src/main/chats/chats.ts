@@ -133,6 +133,7 @@ export class Chats extends Context.Service<
   Chats,
   {
     readonly changes: (kind: ChatKind) => Stream.Stream<ReadonlyArray<Chat>>;
+    readonly replying: Stream.Stream<ReadonlyArray<string>>;
     readonly activity: Stream.Stream<ChatActivity>;
     readonly refresh: Effect.Effect<void>;
     readonly watch: (chatId: string) => Stream.Stream<ChatEvent, ChatNotFound>;
@@ -397,6 +398,7 @@ export class Chats extends Context.Service<
           SubscriptionRef.changes(chats).pipe(
             Stream.map((list) => list.filter((chat) => chat.kind === kind)),
           ),
+        replying: replies.replying,
         activity: Stream.fromPubSub(activity),
         refresh: runExclusively(refreshChats),
         watch: (chatId) =>
