@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.4.0](https://github.com/Jaquelene/jaquelene/compare/v0.3.0...v0.4.0) (2026-12-03)
+
+
+### Features
+
+* **appearance:** accept ⌘+ for zoom in ([#61](https://github.com/Jaquelene/jaquelene/issues/61)) ([6062cf9](https://github.com/Jaquelene/jaquelene/commit/6062cf991f2db6c2a5658437ea2de63848b01796))
+* **appearance:** add an interface size setting with zoom shortcuts ([#60](https://github.com/Jaquelene/jaquelene/issues/60)) ([af3dc0c](https://github.com/Jaquelene/jaquelene/commit/af3dc0c35d258ad256fd4e62e3df70f675b5e959))
+* **campaigns:** replace chats with campaigns built from notes ([#48](https://github.com/Jaquelene/jaquelene/issues/48)) ([62ac164](https://github.com/Jaquelene/jaquelene/commit/62ac164ef8f91f0bfbff791747d103b4453f000b))
+* **codex:** add an app-server client ([#68](https://github.com/Jaquelene/jaquelene/issues/68)) ([de9dfb1](https://github.com/Jaquelene/jaquelene/commit/de9dfb189640f058d72cede1af47ee858b1ff505))
+* **codex:** keep one conversation per chat ([#76](https://github.com/Jaquelene/jaquelene/issues/76)) ([77d9853](https://github.com/Jaquelene/jaquelene/commit/77d9853a223033286e1e9a2d3eca9029cdc26dc7))
+* **disk:** split database usage into campaigns, notes and usage history ([#66](https://github.com/Jaquelene/jaquelene/issues/66)) ([af2edc3](https://github.com/Jaquelene/jaquelene/commit/af2edc34fdf6189f3ae80a969547559ae987eddf))
+* **markdown:** follow every editor link with ⌘-click ([#74](https://github.com/Jaquelene/jaquelene/issues/74)) ([35b6aa4](https://github.com/Jaquelene/jaquelene/commit/35b6aa48bac1d153ca8a2b08be38be05ad7e3ed3))
+* **markdown:** open http and email links, edit chips as text ([#69](https://github.com/Jaquelene/jaquelene/issues/69)) ([adb7a42](https://github.com/Jaquelene/jaquelene/commit/adb7a42be77f8869faa3957fcd16a4c1d68c9883))
+* **providers:** add Codex ([#71](https://github.com/Jaquelene/jaquelene/issues/71)) ([b69f3f4](https://github.com/Jaquelene/jaquelene/commit/b69f3f431ae8daca0fb3652a5e8554bed85ab22f))
+* **settings:** open settings with ⌘, ([#65](https://github.com/Jaquelene/jaquelene/issues/65)) ([49ee91b](https://github.com/Jaquelene/jaquelene/commit/49ee91b4935b1f4f3476248a53de9f90a06ba4e1))
+* **shell:** add create palette next to search ([#63](https://github.com/Jaquelene/jaquelene/issues/63)) ([a0bc28a](https://github.com/Jaquelene/jaquelene/commit/a0bc28a1a4d22a789f054890fd1c3c17826afee7))
+
+
+### Bug Fixes
+
+* **chats:** keep finished replies until they're saved ([#57](https://github.com/Jaquelene/jaquelene/issues/57)) ([5f0d871](https://github.com/Jaquelene/jaquelene/commit/5f0d871f5d4c55141680bf1a17d7cb25d89a6cd9))
+* **providers:** stop only unfinished Codex turns and reword the setup hint ([#75](https://github.com/Jaquelene/jaquelene/issues/75)) ([5127e49](https://github.com/Jaquelene/jaquelene/commit/5127e49ad49554f86c42d51ba8db22f0b715cc76))
+
+
+### Performance Improvements
+
+* **notes:** recompute statistics once typing settles ([#67](https://github.com/Jaquelene/jaquelene/issues/67)) ([04a143b](https://github.com/Jaquelene/jaquelene/commit/04a143b1daf8ed60c362472cb4be2ff64df367ec))
+* **notes:** resolve link names through a lookup built once per list ([#70](https://github.com/Jaquelene/jaquelene/issues/70)) ([77cc30e](https://github.com/Jaquelene/jaquelene/commit/77cc30ec6e53e0cf85544d1f0e7ed6150bcd8a65))
+
 ## [0.3.0](https://github.com/Jaquelene/jaquelene/compare/v0.2.0...v0.3.0) (2026-11-30)
 
 
