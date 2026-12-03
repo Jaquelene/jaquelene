@@ -46,33 +46,25 @@ export function justify(aspects: readonly number[], options: JustifyOptions) {
   return { boxes, height: Math.max(0, top - rowGap) };
 }
 
+const horizontalSteps: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
+const verticalSteps: Record<string, number> = { ArrowUp: -1, ArrowDown: 1 };
+
 function centerOf({ left, width }: Box) {
   return left + width / 2;
 }
 
-function findAdjacentRow(boxes: readonly Box[], index: number, direction: 1 | -1) {
-  const top = boxes[index]?.top;
-  const row: number[] = [];
-  for (let next = index + direction; next >= 0 && next < boxes.length; next += direction) {
-    const nextTop = boxes[next]?.top;
-    if (nextTop === top) continue;
-    if (row.length > 0 && nextTop !== boxes[row[0] ?? 0]?.top) break;
-    row.push(next);
-  }
-  return row;
-}
-
 export function findNeighbor(boxes: readonly Box[], index: number, key: string) {
+  const across = horizontalSteps[key];
+  if (across !== undefined) return boxes[index + across] ? index + across : undefined;
   const from = boxes[index];
-  if (!from) return undefined;
-  if (key === "ArrowLeft") return index > 0 ? index - 1 : undefined;
-  if (key === "ArrowRight") return index < boxes.length - 1 ? index + 1 : undefined;
-  if (key !== "ArrowUp" && key !== "ArrowDown") return undefined;
+  const down = verticalSteps[key];
+  if (!from || down === undefined) return undefined;
+  const tops = boxes.map(({ top }) => top).filter((top) => (top - from.top) * down > 0);
+  const rowTop = down > 0 ? Math.min(...tops) : Math.max(...tops);
   const center = centerOf(from);
-  const distance = (candidate: number) => Math.abs(centerOf(boxes[candidate] ?? from) - center);
-  return findAdjacentRow(boxes, index, key === "ArrowUp" ? -1 : 1).reduce<number | undefined>(
-    (nearest, candidate) =>
-      nearest === undefined || distance(candidate) < distance(nearest) ? candidate : nearest,
-    undefined,
-  );
+  return boxes
+    .flatMap((box, candidate) =>
+      box.top === rowTop ? [{ candidate, distance: Math.abs(centerOf(box) - center) }] : [],
+    )
+    .sort((a, b) => a.distance - b.distance)[0]?.candidate;
 }

@@ -60,7 +60,7 @@ export function ImageGrid({
     }
     const neighbor = findNeighbor(boxes, index, event.key);
     const target = neighbor === undefined ? undefined : images[neighbor];
-    if (neighbor === undefined || !target) return;
+    if (!target) return;
     event.preventDefault();
     container.current
       ?.querySelector<HTMLElement>(`[data-tile-index="${neighbor}"] button`)
@@ -69,8 +69,10 @@ export function ImageGrid({
   }
 
   function handleClick(event: MouseEvent) {
-    const isPlain = !isCommandKey(event) && !event.shiftKey;
-    if (isPlain && !findTile(event.target)) onDeselect?.();
+    const { target, currentTarget } = event;
+    const isBackground =
+      target instanceof Node && currentTarget.contains(target) && !findTile(target);
+    if (isBackground && !event.shiftKey && !isCommandKey(event)) onDeselect?.();
   }
 
   return (
@@ -116,7 +118,7 @@ interface TileProps {
 function ImageTile({ index, image, box, isSelected, onSelect, onOpen, menu }: TileProps) {
   const name = getImageName(image);
 
-  function keepSelected() {
+  function selectIfUnselected() {
     if (!isSelected) onSelect(only);
   }
 
@@ -125,7 +127,7 @@ function ImageTile({ index, image, box, isSelected, onSelect, onOpen, menu }: Ti
       data-tile-index={index}
       className="group absolute"
       style={{ left: box.left, top: box.top, width: box.width }}
-      onContextMenu={keepSelected}
+      onContextMenu={selectIfUnselected}
     >
       <button
         type="button"
@@ -168,7 +170,7 @@ function ImageTile({ index, image, box, isSelected, onSelect, onOpen, menu }: Ti
           <Menu.Root>
             <Menu.Trigger
               render={<IconButton aria-label={`Options for ${name}`} />}
-              onClick={keepSelected}
+              onClick={selectIfUnselected}
             >
               <HugeiconsIcon icon={MoreHorizontalIcon} />
             </Menu.Trigger>
