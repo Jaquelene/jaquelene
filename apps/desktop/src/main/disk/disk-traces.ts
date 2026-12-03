@@ -103,9 +103,11 @@ const findSystemTraces = byPlatform<(() => Promise<Target[]>) | undefined>({
 });
 
 async function findTargets() {
-  const systemTraces = app.isPackaged && findSystemTraces ? findSystemTraces() : [];
-  const [appData, systemTargets] = await Promise.all([findAppData(), systemTraces]);
-  return [...appData, ...systemTargets];
+  const [appData, systemTraces] = await Promise.all([
+    findAppData(),
+    app.isPackaged && findSystemTraces ? findSystemTraces() : [],
+  ]);
+  return [...appData, ...systemTraces];
 }
 
 function abbreviateHome(file: string, home: string) {
