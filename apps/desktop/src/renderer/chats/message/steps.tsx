@@ -169,8 +169,9 @@ function nameAmong<Item extends { id: string }>(
   id: string,
   nameOf: (item: Item) => string,
   noun: string,
+  article = "a",
 ) {
-  if (!list) return `${/^[aeiou]/.test(noun) ? "an" : "a"} ${noun}`;
+  if (!list) return `${article} ${noun}`;
   const item = list.find((known) => known.id === id);
   return item ? nameOf(item) : `a deleted ${noun}`;
 }
@@ -215,7 +216,7 @@ function useNames(): Names {
         <CampaignDocumentName id={id} campaignId={campaignId} />
       ),
     campaign: (id) => nameAmong(campaignList, id, getCampaignName, "campaign"),
-    image: (id) => nameAmong(imageList, id, getImageName, "image"),
+    image: (id) => nameAmong(imageList, id, getImageName, "image", "an"),
   };
 }
 
