@@ -34,6 +34,7 @@ export function DocumentPicker({
   const mainControl = useRef<HTMLButtonElement>(null);
   const chooseButton = useRef<HTMLButtonElement>(null);
   const finalFocus = () => mainControl.current;
+  const selectedName = selected && getDocumentName(selected);
 
   function choose(documentId: string) {
     setIsChoosing(false);
@@ -53,10 +54,10 @@ export function DocumentPicker({
             ref={mainControl}
             variant="ghost"
             className="max-w-60 min-w-0"
-            aria-label={`Edit ${getDocumentName(selected)}`}
+            aria-label={`Edit ${selectedName}`}
             onClick={() => void openDocumentDialog(librarySource, selected.id, finalFocus)}
           >
-            <span className="truncate">{getDocumentName(selected)}</span>
+            <span className="truncate">{selectedName}</span>
           </Button>
           <TooltipButton label="Clear" onClick={clear}>
             <HugeiconsIcon icon={Cancel01Icon} />
