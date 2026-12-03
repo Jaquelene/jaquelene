@@ -1,5 +1,5 @@
-import { promises as fs } from "original-fs";
 import path from "node:path";
+import { promises as fs } from "original-fs";
 import { nullIfMissing } from "#main/storage/storage-error.ts";
 
 const statBlockBytes = 512;

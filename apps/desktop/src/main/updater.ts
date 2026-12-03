@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Queue, Stream, SubscriptionRef } from "effect";
 import { app, autoUpdater as nativeUpdater } from "electron";
 import electronUpdater, { type ProgressInfo } from "electron-updater";
-import { UpdateStatus, type UpdaterState } from "#bridge/updater.ts";
+import { type UpdaterState, UpdateStatus } from "#bridge/updater.ts";
 import { listen } from "#main/listen.ts";
 import { logFailure } from "#main/log.ts";
 

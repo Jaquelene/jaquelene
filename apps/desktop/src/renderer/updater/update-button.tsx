@@ -8,9 +8,9 @@ import { Tooltip } from "@jaquelene/ui/tooltip";
 import { UpdateStatus } from "#bridge/updater.ts";
 import { useStore } from "#renderer/store.ts";
 import { describeStatus } from "#renderer/updater/describe-status.ts";
+import { useReleaseNotes } from "#renderer/updater/release-notes.ts";
 import { UpdateAction } from "#renderer/updater/update-action.tsx";
 import { updater } from "#renderer/updater/updater.ts";
-import { useReleaseNotes } from "#renderer/updater/release-notes.ts";
 import { WhatsNew } from "#renderer/updater/whats-new.tsx";
 
 const hasFailed = UpdateStatus.isAnyOf(["DownloadFailed", "InstallFailed"]);

@@ -1,16 +1,16 @@
 import { cn } from "cn";
 import {
-  useId,
-  useRef,
-  useState,
   type ComponentProps,
   type CSSProperties,
   type ReactNode,
+  useId,
+  useRef,
+  useState,
 } from "react";
 import { createPortal } from "react-dom";
 import { IconButton, type IconButtonProps } from "#ui/icon-button/icon-button.tsx";
 import { ScrollArea } from "#ui/scroll-area/scroll-area.tsx";
-import { ShellContext, useShell, type SidebarState } from "#ui/shell/context.ts";
+import { ShellContext, type SidebarState, useShell } from "#ui/shell/context.ts";
 import { ResizeHandle } from "#ui/shell/resize-handle.tsx";
 import { clampSidebarWidth, sidebarWidthProperty } from "#ui/shell/sidebar-width.ts";
 
