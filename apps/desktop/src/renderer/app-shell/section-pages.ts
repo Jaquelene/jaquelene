@@ -10,6 +10,12 @@ export const sectionPages = createPreference(
 
 export type SectionId = RouteIds<RegisteredRouter["routeTree"]>;
 
+const mainSectionId: SectionId = "/_main";
+
+export function getReturnHref(pages: Record<string, string>) {
+  return pages[mainSectionId] ?? "/";
+}
+
 export function findRememberedItem<Item>(
   sectionId: SectionId,
   items: readonly Item[],
@@ -22,4 +28,10 @@ export function findRememberedItem<Item>(
 export function rememberSectionPage(sectionId: SectionId, href: string) {
   const pages = sectionPages.get();
   if (pages[sectionId] !== href) sectionPages.set({ ...pages, [sectionId]: href });
+}
+
+export function forgetSectionPages(isGone: (href: string) => boolean) {
+  const pages = sectionPages.get();
+  const kept = Object.entries(pages).filter(([, href]) => !isGone(href));
+  if (kept.length < Object.keys(pages).length) sectionPages.set(Object.fromEntries(kept));
 }

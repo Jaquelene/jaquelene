@@ -114,6 +114,7 @@ export const makeOpenRouterProvider = Effect.gen(function* () {
 
   const provider: ChatProvider = {
     name: "OpenRouter",
+    kind: "stateless",
     models,
     images,
     reply: ({ chatId, model, effort, messages, tools }) =>

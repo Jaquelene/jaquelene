@@ -48,3 +48,18 @@ export async function loadLiveValue<Value, Failure>(
   await value.load();
   return value;
 }
+
+export function createLiveValues<Input, Value, Failure>(
+  keyOf: (input: Input) => string,
+  watch: (backend: BackendClient, input: Input) => Stream.Stream<Value, Failure>,
+) {
+  const values = new Map<string, LiveValue<Value>>();
+  return (input: Input) => {
+    const key = keyOf(input);
+    const existing = values.get(key);
+    if (existing) return existing;
+    const value = createLiveValue((backend) => watch(backend, input));
+    values.set(key, value);
+    return value;
+  };
+}

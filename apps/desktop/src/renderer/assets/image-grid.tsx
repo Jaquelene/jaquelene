@@ -4,10 +4,19 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { ContextMenu } from "@jaquelene/ui/context-menu";
 import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
-import { type KeyboardEvent, type MouseEvent, type ReactNode, useRef } from "react";
-import type { Asset } from "#bridge/assets.ts";
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  type Ref,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import type { Asset, NamedAsset } from "#bridge/assets.ts";
 import { assetUrl, getImageName } from "#renderer/assets/assets.ts";
 import { type Box, findNeighbor, justify } from "#renderer/assets/justify.ts";
+import { findItemId } from "#renderer/items/selectable-row.tsx";
 import type { SelectOptions } from "#renderer/items/selection.ts";
 import { OptionsMenu } from "#renderer/options-menu.tsx";
 import { useElementWidth } from "#renderer/use-element-width.ts";
@@ -21,60 +30,91 @@ function aspectOf({ width, height }: Asset) {
   return width > 0 && height > 0 ? Math.min(3, Math.max(0.5, width / height)) : 1;
 }
 
-function findTile(target: EventTarget) {
-  return target instanceof Element ? target.closest<HTMLElement>("[data-tile-index]") : null;
+export function findTileButton(container: Element, assetId: string) {
+  return container.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(assetId)}"] > button`);
+}
+
+interface Reveal {
+  assetId: string;
+}
+
+export function useRevealAdded(beforeReveal: () => void) {
+  const [reveal, setReveal] = useState<Reveal>();
+
+  function revealAdded(added: readonly NamedAsset[]) {
+    const last = added.at(-1);
+    if (!last) return;
+    beforeReveal();
+    setReveal({ assetId: last.id });
+  }
+
+  return { reveal, revealAdded };
 }
 
 interface Props {
   images: readonly Asset[];
+  reveal?: Reveal | undefined;
   selectedIds: ReadonlySet<string>;
   onSelect: (assetId: string, options: SelectOptions) => void;
   onDeselect?: () => void;
   onOpen?: (assetId: string) => void;
   renderMenu?: (image: Asset) => ReactNode;
+  listRef?: Ref<HTMLDivElement>;
+  tileRef?: (tile: HTMLDivElement) => () => void;
 }
 
 export function ImageGrid({
   images,
+  reveal,
   selectedIds,
   onSelect,
   onDeselect,
   onOpen,
   renderMenu,
+  listRef,
+  tileRef,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const width = useElementWidth(container);
   const { boxes, height } = justify(images.map(aspectOf), { width, ...layout });
+  const revealed = useRef<Reveal>(undefined);
+
+  useLayoutEffect(() => {
+    if (!reveal || reveal === revealed.current || !container.current) return;
+    const button = findTileButton(container.current, reveal.assetId);
+    if (!button) return;
+    revealed.current = reveal;
+    button.focus();
+    onSelect(reveal.assetId, only);
+  });
 
   function handleKeyDown(event: KeyboardEvent) {
-    const tile = findTile(event.target);
-    if (!tile || event.altKey || isCommandKey(event)) return;
-    const index = Number(tile.dataset.tileIndex);
-    const image = images[index];
-    if (event.key === "Enter" && image && onOpen) {
+    const assetId = findItemId(event.target);
+    if (assetId === undefined || event.altKey || isCommandKey(event)) return;
+    if (event.key === "Enter" && onOpen) {
       event.preventDefault();
-      onOpen(image.id);
+      onOpen(assetId);
       return;
     }
+    const index = images.findIndex(({ id }) => id === assetId);
     const neighbor = findNeighbor(boxes, index, event.key);
     const target = neighbor === undefined ? undefined : images[neighbor];
     if (!target) return;
     event.preventDefault();
-    container.current
-      ?.querySelector<HTMLElement>(`[data-tile-index="${neighbor}"] button`)
-      ?.focus();
+    if (container.current) findTileButton(container.current, target.id)?.focus();
     onSelect(target.id, { extend: event.shiftKey, toggle: false });
   }
 
   function handleClick(event: MouseEvent) {
     const { target, currentTarget } = event;
     const isBackground =
-      target instanceof Node && currentTarget.contains(target) && !findTile(target);
+      target instanceof Node && currentTarget.contains(target) && findItemId(target) === undefined;
     if (isBackground && !event.shiftKey && !isCommandKey(event)) onDeselect?.();
   }
 
   return (
     <ScrollArea
+      ref={listRef}
       className="min-h-0 flex-1"
       contentClassName="p-3"
       onKeyDown={handleKeyDown}
@@ -87,7 +127,7 @@ export function ImageGrid({
             box && (
               <ImageTile
                 key={image.id}
-                index={index}
+                tileRef={tileRef}
                 image={image}
                 box={box}
                 isSelected={selectedIds.has(image.id)}
@@ -104,7 +144,7 @@ export function ImageGrid({
 }
 
 interface TileProps {
-  index: number;
+  tileRef: ((tile: HTMLDivElement) => () => void) | undefined;
   image: Asset;
   box: Box;
   isSelected: boolean;
@@ -113,7 +153,7 @@ interface TileProps {
   menu: ReactNode;
 }
 
-function ImageTile({ index, image, box, isSelected, onSelect, onOpen, menu }: TileProps) {
+function ImageTile({ tileRef, image, box, isSelected, onSelect, onOpen, menu }: TileProps) {
   const name = getImageName(image);
 
   function selectIfUnselected() {
@@ -122,7 +162,8 @@ function ImageTile({ index, image, box, isSelected, onSelect, onOpen, menu }: Ti
 
   const tile = (
     <div
-      data-tile-index={index}
+      ref={tileRef}
+      data-item-id={image.id}
       className="group absolute"
       style={{ left: box.left, top: box.top, width: box.width }}
       onContextMenu={selectIfUnselected}
@@ -164,7 +205,7 @@ function ImageTile({ index, image, box, isSelected, onSelect, onOpen, menu }: Ti
         </span>
       </button>
       {menu && (
-        <div className="absolute top-1.5 right-1.5 rounded-full bg-overlay opacity-0 shadow-sm transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 group-data-popup-open:opacity-100 has-data-popup-open:opacity-100">
+        <div className="absolute top-1.5 right-1.5 rounded-full bg-overlay opacity-0 shadow-sm transition-opacity parent-engaged:opacity-100">
           <OptionsMenu
             label={`Options for ${name}`}
             align="end"
