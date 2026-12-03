@@ -78,6 +78,7 @@ export function ImageGrid({
   const width = useElementWidth(container);
   const { boxes, height } = justify(images.map(aspectOf), { width, ...layout });
   const revealed = useRef<Reveal>(undefined);
+  const hasScrolledToSelection = useRef(false);
 
   useLayoutEffect(() => {
     if (!reveal || reveal === revealed.current || !container.current) return;
@@ -88,11 +89,9 @@ export function ImageGrid({
     onSelect(reveal.assetId, only);
   });
 
-  const hasShownSelection = useRef(false);
-
   useLayoutEffect(() => {
-    if (hasShownSelection.current || width === 0 || !container.current) return;
-    hasShownSelection.current = true;
+    if (hasScrolledToSelection.current || width === 0 || !container.current) return;
+    hasScrolledToSelection.current = true;
     const [selectedId] = selectedIds;
     if (selectedId === undefined) return;
     findTileButton(container.current, selectedId)?.scrollIntoView({ block: "center" });
