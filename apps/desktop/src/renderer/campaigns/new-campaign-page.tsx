@@ -19,11 +19,11 @@ import {
   fillSetup,
 } from "#renderer/campaigns/campaign-draft.ts";
 import { CampaignName } from "#renderer/campaigns/campaign-name.tsx";
-import { NoteStep } from "#renderer/campaigns/note-step.tsx";
-import { loadNoteSummaries, notes, saveNotes } from "#renderer/notes/notes.ts";
+import { DocumentStep } from "#renderer/campaigns/document-step.tsx";
+import { loadDocumentSummaries, documents, saveDocuments } from "#renderer/documents/documents.ts";
 import { useStore } from "#renderer/store.ts";
 
-const noteSteps = [
+const documentSteps = [
   {
     key: "worldId",
     label: "World",
@@ -41,21 +41,21 @@ const noteSteps = [
   },
 ] as const;
 
-const steps = [{ key: "name", label: "Name" } as const, ...noteSteps];
+const steps = [{ key: "name", label: "Name" } as const, ...documentSteps];
 
 export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignSetup[] }) {
   const navigate = useNavigate();
   const draft = useStore(campaignDraft);
-  const allNotes = useStore(notes) ?? [];
+  const allDocuments = useStore(documents) ?? [];
   const [isStarting, setIsStarting] = useState(false);
   const nextButton = useRef<HTMLButtonElement>(null);
 
-  const setup = fillSetup(draft, pastSetups, allNotes);
+  const setup = fillSetup(draft, pastSetups, allDocuments);
   const chosenIds = Object.values(setup);
   const isNaming = draft.step === "name";
-  const openNoteStep = noteSteps.find(({ key }) => key === draft.step);
-  const [noteStep, setNoteStep] = useState(openNoteStep ?? noteSteps[0]);
-  if (openNoteStep && openNoteStep !== noteStep) setNoteStep(openNoteStep);
+  const openDocumentStep = documentSteps.find(({ key }) => key === draft.step);
+  const [documentStep, setDocumentStep] = useState(openDocumentStep ?? documentSteps[0]);
+  if (openDocumentStep && openDocumentStep !== documentStep) setDocumentStep(openDocumentStep);
   const stepIndex = steps.findIndex(({ key }) => key === draft.step);
   const isLastStep = stepIndex === steps.length - 1;
   const title = draft.title.trim();
@@ -83,9 +83,9 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
   async function start() {
     setIsStarting(true);
     try {
-      await saveNotes();
-      const savedNotes = await loadNoteSummaries();
-      const savedSetup = fillSetup(campaignDraft.get(), pastSetups, savedNotes);
+      await saveDocuments();
+      const savedDocuments = await loadDocumentSummaries();
+      const savedSetup = fillSetup(campaignDraft.get(), pastSetups, savedDocuments);
       const { id: campaignId } = await callBackend((backend) =>
         backend.StartCampaign({ ...savedSetup, title }),
       );
@@ -112,16 +112,16 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
               <Item.Group>
                 <Item.Root>
                   <Item.Content aria-live="polite">
-                    <div>{noteStep.label}</div>
-                    <Item.Description>{noteStep.description}</Item.Description>
+                    <div>{documentStep.label}</div>
+                    <Item.Description>{documentStep.description}</Item.Description>
                   </Item.Content>
-                  <NoteStep
-                    key={noteStep.key}
-                    label={noteStep.label}
-                    selected={allNotes.find(({ id }) => id === setup[noteStep.key])}
-                    notes={allNotes.filter(({ id }) => !chosenIds.includes(id))}
-                    usedIds={new Set(pastSetups.map((past) => past[noteStep.key]))}
-                    onSelect={(noteId) => update({ [noteStep.key]: noteId })}
+                  <DocumentStep
+                    key={documentStep.key}
+                    label={documentStep.label}
+                    selected={allDocuments.find(({ id }) => id === setup[documentStep.key])}
+                    documents={allDocuments.filter(({ id }) => !chosenIds.includes(id))}
+                    usedIds={new Set(pastSetups.map((past) => past[documentStep.key]))}
+                    onSelect={(documentId) => update({ [documentStep.key]: documentId })}
                   />
                 </Item.Root>
               </Item.Group>

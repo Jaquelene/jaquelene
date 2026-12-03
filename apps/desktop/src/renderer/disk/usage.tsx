@@ -10,7 +10,7 @@ const kindDetails: Record<DiskTraceKind, { label: string; description: string; c
     description: "Your campaigns, their messages and drafts",
     color: "bg-series-1",
   },
-  notes: { label: "Notes", description: "Your notes library", color: "bg-series-2" },
+  documents: { label: "Documents", description: "Your document library", color: "bg-series-2" },
   usage: { label: "Usage history", description: "Token and cost records", color: "bg-series-3" },
   updates: {
     label: "Updates",

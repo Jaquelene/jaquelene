@@ -2,22 +2,22 @@ import Note01Icon from "@hugeicons-pro/core-stroke-rounded/Note01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CommandList } from "@jaquelene/ui/command-list";
 import { useState } from "react";
-import { getNoteName, type NoteSummary } from "#bridge/notes.ts";
+import { getDocumentName, type DocumentSummary } from "#bridge/documents.ts";
 import { search } from "#renderer/search.ts";
 
 interface Props {
-  notes: readonly NoteSummary[];
+  documents: readonly DocumentSummary[];
   usedIds: ReadonlySet<string | null>;
-  onSelect: (noteId: string) => void;
+  onSelect: (documentId: string) => void;
 }
 
-export function NoteOptions({ notes, usedIds, onSelect }: Props) {
+export function DocumentOptions({ documents, usedIds, onSelect }: Props) {
   const [query, setQuery] = useState("");
-  const options = notes.map((note) => ({
-    id: note.id,
-    label: getNoteName(note),
+  const options = documents.map((document) => ({
+    id: document.id,
+    label: getDocumentName(document),
     icon: <HugeiconsIcon icon={Note01Icon} />,
-    run: () => onSelect(note.id),
+    run: () => onSelect(document.id),
   }));
 
   function findOptions(isUsed: boolean) {
@@ -27,12 +27,12 @@ export function NoteOptions({ notes, usedIds, onSelect }: Props) {
 
   const groups = [
     { label: "Used before", items: findOptions(true) },
-    { label: "Notes", items: findOptions(false) },
+    { label: "Documents", items: findOptions(false) },
   ];
 
   return (
     <CommandList
-      placeholder="Choose a note…"
+      placeholder="Choose a document…"
       emptyMessage="No results"
       query={query}
       onQueryChange={setQuery}

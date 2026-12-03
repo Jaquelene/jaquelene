@@ -6,29 +6,33 @@ import { Dialog } from "@jaquelene/ui/dialog";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { getNoteName } from "#bridge/notes.ts";
+import { getDocumentName } from "#bridge/documents.ts";
 import type { FinalFocus } from "#renderer/final-focus.ts";
 import { ItemTitle } from "#renderer/items/item-title.tsx";
-import { deleteNotesPrompt } from "#renderer/notes/delete-notes-dialog.tsx";
-import { closeNoteDialog, noteDialog, openNoteDialog } from "#renderer/notes/note-dialog-state.ts";
-import { NoteDetails } from "#renderer/notes/note-details.tsx";
-import { NoteEditor } from "#renderer/notes/note-editor.tsx";
-import { notes, type OpenNote } from "#renderer/notes/notes.ts";
+import { deleteDocumentsPrompt } from "#renderer/documents/delete-documents-dialog.tsx";
+import {
+  closeDocumentDialog,
+  documentDialog,
+  openDocumentDialog,
+} from "#renderer/documents/document-dialog-state.ts";
+import { DocumentDetails } from "#renderer/documents/document-details.tsx";
+import { DocumentEditor } from "#renderer/documents/document-editor.tsx";
+import { documents, type OpenDocument } from "#renderer/documents/documents.ts";
 import { SidePanelPopover } from "#renderer/side-panel/side-panel-popover.tsx";
 import { useStore } from "#renderer/store.ts";
 
-export function NoteDialog() {
+export function DocumentDialog() {
   const router = useRouter();
-  const { isOpen, trail, finalFocus } = useStore(noteDialog);
-  const openNote = trail.at(-1);
+  const { isOpen, trail, finalFocus } = useStore(documentDialog);
+  const openDocument = trail.at(-1);
 
-  useEffect(() => router.subscribe("onBeforeNavigate", closeNoteDialog), [router]);
+  useEffect(() => router.subscribe("onBeforeNavigate", closeDocumentDialog), [router]);
 
   return (
-    <Dialog.Root open={isOpen} onOpenChange={(open) => !open && closeNoteDialog()}>
-      {openNote && (
-        <NoteDialogContent
-          openNote={openNote}
+    <Dialog.Root open={isOpen} onOpenChange={(open) => !open && closeDocumentDialog()}>
+      {openDocument && (
+        <DocumentDialogContent
+          openDocument={openDocument}
           previousId={trail.at(-2)?.get().id}
           finalFocus={finalFocus}
         />
@@ -38,16 +42,16 @@ export function NoteDialog() {
 }
 
 interface ContentProps {
-  openNote: OpenNote;
+  openDocument: OpenDocument;
   previousId: string | undefined;
   finalFocus: FinalFocus;
 }
 
-function NoteDialogContent({ openNote, previousId, finalFocus }: ContentProps) {
+function DocumentDialogContent({ openDocument, previousId, finalFocus }: ContentProps) {
   const navigate = useNavigate();
-  const note = useStore(openNote);
-  const name = getNoteName(note);
-  const isCreated = useStore(notes)?.some(({ id }) => id === note.id);
+  const document = useStore(openDocument);
+  const name = getDocumentName(document);
+  const isCreated = useStore(documents)?.some(({ id }) => id === document.id);
 
   return (
     <Dialog.Content
@@ -58,38 +62,41 @@ function NoteDialogContent({ openNote, previousId, finalFocus }: ContentProps) {
     >
       <header className="flex h-12 items-center gap-1 px-3">
         {previousId !== undefined && (
-          <TooltipButton label="Back" onClick={() => void openNoteDialog(previousId)}>
+          <TooltipButton label="Back" onClick={() => void openDocumentDialog(previousId)}>
             <HugeiconsIcon icon={ArrowLeft02Icon} />
           </TooltipButton>
         )}
         <div className="mr-auto min-w-0 pl-1 font-medium">
           {isCreated ? (
-            <ItemTitle id={note.id} name={name} deletePrompt={deleteNotesPrompt} />
+            <ItemTitle id={document.id} name={name} deletePrompt={deleteDocumentsPrompt} />
           ) : (
             <span className="block truncate">{name}</span>
           )}
         </div>
-        <SidePanelPopover label="Note details">
-          <NoteDetails openNote={openNote} />
+        <SidePanelPopover label="Document details">
+          <DocumentDetails openDocument={openDocument} />
         </SidePanelPopover>
         {isCreated && (
           <TooltipButton
             label="Open in Library"
             onClick={() =>
-              void navigate({ to: "/library/notes/$noteId", params: { noteId: note.id } })
+              void navigate({
+                to: "/library/documents/$documentId",
+                params: { documentId: document.id },
+              })
             }
           >
             <HugeiconsIcon icon={BookOpen01Icon} />
           </TooltipButton>
         )}
-        <TooltipButton label="Close" onClick={closeNoteDialog}>
+        <TooltipButton label="Close" onClick={closeDocumentDialog}>
           <HugeiconsIcon icon={Cancel01Icon} />
         </TooltipButton>
       </header>
-      <NoteEditor
-        key={note.id}
-        openNote={openNote}
-        autoFocus={note.name === "" ? "name" : "text"}
+      <DocumentEditor
+        key={document.id}
+        openDocument={openDocument}
+        autoFocus={document.name === "" ? "name" : "text"}
       />
     </Dialog.Content>
   );

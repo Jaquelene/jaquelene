@@ -3,51 +3,57 @@ import NoteAddIcon from "@hugeicons-pro/core-stroke-rounded/NoteAddIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { insertLink, type Trigger } from "@jaquelene/markdown/editor";
 import { useContext, useState } from "react";
-import { defaultNoteName, getNoteName, getNoteUrl } from "#bridge/notes.ts";
+import { defaultDocumentName, getDocumentName, getDocumentUrl } from "#bridge/documents.ts";
 import { type Choice, TriggerMenu } from "#renderer/editor/trigger-menu.tsx";
-import { EditingNoteId } from "#renderer/notes/editing-note-id.ts";
-import { createNote, notes } from "#renderer/notes/notes.ts";
+import { EditingDocumentId } from "#renderer/documents/editing-document-id.ts";
+import { createDocument, documents } from "#renderer/documents/documents.ts";
 import { search } from "#renderer/search.ts";
 import { useStore } from "#renderer/store.ts";
 
-export function NoteLinkMenu({ trigger }: { trigger: Trigger }) {
+export function DocumentLinkMenu({ trigger }: { trigger: Trigger }) {
   const [isNaming, setIsNaming] = useState(false);
-  const editingId = useContext(EditingNoteId);
-  const allNotes = useStore(notes) ?? [];
+  const editingId = useContext(EditingDocumentId);
+  const allDocuments = useStore(documents) ?? [];
   const query = trigger.query.trim();
 
   if (isNaming) {
-    const name = query || defaultNoteName;
+    const name = query || defaultDocumentName;
     const create: Choice = {
       id: "create",
       label: `Create “${name}”`,
       icon: <HugeiconsIcon icon={NoteAddIcon} />,
-      choose: () => trigger.replace(insertLink(name, getNoteUrl(createNote(query)))),
+      choose: () => trigger.replace(insertLink(name, getDocumentUrl(createDocument(query)))),
     };
     return (
-      <TriggerMenu trigger={trigger} groups={[{ label: "Name the new note", choices: [create] }]} />
+      <TriggerMenu
+        trigger={trigger}
+        groups={[{ label: "Name the new document", choices: [create] }]}
+      />
     );
   }
 
-  const linkable = allNotes
+  const linkable = allDocuments
     .filter(({ id }) => id !== editingId)
-    .map((note) => ({ id: note.id, label: getNoteName(note) }));
+    .map((document) => ({ id: document.id, label: getDocumentName(document) }));
   const matches = search(linkable, query).map(({ id, label }) => ({
     id,
     label,
     icon: <HugeiconsIcon icon={Note01Icon} />,
-    choose: () => trigger.replace(insertLink(label, getNoteUrl(id))),
+    choose: () => trigger.replace(insertLink(label, getDocumentUrl(id))),
   }));
 
-  const newNote: Choice = {
+  const newDocument: Choice = {
     id: "new",
-    label: "New note…",
+    label: "New document…",
     icon: <HugeiconsIcon icon={NoteAddIcon} />,
     isFallback: true,
     choose: () => setIsNaming(true),
   };
 
   return (
-    <TriggerMenu trigger={trigger} groups={[{ label: "Notes", choices: [...matches, newNote] }]} />
+    <TriggerMenu
+      trigger={trigger}
+      groups={[{ label: "Documents", choices: [...matches, newDocument] }]}
+    />
   );
 }

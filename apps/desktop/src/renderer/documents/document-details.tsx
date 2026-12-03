@@ -1,12 +1,12 @@
 import { Schema } from "effect";
-import { createNoteLinkReplacer } from "#bridge/notes.ts";
+import { createDocumentLinkReplacer } from "#bridge/documents.ts";
 import { formatTokens } from "#renderer/format-tokens.ts";
-import { notes, type OpenNote } from "#renderer/notes/notes.ts";
+import { documents, type OpenDocument } from "#renderer/documents/documents.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
 import { PanelCard, PanelRow } from "#renderer/side-panel/panel-card.tsx";
 import { useSettledStore, useStore } from "#renderer/store.ts";
 
-const openPreference = createPreference("note.panel.statistics", Schema.Boolean, true);
+const openPreference = createPreference("document.panel.statistics", Schema.Boolean, true);
 const settleMs = 400;
 const charactersPerToken = 4;
 const word = /[\p{L}\p{M}\p{N}]+(?:['’-][\p{L}\p{M}\p{N}]+)*/gu;
@@ -17,9 +17,9 @@ function formatEstimate(characterCount: number) {
   return `~${formatTokens(Math.ceil(characterCount / charactersPerToken))}`;
 }
 
-export function NoteDetails({ openNote }: { openNote: OpenNote }) {
-  const { text } = useSettledStore(openNote, settleMs);
-  const namedText = createNoteLinkReplacer(useStore(notes) ?? [])(text).trim();
+export function DocumentDetails({ openDocument }: { openDocument: OpenDocument }) {
+  const { text } = useSettledStore(openDocument, settleMs);
+  const namedText = createDocumentLinkReplacer(useStore(documents) ?? [])(text).trim();
   const wordCount = namedText.match(word)?.length ?? 0;
 
   return (

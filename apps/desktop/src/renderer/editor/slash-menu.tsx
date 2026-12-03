@@ -11,7 +11,7 @@ import SourceCodeIcon from "@hugeicons-pro/core-stroke-rounded/SourceCodeIcon";
 import Table01Icon from "@hugeicons-pro/core-stroke-rounded/Table01Icon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { type Insertion, insertMarkup, type Trigger } from "@jaquelene/markdown/editor";
-import { noteLinkOpener } from "#renderer/editor/openers.ts";
+import { documentLinkOpener } from "#renderer/editor/openers.ts";
 import { TriggerMenu } from "#renderer/editor/trigger-menu.tsx";
 import { search } from "#renderer/search.ts";
 
@@ -79,11 +79,11 @@ const commandGroups: readonly { label: string; commands: readonly SlashCommand[]
     label: "Links",
     commands: [
       {
-        label: "Note",
+        label: "Document",
         keywords: ["link", "mention"],
-        detail: noteLinkOpener,
+        detail: documentLinkOpener,
         icon: Note01Icon,
-        insertion: insertMarkup("inline", noteLinkOpener),
+        insertion: insertMarkup("inline", documentLinkOpener),
       },
       {
         label: "Web link",

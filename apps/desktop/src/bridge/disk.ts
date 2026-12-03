@@ -3,7 +3,7 @@ import { Rpc, RpcGroup } from "effect/rpc";
 
 export const DiskTraceKind = Schema.Literals([
   "campaigns",
-  "notes",
+  "documents",
   "usage",
   "updates",
   "caches",

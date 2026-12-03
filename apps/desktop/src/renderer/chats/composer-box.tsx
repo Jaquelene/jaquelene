@@ -1,12 +1,12 @@
 import { MarkdownEditor, type MarkdownEditorHandle } from "@jaquelene/markdown/editor";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { type ReactNode, type RefObject, type SubmitEvent, useEffect, useState } from "react";
-import { noteLinkOpener } from "#renderer/editor/openers.ts";
-import { NoteLinkMenu } from "#renderer/notes/note-link-menu.tsx";
-import { renderNoteChip, useFollowNoteLink } from "#renderer/notes/note-link.tsx";
+import { documentLinkOpener } from "#renderer/editor/openers.ts";
+import { DocumentLinkMenu } from "#renderer/documents/document-link-menu.tsx";
+import { renderDocumentChip, useFollowDocumentLink } from "#renderer/documents/document-link.tsx";
 import type { Store } from "#renderer/store.ts";
 
-const triggerMenus = { [noteLinkOpener]: NoteLinkMenu };
+const triggerMenus = { [documentLinkOpener]: DocumentLinkMenu };
 
 interface Props {
   editor: RefObject<MarkdownEditorHandle | null>;
@@ -28,7 +28,7 @@ export function ComposerBox({
   children,
 }: Props) {
   const [initialText] = useState(draft.get);
-  const followNoteLink = useFollowNoteLink();
+  const followDocumentLink = useFollowDocumentLink();
 
   useEffect(() => {
     const showDraft = () => editor.current?.setText(draft.get());
@@ -52,8 +52,8 @@ export function ComposerBox({
           className="min-h-12 chat-text"
           placeholder={placeholder}
           triggerMenus={triggerMenus}
-          renderLink={renderNoteChip}
-          onFollowLink={followNoteLink}
+          renderLink={renderDocumentChip}
+          onFollowLink={followDocumentLink}
           defaultValue={initialText}
           onChange={draft.set}
           onSubmit={onSubmit}

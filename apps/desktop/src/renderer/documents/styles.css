@@ -1,0 +1,20 @@
+@theme {
+  --spacing-document-page: 43rem;
+}
+
+.document-viewport {
+  container-type: size;
+}
+
+.document {
+  --document-margin: max(8ch, calc((100% - 64ch) / 2));
+  --markdown-editor-padding: 0 var(--document-margin) 40cqh;
+
+  @apply font-geist-mono;
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+.document-name {
+  padding: 12cqh var(--document-margin) 1lh;
+}

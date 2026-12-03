@@ -1,24 +1,24 @@
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { CampaignSetup } from "#bridge/campaigns.ts";
-import { Note } from "#bridge/notes.ts";
+import { Document } from "#bridge/documents.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
-export const CampaignNote = Schema.Struct({
-  ...Note.fields,
+export const CampaignDocument = Schema.Struct({
+  ...Document.fields,
   role: Schema.Literals(["instructions", "world", "linked"]),
 });
-export type CampaignNote = typeof CampaignNote.Type;
+export type CampaignDocument = typeof CampaignDocument.Type;
 
 export class CampaignStore extends Context.Service<
   CampaignStore,
   {
     readonly setups: Effect.Effect<ReadonlyArray<CampaignSetup>>;
-    readonly notes: (chatId: string) => Effect.Effect<ReadonlyArray<CampaignNote>>;
+    readonly documents: (chatId: string) => Effect.Effect<ReadonlyArray<CampaignDocument>>;
     readonly create: (
       chatId: string,
       setup: CampaignSetup,
-      notes: ReadonlyArray<CampaignNote>,
+      documents: ReadonlyArray<CampaignDocument>,
     ) => Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/CampaignStore") {
@@ -36,12 +36,12 @@ export class CampaignStore extends Context.Service<
         `,
       });
 
-      const findNotes = SqlSchema.findAll({
+      const findDocuments = SqlSchema.findAll({
         Request: Schema.String,
-        Result: CampaignNote,
+        Result: CampaignDocument,
         execute: (chatId) => sql`
-          SELECT note_id AS id, name, text, role
-          FROM campaign_notes
+          SELECT document_id AS id, name, text, role
+          FROM campaign_documents
           WHERE chat_id = ${chatId}
           ORDER BY position
         `,
@@ -49,13 +49,13 @@ export class CampaignStore extends Context.Service<
 
       return CampaignStore.of({
         setups: runQuery(findSetups(undefined)),
-        notes: (chatId) => runQuery(findNotes(chatId)),
-        create: (chatId, setup, notes) =>
+        documents: (chatId) => runQuery(findDocuments(chatId)),
+        create: (chatId, setup, documents) =>
           Effect.gen(function* () {
             yield* Effect.forEach(
-              notes,
-              ({ id, ...note }, position) =>
-                sql`INSERT INTO campaign_notes ${sql.insert({ ...note, chatId, noteId: id, position })}`,
+              documents,
+              ({ id, ...document }, position) =>
+                sql`INSERT INTO campaign_documents ${sql.insert({ ...document, chatId, documentId: id, position })}`,
               { discard: true },
             );
             yield* sql`INSERT INTO campaign_setups ${sql.insert(setup)}`;
