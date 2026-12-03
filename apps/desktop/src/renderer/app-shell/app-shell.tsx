@@ -61,33 +61,37 @@ export function AppShell() {
             <UpdateButton />
           </Shell.SidebarFooter>
         </Shell.Sidebar>
-        <Shell.Panel className="relative">
-          <Shell.PanelHeader>
-            <Tooltip.Root>
-              <Tooltip.Trigger
-                render={
-                  <Shell.SidebarToggle
-                    aria-label="Toggle sidebar"
-                    aria-keyshortcuts={sidebarShortcut}
-                  />
-                }
-              >
-                <HugeiconsIcon icon={PanelLeftIcon} />
-              </Tooltip.Trigger>
-              <Tooltip.Content side="bottom">
-                Toggle sidebar
-                <Tooltip.Shortcut>{sidebarShortcut}</Tooltip.Shortcut>
-              </Tooltip.Content>
-            </Tooltip.Root>
-            <HistoryControls />
-            <PageTitle />
+        <Shell.Column>
+          <Shell.Panel className="relative mb-0">
+            <Shell.PanelHeader>
+              <Tooltip.Root>
+                <Tooltip.Trigger
+                  render={
+                    <Shell.SidebarToggle
+                      aria-label="Toggle sidebar"
+                      aria-keyshortcuts={sidebarShortcut}
+                    />
+                  }
+                >
+                  <HugeiconsIcon icon={PanelLeftIcon} />
+                </Tooltip.Trigger>
+                <Tooltip.Content side="bottom">
+                  Toggle sidebar
+                  <Tooltip.Shortcut>{sidebarShortcut}</Tooltip.Shortcut>
+                </Tooltip.Content>
+              </Tooltip.Root>
+              <HistoryControls />
+              <PageTitle />
+            </Shell.PanelHeader>
+            <Shell.PanelContent>
+              <Outlet />
+            </Shell.PanelContent>
+            <AgentPanel />
+          </Shell.Panel>
+          <Shell.Footer>
             <AgentButton />
-          </Shell.PanelHeader>
-          <Shell.PanelContent>
-            <Outlet />
-          </Shell.PanelContent>
-          <AgentPanel />
-        </Shell.Panel>
+          </Shell.Footer>
+        </Shell.Column>
       </Shell.Root>
       <CommandPalette />
       <DocumentDialog />

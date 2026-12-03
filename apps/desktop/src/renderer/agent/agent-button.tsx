@@ -30,7 +30,7 @@ export function AgentButton() {
             type="button"
             aria-expanded={isOpen}
             aria-keyshortcuts={shortcut.aria}
-            className="interactive-quiet window-no-drag order-last flex h-7 items-center gap-1.5 rounded-lg px-2.5 aria-expanded:bg-fill aria-expanded:text-foreground"
+            className="interactive-quiet window-no-drag flex h-7 items-center gap-1.5 rounded-lg px-2.5 aria-expanded:bg-fill aria-expanded:text-foreground"
             onClick={toggleAgentPanel}
           />
         }
@@ -38,7 +38,7 @@ export function AgentButton() {
         <HugeiconsIcon icon={RoboticIcon} className="size-4" />
         Agent
       </Tooltip.Trigger>
-      <Tooltip.Content side="bottom">
+      <Tooltip.Content side="top">
         {isOpen ? "Close the agent" : "Open the agent"}
         <Tooltip.Shortcut>{shortcut.label}</Tooltip.Shortcut>
       </Tooltip.Content>

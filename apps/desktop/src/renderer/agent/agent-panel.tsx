@@ -57,7 +57,7 @@ function OpenAgentPanel({ isExpanded, chatId }: Omit<AgentPanelState, "isOpen">)
     <section
       {...escapeScope}
       aria-label="Agent"
-      className={`surface-overlay absolute top-13 right-2 bottom-2 z-10 flex flex-col overflow-hidden rounded-xl ${isExpanded ? "left-2" : "w-96 max-w-[calc(100%-1rem)]"}`}
+      className={`surface-overlay absolute right-2 bottom-2 z-10 flex flex-col overflow-hidden rounded-xl ${isExpanded ? "top-13 left-2" : "h-[min(40rem,calc(100%-4rem))] w-96 max-w-[calc(100%-1rem)]"}`}
     >
       <header className="flex h-11 shrink-0 items-center gap-1 border-b border-line pr-1.5 pl-3.5">
         <h2 className="min-w-0 flex-1 truncate font-medium">
