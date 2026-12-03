@@ -4,6 +4,7 @@ import { type Account, providerPreferences } from "./account.ts";
 import { asRequestError, failWithResponse, RequestError } from "./error.ts";
 import { optional } from "./optional.ts";
 import { send } from "./request.ts";
+import { ApiUsage, readUsage } from "./usage.ts";
 
 export interface ImageRequest extends Account {
   readonly model: string;
@@ -12,6 +13,7 @@ export interface ImageRequest extends Account {
 
 const ImageResponse = Schema.Struct({
   data: Schema.Array(Schema.Struct({ b64_json: optional(Schema.Uint8ArrayFromBase64) })),
+  usage: optional(ApiUsage),
 });
 
 export const generateImage = Effect.fnUntraced(function* (request: ImageRequest) {
@@ -28,8 +30,8 @@ export const generateImage = Effect.fnUntraced(function* (request: ImageRequest)
     request.key,
   );
   if (response.status !== 200) return yield* failWithResponse(response);
-  const { data } = yield* HttpClientResponse.schemaBodyJson(ImageResponse)(response);
+  const { data, usage } = yield* HttpClientResponse.schemaBodyJson(ImageResponse)(response);
   const image = data[0]?.b64_json;
   if (!image) return yield* new RequestError({ reason: "Failed", detail: "No image returned." });
-  return image;
+  return { data: image, usage: usage ? readUsage(usage) : null };
 }, Effect.mapError(asRequestError));

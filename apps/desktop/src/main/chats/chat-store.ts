@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Schema, Struct } from "effect";
+import { Context, Effect, Layer, Option, Schema, Struct } from "effect";
 import { SqlClient, type SqlError, SqlSchema, type Statement } from "effect/sql";
 import { Chat, type ChatKind, ChatMessage } from "#bridge/chats.ts";
 import { ModelChoice } from "#bridge/providers.ts";
@@ -9,6 +9,12 @@ const ChatRow = Schema.Struct({
   ...Chat.fields,
   choice: Schema.NullOr(Schema.fromJsonString(ModelChoice)),
 });
+
+const ChatHead = Schema.Struct({
+  choice: ChatRow.fields.choice,
+  lastMessageId: Schema.NullOr(Schema.String),
+});
+export type ChatHead = typeof ChatHead.Type;
 
 const StepsJson = Schema.fromJsonString(ChatMessage.fields.steps);
 const encodeSteps = Schema.encodeSync(StepsJson);
@@ -59,6 +65,7 @@ export class ChatStore extends Context.Service<
   ChatStore,
   {
     readonly list: Effect.Effect<ReadonlyArray<Chat>>;
+    readonly findHead: (chatId: string) => Effect.Effect<ChatHead | null>;
     readonly messages: (chatId: string) => Effect.Effect<ReadonlyArray<ChatMessage>>;
     readonly create: (chat: Chat, messages: ReadonlyArray<ChatMessage>) => Effect.Effect<void>;
     readonly append: (
@@ -88,19 +95,29 @@ export class ChatStore extends Context.Service<
       const sql = yield* SqlClient.SqlClient;
       const writeAheadLog = yield* WriteAheadLog;
 
+      const choiceColumn = sql`
+        IIF(
+          model IS NULL,
+          NULL,
+          json_object('provider', provider, 'model', model, 'effort', effort)
+        ) AS choice
+      `;
+
       const findChats = SqlSchema.findAll({
         Request: Schema.Void,
         Result: ChatRow,
         execute: () => sql`
-          SELECT
-            id, kind, title,
-            IIF(
-              model IS NULL,
-              NULL,
-              json_object('provider', provider, 'model', model, 'effort', effort)
-            ) AS choice
+          SELECT id, kind, title, ${choiceColumn}
           FROM chats
           ORDER BY updated_at DESC
+        `,
+      });
+
+      const findHeadOption = SqlSchema.findOneOption({
+        Request: Schema.String,
+        Result: ChatHead,
+        execute: (chatId) => sql`
+          SELECT ${choiceColumn}, last_message_id FROM chats WHERE id = ${chatId}
         `,
       });
 
@@ -162,6 +179,7 @@ export class ChatStore extends Context.Service<
 
       return ChatStore.of({
         list: runQuery(findChats(undefined)),
+        findHead: (chatId) => findHeadOption(chatId).pipe(Effect.map(Option.getOrNull), runQuery),
         messages: (chatId) => findMessages(chatId).pipe(runQuery),
         create: ({ id, kind, title, choice }, messages) =>
           Effect.gen(function* () {
