@@ -2,38 +2,29 @@ import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon"
 import { HugeiconsIcon } from "@hugeicons/react";
 import { escapeShortcut, shortcutAria } from "@jaquelene/ui/keyboard";
 import { Nav } from "@jaquelene/ui/nav";
-import { Link, type LinkComponentProps, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { type SectionId, sectionPages } from "#renderer/app-shell/section-pages.ts";
 import { useStore } from "#renderer/store.ts";
 import { useShortcut } from "#renderer/use-shortcut.ts";
 
 const mainSectionId: SectionId = "/_main";
 
-export const back = {
-  label: "Back",
-  icon: ArrowLeft01Icon,
-  shortcut: escapeShortcut,
-} as const;
-
 function getReturnHref(pages: Record<string, string>) {
   return pages[mainSectionId] ?? "/";
 }
 
-export function ReturnLink(props: Omit<LinkComponentProps, "to" | "href">) {
-  return <Link {...props} to="." href={getReturnHref(useStore(sectionPages))} />;
-}
-
 export function BackLink() {
   const navigate = useNavigate();
+  const href = getReturnHref(useStore(sectionPages));
 
-  useShortcut(back.shortcut, () => {
+  useShortcut(escapeShortcut, () => {
     void navigate({ to: ".", href: getReturnHref(sectionPages.get()) });
   });
 
   return (
-    <Nav.Item aria-keyshortcuts={shortcutAria(back.shortcut)} render={<ReturnLink />}>
-      <HugeiconsIcon icon={back.icon} />
-      {back.label}
+    <Nav.Item aria-keyshortcuts={shortcutAria(escapeShortcut)} render={<Link to="." href={href} />}>
+      <HugeiconsIcon icon={ArrowLeft01Icon} />
+      Back
     </Nav.Item>
   );
 }
