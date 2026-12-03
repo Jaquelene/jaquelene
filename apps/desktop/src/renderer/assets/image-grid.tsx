@@ -34,7 +34,7 @@ export function findTileButton(container: Element, assetId: string) {
   return container.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(assetId)}"] > button`);
 }
 
-interface Reveal {
+export interface Reveal {
   assetId: string;
 }
 

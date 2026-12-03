@@ -6,15 +6,16 @@ import { Button } from "@jaquelene/ui/button";
 import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
 import { useSearch } from "@tanstack/react-router";
-import { type KeyboardEvent, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import type { Asset } from "#bridge/assets.ts";
 import { assets, assetUsage, getImageName, searchImages } from "#renderer/assets/assets.ts";
-import { findTileButton, ImageGrid, useRevealAdded } from "#renderer/assets/image-grid.tsx";
+import { findTileButton, ImageGrid } from "#renderer/assets/image-grid.tsx";
 import { imageViewer } from "#renderer/assets/image-viewer.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import type { FinalFocus } from "#renderer/final-focus.ts";
 import { deleteImagesPrompt } from "#renderer/images/delete-images-dialog.tsx";
 import { filterImages, findImageFilter } from "#renderer/images/image-filters.ts";
+import { imageReveal, revealImages } from "#renderer/images/image-reveal.ts";
 import { renameImageDialog } from "#renderer/images/rename-image-dialog.tsx";
 import { DeleteMenuItem } from "#renderer/items/delete-menu-item.tsx";
 import { findItemId } from "#renderer/items/selectable-row.tsx";
@@ -89,11 +90,19 @@ export function ImagesPage() {
   const selection = useSelection(shown, undefined);
   const selectedIds = useStoreSelection(selection, ({ ids }) => ids);
   const selected = shown.filter(({ id }) => selectedIds.has(id));
-  const { reveal, revealAdded } = useRevealAdded(() => setQuery(""));
+  const reveal = useStore(imageReveal);
+  const [handledReveal, setHandledReveal] = useState(reveal);
   const searchInput = useRef<HTMLInputElement>(null);
   const { listRef, rowRef, createFinalFocus } = useListFocus(shown, searchInput, findTileButton);
 
-  const { dropProps, overlay } = useImageDrop(revealAdded);
+  const { dropProps, overlay } = useImageDrop(revealImages);
+
+  if (reveal !== handledReveal) {
+    setHandledReveal(reveal);
+    setQuery("");
+  }
+
+  useEffect(() => () => imageReveal.set(undefined), []);
 
   function open(assetId: string) {
     const image = images.find(({ id }) => id === assetId);
