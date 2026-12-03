@@ -55,6 +55,14 @@ export function Root({ ref, draft, onSubmit, onEscape, children }: RootProps) {
   );
 }
 
+function useLastShown(contentKey: string | null, children: ReactNode) {
+  const [shown, setShown] = useState({ key: contentKey, children });
+  if (contentKey !== null && (shown.key !== contentKey || shown.children !== children)) {
+    setShown({ key: contentKey, children });
+  }
+  return shown;
+}
+
 interface TrayProps {
   contentKey: string | null;
   children: ReactNode;
@@ -62,10 +70,7 @@ interface TrayProps {
 
 export function Tray({ contentKey, children }: TrayProps) {
   const isOpen = contentKey !== null;
-  const [shown, setShown] = useState({ key: contentKey, children });
-  if (isOpen && (shown.key !== contentKey || shown.children !== children)) {
-    setShown({ key: contentKey, children });
-  }
+  const shown = useLastShown(contentKey, children);
 
   return (
     <SmoothHeight
@@ -82,6 +87,38 @@ export function Tray({ contentKey, children }: TrayProps) {
         </div>
       </div>
     </SmoothHeight>
+  );
+}
+
+interface ShellProps {
+  contentKey: string | null;
+  header: ReactNode;
+  children: ReactNode;
+}
+
+export function Shell({ contentKey, header, children }: ShellProps) {
+  const isOpen = contentKey !== null;
+  const shown = useLastShown(contentKey, header);
+
+  return (
+    <div
+      data-open={isOpen ? "" : undefined}
+      className="grid outer-rounded-2xl data-open:border data-open:border-line data-open:bg-fill/40 data-open:p-1 data-open:[&>form]:mx-0 data-open:[&>form]:inner-rounded-1"
+    >
+      <SmoothHeight
+        trigger={contentKey}
+        inert={!isOpen}
+        className={isOpen ? undefined : "h-0 overflow-clip"}
+      >
+        <div
+          key={shown.key}
+          className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2.5 py-1 transition-opacity duration-150 starting:opacity-0"
+        >
+          {shown.children}
+        </div>
+      </SmoothHeight>
+      {children}
+    </div>
   );
 }
 

@@ -131,22 +131,25 @@ function AgentComposer({
           : undefined
       }
     >
-      <Composer.Tray contentKey={approval?.id ?? sharedKey ?? null}>
-        {approval ? (
-          <ApprovalCard approval={approval} others={waiting.length - 1} />
-        ) : (
+      <Composer.Tray contentKey={approval?.id ?? null}>
+        {approval && <ApprovalCard approval={approval} others={waiting.length - 1} />}
+      </Composer.Tray>
+      <Composer.Shell
+        contentKey={sharedKey ?? null}
+        header={
           shared && (
             <ContextChip context={shared.context} onRemove={() => setDismissedKey(offeredKey)} />
           )
-        )}
-      </Composer.Tray>
-      <Composer.Form>
-        <MessageComposer.Editor autoFocus={autoFocus} />
-        <Composer.Actions>
-          <MessageComposer.ModelPicker />
-          <MessageComposer.Send />
-        </Composer.Actions>
-      </Composer.Form>
+        }
+      >
+        <Composer.Form>
+          <MessageComposer.Editor autoFocus={autoFocus} />
+          <Composer.Actions>
+            <MessageComposer.ModelPicker />
+            <MessageComposer.Send />
+          </Composer.Actions>
+        </Composer.Form>
+      </Composer.Shell>
       <MessageComposer.Errors />
     </MessageComposer.Root>
   );
