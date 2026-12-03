@@ -15,7 +15,7 @@ export type Document = typeof Document.Type;
 
 export const defaultDocumentName = "Untitled";
 
-export function getDocumentName({ name }: DocumentSummary) {
+export function getDocumentName({ name }: Pick<DocumentSummary, "name">) {
   return name.trim() || defaultDocumentName;
 }
 

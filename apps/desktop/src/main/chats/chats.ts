@@ -175,51 +175,54 @@ export class Chats extends Context.Service<
         const { tools, ...context } = yield* contexts[kind](chatId);
         let messages = buildRequestMessages(context, yield* store.messages(chatId));
 
-        for (let round = 1; ; round++) {
-          const calls: ToolCall[] = [];
-          let text = "";
-          yield* providers[provider]
-            .reply({ chatId, messageId, model, effort, messages, tools: tools ?? null })
-            .pipe(
-              Stream.tap((event) => {
-                if (event._tag === "ToolUsed" && tools) {
-                  const step = tools.describe(event.call, event.failed);
-                  return changeReply(chatId, (reply) => ({
-                    ...reply,
-                    steps: [...reply.steps, step],
-                  }));
-                }
-                return Effect.sync(() => {
-                  if (event._tag === "ToolCall") calls.push(event.call);
-                  if (event._tag === "Text") text += event.text;
-                });
-              }),
-              Stream.filter(isWriting),
-              Stream.groupedWithin(maxEventsPerUpdate, updateInterval),
-              Stream.runForEach((events) =>
-                changeReply(chatId, (reply) => events.reduce(addWriting, reply)),
-              ),
-            );
-          if (!tools || calls.length === 0 || round === maxToolRounds) break;
+        const rounds = Effect.gen(function* () {
+          for (let round = 1; ; round++) {
+            const calls: ToolCall[] = [];
+            let text = "";
+            yield* providers[provider]
+              .reply({ chatId, messageId, model, effort, messages, tools: tools ?? null })
+              .pipe(
+                Stream.tap((event) => {
+                  if (event._tag === "ToolUsed" && tools) {
+                    const step = tools.describe(event.call, event.failed);
+                    return changeReply(chatId, (reply) => ({
+                      ...reply,
+                      steps: [...reply.steps, step],
+                    }));
+                  }
+                  return Effect.sync(() => {
+                    if (event._tag === "ToolCall") calls.push(event.call);
+                    if (event._tag === "Text") text += event.text;
+                  });
+                }),
+                Stream.filter(isWriting),
+                Stream.groupedWithin(maxEventsPerUpdate, updateInterval),
+                Stream.runForEach((events) =>
+                  changeReply(chatId, (reply) => events.reduce(addWriting, reply)),
+                ),
+              );
+            if (!tools || calls.length === 0 || round === maxToolRounds) break;
 
-          const results = yield* Effect.forEach(calls, (call) =>
-            Effect.map(tools.run(call), (result) => ({ ...result, call })),
-          );
-          yield* changeReply(chatId, (reply) => ({
-            ...reply,
-            text: reply.text && reply.text + paragraphBreak,
-            steps: [...reply.steps, ...results.map(({ step }) => step)],
-          }));
-          messages = [
-            ...messages,
-            { role: "assistant", content: text, toolCalls: calls },
-            ...results.map(({ call, output }): RequestMessage => ({
-              role: "tool",
-              toolCallId: call.id,
-              content: output,
-            })),
-          ];
-        }
+            const results = yield* Effect.forEach(calls, (call) =>
+              Effect.map(tools.run(call, chatId), (result) => ({ ...result, call })),
+            );
+            yield* changeReply(chatId, (reply) => ({
+              ...reply,
+              text: reply.text && reply.text + paragraphBreak,
+              steps: [...reply.steps, ...results.map(({ step }) => step)],
+            }));
+            messages = [
+              ...messages,
+              { role: "assistant", content: text, toolCalls: calls },
+              ...results.map(({ call, output }): RequestMessage => ({
+                role: "tool",
+                toolCallId: call.id,
+                content: output,
+              })),
+            ];
+          }
+        });
+        yield* tools ? Effect.ensuring(rounds, tools.cancel(chatId)) : rounds;
         if (!replies.get(chatId)?.text.trim()) {
           return yield* new ReplyError({ message: "The model didn’t write a reply." });
         }

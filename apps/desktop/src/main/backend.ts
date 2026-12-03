@@ -29,6 +29,7 @@ import { layerChatProviders, watchProviders } from "#main/providers/providers.ts
 import { Statistics } from "#main/statistics/statistics.ts";
 import { layerDatabase } from "#main/storage/database.ts";
 import { Theme } from "#main/theme.ts";
+import { Approvals } from "#main/tools/approvals.ts";
 import { Updater } from "#main/updater.ts";
 import { UsageStore } from "#main/usage/usage-store.ts";
 
@@ -49,6 +50,7 @@ function listenForPorts(accept: (port: ServerPort) => void) {
 const layerHandlers = BackendRpcs.toLayer(
   Effect.gen(function* () {
     const agent = yield* Agent;
+    const approvals = yield* Approvals;
     const campaigns = yield* Campaigns;
     const campaignStore = yield* CampaignStore;
     const changelog = yield* Changelog;
@@ -70,6 +72,8 @@ const layerHandlers = BackendRpcs.toLayer(
       WatchProviders: () => watchProviders(chatProviders),
       GetCampaignSetups: () => campaignStore.setups,
       SendAgentMessage: ({ chatId, ...message }) => agent.send(chatId, message),
+      WatchApprovals: () => approvals.changes,
+      AnswerApproval: ({ id, allow }) => approvals.answer(id, allow),
       StartCampaign: ({ title, ...setup }) => campaigns.start(title, setup),
       WatchChats: ({ kind }) => chats.changes(kind),
       WatchChat: ({ chatId }) => chats.watch(chatId),
@@ -120,6 +124,7 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
   Layer.provide([layerChatContexts, layerChatProviders]),
   Layer.provide(AgentToolServer.layer),
   Layer.provide(layerAgentToolHandlers),
+  Layer.provide(Approvals.layer),
   Layer.provide([AgentStore.layer, CampaignStore.layer, ChatStore.layer, DocumentStore.layer]),
   Layer.provide([OpenRouter.layer, UsageStore.layer]),
   Layer.provide(layerDatabase),

@@ -1,9 +1,39 @@
-import { Effect, Schema } from "effect";
+import { randomUUID } from "node:crypto";
+import { Effect, Result, Schema } from "effect";
 import { Tool, Toolkit } from "effect/ai";
 import { Document } from "#bridge/documents.ts";
 import { toolInputs } from "#bridge/tool-steps.ts";
+import { applyEdits } from "#main/documents/apply-edits.ts";
 import { DocumentMatch, DocumentStore } from "#main/documents/document-store.ts";
+import { type ApprovalOutcome, Approvals } from "#main/tools/approvals.ts";
+import { ToolCaller } from "#main/tools/tool-caller.ts";
 import { cutText } from "#main/tools/tool-text.ts";
+
+const notFound = "No document has this id.";
+
+const EditDocument = Tool.make("EditDocument", {
+  description:
+    "Propose an edit to a document as exact find-and-replace pairs. Each find must match the current text exactly once, so include enough surrounding text. The user reviews the change and allows it or not; applied tells which.",
+  parameters: Schema.Struct(toolInputs.EditDocument),
+  success: Schema.Struct({ applied: Schema.Boolean }),
+  failure: Schema.String,
+  failureMode: "return",
+  dependencies: [ToolCaller],
+});
+
+const CreateDocument = Tool.make("CreateDocument", {
+  description:
+    "Propose a new document with a name and Markdown text. The user reviews it and allows it or not; applied tells which, and id is the new document's id when it was created.",
+  parameters: Schema.Struct(toolInputs.CreateDocument),
+  success: Schema.Struct({ applied: Schema.Boolean, id: Schema.NullOr(Schema.String) }),
+  failure: Schema.String,
+  failureMode: "return",
+  dependencies: [ToolCaller],
+});
+
+function settle(outcome: ApprovalOutcome) {
+  return outcome._tag === "Failed" ? Effect.fail(outcome.message) : Effect.succeed(outcome);
+}
 
 const SearchDocuments = Tool.make("SearchDocuments", {
   description:
@@ -21,10 +51,31 @@ const ReadDocument = Tool.make("ReadDocument", {
   failureMode: "return",
 }).annotate(Tool.Readonly, true);
 
-export const DocumentToolkit = Toolkit.make(SearchDocuments, ReadDocument);
+export const DocumentToolkit = Toolkit.make(
+  SearchDocuments,
+  ReadDocument,
+  EditDocument,
+  CreateDocument,
+);
 
 export const makeDocumentToolHandlers = Effect.gen(function* () {
   const store = yield* DocumentStore;
+  const approvals = yield* Approvals;
+
+  const editLatest = (id: string, edits: Parameters<typeof applyEdits>[1]) =>
+    Effect.gen(function* () {
+      const latest = yield* store.get(id);
+      if (!latest) return yield* Effect.fail("The document was deleted.");
+      const text = applyEdits(latest.text, edits);
+      if (Result.isFailure(text)) {
+        return yield* Effect.fail(
+          `The document changed, so the edit no longer fits. ${text.failure}`,
+        );
+      }
+      const edited = { ...latest, text: text.success };
+      yield* store.save(edited);
+      return edited;
+    });
 
   return DocumentToolkit.of({
     SearchDocuments: ({ query }) => store.search(query),
@@ -32,7 +83,39 @@ export const makeDocumentToolHandlers = Effect.gen(function* () {
       Effect.flatMap(store.get(id), (document) =>
         document
           ? Effect.succeed({ ...document, ...cutText(document.text) })
-          : Effect.fail("No document has this id."),
+          : Effect.fail(notFound),
       ),
+    EditDocument: ({ id, edits }) =>
+      Effect.gen(function* () {
+        const { chatId } = yield* ToolCaller;
+        const document = yield* store.get(id);
+        if (!document) return yield* Effect.fail(notFound);
+        const after = applyEdits(document.text, edits);
+        if (Result.isFailure(after)) return yield* Effect.fail(after.failure);
+        const outcome = yield* approvals.request(
+          chatId,
+          {
+            _tag: "EditDocument",
+            documentId: id,
+            name: document.name,
+            before: document.text,
+            after: after.success,
+          },
+          editLatest(id, edits),
+        );
+        return { applied: (yield* settle(outcome))._tag === "Applied" };
+      }),
+    CreateDocument: ({ name, text }) =>
+      Effect.gen(function* () {
+        const { chatId } = yield* ToolCaller;
+        const document = { id: randomUUID(), name, text };
+        const outcome = yield* approvals.request(
+          chatId,
+          { _tag: "CreateDocument", name, text },
+          Effect.as(store.create(document), document),
+        );
+        const applied = (yield* settle(outcome))._tag === "Applied";
+        return { applied, id: applied ? document.id : null };
+      }),
   });
 });

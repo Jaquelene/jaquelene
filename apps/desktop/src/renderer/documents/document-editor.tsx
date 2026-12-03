@@ -1,10 +1,10 @@
 import { MarkdownEditor, type MarkdownEditorHandle } from "@jaquelene/markdown/editor";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
-import { type KeyboardEvent, useRef } from "react";
+import { type KeyboardEvent, useEffect, useRef } from "react";
 import { defaultDocumentName } from "#bridge/documents.ts";
 import { DocumentLinkMenu } from "#renderer/documents/document-link-menu.tsx";
 import { renderDocumentChip, useFollowDocumentLink } from "#renderer/documents/document-link.tsx";
-import type { OpenDocument } from "#renderer/documents/documents.ts";
+import { onDocumentChange, type OpenDocument } from "#renderer/documents/documents.ts";
 import { EditingDocumentId } from "#renderer/documents/editing-document-id.ts";
 import { documentLinkOpener, slashOpener } from "#renderer/editor/openers.ts";
 import { SlashMenu } from "#renderer/editor/slash-menu.tsx";
@@ -23,6 +23,16 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
   const { id, name, text } = useStore(openDocument);
   const editor = useRef<MarkdownEditorHandle>(null);
   const followDocumentLink = useFollowDocumentLink();
+
+  useEffect(
+    () =>
+      onDocumentChange((document) => {
+        if (document.id !== openDocument.get().id) return;
+        openDocument.set(document);
+        editor.current?.setText(document.text);
+      }),
+    [openDocument],
+  );
 
   function handleNameKeyDown(event: KeyboardEvent) {
     if (event.nativeEvent.isComposing || event.key !== "Enter") return;
