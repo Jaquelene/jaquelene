@@ -111,7 +111,7 @@ function ImageTile({ image, box, isSelected, onSelect, onOpen, menu }: TileProps
         </span>
       </button>
       {menu && (
-        <div className="absolute top-1.5 right-1.5 rounded-full bg-overlay opacity-0 shadow-sm transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 has-data-popup-open:opacity-100">
+        <div className="absolute top-1.5 right-1.5 rounded-full bg-overlay opacity-0 shadow-sm transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 group-data-popup-open:opacity-100 has-data-popup-open:opacity-100">
           <Menu.Root>
             <Menu.Trigger render={<IconButton aria-label={`Options for ${name}`} />}>
               <HugeiconsIcon icon={MoreHorizontalIcon} />
