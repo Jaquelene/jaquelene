@@ -1,39 +1,43 @@
-@theme {
-  --leading-chat: 1.6;
-  --spacing-chat-line: calc(var(--chat-text-size) * var(--leading-chat));
-  --spacing-chat-block: calc(var(--spacing-chat-line) * 2 / 3);
-  --spacing-chat-prompt: calc(var(--spacing-chat-line) * 5 / 3);
-  --spacing-chat-turn: calc(var(--spacing-chat-line) * 7 / 3);
-  --spacing-chat-gutter: var(--spacing-chat-block);
-  --spacing-chat-margins: --spacing(8);
-  --spacing-chat-column: calc(
-    var(--chat-text-size) * var(--chat-measure-ems) + 2 * var(--spacing-chat-gutter)
-  );
-  --spacing-chat-page: calc(var(--spacing-chat-column) + var(--spacing-chat-margins));
+@theme inline {
+  --spacing-chat-block: var(--chat-block);
+  --spacing-chat-prompt: var(--chat-prompt);
+  --spacing-chat-turn: var(--chat-turn);
+  --spacing-chat-gutter: var(--chat-block);
+  --spacing-chat-page: calc(var(--chat-column) + var(--chat-margins));
 }
 
 @utility chat-column {
   @apply mx-auto;
-  width: min(100% - var(--spacing-chat-margins), var(--spacing-chat-column));
+  width: min(100% - var(--chat-margins), var(--chat-column));
 }
 
 @utility chat-text {
   font-family: var(--chat-font);
   font-size: var(--chat-text-size);
-  line-height: var(--leading-chat);
+  line-height: var(--chat-leading);
 }
 
-:root[data-chat-font="serif"] {
+[data-chat-scope] {
+  --chat-leading: 1.6;
+  --chat-line: calc(var(--chat-text-size) * var(--chat-leading));
+  --chat-block: calc(var(--chat-line) * 2 / 3);
+  --chat-prompt: calc(var(--chat-line) * 5 / 3);
+  --chat-turn: calc(var(--chat-line) * 7 / 3);
+  --chat-margins: --spacing(8);
+  --chat-column: calc(var(--chat-text-size) * var(--chat-measure-ems) + 2 * var(--chat-block));
+}
+
+[data-chat-font="serif"] {
   --chat-font: var(--font-serif);
   --chat-measure-ems: 42;
 }
 
-:root[data-chat-font="sans"] {
+[data-chat-font="sans"] {
   --chat-font: var(--font-sans);
   --chat-measure-ems: 42;
 }
 
-:root[data-chat-font="mono"] {
+[data-chat-font="mono"] {
   --chat-font: var(--font-geist-mono);
   --chat-measure-ems: 48;
 
@@ -42,22 +46,22 @@
   }
 }
 
-:root[data-chat-text-size="smaller"] {
+[data-chat-text-size="smaller"] {
   --chat-text-size: 0.8125rem;
 }
 
-:root[data-chat-text-size="small"] {
+[data-chat-text-size="small"] {
   --chat-text-size: 0.875rem;
 }
 
-:root[data-chat-text-size="default"] {
+[data-chat-text-size="default"] {
   --chat-text-size: var(--text-base);
 }
 
-:root[data-chat-text-size="large"] {
+[data-chat-text-size="large"] {
   --chat-text-size: 1rem;
 }
 
-:root[data-chat-text-size="larger"] {
+[data-chat-text-size="larger"] {
   --chat-text-size: 1.0625rem;
 }

@@ -6,7 +6,9 @@ import type { ChatMessage } from "#bridge/chats.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { CampaignComposer } from "#renderer/campaigns/campaign-composer.tsx";
 import { CampaignDetails } from "#renderer/campaigns/campaign-details.tsx";
+import { useCampaignDisplay } from "#renderer/campaigns/campaign-display.ts";
 import { deleteCampaignsPrompt } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
+import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
 import { ChatScrollArea } from "#renderer/chats/chat-scroll-area.tsx";
 import type { ChatUsage } from "#renderer/chats/chat-usage.ts";
 import { createOpenChat, type OpenChat } from "#renderer/chats/chats.ts";
@@ -37,6 +39,7 @@ export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
   const [openChat] = useState(() => createOpenChat(chatId));
   const { chat, messages } = useStore(openChat) ?? loadedChat;
   const modelSelection = useModelSelection("campaign", chat.choice);
+  const display = useCampaignDisplay();
   const composer = useRef<Composer.Handle>(null);
   const [deletePrompt] = useState(() => createDeletePrompt("message"));
   const [editingId, setEditingId] = useState<string>();
@@ -129,30 +132,36 @@ export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
 
   return (
     <>
-      <SidePanelLayout
-        label="Campaign details"
-        openPreference={panelPreference}
-        contentWidth="w-chat-page"
-        details={
-          <CampaignDetails
-            messages={messages}
-            usage={usage}
-            statistics={statistics}
-            contextLimit={modelSelection.selected?.model.contextLength ?? undefined}
-          />
-        }
-      >
-        {(inset) => (
-          <ChatScrollArea
-            data-scroll-restoration-id={scrollId}
-            className="h-full"
-            contentClassName={inset}
-            footer={<div className={inset}>{footer}</div>}
-          >
-            <Transcript messages={messages} isReplying={isReplying} renderMessage={renderMessage} />
-          </ChatScrollArea>
-        )}
-      </SidePanelLayout>
+      <ChatDisplayScope display={display} className="h-full">
+        <SidePanelLayout
+          label="Campaign details"
+          openPreference={panelPreference}
+          contentWidth="w-chat-page"
+          details={
+            <CampaignDetails
+              messages={messages}
+              usage={usage}
+              statistics={statistics}
+              contextLimit={modelSelection.selected?.model.contextLength ?? undefined}
+            />
+          }
+        >
+          {(inset) => (
+            <ChatScrollArea
+              data-scroll-restoration-id={scrollId}
+              className="h-full"
+              contentClassName={inset}
+              footer={<div className={inset}>{footer}</div>}
+            >
+              <Transcript
+                messages={messages}
+                isReplying={isReplying}
+                renderMessage={renderMessage}
+              />
+            </ChatScrollArea>
+          )}
+        </SidePanelLayout>
+      </ChatDisplayScope>
       <DeleteMessagesDialog chatId={chatId} deletePrompt={deletePrompt} />
     </>
   );

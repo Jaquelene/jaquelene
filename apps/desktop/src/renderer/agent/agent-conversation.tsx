@@ -1,8 +1,10 @@
 import { type Ref, useMemo, useState } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
+import { useAgentDisplay } from "#renderer/agent/agent-display.ts";
 import { ContextChip } from "#renderer/agent/context-chip.tsx";
 import { useViewedContext } from "#renderer/agent/use-viewed-context.ts";
 import { callBackend } from "#renderer/backend/client.ts";
+import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
 import { ChatScrollArea } from "#renderer/chats/chat-scroll-area.tsx";
 import { createOpenChat, type OpenChat } from "#renderer/chats/chats.ts";
 import { Composer } from "#renderer/chats/composer/index.ts";
@@ -42,58 +44,65 @@ export function AgentConversation({ composer, chatId, conversation, onStart }: P
   const messages = conversation?.messages ?? [];
   const isReplying = messages.at(-1)?.status === "streaming";
   const modelSelection = useModelSelection("agent");
+  const display = useAgentDisplay();
   const viewed = useViewedContext();
   const [dismissedKey, setDismissedKey] = useState<string>();
   const shared = viewed?.key === dismissedKey ? undefined : viewed;
 
   return (
-    <ChatScrollArea
-      className="min-h-0 flex-1"
-      footer={
-        <div className="chat-column pb-4">
-          <MessageComposer.Root
-            ref={composer}
-            draft={draft}
-            modelSelection={modelSelection}
-            onSend={async (message) => {
-              const id = await callBackend((backend) =>
-                backend.SendAgentMessage({ ...message, chatId, context: shared?.context ?? null }),
-              );
-              if (id !== chatId) onStart(id);
-            }}
-            onStop={
-              isReplying && chatId
-                ? () => callBackend((backend) => backend.StopReply({ chatId }))
-                : undefined
-            }
-          >
-            {shared && (
-              <Composer.Tray>
-                <ContextChip
-                  context={shared.context}
-                  name={shared.name}
-                  onRemove={() => setDismissedKey(shared.key)}
-                />
-              </Composer.Tray>
-            )}
-            <Composer.Form>
-              <MessageComposer.Editor autoFocus />
-              <Composer.Actions>
-                <MessageComposer.ModelPicker />
-                <MessageComposer.Send />
-              </Composer.Actions>
-            </Composer.Form>
-            <MessageComposer.Errors />
-          </MessageComposer.Root>
-        </div>
-      }
-    >
-      <Transcript
-        key={chatId}
-        messages={messages}
-        isReplying={isReplying}
-        renderMessage={renderMessage}
-      />
-    </ChatScrollArea>
+    <ChatDisplayScope display={display} className="flex min-h-0 flex-1 flex-col">
+      <ChatScrollArea
+        className="min-h-0 flex-1"
+        footer={
+          <div className="chat-column pb-4">
+            <MessageComposer.Root
+              ref={composer}
+              draft={draft}
+              modelSelection={modelSelection}
+              onSend={async (message) => {
+                const id = await callBackend((backend) =>
+                  backend.SendAgentMessage({
+                    ...message,
+                    chatId,
+                    context: shared?.context ?? null,
+                  }),
+                );
+                if (id !== chatId) onStart(id);
+              }}
+              onStop={
+                isReplying && chatId
+                  ? () => callBackend((backend) => backend.StopReply({ chatId }))
+                  : undefined
+              }
+            >
+              {shared && (
+                <Composer.Tray>
+                  <ContextChip
+                    context={shared.context}
+                    name={shared.name}
+                    onRemove={() => setDismissedKey(shared.key)}
+                  />
+                </Composer.Tray>
+              )}
+              <Composer.Form>
+                <MessageComposer.Editor autoFocus />
+                <Composer.Actions>
+                  <MessageComposer.ModelPicker />
+                  <MessageComposer.Send />
+                </Composer.Actions>
+              </Composer.Form>
+              <MessageComposer.Errors />
+            </MessageComposer.Root>
+          </div>
+        }
+      >
+        <Transcript
+          key={chatId}
+          messages={messages}
+          isReplying={isReplying}
+          renderMessage={renderMessage}
+        />
+      </ChatScrollArea>
+    </ChatDisplayScope>
   );
 }
