@@ -143,6 +143,7 @@ export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
           contentWidth="w-chat-page"
           details={
             <CampaignDetails
+              campaignId={chatId}
               messages={messages}
               usage={usage}
               statistics={statistics}
