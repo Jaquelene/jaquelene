@@ -1,12 +1,11 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { imageExtensions } from "@jaquelene/imaging";
 import { Effect } from "effect";
 import type { ImportedAssets, NamedAsset } from "#bridge/assets.ts";
 import { Assets } from "#main/assets/assets.ts";
 import { showOpenDialog } from "#main/dialogs.ts";
 import { tryStorage } from "#main/storage/storage-error.ts";
-
-export const imageExtensions = ["png", "jpg", "jpeg", "webp", "gif"];
 
 const chooseFiles = Effect.promise(async () => {
   const { filePaths } = await showOpenDialog({

@@ -1,20 +1,12 @@
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
-import { encodePng } from "@jaquelene/imaging";
+import { encodePng, extensionOf, imageExtensions } from "@jaquelene/imaging";
 import { Effect } from "effect";
 import { clipboard, ClipboardItem } from "electron";
 import { AssetNotFound, type NamedAsset } from "#bridge/assets.ts";
 import { Assets } from "#main/assets/assets.ts";
-import { imageExtensions } from "#main/assets/import-assets.ts";
 import { showSaveDialog } from "#main/dialogs.ts";
 import { tryStorage } from "#main/storage/storage-error.ts";
-
-const extensions: Readonly<Record<string, string>> = {
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "image/webp": "webp",
-  "image/gif": "gif",
-};
 
 const readAsset = Effect.fnUntraced(function* (assetId: string) {
   const assets = yield* Assets;
@@ -23,9 +15,11 @@ const readAsset = Effect.fnUntraced(function* (assetId: string) {
 });
 
 function fileName(name: string, mime: string) {
-  const base = name.trim() || "Image";
-  const extension = path.extname(base).slice(1).toLowerCase();
-  return imageExtensions.includes(extension) ? base : `${base}.${extensions[mime]}`;
+  const file = path.parse(name.trim() || "Image");
+  const extension = extensionOf(mime);
+  if (!extension) return file.base;
+  const hasImageExtension = imageExtensions.includes(file.ext.slice(1).toLowerCase());
+  return `${hasImageExtension ? file.name : file.base}.${extension}`;
 }
 
 export const saveAsset = Effect.fnUntraced(function* ({ id, name }: NamedAsset) {

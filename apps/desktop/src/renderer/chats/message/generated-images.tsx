@@ -41,9 +41,9 @@ interface Props {
 export function GeneratedImages({ steps, isStreaming }: Props) {
   const images = useStore(assets);
   const shown = steps.filter(isImageStep).flatMap((step): ShownImage[] => {
-    if (step.status === "running") return isStreaming ? [{ step, image: null }] : [];
     const image = images?.find(({ id }) => id === step.assetId);
-    return image ? [{ step, image }] : [];
+    if (image) return [{ step, image }];
+    return isStreaming && step.status !== "failed" ? [{ step, image: null }] : [];
   });
   if (shown.length === 0) return null;
 
