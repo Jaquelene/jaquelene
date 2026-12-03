@@ -88,6 +88,16 @@ export function ImageGrid({
     onSelect(reveal.assetId, only);
   });
 
+  const hasShownSelection = useRef(false);
+
+  useLayoutEffect(() => {
+    if (hasShownSelection.current || width === 0 || !container.current) return;
+    hasShownSelection.current = true;
+    const [selectedId] = selectedIds;
+    if (selectedId === undefined) return;
+    findTileButton(container.current, selectedId)?.scrollIntoView({ block: "center" });
+  });
+
   function handleKeyDown(event: KeyboardEvent) {
     const assetId = findItemId(event.target);
     if (assetId === undefined || event.altKey || isCommandKey(event)) return;
