@@ -1,6 +1,6 @@
 const textCanvas = document.createElement("canvas").getContext("2d");
 
-function measureText(input: HTMLInputElement) {
+function measureInput(input: HTMLInputElement) {
   const style = getComputedStyle(input);
   const left =
     input.getBoundingClientRect().left +
@@ -18,12 +18,12 @@ function measureText(input: HTMLInputElement) {
 export function inputCaretX(input: HTMLInputElement) {
   const { value, selectionStart, selectionEnd, selectionDirection } = input;
   const caret = (selectionDirection === "backward" ? selectionStart : selectionEnd) ?? value.length;
-  const { left, widthTo } = measureText(input);
+  const { left, widthTo } = measureInput(input);
   return left + widthTo(caret);
 }
 
 export function inputCaretAt(input: HTMLInputElement, x: number) {
-  const { left, widthTo } = measureText(input);
+  const { left, widthTo } = measureInput(input);
   const offset = x - left;
   let low = 0;
   let high = input.value.length;
