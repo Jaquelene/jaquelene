@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Option, Result, Semaphore, Stream } from "effect";
+import { Context, Effect, FiberSet, Layer, Option, Result, Semaphore, Stream } from "effect";
 import type { ChatKind, ChatMessage } from "#bridge/chats.ts";
 import { type CompactionOutcome, defaultInstructions } from "#bridge/compaction.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
@@ -48,7 +48,7 @@ export class Compactor extends Context.Service<
     ) => Effect.Effect<CompactedHistory>;
     readonly compact: (request: CompactionRequest) => Effect.Effect<CompactionOutcome | null>;
     readonly offer: (request: CompactionRequest) => Effect.Effect<number | null>;
-    readonly forgetCovering: (messageId: string) => Effect.Effect<void>;
+    readonly forgetCovering: (chatId: string, messageId: string) => Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/Compactor") {
   static readonly layer = Layer.effect(Compactor)(
@@ -58,6 +58,7 @@ export class Compactor extends Context.Service<
       const settingsStore = yield* CompactionSettingsStore;
       const usageStore = yield* UsageStore;
       const locks = new Map<string, Semaphore.Semaphore>();
+      const forgetting = yield* FiberSet.make();
 
       const exclusively = <A>(chatId: string, effect: Effect.Effect<A>) =>
         Effect.suspend(() => {
@@ -211,7 +212,12 @@ export class Compactor extends Context.Service<
         return loaded.plan(true) ? tokens : null;
       });
 
-      return Compactor.of({ prepare, compact, offer, forgetCovering: store.forgetCovering });
+      const forgetCovering = (chatId: string, messageId: string) =>
+        Effect.asVoid(
+          FiberSet.run(forgetting, exclusively(chatId, store.forgetCovering(messageId))),
+        );
+
+      return Compactor.of({ prepare, compact, offer, forgetCovering });
     }),
   );
 }

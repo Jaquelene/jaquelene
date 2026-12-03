@@ -374,7 +374,7 @@ export class Chats extends Context.Service<
         edit: Effect.fnUntraced(function* (chatId, messageId, text) {
           yield* prepareChange(chatId);
           yield* store.editMessage(chatId, messageId, text);
-          yield* compactor.forgetCovering(messageId);
+          yield* compactor.forgetCovering(chatId, messageId);
           yield* reopenChat(chatId);
           yield* publishActivity(chatId, "edit");
         }, runExclusively),
