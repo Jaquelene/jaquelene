@@ -3,6 +3,7 @@ import { escapeShortcut } from "@jaquelene/ui/keyboard";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { SmoothHeight } from "@jaquelene/ui/smooth-height";
 import {
+  type ComponentProps,
   type ReactNode,
   type Ref,
   type SubmitEvent,
@@ -122,7 +123,9 @@ export function Shell({ contentKey, header, children }: ShellProps) {
   );
 }
 
-export function Form({ children }: { children: ReactNode }) {
+type FormProps = Omit<ComponentProps<"form">, "className" | "onSubmit">;
+
+export function Form({ children, ...props }: FormProps) {
   const { submit } = useComposer();
 
   function handleSubmit(event: SubmitEvent) {
@@ -132,7 +135,8 @@ export function Form({ children }: { children: ReactNode }) {
 
   return (
     <form
-      className="surface-raised -mx-px grid gap-2 rounded-2xl p-chat-gutter"
+      {...props}
+      className="surface-raised relative -mx-px grid gap-2 rounded-2xl p-chat-gutter"
       onSubmit={handleSubmit}
     >
       {children}

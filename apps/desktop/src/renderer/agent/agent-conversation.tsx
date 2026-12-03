@@ -140,13 +140,15 @@ function AgentComposer({
         contentKey={shared ? contextKey(shared.context) : null}
         header={shared && <ContextChip shared={shared} />}
       >
-        <Composer.Form>
+        <MessageComposer.Form>
+          <MessageComposer.Images />
           <MessageComposer.Editor autoFocus={autoFocus} />
           <Composer.Actions>
+            <MessageComposer.Attach />
             <MessageComposer.ModelPicker />
             <MessageComposer.Send />
           </Composer.Actions>
-        </Composer.Form>
+        </MessageComposer.Form>
       </Composer.Shell>
       <MessageComposer.Errors />
     </MessageComposer.Root>
