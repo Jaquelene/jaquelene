@@ -11,7 +11,8 @@ import type { CommandPaletteMode } from "#renderer/command-palette/command-palet
 import { documents } from "#renderer/documents/documents.ts";
 import { useOpenNewDocument } from "#renderer/documents/use-open-new-document.ts";
 import { search } from "#renderer/search.ts";
-import { settingsSections } from "#renderer/settings/settings-sections.ts";
+import { openSettings } from "#renderer/settings/settings-dialog-state.ts";
+import { settingsPages, settingsSections } from "#renderer/settings/settings-pages.ts";
 import { useStore } from "#renderer/store.ts";
 
 const recentLimit = 5;
@@ -52,11 +53,11 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
     },
   ];
   const settings = settingsSections.flatMap(({ pages }) =>
-    pages.map(({ to, label, icon }) => ({
-      id: to,
-      label,
-      icon: <HugeiconsIcon icon={icon} />,
-      run: () => void navigate({ to }),
+    pages.map((id) => ({
+      id: `settings-${id}`,
+      label: settingsPages[id].label,
+      icon: <HugeiconsIcon icon={settingsPages[id].icon} />,
+      run: () => void openSettings(id),
     })),
   );
 

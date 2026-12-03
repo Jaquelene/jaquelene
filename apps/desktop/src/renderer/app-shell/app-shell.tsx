@@ -23,7 +23,8 @@ import { DeleteDocumentsDialog } from "#renderer/documents/delete-documents-dial
 import { DocumentDialog } from "#renderer/documents/document-dialog.tsx";
 import { useApplyInterfaceSize } from "#renderer/preferences/interface-size.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
-import { useSettingsShortcut } from "#renderer/settings/use-settings-shortcut.ts";
+import { openSettings } from "#renderer/settings/settings-dialog-state.ts";
+import { SettingsDialog } from "#renderer/settings/settings-dialog.tsx";
 import { UpdateAnnouncement } from "#renderer/updater/update-announcement.ts";
 import { UpdateButton } from "#renderer/updater/update-button.tsx";
 
@@ -33,7 +34,6 @@ export function AppShell() {
   useApplyInterfaceSize();
   useApplyPointerCursors();
   useApplyChatTextStyle();
-  useSettingsShortcut();
   const sidebar = useSidebar();
   const section = useMatches({ select: findSection });
 
@@ -53,7 +53,20 @@ export function AppShell() {
           </Shell.SidebarContent>
           <Shell.SidebarFooter>
             <Nav.Root aria-label="App" className="flex">
-              <SectionLink to="/settings" label="Settings" icon={Settings01Icon} />
+              <Tooltip.Root>
+                <Tooltip.Trigger
+                  render={
+                    <Nav.IconItem
+                      aria-label="Settings"
+                      render={<button type="button" />}
+                      onClick={() => void openSettings()}
+                    />
+                  }
+                >
+                  <HugeiconsIcon icon={Settings01Icon} />
+                </Tooltip.Trigger>
+                <Tooltip.Content>Settings</Tooltip.Content>
+              </Tooltip.Root>
               <SectionLink to="/library" label="Library" icon={BookOpen01Icon} />
             </Nav.Root>
             <UpdateButton />
@@ -87,6 +100,7 @@ export function AppShell() {
       </Shell.Root>
       <CommandPalette />
       <DocumentDialog />
+      <SettingsDialog />
       <DeleteCampaignsDialog />
       <DeleteDocumentsDialog />
       <UpdateAnnouncement />

@@ -1,7 +1,7 @@
 import { Button } from "@jaquelene/ui/button";
-import { Link } from "@tanstack/react-router";
 import type { ModelsState, Provider } from "#bridge/providers.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
+import { openSettings } from "#renderer/settings/settings-dialog-state.ts";
 
 interface Props {
   provider: Provider;
@@ -17,9 +17,7 @@ export function ProviderStatus({ provider, models }: Props) {
           ? models.message
           : `Couldn’t load models from ${provider.name}`}
       </p>
-      <Button nativeButton={false} render={<Link to="/settings/providers" />}>
-        Open settings
-      </Button>
+      <Button onClick={() => void openSettings("providers")}>Open settings</Button>
     </div>
   );
 }

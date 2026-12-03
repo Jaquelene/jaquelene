@@ -1,14 +1,8 @@
 import { Item } from "@jaquelene/ui/item";
-import { createFileRoute } from "@tanstack/react-router";
 import { showThinking } from "#renderer/chats/show-thinking.ts";
 import { PreferenceSwitchItem } from "#renderer/preferences/preference-switch-item.tsx";
 
-export const Route = createFileRoute("/settings/chat")({
-  staticData: { title: "Chat" },
-  component: Chat,
-});
-
-function Chat() {
+export function ChatSettings() {
   return (
     <Item.Group>
       <PreferenceSwitchItem
