@@ -24,10 +24,9 @@ function trimmedEnd(line: Line, to: number) {
 
 export function unmarkedText(state: EditorState, line: Line) {
   const from = leadingBlockMarks(state, line).end;
-  let to = trimmedEnd(line, line.to);
-  const closing = syntaxTree(state).resolveInner(to, -1);
-  if (closing.name === "HeaderMark" && closing.to === to && closing.from >= from) {
-    to = trimmedEnd(line, closing.from);
-  }
+  const end = trimmedEnd(line, line.to);
+  const closing = syntaxTree(state).resolveInner(end, -1);
+  const isClosing = closing.name === "HeaderMark" && closing.to === end && closing.from >= from;
+  const to = isClosing ? trimmedEnd(line, closing.from) : end;
   return state.doc.sliceString(from, Math.max(from, to));
 }
