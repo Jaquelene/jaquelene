@@ -27,6 +27,10 @@ function renderMessage(message: ChatMessage) {
   return (
     <Message.Root message={message}>
       {message.role === "user" ? <Message.Prompt /> : <Message.Reply />}
+      <Message.Actions>
+        <Message.Copy />
+        <Message.Time />
+      </Message.Actions>
     </Message.Root>
   );
 }
@@ -134,7 +138,7 @@ function AgentComposer({
       </Composer.Tray>
       <Composer.Shell
         contentKey={shared ? contextKey(shared.context) : null}
-        header={shared && <ContextChip context={shared.context} />}
+        header={shared && <ContextChip shared={shared} />}
       >
         <Composer.Form>
           <MessageComposer.Editor autoFocus={autoFocus} />

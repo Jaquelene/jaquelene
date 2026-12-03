@@ -3,12 +3,14 @@ import type { ChildProcessSpawner } from "effect/process";
 import { type ChatEvent, type ChatRequest, makeStreamChat } from "./chat.ts";
 import { connect, type Connection, type ServerOptions } from "./connection.ts";
 import type { CodexError } from "./error.ts";
+import { generateImage, type ImageEvent, type ImageRequest } from "./image.ts";
 import type { Result } from "./protocol.ts";
 
 export type { ChatEvent, ChatRequest } from "./chat.ts";
 export type { ChatMessage, ToolServer } from "./conversations.ts";
 export type { ChatUsage } from "./usage.ts";
 export { CodexError, type CodexErrorReason } from "./error.ts";
+export type { ImageEvent, ImageRequest } from "./image.ts";
 
 export interface CodexModel {
   readonly id: string;
@@ -21,6 +23,8 @@ export interface CodexClient {
   readonly isSignedIn: Effect.Effect<boolean, CodexError>;
   readonly listModels: Effect.Effect<ReadonlyArray<CodexModel>, CodexError>;
   readonly streamChat: (request: ChatRequest) => Stream.Stream<ChatEvent, CodexError>;
+  readonly canGenerateImages: Effect.Effect<boolean, CodexError>;
+  readonly generateImage: (request: ImageRequest) => Stream.Stream<ImageEvent, CodexError>;
 }
 
 type ListedModel = Result<"model/list">["data"][number];
@@ -82,6 +86,13 @@ export const makeCodexClient = Effect.fnUntraced(function* (options: ServerOptio
     listModels,
     streamChat: (request) =>
       Stream.unwrap(Effect.map(connection, (opened) => streamChat(opened, request))),
+    canGenerateImages: Effect.gen(function* () {
+      const { request } = yield* connection;
+      const { imageGeneration } = yield* request("modelProvider/capabilities/read", {});
+      return imageGeneration;
+    }),
+    generateImage: (request) =>
+      Stream.unwrap(Effect.map(connection, (opened) => generateImage(opened, request))),
   };
   return client;
 });

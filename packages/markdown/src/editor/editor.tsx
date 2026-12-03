@@ -29,7 +29,7 @@ import { type FollowLink, type LinkChip, linkChips } from "#markdown/editor/link
 import { linkDecorations, unstyledLinkMarks } from "#markdown/editor/link-decorations.ts";
 import { linkOpening } from "#markdown/editor/link-opening.ts";
 import { pendingInserts } from "#markdown/editor/pending-inserts.ts";
-import { enterTop, exitTop } from "#markdown/editor/top-edge.ts";
+import { type Top, topEdge, type TopHandle, topHandle } from "#markdown/editor/top-edge.ts";
 import { type Trigger, triggers } from "#markdown/editor/triggers.ts";
 import { type MarkdownLink, markdownSyntax } from "#markdown/syntax.ts";
 
@@ -40,6 +40,7 @@ export {
   insertLink,
   insertMarkup,
 } from "#markdown/editor/insertions.ts";
+export type { TopHandle } from "#markdown/editor/top-edge.ts";
 export type { Trigger, TriggerKey } from "#markdown/editor/triggers.ts";
 
 const highlighter = tagHighlighter([
@@ -85,8 +86,8 @@ function toDocument(text: string) {
 export interface MarkdownEditorHandle {
   getElement: () => HTMLElement | null;
   focus: () => void;
-  enterTop: (carried?: string) => void;
   setText: (text: string) => void;
+  top: TopHandle;
 }
 
 export interface EmbedRenderer {
@@ -109,7 +110,7 @@ interface Props {
   embedRenderer?: EmbedRenderer;
   onChange: (text: string) => void;
   onSubmit?: () => void;
-  onExitTop?: (carried: string) => void;
+  top?: Top;
 }
 
 export function MarkdownEditor({
@@ -126,7 +127,7 @@ export function MarkdownEditor({
   embedRenderer,
   onChange,
   onSubmit,
-  onExitTop,
+  top,
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView>(null);
@@ -137,7 +138,8 @@ export function MarkdownEditor({
   const TriggerMenu = trigger && triggerMenus[trigger.opener];
   const handleChange = useEffectEvent(onChange);
   const handleSubmit = useEffectEvent(() => onSubmit?.());
-  const handleExitTop = useEffectEvent((carried: string) => onExitTop?.(carried));
+  const handleTopChange = useEffectEvent((value: string) => top?.onChange(value));
+  const handleTopExit = useEffectEvent((caret: number) => top?.onExit(caret));
   const isChip = useEffectEvent((link: MarkdownLink) => Boolean(renderLink?.(link)));
   const followLink = useEffectEvent<FollowLink>((link, element) => onFollowLink?.(link, element));
   const isEmbed = useEffectEvent((url: string) => Boolean(embedRenderer?.recognizes(url)));
@@ -171,7 +173,13 @@ export function MarkdownEditor({
               })
             : [],
           onSubmit ? submitOnEnter(() => handleSubmit()) : [],
-          onExitTop ? exitTop((carried) => handleExitTop(carried)) : [],
+          top
+            ? topEdge({
+                defaultValue: top.defaultValue,
+                onChange: (value) => handleTopChange(value),
+                onExit: (caret) => handleTopExit(caret),
+              })
+            : [],
           variants[variant],
           writing,
           placeholder ? showPlaceholder(placeholder) : [],
@@ -216,10 +224,8 @@ export function MarkdownEditor({
     () => ({
       getElement: () => editor.current?.contentDOM ?? null,
       focus: () => editor.current?.focus(),
-      enterTop: (carried) => {
-        if (editor.current) enterTop(editor.current, carried);
-      },
       setText,
+      top: topHandle(() => editor.current),
     }),
     [],
   );

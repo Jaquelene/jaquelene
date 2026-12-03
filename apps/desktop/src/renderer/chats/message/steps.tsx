@@ -23,6 +23,7 @@ import {
 } from "#bridge/steps.ts";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
+import { clockTime, fullTime, Timestamp } from "#renderer/chats/timestamp.tsx";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
 import { documents } from "#renderer/documents/documents.ts";
 import { formatTokens } from "#renderer/format-tokens.ts";
@@ -38,7 +39,7 @@ interface Look {
 type ActionStep = ToolStep | CompactionStep;
 
 interface Names {
-  document: (id: string) => string;
+  document: (id: string, campaignId?: string) => string;
   campaign: (id: string) => string;
 }
 
@@ -69,7 +70,7 @@ function lookOf(step: ActionStep, names: Names): Look {
       };
     }
     case "ReadDocument": {
-      const name = names.document(step.id);
+      const name = names.document(step.id, step.campaignId);
       return {
         icon: FileTextIcon,
         doing: `Reading ${name}`,
@@ -78,7 +79,7 @@ function lookOf(step: ActionStep, names: Names): Look {
       };
     }
     case "EditDocument": {
-      const name = names.document(step.id);
+      const name = names.document(step.id, step.campaignId);
       return {
         icon: PencilEdit02Icon,
         doing: `Waiting for your OK to edit ${name}`,
@@ -143,12 +144,17 @@ function lookOf(step: ActionStep, names: Names): Look {
 function useNames(): Names {
   const documentList = useStore(documents);
   const campaignList = useStore(campaigns);
+  const campaign = (id: string) =>
+    campaignList?.find((known) => known.id === id)?.title ?? "a deleted campaign";
   return {
-    document: (id) => {
+    document: (id, campaignId) => {
       const document = documentList?.find((known) => known.id === id);
+      if (campaignId !== undefined) {
+        return `${document ? getDocumentName(document) : "a document"} in ${campaign(campaignId)}`;
+      }
       return document ? getDocumentName(document) : "a deleted document";
     },
-    campaign: (id) => campaignList?.find((known) => known.id === id)?.title ?? "a deleted campaign",
+    campaign,
   };
 }
 
@@ -202,6 +208,23 @@ function previewOf(text: string, from: "start" | "end") {
   return (from === "start" ? meaningful[0] : meaningful.at(-1)) ?? "";
 }
 
+function StepTiming({ step: { startedAt, tookMs } }: { step: ReplyStep }) {
+  return (
+    <>
+      {tookMs !== null && <span className="shrink-0 tabular-nums">{formatDuration(tookMs)}</span>}
+      <StartTime at={startedAt} />
+    </>
+  );
+}
+
+function StartTime({ at }: { at: number }) {
+  return (
+    <Timestamp at={at} tooltip={fullTime.format(at)} className="shrink-0 tabular-nums opacity-70">
+      {clockTime.format(at)}
+    </Timestamp>
+  );
+}
+
 function ThoughtLine({ step }: { step: ThoughtStep }) {
   const holdTranscript = use(HoldTranscriptContext);
   return (
@@ -211,9 +234,7 @@ function ThoughtLine({ step }: { step: ThoughtStep }) {
           <HugeiconsIcon icon={AiBrain03Icon} className="size-4 shrink-0" />
           <span className="shrink-0">Thought</span>
           <span className="truncate opacity-70">{previewOf(step.text, "start")}</span>
-          {step.tookMs !== null && (
-            <span className="shrink-0 tabular-nums">{formatDuration(step.tookMs)}</span>
-          )}
+          <StepTiming step={step} />
         </Collapsible.Trigger>
         <Collapsible.Panel>
           <div className="mt-1 border-l border-edge pl-3 chat-text text-muted select-text">
@@ -249,9 +270,7 @@ function ActionLine({ step, isStopped }: { step: ActionStep; isStopped: boolean 
       {outcome !== "running" && outcome !== "done" && (
         <span className={outcome === "failed" ? "text-danger" : ""}>{outcomeLabels[outcome]}</span>
       )}
-      {step.tookMs !== null && (
-        <span className="shrink-0 tabular-nums">{formatDuration(step.tookMs)}</span>
-      )}
+      <StepTiming step={step} />
     </li>
   );
 }
@@ -278,6 +297,7 @@ function ActiveStep({ step }: { step: ReplyStep }) {
         <span className="truncate opacity-70">{previewOf(step.text, "end")}</span>
       )}
       <span className="shrink-0 tabular-nums">{elapsed}</span>
+      <StartTime at={step.startedAt} />
     </p>
   );
 }

@@ -22,6 +22,7 @@ export const ChatMessage = Schema.Struct({
   steps: Schema.Array(ReplyStep),
   text: Schema.String,
   error: Schema.NullOr(Schema.String),
+  createdAt: Schema.Number,
 });
 export type ChatMessage = typeof ChatMessage.Type;
 

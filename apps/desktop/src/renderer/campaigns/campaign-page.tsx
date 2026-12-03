@@ -1,6 +1,6 @@
 import { toasts } from "@jaquelene/ui/toast";
 import { Schema } from "effect";
-import { Activity, useRef, useState } from "react";
+import { Activity, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { callBackend } from "#renderer/backend/client.ts";
@@ -41,8 +41,11 @@ export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
   const chatId = loadedChat.chat.id;
   const [openChat] = useState(() => createOpenChat(chatId));
   const [documentSource] = useState(() => createCampaignDocumentSource(chatId));
-  const [shared] = useState(() => ({ context: documentSource.agentContext(chatId) }));
   const { chat, messages } = useStore(openChat) ?? loadedChat;
+  const shared = useMemo(
+    () => ({ context: { _tag: "Campaign", id: chatId } as const, name: chat.title }),
+    [chatId, chat.title],
+  );
   const modelSelection = useModelSelection("campaign", chat.choice);
   const display = useCampaignDisplay();
   const composer = useRef<Composer.Handle>(null);
@@ -102,15 +105,21 @@ export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
         <Message.Root message={message}>
           {message.role === "user" ? <Message.Prompt /> : <Message.Reply />}
           <Message.Actions>
-            {!isReplying && !editing && (
-              <MessageActions
-                message={message}
-                canRegenerate={message === latest && hasPrompt}
-                onEdit={setEditingId}
-                onRegenerate={regenerate}
-                onDelete={requestDelete}
-                onSelectVersion={selectVersion}
-              />
+            {!editing && (
+              <>
+                <Message.Copy />
+                {!isReplying && (
+                  <MessageActions
+                    message={message}
+                    canRegenerate={message === latest && hasPrompt}
+                    onEdit={setEditingId}
+                    onRegenerate={regenerate}
+                    onDelete={requestDelete}
+                    onSelectVersion={selectVersion}
+                  />
+                )}
+                <Message.Time />
+              </>
             )}
           </Message.Actions>
         </Message.Root>
