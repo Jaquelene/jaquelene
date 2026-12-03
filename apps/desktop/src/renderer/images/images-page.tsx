@@ -44,16 +44,17 @@ function promptDelete(images: readonly Asset[]) {
 }
 
 function countImages(count: number) {
-  return `${formatCount(count)} ${deleteImagesPrompt.getNoun(count)}`;
+  return `${formatCount(count)} ${count === 1 ? "image" : "images"}`;
 }
 
-function ImagesFooter({ shown, selected }: { shown: number; selected: readonly Asset[] }) {
+function ImagesFooter({ total, selected }: { total: number; selected: readonly Asset[] }) {
+  const hasSelection = selected.length > 0;
   return (
     <footer className="flex h-9 shrink-0 items-center justify-between gap-4 border-t border-line pr-1 pl-3.5 text-muted tabular-nums">
-      {selected.length > 0
-        ? `${formatCount(selected.length)} of ${countImages(shown)} selected`
-        : countImages(shown)}
-      {selected.length > 0 && (
+      {hasSelection
+        ? `${formatCount(selected.length)} of ${countImages(total)} selected`
+        : countImages(total)}
+      {hasSelection && (
         <Button variant="ghost" onClick={() => promptDelete(selected)}>
           <HugeiconsIcon icon={Delete02Icon} />
           Delete
@@ -140,7 +141,7 @@ export function ImagesPage() {
           </p>
         )
       )}
-      {shown.length > 0 && <ImagesFooter shown={shown.length} selected={selected} />}
+      {shown.length > 0 && <ImagesFooter total={shown.length} selected={selected} />}
       {overlay}
     </div>
   );
