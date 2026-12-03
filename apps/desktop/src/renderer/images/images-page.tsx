@@ -1,10 +1,10 @@
-import Delete02Icon from "@hugeicons-pro/core-stroke-rounded/Delete02Icon";
 import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
 import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
 import { useSearch } from "@tanstack/react-router";
-import { type KeyboardEvent, useState } from "react";
+import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 import type { Asset, NamedAsset } from "#bridge/assets.ts";
 import { assets, assetUsage, getImageName, searchImages } from "#renderer/assets/assets.ts";
 import { ImageGrid } from "#renderer/assets/image-grid.tsx";
@@ -13,23 +13,25 @@ import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import { deleteImagesPrompt } from "#renderer/images/delete-images-dialog.tsx";
 import { filterImages, findImageFilter } from "#renderer/images/image-filters.ts";
 import { renameImageDialog } from "#renderer/images/rename-image-dialog.tsx";
-import { useStore } from "#renderer/store.ts";
+import { DeleteMenuItem } from "#renderer/items/delete-menu-item.tsx";
+import { useSelection } from "#renderer/items/use-selection.ts";
+import { useStore, useStoreSelection } from "#renderer/store.ts";
 
-function promptDelete(image: Asset) {
-  deleteImagesPrompt.open([{ id: image.id, name: getImageName(image) }]);
+function toListItems(images: readonly Asset[]) {
+  return images.map((image) => ({ id: image.id, name: getImageName(image) }));
 }
 
-function ImageActions({ image }: { image: Asset }) {
+function ImageActions({ images }: { images: readonly Asset[] }) {
+  const [sole] = images;
   return (
     <>
-      <Menu.Item onClick={() => renameImageDialog.openWithPayload(image)}>
-        <HugeiconsIcon icon={PencilEdit02Icon} />
-        Rename…
-      </Menu.Item>
-      <Menu.Item onClick={() => promptDelete(image)}>
-        <HugeiconsIcon icon={Delete02Icon} />
-        Delete…
-      </Menu.Item>
+      {sole && images.length === 1 && (
+        <Menu.Item onClick={() => renameImageDialog.openWithPayload(sole)}>
+          <HugeiconsIcon icon={PencilEdit02Icon} />
+          Rename…
+        </Menu.Item>
+      )}
+      <DeleteMenuItem deletePrompt={deleteImagesPrompt} items={toListItems(images)} />
     </>
   );
 }
@@ -39,14 +41,24 @@ export function ImagesPage() {
   const images = useStore(assets) ?? [];
   const usage = useStore(assetUsage);
   const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState<string>();
-  const { dropProps, overlay } = useImageDrop((added: readonly NamedAsset[]) => {
-    setQuery("");
-    setSelectedId(added.at(-1)?.id);
-  });
   const isLoading = filter.show !== undefined && !usage;
   const shown = isLoading ? [] : searchImages(filterImages(images, usage ?? {}, filter), query);
-  const selected = shown.find(({ id }) => id === selectedId);
+  const selection = useSelection(shown, undefined);
+  const selectedIds = useStoreSelection(selection, ({ ids }) => ids);
+  const selected = shown.filter(({ id }) => selectedIds.has(id));
+  const addedId = useRef<string>(undefined);
+
+  const { dropProps, overlay } = useImageDrop((added: readonly NamedAsset[]) => {
+    setQuery("");
+    addedId.current = added.at(-1)?.id;
+  });
+
+  useLayoutEffect(() => {
+    const id = addedId.current;
+    if (id === undefined || !shown.some((image) => image.id === id)) return;
+    addedId.current = undefined;
+    selection.select(id, { extend: false, toggle: false });
+  });
 
   function open(assetId: string) {
     const image = images.find(({ id }) => id === assetId);
@@ -54,10 +66,18 @@ export function ImagesPage() {
   }
 
   function handleKeyDown(event: KeyboardEvent) {
-    if (!selected || (event.key !== "Backspace" && event.key !== "Delete")) return;
-    if (event.target instanceof HTMLInputElement) return;
+    const isOwn = event.target instanceof Node && event.currentTarget.contains(event.target);
+    if (!isOwn || event.target instanceof HTMLInputElement) return;
+    if (isCommandKey(event) && event.key.toLowerCase() === "a") {
+      selection.selectAll();
+    } else if (event.key === "Escape" && selected.length > 0) {
+      selection.clear();
+    } else if ((event.key === "Backspace" || event.key === "Delete") && selected.length > 0) {
+      deleteImagesPrompt.open(toListItems(selected));
+    } else {
+      return;
+    }
     event.preventDefault();
-    promptDelete(selected);
   }
 
   return (
@@ -78,10 +98,13 @@ export function ImagesPage() {
       {shown.length > 0 ? (
         <ImageGrid
           images={shown}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
+          selectedIds={selectedIds}
+          onSelect={(id, options) => selection.select(id, options)}
+          onDeselect={selection.clear}
           onOpen={open}
-          renderMenu={(image) => <ImageActions image={image} />}
+          renderMenu={(image) => (
+            <ImageActions images={selectedIds.has(image.id) ? selected : [image]} />
+          )}
         />
       ) : (
         !isLoading && (

@@ -45,3 +45,26 @@ export function justify(aspects: readonly number[], options: JustifyOptions) {
 
   return { boxes, height: Math.max(0, top - rowGap) };
 }
+
+const horizontalSteps: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
+const verticalSteps: Record<string, number> = { ArrowUp: -1, ArrowDown: 1 };
+
+function centerOf({ left, width }: Box) {
+  return left + width / 2;
+}
+
+export function findNeighbor(boxes: readonly Box[], index: number, key: string) {
+  const across = horizontalSteps[key];
+  if (across !== undefined) return boxes[index + across] ? index + across : undefined;
+  const from = boxes[index];
+  const down = verticalSteps[key];
+  if (!from || down === undefined) return undefined;
+  const tops = boxes.map(({ top }) => top).filter((top) => (top - from.top) * down > 0);
+  const rowTop = down > 0 ? Math.min(...tops) : Math.max(...tops);
+  const center = centerOf(from);
+  return boxes
+    .flatMap((box, candidate) =>
+      box.top === rowTop ? [{ candidate, distance: Math.abs(centerOf(box) - center) }] : [],
+    )
+    .sort((a, b) => a.distance - b.distance)[0]?.candidate;
+}
