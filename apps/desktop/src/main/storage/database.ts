@@ -184,7 +184,11 @@ const migrations = Migrator.fromRecord({
     `;
     yield* sql`CREATE INDEX asset_references_asset_id ON asset_references (asset_id)`;
   }),
-  "0006_asset_dimensions": Effect.gen(function* () {
+  "0006_document_folders": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE documents ADD COLUMN folder TEXT`;
+  }),
+  "0007_asset_dimensions": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE assets ADD COLUMN width INTEGER NOT NULL DEFAULT 0`;
     yield* sql`ALTER TABLE assets ADD COLUMN height INTEGER NOT NULL DEFAULT 0`;

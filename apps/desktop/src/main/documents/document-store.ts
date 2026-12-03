@@ -5,6 +5,7 @@ import {
   DocumentSummary,
   documentUrlPrefix,
   findLinkedDocumentIds,
+  LibraryDocumentSummary,
 } from "#bridge/documents.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
@@ -19,8 +20,8 @@ export type DocumentMatch = typeof DocumentMatch.Type;
 export class DocumentStore extends Context.Service<
   DocumentStore,
   {
-    readonly list: Effect.Effect<ReadonlyArray<DocumentSummary>>;
-    readonly changes: Stream.Stream<ReadonlyArray<DocumentSummary>>;
+    readonly list: Effect.Effect<ReadonlyArray<LibraryDocumentSummary>>;
+    readonly changes: Stream.Stream<ReadonlyArray<LibraryDocumentSummary>>;
     readonly get: (id: string) => Effect.Effect<Document | null>;
     readonly search: (query: string) => Effect.Effect<ReadonlyArray<DocumentMatch>>;
     readonly followLinks: (
@@ -30,6 +31,10 @@ export class DocumentStore extends Context.Service<
     readonly save: (document: Document) => Effect.Effect<void>;
     readonly countLinkingDocuments: (documentIds: ReadonlyArray<string>) => Effect.Effect<number>;
     readonly delete: (documentIds: ReadonlyArray<string>) => Effect.Effect<void>;
+    readonly move: (
+      documentIds: ReadonlyArray<string>,
+      folder: string | null,
+    ) => Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/DocumentStore") {
   static readonly layer = Layer.effect(DocumentStore)(
@@ -40,8 +45,8 @@ export class DocumentStore extends Context.Service<
 
       const findSummaries = SqlSchema.findAll({
         Request: Schema.Void,
-        Result: DocumentSummary,
-        execute: () => sql`SELECT id, name FROM documents ORDER BY updated_at DESC`,
+        Result: LibraryDocumentSummary,
+        execute: () => sql`SELECT id, name, folder FROM documents ORDER BY updated_at DESC`,
       });
 
       const findMatches = SqlSchema.findAll({
@@ -136,6 +141,8 @@ export class DocumentStore extends Context.Service<
               Effect.andThen(writeAheadLog.truncate),
             ),
           ),
+        move: (documentIds, folder) =>
+          write(sql`UPDATE documents SET folder = ${folder} WHERE ${sql.in("id", documentIds)}`),
       });
     }),
   );
