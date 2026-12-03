@@ -1,7 +1,9 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { sectionPages } from "#renderer/app-shell/section-pages.ts";
 
 export const Route = createFileRoute("/settings/")({
   beforeLoad: () => {
-    throw redirect({ to: "/settings/appearance" });
+    const href = sectionPages.get()["/settings"];
+    throw href ? redirect({ to: ".", href }) : redirect({ to: "/settings/appearance" });
   },
 });
