@@ -3,22 +3,31 @@ import type { ReadableStore } from "#renderer/store.ts";
 
 const minute = Duration.toMillis("1 minute");
 const listeners = new Set<() => void>();
-let timer: ReturnType<typeof setInterval> | undefined;
+let timer: ReturnType<typeof setTimeout> | undefined;
 
-function tick() {
-  for (const listener of listeners) listener();
+function startOfMinute(time: number) {
+  return time - (time % minute);
+}
+
+function scheduleTick() {
+  const now = Date.now();
+  timer = setTimeout(
+    () => {
+      for (const listener of listeners) listener();
+      scheduleTick();
+    },
+    startOfMinute(now) + minute - now,
+  );
 }
 
 export const minuteClock: ReadableStore<number> = {
-  get: () => Math.floor(Date.now() / minute) * minute,
+  get: () => startOfMinute(Date.now()),
   subscribe(listener) {
     listeners.add(listener);
-    timer ??= setInterval(tick, minute);
+    if (listeners.size === 1) scheduleTick();
     return () => {
       listeners.delete(listener);
-      if (listeners.size > 0) return;
-      clearInterval(timer);
-      timer = undefined;
+      if (listeners.size === 0) clearTimeout(timer);
     };
   },
 };
