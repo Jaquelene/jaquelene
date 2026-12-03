@@ -1,6 +1,11 @@
 import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
-import { CampaignDocumentRole, CampaignDocumentSummary, CampaignSetup } from "#bridge/campaigns.ts";
+import {
+  CampaignCovers,
+  CampaignDocumentRole,
+  CampaignDocumentSummary,
+  CampaignSetup,
+} from "#bridge/campaigns.ts";
 import { Document } from "#bridge/documents.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
@@ -25,12 +30,21 @@ export class CampaignStore extends Context.Service<
       setup: CampaignSetup,
       documents: ReadonlyArray<CampaignDocument>,
     ) => Effect.Effect<void>;
+    readonly covers: Stream.Stream<CampaignCovers>;
+    readonly setCover: (chatId: string, assetId: string | null) => Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/CampaignStore") {
   static readonly layer = Layer.effect(CampaignStore)(
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       const changeCount = yield* SubscriptionRef.make(0);
+      const coverCount = yield* SubscriptionRef.make(0);
+
+      const findCovers = SqlSchema.findAll({
+        Request: Schema.Void,
+        Result: Schema.Struct({ chatId: Schema.String, assetId: Schema.String }),
+        execute: () => sql`SELECT chat_id, asset_id FROM campaign_covers`,
+      });
 
       const findSetups = SqlSchema.findAll({
         Request: Schema.Void,
@@ -67,6 +81,21 @@ export class CampaignStore extends Context.Service<
       const documents = (chatId: string) => runQuery(findDocuments(chatId));
 
       return CampaignStore.of({
+        covers: SubscriptionRef.changes(coverCount).pipe(
+          Stream.mapEffect(() => runQuery(findCovers(undefined))),
+          Stream.map((rows) => Object.fromEntries(rows.map((row) => [row.chatId, row.assetId]))),
+        ),
+        setCover: (chatId, assetId) =>
+          (assetId === null
+            ? sql`DELETE FROM campaign_covers WHERE chat_id = ${chatId}`
+            : sql`
+                INSERT INTO campaign_covers ${sql.insert({ chatId, assetId })}
+                ON CONFLICT (chat_id) DO UPDATE SET asset_id = excluded.asset_id
+              `
+          ).pipe(
+            Effect.andThen(SubscriptionRef.update(coverCount, (count) => count + 1)),
+            runQuery,
+          ),
         setups: runQuery(findSetups(undefined)),
         documents,
         documentChanges: (chatId) =>
