@@ -17,6 +17,19 @@ const MessageRow = Schema.Struct({
 
 const noChoice = { provider: null, model: null, effort: null };
 
+export function withThread(sql: SqlClient.SqlClient, chatId: string) {
+  return sql`
+    WITH RECURSIVE thread (id, depth) AS (
+      SELECT last_message_id, 0 FROM chats WHERE id = ${chatId}
+      UNION ALL
+      SELECT messages.parent_id, thread.depth + 1
+      FROM thread
+      JOIN messages ON messages.id = thread.id
+      WHERE messages.parent_id IS NOT NULL
+    )
+  `;
+}
+
 export interface ChatContentSize {
   readonly kind: ChatKind;
   readonly bytes: number;
@@ -87,14 +100,7 @@ export class ChatStore extends Context.Service<
         Request: Schema.String,
         Result: MessageRow,
         execute: (chatId) => sql`
-          WITH RECURSIVE thread (id, depth) AS (
-            SELECT last_message_id, 0 FROM chats WHERE id = ${chatId}
-            UNION ALL
-            SELECT messages.parent_id, thread.depth + 1
-            FROM thread
-            JOIN messages ON messages.id = thread.id
-            WHERE messages.parent_id IS NOT NULL
-          )
+          ${withThread(sql, chatId)}
           SELECT
             messages.id, messages.role, messages.status, messages.thinking, messages.text,
             messages.error,
