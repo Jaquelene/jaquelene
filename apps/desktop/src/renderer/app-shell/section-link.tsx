@@ -2,7 +2,7 @@ import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Link, useMatch } from "@tanstack/react-router";
-import { back, useReturnHref } from "#renderer/app-shell/back-link.tsx";
+import { back, ReturnLink } from "#renderer/app-shell/back-link.tsx";
 
 interface Props {
   to: "/library" | "/settings";
@@ -16,9 +16,8 @@ export function SectionLink(section: Props) {
     shouldThrow: false,
     select: () => true,
   });
-  const returnHref = useReturnHref();
   const { label, icon } = isOpen ? back : section;
-  const link = isOpen ? <Link to="." href={returnHref} /> : <Link to={section.to} />;
+  const link = isOpen ? <ReturnLink /> : <Link to={section.to} />;
 
   return (
     <Tooltip.Root>
