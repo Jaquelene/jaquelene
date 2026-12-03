@@ -23,7 +23,7 @@ import { DeleteDocumentsDialog } from "#renderer/documents/delete-documents-dial
 import { DocumentDialog } from "#renderer/documents/document-dialog.tsx";
 import { useApplyInterfaceSize } from "#renderer/preferences/interface-size.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
-import { useSettingsShortcut } from "#renderer/settings/use-settings-shortcut.ts";
+import { settingsShortcut, useSettingsShortcut } from "#renderer/settings/use-settings-shortcut.ts";
 import { UpdateAnnouncement } from "#renderer/updater/update-announcement.ts";
 import { UpdateButton } from "#renderer/updater/update-button.tsx";
 
@@ -53,7 +53,12 @@ export function AppShell() {
           </Shell.SidebarContent>
           <Shell.SidebarFooter>
             <Nav.Root aria-label="App" className="flex">
-              <SectionLink to="/settings" label="Settings" icon={Settings01Icon} />
+              <SectionLink
+                to="/settings"
+                label="Settings"
+                icon={Settings01Icon}
+                shortcut={settingsShortcut}
+              />
               <SectionLink to="/library" label="Library" icon={BookOpen01Icon} />
             </Nav.Root>
             <UpdateButton />
