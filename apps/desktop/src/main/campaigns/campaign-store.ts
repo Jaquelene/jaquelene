@@ -95,6 +95,7 @@ export class CampaignStore extends Context.Service<
         `,
       });
 
+      const announceDocumentChange = SubscriptionRef.update(changeCount, (count) => count + 1);
       const documentSummaries = (chatId: string) => runQuery(findSummaries(chatId));
 
       const appendDocuments = (chatId: string, documents: ReadonlyArray<CampaignDocument>) =>
@@ -143,13 +144,10 @@ export class CampaignStore extends Context.Service<
           sql`
             UPDATE campaign_documents SET name = ${name}, text = ${text}
             WHERE chat_id = ${chatId} AND document_id = ${id}
-          `.pipe(
-            Effect.andThen(SubscriptionRef.update(changeCount, (count) => count + 1)),
-            runQuery,
-          ),
+          `.pipe(Effect.andThen(announceDocumentChange), runQuery),
         addDocuments: (chatId, documents) =>
           appendDocuments(chatId, documents).pipe(
-            Effect.andThen(SubscriptionRef.update(changeCount, (count) => count + 1)),
+            Effect.andThen(announceDocumentChange),
             sql.withTransaction,
             runQuery,
           ),

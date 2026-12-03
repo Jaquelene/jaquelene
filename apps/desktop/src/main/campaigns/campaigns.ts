@@ -54,11 +54,11 @@ export class Campaigns extends Context.Service<
             ),
         addDocument: Effect.fnUntraced(function* (chatId, documentId) {
           const presentIds = (yield* campaignStore.documentSummaries(chatId)).map(({ id }) => id);
-          const added = yield* documentStore.followLinks([documentId], presentIds);
-          if (added.length === 0) return;
+          const newDocuments = yield* documentStore.followLinks([documentId], presentIds);
+          if (newDocuments.length === 0) return;
           yield* campaignStore.addDocuments(
             chatId,
-            added.map((document) => ({ ...document, role: "linked" })),
+            newDocuments.map((document) => ({ ...document, role: "linked" })),
           );
         }),
         start: Effect.fnUntraced(function* (title, setup) {
