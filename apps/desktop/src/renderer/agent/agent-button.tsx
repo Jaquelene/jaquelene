@@ -17,7 +17,8 @@ export function AgentButton() {
   const { isOpen } = useStore(agentPanel);
 
   useWindowKeyDown((event) => {
-    if (!isCommandKey(event) || event.key !== shortcutKey || event.altKey || event.shiftKey) return;
+    const { key, altKey, shiftKey, repeat } = event;
+    if (!isCommandKey(event) || key !== shortcutKey || altKey || shiftKey || repeat) return;
     event.preventDefault();
     toggleAgentPanel();
   });

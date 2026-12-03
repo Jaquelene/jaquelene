@@ -1,12 +1,8 @@
 import { useRef } from "react";
 import { useWindowKeyDown } from "#renderer/use-window-key-down.ts";
 
-const scopeAttribute = "data-escape-scope";
-
-export const escapeScope = { [scopeAttribute]: "" };
-
-function findScope(node: EventTarget | null) {
-  return node instanceof Element ? node.closest(`[${scopeAttribute}]`) : null;
+function findDialog(node: EventTarget | null) {
+  return node instanceof Element ? node.closest("[role=dialog]") : null;
 }
 
 export function useEscape<T extends HTMLElement>(onEscape: () => void) {
@@ -14,7 +10,7 @@ export function useEscape<T extends HTMLElement>(onEscape: () => void) {
 
   useWindowKeyDown((event) => {
     if (event.key !== "Escape" || event.isComposing || event.repeat) return;
-    if (findScope(event.target) === findScope(anchor.current)) onEscape();
+    if (findDialog(event.target) === findDialog(anchor.current)) onEscape();
   });
 
   return anchor;

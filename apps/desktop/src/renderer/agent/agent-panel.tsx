@@ -12,7 +12,7 @@ import { AgentConversation, useAgentChat } from "#renderer/agent/agent-conversat
 import { agentPanel, changeAgentPanel } from "#renderer/agent/agent-panel-state.ts";
 import type { ComposerHandle } from "#renderer/chats/composer.tsx";
 import { useStore } from "#renderer/store.ts";
-import { escapeScope, useEscape } from "#renderer/use-escape.ts";
+import { useEscape } from "#renderer/use-escape.ts";
 
 export function AgentPanel() {
   const { isOpen } = useStore(agentPanel);
@@ -29,7 +29,7 @@ function FloatingAgent({ isOpen }: { isOpen: boolean }) {
 
   const isReplying = conversation?.messages.at(-1)?.status === "streaming";
   const escapeAnchor = useEscape<HTMLElement>(() => {
-    if (isOpen && !isReplying) changeAgentPanel({ isOpen: false });
+    if (!isReplying) changeAgentPanel({ isOpen: false });
   });
 
   useEffect(() => {
@@ -44,7 +44,6 @@ function FloatingAgent({ isOpen }: { isOpen: boolean }) {
   return (
     <section
       ref={escapeAnchor}
-      {...escapeScope}
       role="dialog"
       aria-label="Agent"
       inert={!isOpen}
