@@ -15,7 +15,7 @@ export interface Top {
 export interface TopHandle {
   set: (value: string) => void;
   replace: (from: number, to: number, text: string) => void;
-  enter: () => void;
+  enter: (x: number) => void;
   undo: () => void;
   redo: () => void;
 }
@@ -145,8 +145,10 @@ function replace(view: EditorView, from: number, to: number, text: string) {
   view.focus();
 }
 
-function enter(view: EditorView) {
-  view.dispatch({ selection: { anchor: 0 }, scrollIntoView: true });
+function enter(view: EditorView, x: number) {
+  const start = view.coordsAtPos(0);
+  const anchor = start ? view.posAtCoords({ x, y: (start.top + start.bottom) / 2 }, false) : 0;
+  view.dispatch({ selection: { anchor }, scrollIntoView: true });
   view.focus();
 }
 
