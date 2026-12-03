@@ -2,7 +2,7 @@ import { Effect, Option, type Redacted, Schema } from "effect";
 import { HttpClientRequest, HttpClientResponse } from "effect/http";
 import type { Account } from "./account.ts";
 import { Effort } from "./effort.ts";
-import { asRequestError } from "./error.ts";
+import { asRequestError, failWithResponse } from "./error.ts";
 import { send } from "./request.ts";
 
 const chatEndpoint = "/api/v1/chat/completions";
@@ -82,9 +82,8 @@ const fetchModels = Effect.fnUntraced(function* (
   key: Redacted.Redacted,
 ) {
   const response = yield* send(HttpClientRequest.get(path, { urlParams }), key);
-  const { data } = yield* HttpClientResponse.filterStatusOk(response).pipe(
-    Effect.flatMap(HttpClientResponse.schemaBodyJson(ModelsResponse)),
-  );
+  if (response.status !== 200) return yield* failWithResponse(response);
+  const { data } = yield* HttpClientResponse.schemaBodyJson(ModelsResponse)(response);
   return data.flatMap((model) => Option.toArray(decodeModel(model)));
 });
 
