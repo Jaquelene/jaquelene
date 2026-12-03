@@ -29,6 +29,7 @@ import { type FollowLink, type LinkChip, linkChips } from "#markdown/editor/link
 import { linkDecorations, unstyledLinkMarks } from "#markdown/editor/link-decorations.ts";
 import { linkOpening } from "#markdown/editor/link-opening.ts";
 import { pendingInserts } from "#markdown/editor/pending-inserts.ts";
+import { enterTop, exitTop } from "#markdown/editor/top-edge.ts";
 import { type Trigger, triggers } from "#markdown/editor/triggers.ts";
 import { type MarkdownLink, markdownSyntax } from "#markdown/syntax.ts";
 
@@ -77,30 +78,6 @@ function submitOnEnter(submit: () => void) {
   return Prec.high(keymap.of([{ any: handleKey }]));
 }
 
-function exitTop(exit: () => void) {
-  function exitWhen(atTop: (view: EditorView, head: number) => boolean) {
-    return (view: EditorView) => {
-      const { main } = view.state.selection;
-      if (!main.empty || !atTop(view, main.head)) return false;
-      exit();
-      return true;
-    };
-  }
-
-  function onFirstVisualLine(view: EditorView, head: number) {
-    const here = view.coordsAtPos(head);
-    const start = view.coordsAtPos(0);
-    return Boolean(here && start && here.top < start.bottom);
-  }
-
-  return Prec.high(
-    keymap.of([
-      { key: "Backspace", run: exitWhen((_view, head) => head === 0) },
-      { key: "ArrowUp", run: exitWhen(onFirstVisualLine) },
-    ]),
-  );
-}
-
 function toDocument(text: string) {
   return Text.of(text.split(/\r\n?|\n/));
 }
@@ -108,6 +85,7 @@ function toDocument(text: string) {
 export interface MarkdownEditorHandle {
   getElement: () => HTMLElement | null;
   focus: () => void;
+  enterTop: (carried?: string) => void;
   setText: (text: string) => void;
 }
 
@@ -131,7 +109,7 @@ interface Props {
   embedRenderer?: EmbedRenderer;
   onChange: (text: string) => void;
   onSubmit?: () => void;
-  onExitTop?: () => void;
+  onExitTop?: (carried: string) => void;
 }
 
 export function MarkdownEditor({
@@ -159,7 +137,7 @@ export function MarkdownEditor({
   const TriggerMenu = trigger && triggerMenus[trigger.opener];
   const handleChange = useEffectEvent(onChange);
   const handleSubmit = useEffectEvent(() => onSubmit?.());
-  const handleExitTop = useEffectEvent(() => onExitTop?.());
+  const handleExitTop = useEffectEvent((carried: string) => onExitTop?.(carried));
   const isChip = useEffectEvent((link: MarkdownLink) => Boolean(renderLink?.(link)));
   const followLink = useEffectEvent<FollowLink>((link, element) => onFollowLink?.(link, element));
   const isEmbed = useEffectEvent((url: string) => Boolean(embedRenderer?.recognizes(url)));
@@ -193,7 +171,7 @@ export function MarkdownEditor({
               })
             : [],
           onSubmit ? submitOnEnter(() => handleSubmit()) : [],
-          onExitTop ? exitTop(() => handleExitTop()) : [],
+          onExitTop ? exitTop((carried) => handleExitTop(carried)) : [],
           variants[variant],
           writing,
           placeholder ? showPlaceholder(placeholder) : [],
@@ -238,6 +216,9 @@ export function MarkdownEditor({
     () => ({
       getElement: () => editor.current?.contentDOM ?? null,
       focus: () => editor.current?.focus(),
+      enterTop: (carried) => {
+        if (editor.current) enterTop(editor.current, carried);
+      },
       setText,
     }),
     [],
@@ -245,7 +226,7 @@ export function MarkdownEditor({
 
   return (
     <>
-      <div ref={host} className={cn("markdown-editor", className)} />
+      <div ref={host} className={cn("markdown-editor", className)} data-variant={variant} />
       {chips.map(({ key, link, element }) => createPortal(renderLink?.(link), element, key))}
       {embedHosts.map(({ key, embed, element }) =>
         createPortal(embedRenderer?.render(embed), element, key),

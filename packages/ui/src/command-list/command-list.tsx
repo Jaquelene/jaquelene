@@ -52,7 +52,7 @@ export function CommandList({
       <Autocomplete.Input
         aria-label={placeholder}
         placeholder={placeholder}
-        className="h-14 w-full bg-transparent px-5 text-base outline-none placeholder:text-muted"
+        className="h-14 w-full bg-transparent px-5 text-base outline-none"
       />
       <Autocomplete.Empty className="px-5 pb-4 text-muted empty:hidden">
         {emptyMessage}

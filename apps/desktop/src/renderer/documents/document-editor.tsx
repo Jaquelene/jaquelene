@@ -1,6 +1,7 @@
 import { embedOpener, MarkdownEditor, type MarkdownEditorHandle } from "@jaquelene/markdown/editor";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { type KeyboardEvent, useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
 import { defaultDocumentName } from "#bridge/documents.ts";
 import { DocumentLinkMenu } from "#renderer/documents/document-link-menu.tsx";
 import { renderDocumentChip, useFollowDocumentLink } from "#renderer/documents/document-link.tsx";
@@ -46,19 +47,34 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
     [openDocument],
   );
 
-  function handleNameKeyDown(event: KeyboardEvent) {
-    const modified = event.shiftKey || event.altKey || event.metaKey || event.ctrlKey;
-    const leaves = event.key === "Enter" || (event.key === "ArrowDown" && !modified);
-    if (event.nativeEvent.isComposing || !leaves) return;
-    event.preventDefault();
-    editor.current?.focus();
+  function rename(newName: string) {
+    openDocument.set({ ...openDocument.get(), name: newName });
   }
 
-  function focusNameEnd() {
+  function splitName({ value, selectionStart, selectionEnd }: HTMLInputElement) {
+    rename(value.slice(0, selectionStart ?? value.length));
+    editor.current?.enterTop(value.slice(selectionEnd ?? value.length));
+  }
+
+  function handleNameKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing) return;
+    const modified = event.shiftKey || event.altKey || event.metaKey || event.ctrlKey;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      splitName(event.currentTarget);
+    } else if (event.key === "ArrowDown" && !modified) {
+      event.preventDefault();
+      editor.current?.enterTop();
+    }
+  }
+
+  function joinName(carried: string) {
     const input = nameInput.current;
     if (!input) return;
+    const joint = input.value.length;
+    if (carried) flushSync(() => rename(input.value + carried));
     input.focus();
-    input.setSelectionRange(input.value.length, input.value.length);
+    input.setSelectionRange(joint, joint);
   }
 
   return (
@@ -78,9 +94,7 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
               className="document-name bg-transparent font-medium outline-none"
               placeholder={defaultDocumentName}
               value={name}
-              onChange={(event) =>
-                openDocument.set({ ...openDocument.get(), name: event.currentTarget.value })
-              }
+              onChange={(event) => rename(event.currentTarget.value)}
               onKeyDown={handleNameKeyDown}
             />
             <MarkdownEditor
@@ -96,7 +110,7 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
               embedRenderer={imageEmbeds}
               defaultValue={text}
               onChange={(newText) => openDocument.set({ ...openDocument.get(), text: newText })}
-              onExitTop={focusNameEnd}
+              onExitTop={joinName}
             />
           </ScrollArea>
         </div>

@@ -33,16 +33,6 @@ interface Sizes {
   readonly details: number;
 }
 
-function usePanel(preference: Store<boolean>, docks: boolean) {
-  const [isPinned, setPinned] = useLocalPreference(preference);
-  const [isFloating, setFloating] = useState(false);
-
-  return {
-    isOpen: docks ? isPinned : isFloating,
-    setOpen: (open: boolean) => (docks ? setPinned(open) : setFloating(open)),
-  };
-}
-
 interface Props {
   label: string;
   openPreference: Store<boolean>;
@@ -70,17 +60,18 @@ export function SidePanelLayout({
   const [width, setWidth] = useLocalPreference(agentWidthPreference);
   const [focusesAgent, setFocusesAgent] = useState(false);
 
-  const agentDocks = sizes !== undefined && sizes.available >= sizes.content + width;
-  const agent = usePanel(agentOpenPreference, agentDocks);
-  const agentInsets = agentDocks && agent.isOpen;
+  const [isAgentOpen, setAgentOpen] = useLocalPreference(agentOpenPreference);
   const detailsDocks =
     sizes !== undefined &&
-    sizes.available - (agentInsets ? width : 0) >= sizes.content + sizes.details;
-  const detailsPanel = usePanel(openPreference, detailsDocks);
-  const detailsInsets = detailsDocks && detailsPanel.isOpen;
+    sizes.available - (isAgentOpen ? width : 0) >= sizes.content + sizes.details;
+  const [isDetailsPinned, setDetailsPinned] = useLocalPreference(openPreference);
+  const [isDetailsFloating, setDetailsFloating] = useState(false);
+  const isDetailsOpen = detailsDocks ? isDetailsPinned : isDetailsFloating;
+  const setDetailsOpen = detailsDocks ? setDetailsPinned : setDetailsFloating;
+  const detailsInsets = detailsDocks && isDetailsOpen;
 
-  const [hasOpenedAgent, setHasOpenedAgent] = useState(agent.isOpen);
-  if (agent.isOpen && !hasOpenedAgent) setHasOpenedAgent(true);
+  const [hasOpenedAgent, setHasOpenedAgent] = useState(isAgentOpen);
+  if (isAgentOpen && !hasOpenedAgent) setHasOpenedAgent(true);
 
   useLayoutEffect(() => {
     const { current: available } = page;
@@ -109,9 +100,9 @@ export function SidePanelLayout({
   }, []);
 
   function toggleAgent() {
-    if (agent.isOpen) return agent.setOpen(false);
+    if (isAgentOpen) return setAgentOpen(false);
     flushSync(() => {
-      agent.setOpen(true);
+      setAgentOpen(true);
       setFocusesAgent(true);
     });
     composer.current?.focus();
@@ -119,7 +110,7 @@ export function SidePanelLayout({
 
   useAgentHost(toggleAgent);
 
-  const agentInset = agentInsets ? `var(${agentWidthProperty})` : "0px";
+  const agentInset = isAgentOpen ? `var(${agentWidthProperty})` : "0px";
   const style: CSSProperties & Record<`--${string}`, string> = {
     [agentWidthProperty]: `${width}px`,
     "--agent-inset": agentInset,
@@ -138,31 +129,31 @@ export function SidePanelLayout({
               label={label}
               icon={PanelRightIcon}
               aria-controls={detailsId}
-              aria-expanded={detailsPanel.isOpen}
-              onClick={() => detailsPanel.setOpen(!detailsPanel.isOpen)}
+              aria-expanded={isDetailsOpen}
+              onClick={() => setDetailsOpen(!isDetailsOpen)}
             />
             <SidePanelToggle
               label="Agent"
               icon={Navigation03Icon}
               shortcut={agentShortcut}
               aria-controls={agentId}
-              aria-expanded={agent.isOpen}
+              aria-expanded={isAgentOpen}
               onClick={toggleAgent}
             />
           </HeaderActions>
           <aside
             id={detailsId}
             aria-label={label}
-            inert={!detailsPanel.isOpen}
-            className={`pointer-events-none absolute top-3 right-[calc(var(--agent-inset)+var(--spacing)*3)] z-10 grid w-side-panel gap-2 transition-[right,translate] ${motion} [&_button]:pointer-events-auto ${detailsPanel.isOpen ? "" : "translate-x-side-panel-inset"}`}
+            inert={!isDetailsOpen}
+            className={`pointer-events-none absolute top-3 right-[calc(var(--agent-inset)+var(--spacing)*3)] z-10 grid w-side-panel gap-2 transition-[right,translate] ${motion} [&_button]:pointer-events-auto ${isDetailsOpen ? "" : "translate-x-side-panel-inset"}`}
           >
             {details}
           </aside>
           <aside
             id={agentId}
             aria-label="Agent"
-            inert={!agent.isOpen}
-            className={`absolute inset-y-0 right-0 z-20 flex w-(--agent-pane-width) max-w-full flex-col transition-transform ${motion} ${agent.isOpen ? "" : "translate-x-full"} ${agentDocks ? "border-l border-line bg-(--current-surface)" : "surface-overlay"}`}
+            inert={!isAgentOpen}
+            className={`absolute inset-y-0 right-0 z-20 flex w-(--agent-pane-width) max-w-full flex-col transition-transform ${motion} ${isAgentOpen ? "" : "translate-x-full"} border-l border-line bg-(--current-surface)`}
           >
             {hasOpenedAgent && (
               <AgentPanel

@@ -54,6 +54,7 @@
   --color-bubble: var(--theme-bubble);
   --color-foreground: var(--theme-foreground);
   --color-muted: var(--theme-muted);
+  --color-placeholder: --alpha(var(--theme-muted) / 45%);
   --color-track: var(--theme-track);
   --color-link: var(--theme-link);
   --color-accent: var(--theme-accent);
@@ -206,6 +207,10 @@
 
   :focus-visible {
     @apply outline-2 outline-accent;
+  }
+
+  ::placeholder {
+    @apply text-placeholder;
   }
 
   :is(
