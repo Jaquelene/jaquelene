@@ -9,14 +9,11 @@ import {
 
 export function PaletteButton({ mode }: { mode: CommandPaletteMode }) {
   const { key, label, icon } = commandPaletteModes[mode];
-  const shortcut = commandShortcut(key.toUpperCase());
-
   return (
     <TooltipButton
       label={label}
-      shortcut={shortcut.label}
+      shortcut={commandShortcut(key.toUpperCase())}
       side="bottom"
-      aria-keyshortcuts={shortcut.aria}
       onClick={() => openCommandPalette(mode)}
     >
       <HugeiconsIcon icon={icon} />
