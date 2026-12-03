@@ -23,7 +23,14 @@ export class CampaignStore extends Context.Service<
     readonly documentChanges: (
       chatId: string,
     ) => Stream.Stream<ReadonlyArray<CampaignDocumentSummary>>;
+    readonly documentSummaries: (
+      chatId: string,
+    ) => Effect.Effect<ReadonlyArray<CampaignDocumentSummary>>;
     readonly getDocument: (chatId: string, id: string) => Effect.Effect<Document | null>;
+    readonly addDocuments: (
+      chatId: string,
+      documents: ReadonlyArray<CampaignDocument>,
+    ) => Effect.Effect<void>;
     readonly saveDocument: (chatId: string, document: Document) => Effect.Effect<void>;
     readonly create: (
       chatId: string,
@@ -79,6 +86,20 @@ export class CampaignStore extends Context.Service<
       });
 
       const documents = (chatId: string) => runQuery(findDocuments(chatId));
+      const documentSummaries = (chatId: string) => runQuery(findSummaries(chatId));
+
+      const appendDocuments = (chatId: string, documents: ReadonlyArray<CampaignDocument>) =>
+        Effect.forEach(
+          documents,
+          ({ id, name, text, role }) => sql`
+            INSERT INTO campaign_documents (chat_id, document_id, position, role, name, text)
+            SELECT ${chatId}, ${id}, COALESCE(MAX(position) + 1, 0), ${role}, ${name}, ${text}
+            FROM campaign_documents
+            WHERE chat_id = ${chatId}
+            ON CONFLICT DO NOTHING
+          `,
+          { discard: true },
+        );
 
       return CampaignStore.of({
         covers: SubscriptionRef.changes(coverCount).pipe(
@@ -98,9 +119,10 @@ export class CampaignStore extends Context.Service<
           ),
         setups: runQuery(findSetups(undefined)),
         documents,
+        documentSummaries,
         documentChanges: (chatId) =>
           SubscriptionRef.changes(changeCount).pipe(
-            Stream.mapEffect(() => runQuery(findSummaries(chatId))),
+            Stream.mapEffect(() => documentSummaries(chatId)),
             Stream.changes,
           ),
         getDocument: (chatId, id) =>
@@ -116,16 +138,18 @@ export class CampaignStore extends Context.Service<
             Effect.andThen(SubscriptionRef.update(changeCount, (count) => count + 1)),
             runQuery,
           ),
+        addDocuments: (chatId, documents) =>
+          appendDocuments(chatId, documents).pipe(
+            Effect.andThen(SubscriptionRef.update(changeCount, (count) => count + 1)),
+            sql.withTransaction,
+            runQuery,
+          ),
         create: (chatId, setup, documents) =>
-          Effect.gen(function* () {
-            yield* Effect.forEach(
-              documents,
-              ({ id, ...document }, position) =>
-                sql`INSERT INTO campaign_documents ${sql.insert({ ...document, chatId, documentId: id, position })}`,
-              { discard: true },
-            );
-            yield* sql`INSERT INTO campaign_setups ${sql.insert(setup)}`;
-          }).pipe(sql.withTransaction, runQuery),
+          appendDocuments(chatId, documents).pipe(
+            Effect.andThen(sql`INSERT INTO campaign_setups ${sql.insert(setup)}`),
+            sql.withTransaction,
+            runQuery,
+          ),
       });
     }),
   );

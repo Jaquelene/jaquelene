@@ -44,4 +44,5 @@ export class CampaignRpcs extends RpcGroup.make(
     success: Schema.NullOr(Document),
   }),
   Rpc.make("SaveCampaignDocument", { payload: { chatId: Schema.String, ...Document.fields } }),
+  Rpc.make("AddCampaignDocument", { payload: { chatId: Schema.String, id: Schema.String } }),
 ) {}
