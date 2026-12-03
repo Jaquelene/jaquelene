@@ -1,9 +1,16 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
+import { ChatKind } from "#bridge/chats.ts";
 import { ModelChoice } from "#bridge/providers.ts";
 
 export const UsageRange = Schema.Literals(["sevenDays", "thirtyDays", "allTime"]);
 export type UsageRange = typeof UsageRange.Type;
+
+export const UsageSource = Schema.Literals(["all", ...ChatKind.literals]);
+export type UsageSource = typeof UsageSource.Type;
+
+export const UsageFilter = Schema.Struct({ range: UsageRange, source: UsageSource });
+export type UsageFilter = typeof UsageFilter.Type;
 
 export const FailureReason = Schema.Literals([
   "setup",
@@ -60,7 +67,7 @@ export type ReplyUsage = typeof ReplyUsage.Type;
 
 export class UsageRpcs extends RpcGroup.make(
   Rpc.make("WatchUsage", {
-    payload: { range: UsageRange },
+    payload: UsageFilter,
     success: Schema.NullOr(UsageSummary),
     stream: true,
   }),
