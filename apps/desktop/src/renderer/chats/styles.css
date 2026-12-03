@@ -17,7 +17,7 @@
   line-height: var(--chat-leading);
 }
 
-[data-chat-font] {
+[data-chat-scope] {
   --chat-leading: 1.6;
   --chat-line: calc(var(--chat-text-size) * var(--chat-leading));
   --chat-block: calc(var(--chat-line) * 2 / 3);

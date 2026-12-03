@@ -47,7 +47,12 @@ interface Props extends ComponentProps<"div"> {
 export function ChatDisplayScope({ display, ...props }: Props) {
   return (
     <ChatDisplayContext value={display}>
-      <div {...props} data-chat-font={display.font} data-chat-text-size={display.textSize} />
+      <div
+        {...props}
+        data-chat-scope=""
+        data-chat-font={display.font}
+        data-chat-text-size={display.textSize}
+      />
     </ChatDisplayContext>
   );
 }
