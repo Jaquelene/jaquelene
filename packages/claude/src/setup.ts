@@ -23,6 +23,10 @@ const AuthStatus = Schema.fromJsonString(
   Schema.Struct({ loggedIn: Schema.Boolean, subscriptionType: Schema.optional(Schema.String) }),
 );
 
+export function hasPlan({ subscriptionType }: { readonly subscriptionType?: string }) {
+  return subscriptionType !== undefined;
+}
+
 function isSupported(output: string) {
   const version = /(\d+)\.(\d+)\.(\d+)/.exec(output)?.slice(1).map(Number) ?? [];
   const difference = minimumVersion.map((part, index) => (version[index] ?? -1) - part);
@@ -64,8 +68,6 @@ export const readAccount = Effect.fnUntraced(function* (options: ClaudeOptions) 
     Effect.flatMap(Schema.decodeUnknownEffect(AuthStatus)),
     Effect.mapError(() => new ClaudeError({ reason: "Failed" })),
   );
-  const account: ClaudeAccount | null = status.loggedIn
-    ? { isOnPlan: status.subscriptionType !== undefined }
-    : null;
+  const account: ClaudeAccount | null = status.loggedIn ? { isOnPlan: hasPlan(status) } : null;
   return account;
 });

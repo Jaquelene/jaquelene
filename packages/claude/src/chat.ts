@@ -2,7 +2,7 @@ import type { SDKMessage, SDKResultMessage } from "@anthropic-ai/claude-agent-sd
 import { Effect, Stream } from "effect";
 import { ClaudeError, fromAssistantError } from "./error.ts";
 import { openSession, type Session, type ToolServer } from "./session.ts";
-import { type ClaudeOptions, findExecutable } from "./setup.ts";
+import { type ClaudeOptions, findExecutable, hasPlan } from "./setup.ts";
 
 const maxConversations = 20;
 const toolNamePattern = /^mcp__(.+?)__(.+)$/;
@@ -138,12 +138,12 @@ export function makeStreamChat(options: ClaudeOptions) {
         instructions: withHistory(instructions, history),
         toolServer,
       });
-      const { subscriptionType } = yield* session.account.pipe(Effect.onError(() => session.close));
+      const account = yield* session.account.pipe(Effect.onError(() => session.close));
       const opened: Conversation = {
         session,
         instructions,
         history,
-        isOnPlan: subscriptionType !== undefined,
+        isOnPlan: hasPlan(account),
         cost: 0,
       };
       return opened;

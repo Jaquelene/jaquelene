@@ -1,19 +1,13 @@
-import { mkdir } from "node:fs/promises";
 import {
   CodexError,
   type CodexErrorReason,
   type CodexModel,
   makeCodexClient,
 } from "@jaquelene/codex/client";
-import { Effect, Scope, Stream } from "effect";
-import { ChildProcessSpawner } from "effect/process";
+import { Effect } from "effect";
 import type { Capability } from "#bridge/providers.ts";
 import { type ReplyFailure, sharedFailures } from "#main/providers/chat-provider.ts";
 import { makeHarnessProvider, toHarnessModel } from "#main/providers/harness.ts";
-import { loginShellEnv } from "#main/shell-env.ts";
-import { dataPath } from "#main/storage/data-file.ts";
-
-const workingFolder = "codex";
 
 const modelActions: Partial<Record<CodexErrorReason, string>> = {
   NotInstalled: "Install Codex to use your ChatGPT plan",
@@ -52,32 +46,16 @@ function toModel(model: CodexModel) {
   });
 }
 
-export const makeCodexProvider = Effect.gen(function* () {
-  const scope = yield* Effect.scope;
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-
-  const client = yield* Effect.cached(
+export const makeCodexProvider = makeHarnessProvider({
+  name: "Codex",
+  folder: "codex",
+  connect: ({ cwd, env }) => makeCodexClient({ command: "codex", cwd, env }),
+  models: ({ isSignedIn, listModels }) =>
     Effect.gen(function* () {
-      const cwd = dataPath(workingFolder);
-      yield* Effect.promise(() => mkdir(cwd, { recursive: true }));
-      return yield* makeCodexClient({ command: "codex", cwd, env: yield* loginShellEnv });
-    }).pipe(
-      Scope.provide(scope),
-      Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
-    ),
-  );
-
-  return yield* makeHarnessProvider({
-    name: "Codex",
-    models: Effect.gen(function* () {
-      const { isSignedIn, listModels } = yield* client;
       if (!(yield* isSignedIn)) return yield* new CodexError({ reason: "SignedOut" });
       return (yield* listModels).map(toModel);
     }),
-    modelActions,
-    failures,
-    detailedFailures: ["Blocked", "Failed"],
-    streamChat: (request) =>
-      Stream.unwrap(Effect.map(client, ({ streamChat }) => streamChat(request))),
-  });
+  modelActions,
+  failures,
+  detailedFailures: ["Blocked", "Failed"],
 });

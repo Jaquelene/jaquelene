@@ -1,4 +1,6 @@
-import { Effect, FiberHandle, Schedule, Stream, SubscriptionRef } from "effect";
+import { mkdir } from "node:fs/promises";
+import { Effect, FiberHandle, Schedule, Scope, Stream, SubscriptionRef } from "effect";
+import { ChildProcessSpawner } from "effect/process";
 import { type Capability, Effort, type Model, type ModelsState } from "#bridge/providers.ts";
 import {
   type ChatProvider,
@@ -7,6 +9,8 @@ import {
   type ReplyFailure,
   type RequestMessage,
 } from "#main/providers/chat-provider.ts";
+import { loginShellEnv } from "#main/shell-env.ts";
+import { dataPath } from "#main/storage/data-file.ts";
 import type { Usage } from "#main/usage/usage-store.ts";
 
 const toolServerName = "jaquelene";
@@ -62,15 +66,27 @@ interface HarnessError<Reason extends string> {
   readonly detail?: string;
 }
 
-export interface Harness<Reason extends string> {
-  readonly name: string;
-  readonly models: Effect.Effect<ReadonlyArray<Model>, HarnessError<Reason>>;
-  readonly modelActions: Partial<Record<Reason, string>>;
-  readonly failures: Record<Reason, ReplyFailure>;
-  readonly detailedFailures: ReadonlyArray<Reason>;
+interface HarnessClient<Reason extends string> {
   readonly streamChat: (
     request: HarnessRequest,
   ) => Stream.Stream<HarnessEvent, HarnessError<Reason>>;
+}
+
+interface HarnessSetup {
+  readonly cwd: string;
+  readonly env: Readonly<Record<string, string | undefined>>;
+}
+
+export interface Harness<Client extends HarnessClient<Reason>, Reason extends string> {
+  readonly name: string;
+  readonly folder: string;
+  readonly connect: (
+    setup: HarnessSetup,
+  ) => Effect.Effect<Client, never, Scope.Scope | ChildProcessSpawner.ChildProcessSpawner>;
+  readonly models: (client: Client) => Effect.Effect<ReadonlyArray<Model>, HarnessError<Reason>>;
+  readonly modelActions: Partial<Record<NoInfer<Reason>, string>>;
+  readonly failures: Record<NoInfer<Reason>, ReplyFailure>;
+  readonly detailedFailures: ReadonlyArray<NoInfer<Reason>>;
 }
 
 export function toHarnessModel(
@@ -124,12 +140,27 @@ function toReplyEvents(event: HarnessEvent): ReadonlyArray<ReplyEvent> {
   }
 }
 
-export const makeHarnessProvider = <Reason extends string>(harness: Harness<Reason>) =>
+export const makeHarnessProvider = <Client extends HarnessClient<Reason>, Reason extends string>(
+  harness: Harness<Client, Reason>,
+) =>
   Effect.gen(function* () {
+    const scope = yield* Effect.scope;
+    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const updating = yield* FiberHandle.make();
     const state = yield* SubscriptionRef.make<ModelsState>({ _tag: "Loading" });
 
-    const load = harness.models.pipe(
+    const client = yield* Effect.cached(
+      Effect.gen(function* () {
+        const cwd = dataPath(harness.folder);
+        yield* Effect.promise(() => mkdir(cwd, { recursive: true }));
+        return yield* harness.connect({ cwd, env: yield* loginShellEnv });
+      }).pipe(
+        Scope.provide(scope),
+        Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+      ),
+    );
+
+    const load = Effect.flatMap(client, harness.models).pipe(
       Effect.map((models): ModelsState => ({ _tag: "Ready", models })),
       Effect.catch(({ reason }) => {
         const message = harness.modelActions[reason];
@@ -162,22 +193,24 @@ export const makeHarnessProvider = <Reason extends string>(harness: Harness<Reas
         ),
       ),
       reply: ({ chatId, model, effort, messages, tools }) =>
-        harness
-          .streamChat({
-            conversationId: chatId,
-            model,
-            effort,
-            toolServer: tools && {
-              name: toolServerName,
-              url: tools.server.url,
-              headers: tools.server.headersFor(chatId),
-            },
-            ...toConversation(messages),
-          })
-          .pipe(
-            Stream.mapError(toReplyError),
-            Stream.flatMap((event) => Stream.fromIterable(toReplyEvents(event))),
+        Stream.unwrap(
+          Effect.map(client, ({ streamChat }) =>
+            streamChat({
+              conversationId: chatId,
+              model,
+              effort,
+              toolServer: tools && {
+                name: toolServerName,
+                url: tools.server.url,
+                headers: tools.server.headersFor(chatId),
+              },
+              ...toConversation(messages),
+            }),
           ),
+        ).pipe(
+          Stream.mapError(toReplyError),
+          Stream.flatMap((event) => Stream.fromIterable(toReplyEvents(event))),
+        ),
     };
     return provider;
   });

@@ -1,14 +1,8 @@
-import { mkdir } from "node:fs/promises";
 import { ClaudeError, type ClaudeErrorReason, makeClaudeClient } from "@jaquelene/claude/client";
-import { Effect, Scope, Stream } from "effect";
-import { ChildProcessSpawner } from "effect/process";
+import { Effect } from "effect";
 import type { Pricing } from "#bridge/providers.ts";
 import { type ReplyFailure, sharedFailures } from "#main/providers/chat-provider.ts";
 import { makeHarnessProvider, toHarnessModel } from "#main/providers/harness.ts";
-import { loginShellEnv } from "#main/shell-env.ts";
-import { dataPath } from "#main/storage/data-file.ts";
-
-const workingFolder = "claude";
 
 const modelActions: Partial<Record<ClaudeErrorReason, string>> = {
   NotInstalled: "Install Claude Code to use your Claude plan or API key",
@@ -37,25 +31,12 @@ const failures: Record<ClaudeErrorReason, ReplyFailure> = {
   Failed: { reason: "other", message: "Claude Code couldn’t finish this reply." },
 };
 
-export const makeClaudeProvider = Effect.gen(function* () {
-  const scope = yield* Effect.scope;
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-
-  const client = yield* Effect.cached(
+export const makeClaudeProvider = makeHarnessProvider({
+  name: "Claude Code",
+  folder: "claude",
+  connect: makeClaudeClient,
+  models: ({ account, listModels }) =>
     Effect.gen(function* () {
-      const cwd = dataPath(workingFolder);
-      yield* Effect.promise(() => mkdir(cwd, { recursive: true }));
-      return yield* makeClaudeClient({ cwd, env: yield* loginShellEnv });
-    }).pipe(
-      Scope.provide(scope),
-      Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
-    ),
-  );
-
-  return yield* makeHarnessProvider({
-    name: "Claude Code",
-    models: Effect.gen(function* () {
-      const { account, listModels } = yield* client;
       const signedIn = yield* account;
       if (!signedIn) return yield* new ClaudeError({ reason: "SignedOut" });
       const pricing: Pricing = { _tag: signedIn.isOnPlan ? "Subscription" : "PayPerUse" };
@@ -67,10 +48,7 @@ export const makeClaudeProvider = Effect.gen(function* () {
         }),
       );
     }),
-    modelActions,
-    failures,
-    detailedFailures: ["Failed"],
-    streamChat: (request) =>
-      Stream.unwrap(Effect.map(client, ({ streamChat }) => streamChat(request))),
-  });
+  modelActions,
+  failures,
+  detailedFailures: ["Failed"],
 });
