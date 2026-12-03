@@ -10,7 +10,11 @@ import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { useMemo, useState } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { agentChats } from "#renderer/agent/agent-chats.ts";
-import { agentPanel, changeAgentPanel } from "#renderer/agent/agent-panel-state.ts";
+import {
+  agentPanel,
+  type AgentPanelState,
+  changeAgentPanel,
+} from "#renderer/agent/agent-panel-state.ts";
 import { useViewedContext } from "#renderer/agent/use-viewed-context.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { ChatViewportContext } from "#renderer/chats/chat-viewport.ts";
@@ -32,20 +36,22 @@ function renderMessage(message: ChatMessage) {
 
 export function AgentPanel() {
   const { isOpen, isExpanded, chatId } = useStore(agentPanel);
+  return isOpen && <OpenAgentPanel isExpanded={isExpanded} chatId={chatId} />;
+}
+
+function OpenAgentPanel({ isExpanded, chatId }: Omit<AgentPanelState, "isOpen">) {
   const openChat = useMemo<ReadableStore<OpenChat | undefined>>(
     () => (chatId ? createOpenChat(chatId) : noChat),
     [chatId],
   );
   const conversation = useStore(openChat);
-  const messages = conversation?.chat.id === chatId ? conversation.messages : [];
+  const messages = conversation?.messages ?? [];
   const isReplying = messages.at(-1)?.status === "streaming";
   const modelSelection = useModelSelection("agent");
   const viewed = useViewedContext();
   const [dismissedKey, setDismissedKey] = useState<string>();
   const shared = viewed?.key === dismissedKey ? undefined : viewed;
   const [viewport, setViewport] = useState<HTMLElement | null>(null);
-
-  if (!isOpen) return null;
 
   return (
     <section
@@ -55,7 +61,7 @@ export function AgentPanel() {
     >
       <header className="flex h-11 shrink-0 items-center gap-1 border-b border-line pr-1.5 pl-3.5">
         <h2 className="min-w-0 flex-1 truncate font-medium">
-          {conversation?.chat.title || untitled}
+          {conversation?.chat.title ?? untitled}
         </h2>
         <AgentHistory />
         <TooltipButton
@@ -146,7 +152,7 @@ function AgentHistory() {
       <Menu.Content align="end" className="max-h-96 max-w-80 overflow-y-auto">
         {chats.map(({ id, title }) => (
           <Menu.Item key={id} onClick={() => changeAgentPanel({ chatId: id })}>
-            <span className="truncate">{title || untitled}</span>
+            <span className="truncate">{title}</span>
           </Menu.Item>
         ))}
       </Menu.Content>

@@ -1,9 +1,8 @@
 import { Effect } from "effect";
 import type { AgentContext } from "#bridge/agent.ts";
-import { createDocumentLinkReplacer, getDocumentName } from "#bridge/documents.ts";
+import { createDocumentLinkReplacer, type Document, getDocumentName } from "#bridge/documents.ts";
 import { AgentStore } from "#main/agent/agent-store.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
-import type { ChatContext } from "#main/chats/chat-contexts.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
 import { formatDocument } from "#main/documents/format-document.ts";
@@ -13,6 +12,10 @@ const instructions = `You are the agent in Jaquelene, an app for roleplaying wit
 You can't change documents or campaigns yourself. When you suggest a change, write it out in full so the user can copy it.`;
 
 const sharedIntro = "The user shared these with you:";
+
+function describeDocument(document: Document, replaceLinks: (text: string) => string) {
+  return formatDocument(getDocumentName(document), replaceLinks(document.text).trim());
+}
 
 export const makeAgentContexts = Effect.gen(function* () {
   const agentStore = yield* AgentStore;
@@ -28,9 +31,7 @@ export const makeAgentContexts = Effect.gen(function* () {
       ...campaignDocuments,
       ...(yield* documentStore.list),
     ]);
-    const documents = campaignDocuments.map((document) =>
-      formatDocument(getDocumentName(document), replaceLinks(document.text).trim()),
-    );
+    const documents = campaignDocuments.map((document) => describeDocument(document, replaceLinks));
     const messages = (yield* chatStore.messages(campaignId)).map(
       ({ role, text }) => `<message role="${role}">\n${replaceLinks(text).trim()}\n</message>`,
     );
@@ -49,9 +50,7 @@ export const makeAgentContexts = Effect.gen(function* () {
       ? describeCampaign(context.id)
       : Effect.map(
           documentStore.get(context.id),
-          (document) =>
-            document &&
-            formatDocument(getDocumentName(document), replaceLinks(document.text).trim()),
+          (document) => document && describeDocument(document, replaceLinks),
         );
 
   return Effect.fnUntraced(function* (chatId: string) {
@@ -60,12 +59,7 @@ export const makeAgentContexts = Effect.gen(function* () {
       describe(context, replaceLinks),
     );
     const described = shared.filter((text) => text !== null);
-    const context: ChatContext = {
-      background: [instructions, ...(described.length > 0 ? [sharedIntro, ...described] : [])].join(
-        "\n\n",
-      ),
-      replaceLinks,
-    };
-    return context;
+    const intro = described.length > 0 ? [sharedIntro] : [];
+    return { background: [instructions, ...intro, ...described].join("\n\n"), replaceLinks };
   });
 });
