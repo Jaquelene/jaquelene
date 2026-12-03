@@ -104,7 +104,7 @@ export const overallStatisticSections: ReadonlyArray<StatisticSection<OverallSta
     ],
   },
   {
-    title: "Writing",
+    title: "Campaign writing",
     statistics: [
       within("campaigns", yourMessages),
       within("campaigns", yourWords),

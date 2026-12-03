@@ -16,6 +16,7 @@ const sessionTimeout = Duration.toMillis("30 minutes");
 const wordPattern = /\S+/g;
 
 type EventAction = ChatActivity["action"] | "open";
+type ChatCounts = Record<ChatKind, number>;
 
 const Scope = Schema.Union([
   Schema.Struct({ chatId: Schema.String }),
@@ -94,12 +95,6 @@ export class Statistics extends Context.Service<
         `,
       });
 
-      const countChats = SqlSchema.findOne({
-        Request: ChatKind,
-        Result: Schema.Struct({ chats: Schema.Number }),
-        execute: (kind) => sql`SELECT COUNT(*) AS chats FROM chats WHERE kind = ${kind}`,
-      });
-
       const findToolStatistics = SqlSchema.findOne({
         Request: Schema.Void,
         Result: ToolStatistics,
@@ -108,7 +103,7 @@ export class Statistics extends Context.Service<
             SELECT
               step.value ->> '_tag' AS tool,
               step.value ->> 'status' AS status,
-              step.value ->> 'id' AS document_id,
+              json_array(step.value ->> 'campaignId', step.value ->> 'id') AS document,
               step.value ->> 'added' AS added,
               step.value ->> 'removed' AS removed
             FROM messages, json_each(messages.steps) AS step
@@ -119,7 +114,7 @@ export class Statistics extends Context.Service<
             COUNT(*) AS calls,
             COUNT(*) FILTER (WHERE status = 'failed') AS failed,
             COUNT(*) FILTER (WHERE status IN ('declined', 'blocked')) AS declined,
-            COUNT(DISTINCT document_id) FILTER (
+            COUNT(DISTINCT document) FILTER (
               WHERE tool = 'EditDocument' AND status = 'done'
             ) AS documents_edited,
             COUNT(*) FILTER (WHERE tool = 'CreateDocument' AND status = 'done') AS documents_created,
@@ -164,10 +159,8 @@ export class Statistics extends Context.Service<
           })),
         );
 
-      const loadKind = (kind: ChatKind) =>
-        Effect.all([countChats(kind), loadScope({ kind })]).pipe(
-          Effect.map(([{ chats }, statistics]) => ({ chats, ...statistics })),
-        );
+      const loadKind = (kind: ChatKind, chats: number) =>
+        Effect.map(loadScope({ kind }), (statistics) => ({ chats, ...statistics }));
 
       const loadStatistics = <A>(load: Effect.Effect<A, unknown>) =>
         load.pipe(
@@ -175,13 +168,14 @@ export class Statistics extends Context.Service<
           Effect.catch((error) => Effect.as(logFailure("Couldn't load statistics", error), null)),
         );
 
-      const loadOverall = loadStatistics(
-        Effect.all({
-          campaigns: loadKind("campaign"),
-          agent: loadKind("agent"),
-          tools: findToolStatistics(undefined),
-        }),
-      );
+      const loadOverall = (counts: ChatCounts) =>
+        loadStatistics(
+          Effect.all({
+            campaigns: loadKind("campaign", counts.campaign),
+            agent: loadKind("agent", counts.agent),
+            tools: findToolStatistics(undefined),
+          }),
+        );
 
       const loadLastPlayed = findLastPlayed(undefined).pipe(
         Effect.map((rows) => Object.fromEntries(rows.map((row) => [row.chatId, row.playedAt]))),
@@ -201,11 +195,11 @@ export class Statistics extends Context.Service<
           ),
         );
 
-      const chatCount = Stream.zipLatestWith(
+      const chatCounts = Stream.zipLatestWith(
         chats.changes("campaign"),
         chats.changes("agent"),
-        (campaigns, agent) => campaigns.length + agent.length,
-      ).pipe(Stream.changes, Stream.drop(1));
+        (campaign, agent): ChatCounts => ({ campaign: campaign.length, agent: agent.length }),
+      ).pipe(Stream.changesWith((a, b) => a.campaign === b.campaign && a.agent === b.agent));
 
       return Statistics.of({
         recordOpen: (chatId) => record(chatId, "open"),
@@ -213,10 +207,11 @@ export class Statistics extends Context.Service<
           watchChanges((id) => id === chatId).pipe(
             Stream.mapEffect(() => loadStatistics(loadScope({ chatId }))),
           ),
-        watchOverall: Stream.merge(
+        watchOverall: Stream.zipLatestWith(
+          chatCounts,
           watchChanges(() => true),
-          chatCount,
-        ).pipe(Stream.mapEffect(() => loadOverall)),
+          (counts) => counts,
+        ).pipe(Stream.mapEffect(loadOverall)),
         watchLastPlayed: watchChanges(() => true).pipe(Stream.mapEffect(() => loadLastPlayed)),
       });
     }),
