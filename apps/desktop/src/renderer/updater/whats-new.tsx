@@ -3,6 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Collapsible } from "@jaquelene/ui/collapsible";
 import { Item } from "@jaquelene/ui/item";
 import type { ReleaseNotes } from "#bridge/release-notes.ts";
+import { formatVersion } from "#renderer/updater/describe-status.ts";
 
 function ChangeList({ changes }: { changes: readonly string[] }) {
   return (
@@ -23,9 +24,9 @@ export function WhatsNew({ notes: { from, to, features, fixes }, installed = fal
   return (
     <section className="grid gap-4">
       <Item.Content>
-        <Item.Title>What’s new since {from}</Item.Title>
+        <Item.Title>What’s new since {formatVersion(from)}</Item.Title>
         <Item.Subtitle>
-          {installed ? "Updated" : "Update"} to {to}
+          {installed ? "Updated" : "Update"} to {formatVersion(to)}
         </Item.Subtitle>
       </Item.Content>
       {features.length > 0 ? (

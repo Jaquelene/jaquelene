@@ -13,6 +13,7 @@ const install = () => callBackend((backend) => backend.InstallUpdate());
 interface Action {
   label: string;
   run?: () => Promise<void>;
+  primary?: boolean;
 }
 
 function getAction(status: UpdateStatus): Action | undefined {
@@ -25,13 +26,13 @@ function getAction(status: UpdateStatus): Action | undefined {
     case "Checking":
       return { label: "Check for updates" };
     case "Available":
-      return { label: "Download update", run: download };
+      return { label: "Download update", run: download, primary: true };
     case "Downloading":
       return { label: `Downloading… ${Math.round(status.progress * 100)}%` };
     case "Preparing":
       return { label: "Preparing…" };
     case "Ready":
-      return { label: "Restart to update", run: install };
+      return { label: "Restart to update", run: install, primary: true };
     case "DownloadFailed":
     case "InstallFailed":
       return { label: "Try again", run: download };
@@ -44,6 +45,7 @@ export function UpdateAction({ status }: { status: UpdateStatus }) {
 
   return (
     <Button
+      variant={action.primary ? "accent" : "control"}
       disabled={!action.run}
       focusableWhenDisabled
       onClick={action.run}
