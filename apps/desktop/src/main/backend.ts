@@ -97,6 +97,7 @@ const layerHandlers = BackendRpcs.toLayer(
       SaveDocument: (document) => documentStore.save(document),
       CountLinkingDocuments: ({ documentIds }) => documentStore.countLinkingDocuments(documentIds),
       DeleteDocuments: ({ documentIds }) => documentStore.delete(documentIds),
+      MoveDocuments: ({ documentIds, folder }) => documentStore.move(documentIds, folder),
       WatchDiskTraces: () => diskTraces,
       ShowDiskTrace: ({ path }) => showDiskTrace(path),
       GetReleaseNotes: ({ from, to }) => changelog.getReleaseNotes(from, to),

@@ -141,6 +141,10 @@ const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE usage ADD COLUMN failure_reason TEXT`;
   }),
+  "0004_document_folders": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE documents ADD COLUMN folder TEXT`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

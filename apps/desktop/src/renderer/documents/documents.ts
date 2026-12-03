@@ -11,14 +11,14 @@ export interface OpenDocument extends AutosavedStore<Document> {
   readonly source: DocumentSource;
 }
 
+export const documents = createLiveValue((backend) => backend.WatchDocuments());
+
 export const librarySource: DocumentSource = {
   key: "library",
-  summaries: createLiveValue((backend) => backend.WatchDocuments()),
+  summaries: documents,
   get: (id, signal) => callBackend((backend) => backend.GetDocument({ id }), signal),
   save: (document) => callBackend((backend) => backend.SaveDocument(document)),
 };
-
-export const documents = librarySource.summaries;
 
 export function documentLink(documentId: string) {
   return linkOptions({ to: "/library/documents/$documentId", params: { documentId } });
@@ -93,6 +93,15 @@ export function createDraftDocument(onCreate?: (documentId: string) => void) {
   });
   unsavedDocuments.add(draft);
   return id;
+}
+
+export function moveDocuments(documentIds: readonly string[], folder: string | null) {
+  callBackend((backend) => backend.MoveDocuments({ documentIds, folder })).catch(() =>
+    toasts.add({
+      title:
+        documentIds.length === 1 ? "Couldn’t move the document" : "Couldn’t move the documents",
+    }),
+  );
 }
 
 export async function deleteDocuments(documentIds: string[]) {
