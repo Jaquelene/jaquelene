@@ -1,4 +1,3 @@
-import { toasts } from "@jaquelene/ui/toast";
 import type { ChatKind } from "#bridge/chats.ts";
 import {
   type CompactionSettings,
@@ -9,26 +8,19 @@ import {
 } from "#bridge/compaction.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
-import type { Store } from "#renderer/store.ts";
+import { createSettingsFields } from "#renderer/preferences/settings-fields.ts";
 
 const saved = createLiveValue((backend) => backend.WatchCompactionSettings());
 
 export const loadCompactionSettings = saved.load;
 
-function current() {
-  return saved.get() ?? defaultCompactionSettings;
-}
-
-function field<Key extends keyof CompactionSettings>(key: Key): Store<CompactionSettings[Key]> {
-  return {
-    get: () => current()[key],
-    subscribe: saved.subscribe,
-    set: (value) =>
-      void callBackend((backend) =>
-        backend.SetCompactionSettings({ settings: { ...current(), [key]: value } }),
-      ).catch(() => toasts.add({ title: "Couldn’t change compaction" })),
-  };
-}
+const field = createSettingsFields(
+  saved,
+  defaultCompactionSettings,
+  (settings: CompactionSettings) =>
+    callBackend((backend) => backend.SetCompactionSettings({ settings })),
+  "Couldn’t change compaction",
+);
 
 export const compactionEnabled = field("enabled");
 export const compactionThreshold = field("threshold");
