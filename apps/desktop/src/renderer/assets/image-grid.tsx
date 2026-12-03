@@ -4,10 +4,11 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { ContextMenu } from "@jaquelene/ui/context-menu";
 import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
-import { type KeyboardEvent, type MouseEvent, type ReactNode, useRef } from "react";
+import { type KeyboardEvent, type MouseEvent, type ReactNode, type Ref, useRef } from "react";
 import type { Asset } from "#bridge/assets.ts";
 import { assetUrl, getImageName } from "#renderer/assets/assets.ts";
 import { type Box, findNeighbor, justify } from "#renderer/assets/justify.ts";
+import { findItemId } from "#renderer/items/selectable-row.tsx";
 import type { SelectOptions } from "#renderer/items/selection.ts";
 import { OptionsMenu } from "#renderer/options-menu.tsx";
 import { useElementWidth } from "#renderer/use-element-width.ts";
@@ -21,8 +22,8 @@ function aspectOf({ width, height }: Asset) {
   return width > 0 && height > 0 ? Math.min(3, Math.max(0.5, width / height)) : 1;
 }
 
-function findTile(target: EventTarget) {
-  return target instanceof Element ? target.closest<HTMLElement>("[data-tile-index]") : null;
+export function findTileButton(container: Element, assetId: string) {
+  return container.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(assetId)}"] > button`);
 }
 
 interface Props {
@@ -32,6 +33,8 @@ interface Props {
   onDeselect?: () => void;
   onOpen?: (assetId: string) => void;
   renderMenu?: (image: Asset) => ReactNode;
+  listRef?: Ref<HTMLDivElement>;
+  tileRef?: (tile: HTMLDivElement) => () => void;
 }
 
 export function ImageGrid({
@@ -41,40 +44,40 @@ export function ImageGrid({
   onDeselect,
   onOpen,
   renderMenu,
+  listRef,
+  tileRef,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const width = useElementWidth(container);
   const { boxes, height } = justify(images.map(aspectOf), { width, ...layout });
 
   function handleKeyDown(event: KeyboardEvent) {
-    const tile = findTile(event.target);
-    if (!tile || event.altKey || isCommandKey(event)) return;
-    const index = Number(tile.dataset.tileIndex);
-    const image = images[index];
-    if (event.key === "Enter" && image && onOpen) {
+    const assetId = findItemId(event.target);
+    if (assetId === undefined || event.altKey || isCommandKey(event)) return;
+    if (event.key === "Enter" && onOpen) {
       event.preventDefault();
-      onOpen(image.id);
+      onOpen(assetId);
       return;
     }
+    const index = images.findIndex(({ id }) => id === assetId);
     const neighbor = findNeighbor(boxes, index, event.key);
     const target = neighbor === undefined ? undefined : images[neighbor];
     if (!target) return;
     event.preventDefault();
-    container.current
-      ?.querySelector<HTMLElement>(`[data-tile-index="${neighbor}"] button`)
-      ?.focus();
+    if (container.current) findTileButton(container.current, target.id)?.focus();
     onSelect(target.id, { extend: event.shiftKey, toggle: false });
   }
 
   function handleClick(event: MouseEvent) {
     const { target, currentTarget } = event;
     const isBackground =
-      target instanceof Node && currentTarget.contains(target) && !findTile(target);
+      target instanceof Node && currentTarget.contains(target) && findItemId(target) === undefined;
     if (isBackground && !event.shiftKey && !isCommandKey(event)) onDeselect?.();
   }
 
   return (
     <ScrollArea
+      ref={listRef}
       className="min-h-0 flex-1"
       contentClassName="p-3"
       onKeyDown={handleKeyDown}
@@ -87,7 +90,7 @@ export function ImageGrid({
             box && (
               <ImageTile
                 key={image.id}
-                index={index}
+                tileRef={tileRef}
                 image={image}
                 box={box}
                 isSelected={selectedIds.has(image.id)}
@@ -104,7 +107,7 @@ export function ImageGrid({
 }
 
 interface TileProps {
-  index: number;
+  tileRef: ((tile: HTMLDivElement) => () => void) | undefined;
   image: Asset;
   box: Box;
   isSelected: boolean;
@@ -113,7 +116,7 @@ interface TileProps {
   menu: ReactNode;
 }
 
-function ImageTile({ index, image, box, isSelected, onSelect, onOpen, menu }: TileProps) {
+function ImageTile({ tileRef, image, box, isSelected, onSelect, onOpen, menu }: TileProps) {
   const name = getImageName(image);
 
   function selectIfUnselected() {
@@ -122,7 +125,8 @@ function ImageTile({ index, image, box, isSelected, onSelect, onOpen, menu }: Ti
 
   const tile = (
     <div
-      data-tile-index={index}
+      ref={tileRef}
+      data-item-id={image.id}
       className="group absolute"
       style={{ left: box.left, top: box.top, width: box.width }}
       onContextMenu={selectIfUnselected}
