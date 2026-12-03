@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import type { ComponentProps } from "react";
-import { menuSurface, popupItem } from "#ui/popup.ts";
+import { itemDetail, menuSurface, popupItem } from "#ui/popup.ts";
 import { ScrollArea } from "#ui/scroll-area/scroll-area.tsx";
 
 export function Root({ className, children, ...props }: ComponentProps<"div">) {
@@ -62,5 +62,5 @@ export function Option({ highlighted, onHighlight, className, ...props }: Option
 }
 
 export function Detail({ className, ...props }: ComponentProps<"span">) {
-  return <span {...props} className={cn("ml-auto shrink-0 pl-4 text-muted", className)} />;
+  return <span {...props} className={cn(itemDetail, className)} />;
 }
