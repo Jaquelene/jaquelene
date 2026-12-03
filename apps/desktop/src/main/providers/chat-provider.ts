@@ -104,6 +104,7 @@ export function getReplyResult(exit: Exit.Exit<unknown, unknown>): ReplyResult {
 
 export interface ChatProvider {
   readonly name: string;
+  readonly kind: "stateless" | "session";
   readonly models: Stream.Stream<ModelsState>;
   readonly reply: (request: ReplyRequest) => Stream.Stream<ReplyEvent, ReplyError>;
   readonly images?: ImageGenerator;

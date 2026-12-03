@@ -118,8 +118,9 @@ export class Compactor extends Context.Service<
         history,
       }: CompactionRequest) {
         const settings = yield* settingsStore.get;
+        const enabled = settings.enabled && providers[choice.provider].kind === "stateless";
         const written = history.filter(({ text }) => text !== "");
-        const resumed = settings.enabled
+        const resumed = enabled
           ? yield* resume(chatId, written)
           : { summary: null, history: written };
         const budget = makeBudget(
@@ -129,7 +130,7 @@ export class Compactor extends Context.Service<
         );
         const backgroundTokens = countTokens(context.background);
         const plan = (force: boolean) =>
-          settings.enabled
+          enabled
             ? planCompaction(
                 budget,
                 backgroundTokens + countTokens(resumed.summary ?? ""),
