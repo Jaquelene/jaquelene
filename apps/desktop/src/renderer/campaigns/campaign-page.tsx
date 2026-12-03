@@ -147,6 +147,7 @@ export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
           details={
             <CampaignDetails
               campaignId={chatId}
+              documentSource={documentSource}
               messages={messages}
               usage={usage}
               statistics={statistics}
