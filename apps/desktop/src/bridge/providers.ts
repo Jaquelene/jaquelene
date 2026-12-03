@@ -58,9 +58,13 @@ export const ModelsState = Schema.Union([
 ]);
 export type ModelsState = typeof ModelsState.Type;
 
+export const ProviderKind = Schema.Literals(["stateless", "session"]);
+export type ProviderKind = typeof ProviderKind.Type;
+
 export const Provider = Schema.Struct({
   id: ProviderId,
   name: Schema.String,
+  kind: ProviderKind,
   models: ModelsState,
 });
 export type Provider = typeof Provider.Type;
