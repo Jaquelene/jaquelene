@@ -79,6 +79,10 @@ const layerHandlers = BackendRpcs.toLayer(
       AnswerApproval: ({ id, allow }) => approvals.answer(id, allow),
       AddAsset: ({ bytes }) => assets.add(bytes),
       StartCampaign: ({ title, ...setup }) => campaigns.start(title, setup),
+      WatchCampaignDocuments: ({ chatId }) => campaignStore.documentChanges(chatId),
+      GetCampaignDocument: ({ chatId, id }) => campaignStore.getDocument(chatId, id),
+      SaveCampaignDocument: ({ chatId, ...document }) =>
+        campaignStore.saveDocument(chatId, document),
       WatchChats: ({ kind }) => chats.changes(kind),
       WatchChat: ({ chatId }) => chats.watch(chatId),
       SendMessage: ({ chatId, ...message }) => chats.send(chatId, message),

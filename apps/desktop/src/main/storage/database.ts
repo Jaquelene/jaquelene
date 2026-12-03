@@ -133,7 +133,11 @@ const migrations = Migrator.fromRecord({
       )
     `;
   }),
-  "0002_assets": Effect.gen(function* () {
+  "0002_usage_outcome": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE usage ADD COLUMN outcome TEXT`;
+  }),
+  "0003_assets": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`
       CREATE TABLE assets (

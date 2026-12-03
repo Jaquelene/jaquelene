@@ -4,7 +4,12 @@ import { type KeyboardEvent, useEffect, useRef } from "react";
 import { defaultDocumentName } from "#bridge/documents.ts";
 import { DocumentLinkMenu } from "#renderer/documents/document-link-menu.tsx";
 import { renderDocumentChip, useFollowDocumentLink } from "#renderer/documents/document-link.tsx";
-import { onDocumentChange, type OpenDocument } from "#renderer/documents/documents.ts";
+import { DocumentSourceContext } from "#renderer/documents/document-source.ts";
+import {
+  librarySource,
+  onDocumentChange,
+  type OpenDocument,
+} from "#renderer/documents/documents.ts";
 import { EditingDocumentId } from "#renderer/documents/editing-document-id.ts";
 import { documentLinkOpener, slashOpener } from "#renderer/editor/openers.ts";
 import { SlashMenu } from "#renderer/editor/slash-menu.tsx";
@@ -22,12 +27,12 @@ interface Props {
 export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
   const { id, name, text } = useStore(openDocument);
   const editor = useRef<MarkdownEditorHandle>(null);
-  const followDocumentLink = useFollowDocumentLink();
+  const followDocumentLink = useFollowDocumentLink(openDocument.source);
 
   useEffect(
     () =>
       onDocumentChange((document) => {
-        if (document.id !== openDocument.get().id) return;
+        if (openDocument.source !== librarySource || document.id !== openDocument.get().id) return;
         openDocument.set(document);
         editor.current?.setText(document.text);
       }),
@@ -41,40 +46,42 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
   }
 
   return (
-    <EditingDocumentId value={id}>
-      <div className="flex h-full flex-col">
-        <SaveError autosave={openDocument} />
-        <ScrollArea
-          className="document-viewport flex-1"
-          contentClassName="document flex min-h-full flex-col"
-          data-scroll-restoration-id={scrollId}
-        >
-          <input
-            autoFocus={autoFocus === "name"}
-            aria-label="Name"
-            className="document-name bg-transparent font-medium outline-none placeholder:text-muted"
-            placeholder={defaultDocumentName}
-            value={name}
-            onChange={(event) =>
-              openDocument.set({ ...openDocument.get(), name: event.currentTarget.value })
-            }
-            onKeyDown={handleNameKeyDown}
-          />
-          <MarkdownEditor
-            ref={editor}
-            autoFocus={autoFocus === "text"}
-            className="flex-1"
-            label="Text"
-            variant="document"
-            placeholder={`Start writing, type ${documentLinkOpener} to link a document or ${slashOpener} for commands…`}
-            triggerMenus={triggerMenus}
-            renderLink={renderDocumentChip}
-            onFollowLink={followDocumentLink}
-            defaultValue={text}
-            onChange={(newText) => openDocument.set({ ...openDocument.get(), text: newText })}
-          />
-        </ScrollArea>
-      </div>
-    </EditingDocumentId>
+    <DocumentSourceContext value={openDocument.source}>
+      <EditingDocumentId value={id}>
+        <div className="flex h-full flex-col">
+          <SaveError autosave={openDocument} />
+          <ScrollArea
+            className="document-viewport flex-1"
+            contentClassName="document flex min-h-full flex-col"
+            data-scroll-restoration-id={scrollId}
+          >
+            <input
+              autoFocus={autoFocus === "name"}
+              aria-label="Name"
+              className="document-name bg-transparent font-medium outline-none placeholder:text-muted"
+              placeholder={defaultDocumentName}
+              value={name}
+              onChange={(event) =>
+                openDocument.set({ ...openDocument.get(), name: event.currentTarget.value })
+              }
+              onKeyDown={handleNameKeyDown}
+            />
+            <MarkdownEditor
+              ref={editor}
+              autoFocus={autoFocus === "text"}
+              className="flex-1"
+              label="Text"
+              variant="document"
+              placeholder={`Start writing, type ${documentLinkOpener} to link a document or ${slashOpener} for commands…`}
+              triggerMenus={triggerMenus}
+              renderLink={renderDocumentChip}
+              onFollowLink={followDocumentLink}
+              defaultValue={text}
+              onChange={(newText) => openDocument.set({ ...openDocument.get(), text: newText })}
+            />
+          </ScrollArea>
+        </div>
+      </EditingDocumentId>
+    </DocumentSourceContext>
   );
 }
