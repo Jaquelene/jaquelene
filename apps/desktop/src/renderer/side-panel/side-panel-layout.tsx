@@ -158,7 +158,7 @@ export function SidePanelLayout({
             id={detailsId}
             aria-label={label}
             inert={!detailsPanel.isOpen}
-            className={`pointer-events-none absolute top-3 right-[calc(var(--agent-inset)+var(--spacing)*3)] z-10 grid w-side-panel gap-2 transition-[right,translate,opacity] ${motion} [&_button]:pointer-events-auto ${detailsPanel.isOpen ? "" : "translate-x-side-panel-inset opacity-0"}`}
+            className={`pointer-events-none absolute top-3 right-[calc(var(--agent-inset)+var(--spacing)*3)] z-10 grid w-side-panel gap-2 transition-[right,translate] ${motion} [&_button]:pointer-events-auto ${detailsPanel.isOpen ? "" : "translate-x-side-panel-inset"}`}
           >
             {details}
           </aside>
@@ -166,7 +166,7 @@ export function SidePanelLayout({
             id={agentId}
             aria-label="Agent"
             inert={!agent.isOpen}
-            className={`absolute inset-y-0 right-0 z-20 flex w-(--agent-pane-width) max-w-full flex-col transition-transform ${motion} ${agent.isOpen ? "" : "translate-x-full"} ${agentDocks ? "border-l border-line" : "surface-overlay"}`}
+            className={`absolute inset-y-0 right-0 z-20 flex w-(--agent-pane-width) max-w-full flex-col transition-transform ${motion} ${agent.isOpen ? "" : "translate-x-full"} ${agentDocks ? "border-l border-line bg-(--current-surface)" : "surface-overlay"}`}
           >
             {hasOpenedAgent && (
               <AgentPanel composer={composer} shared={shared} autoFocus={focusesAgent} />

@@ -3,6 +3,7 @@ import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
 import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Chip } from "@jaquelene/ui/chip";
+import { IconButton } from "@jaquelene/ui/icon-button";
 import type { AgentContext } from "#bridge/agent.ts";
 import { defaultDocumentName, getDocumentName } from "#bridge/documents.ts";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
@@ -32,14 +33,13 @@ export function ContextChip({ context, onRemove }: Props) {
 
   return (
     <Chip icon={<HugeiconsIcon icon={icons[context._tag]} />} label={name} className="h-6">
-      <button
-        type="button"
+      <IconButton
         aria-label={`Don’t share ${name}`}
-        className="interactive-quiet -mr-0.5 grid size-4 shrink-0 place-items-center rounded-sm [&_svg]:size-3"
+        className="-mr-1 size-5 [&_svg]:size-3"
         onClick={onRemove}
       >
         <HugeiconsIcon icon={Cancel01Icon} />
-      </button>
+      </IconButton>
     </Chip>
   );
 }

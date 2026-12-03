@@ -3,6 +3,7 @@ import Clock01Icon from "@hugeicons-pro/core-stroke-rounded/Clock01Icon";
 import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Menu } from "@jaquelene/ui/menu";
+import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { useNavigate } from "@tanstack/react-router";
 import type { Ref } from "react";
@@ -70,12 +71,14 @@ function AgentHistory() {
           </TooltipButton>
         }
       />
-      <Menu.Content align="end" className="max-h-96 max-w-80 overflow-y-auto">
-        {chats.map(({ id, title }) => (
-          <Menu.Item key={id} onClick={() => panelChatId.set(id)}>
-            <span className="truncate">{title}</span>
-          </Menu.Item>
-        ))}
+      <Menu.Content align="end" className="max-w-80 p-0">
+        <ScrollArea className="max-h-96" contentClassName="p-1">
+          {chats.map(({ id, title }) => (
+            <Menu.Item key={id} onClick={() => panelChatId.set(id)}>
+              <span className="truncate">{title}</span>
+            </Menu.Item>
+          ))}
+        </ScrollArea>
       </Menu.Content>
     </Menu.Root>
   );

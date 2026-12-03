@@ -100,18 +100,22 @@
 
 @utility surface-panel {
   @apply border border-line bg-surface shadow-xs;
+  --current-surface: var(--theme-surface);
 }
 
 @utility surface-raised {
   @apply border border-line bg-raised shadow-xs;
+  --current-surface: var(--theme-raised);
 }
 
 @utility surface-control {
   @apply border border-edge bg-control shadow-xs;
+  --current-surface: var(--theme-control);
 }
 
 @utility surface-overlay {
   @apply bg-overlay shadow-overlay;
+  --current-surface: var(--theme-overlay);
 }
 
 @utility outer-rounded-* {
