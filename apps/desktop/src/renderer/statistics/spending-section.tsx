@@ -6,10 +6,11 @@ import { sum } from "#renderer/usage/sum.ts";
 
 export function SpendingSection({ usage }: { usage: ChatUsage }) {
   const replies = useStore(usage) ?? [];
-  const costs = replies.flatMap(({ kind, cost }) =>
-    kind === "reply" && cost !== null ? [cost] : [],
-  );
-  const averageCost = costs.length === 0 ? "–" : formatCost(sum(costs) / costs.length);
+  const costs = new Map<string, number>();
+  for (const { kind, messageId, cost } of replies) {
+    if (kind === "reply" && cost !== null) costs.set(messageId, (costs.get(messageId) ?? 0) + cost);
+  }
+  const averageCost = costs.size === 0 ? "–" : formatCost(sum([...costs.values()]) / costs.size);
 
   return (
     <StatisticRows
