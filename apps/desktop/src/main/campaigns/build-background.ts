@@ -1,5 +1,6 @@
 import { getDocumentName } from "#bridge/documents.ts";
 import type { CampaignDocument } from "#main/campaigns/campaign-store.ts";
+import { formatDocument } from "#main/documents/format-document.ts";
 
 export function buildBackground(
   campaignDocuments: readonly CampaignDocument[],
@@ -10,7 +11,7 @@ export function buildBackground(
       const text = replaceLinks(document.text).trim();
       if (text === "") return [];
       if (document.role === "instructions") return text;
-      return `<document name=${JSON.stringify(getDocumentName(document))}>\n${text}\n</document>`;
+      return formatDocument(getDocumentName(document), text);
     })
     .join("\n\n");
 }

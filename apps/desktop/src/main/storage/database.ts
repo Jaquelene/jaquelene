@@ -166,6 +166,17 @@ const migrations = Migrator.fromRecord({
       yield* sql`UPDATE ${sql(table)} SET text = replace(text, '](note:', '](document:')`;
     }
   }),
+  "0009_agent": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE chats ADD COLUMN kind TEXT NOT NULL DEFAULT 'campaign'`;
+    yield* sql`
+      CREATE TABLE agent_context (
+        chat_id TEXT NOT NULL REFERENCES chats (id) ON DELETE CASCADE,
+        context TEXT NOT NULL,
+        PRIMARY KEY (chat_id, context)
+      )
+    `;
+  }),
 });
 
 const eraseOldDeletedData = Effect.gen(function* () {

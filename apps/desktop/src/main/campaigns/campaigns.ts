@@ -51,7 +51,7 @@ export class Campaigns extends Context.Service<
               ...document,
               role: getRole(document.id, setup),
             }));
-          const chat: Chat = { id: randomUUID(), title, choice: null };
+          const chat: Chat = { id: randomUUID(), kind: "campaign", title, choice: null };
           const messages =
             openingText === ""
               ? []

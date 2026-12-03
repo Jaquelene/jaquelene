@@ -29,7 +29,7 @@ const reply: ChatMessage = {
 const draft = createStore("");
 
 export function ChatPreview() {
-  const modelSelection = useModelSelection();
+  const modelSelection = useModelSelection("campaign");
 
   return (
     <div inert className="rounded-xl border border-line p-4">

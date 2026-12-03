@@ -1,0 +1,47 @@
+import RoboticIcon from "@hugeicons-pro/core-stroke-rounded/RoboticIcon";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { commandShortcut, isCommandKey } from "@jaquelene/ui/keyboard";
+import { Tooltip } from "@jaquelene/ui/tooltip";
+import { agentPanel, changeAgentPanel } from "#renderer/agent/agent-panel-state.ts";
+import { useStore } from "#renderer/store.ts";
+import { useWindowKeyDown } from "#renderer/use-window-key-down.ts";
+
+const shortcutKey = "j";
+const shortcut = commandShortcut(shortcutKey.toUpperCase());
+
+function toggleAgentPanel() {
+  changeAgentPanel({ isOpen: !agentPanel.get().isOpen });
+}
+
+export function AgentButton() {
+  const { isOpen } = useStore(agentPanel);
+
+  useWindowKeyDown((event) => {
+    if (!isCommandKey(event) || event.key !== shortcutKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    toggleAgentPanel();
+  });
+
+  return (
+    <Tooltip.Root>
+      <Tooltip.Trigger
+        render={
+          <button
+            type="button"
+            aria-expanded={isOpen}
+            aria-keyshortcuts={shortcut.aria}
+            className="interactive-quiet window-no-drag order-last flex h-7 items-center gap-1.5 rounded-lg px-2.5 aria-expanded:bg-fill aria-expanded:text-foreground"
+            onClick={toggleAgentPanel}
+          />
+        }
+      >
+        <HugeiconsIcon icon={RoboticIcon} className="size-4" />
+        Agent
+      </Tooltip.Trigger>
+      <Tooltip.Content side="bottom">
+        {isOpen ? "Close the agent" : "Open the agent"}
+        <Tooltip.Shortcut>{shortcut.label}</Tooltip.Shortcut>
+      </Tooltip.Content>
+    </Tooltip.Root>
+  );
+}

@@ -60,12 +60,12 @@ export function Composer({ ref, draft, modelSelection, autoFocus, onSend, onStop
     void stop();
   }
 
-  useEscape(() => {
+  const escapeAnchor = useEscape<HTMLDivElement>(() => {
     if (onStop) stopAndFocus();
   });
 
   return (
-    <div className="grid gap-2">
+    <div ref={escapeAnchor} className="grid gap-2">
       <ComposerBox
         editor={editor}
         draft={draft}

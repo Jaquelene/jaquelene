@@ -6,10 +6,14 @@ import { RpcServer } from "effect/rpc";
 import { ipcMain, type IpcMainEvent } from "electron";
 import { connectChannel } from "#bridge/channel.ts";
 import { BackendRpcs } from "#bridge/rpc.ts";
-import { layerCampaignContexts } from "#main/campaigns/campaign-contexts.ts";
+import { Agent } from "#main/agent/agent.ts";
+import { makeAgentContexts } from "#main/agent/agent-contexts.ts";
+import { AgentStore } from "#main/agent/agent-store.ts";
+import { makeCampaignContexts } from "#main/campaigns/campaign-contexts.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { Campaigns } from "#main/campaigns/campaigns.ts";
 import { Changelog } from "#main/changelog/changelog.ts";
+import { ChatContexts } from "#main/chats/chat-contexts.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { Chats } from "#main/chats/chats.ts";
 import { DraftStore } from "#main/chats/draft-store.ts";
@@ -29,6 +33,10 @@ const layerChildProcesses = NodeChildProcessSpawner.layer.pipe(
   Layer.provide([NodeFileSystem.layer, NodePath.layer]),
 );
 
+const layerChatContexts = Layer.effect(ChatContexts)(
+  Effect.all({ campaign: makeCampaignContexts, agent: makeAgentContexts }),
+);
+
 function listenForPorts(accept: (port: ServerPort) => void) {
   return listen(ipcMain, connectChannel, ({ ports: [port] }: IpcMainEvent) => {
     if (port) accept(port);
@@ -37,6 +45,7 @@ function listenForPorts(accept: (port: ServerPort) => void) {
 
 const layerHandlers = BackendRpcs.toLayer(
   Effect.gen(function* () {
+    const agent = yield* Agent;
     const campaigns = yield* Campaigns;
     const campaignStore = yield* CampaignStore;
     const changelog = yield* Changelog;
@@ -56,8 +65,9 @@ const layerHandlers = BackendRpcs.toLayer(
       SetOpenRouterZeroDataRetention: ({ enabled }) => openRouter.setZeroDataRetention(enabled),
       WatchProviders: () => watchProviders(chatProviders),
       GetCampaignSetups: () => campaignStore.setups,
+      SendAgentMessage: ({ chatId, ...message }) => agent.send(chatId, message),
       StartCampaign: ({ title, ...setup }) => campaigns.start(title, setup),
-      WatchChats: () => chats.changes,
+      WatchChats: ({ kind }) => chats.changes(kind),
       WatchChat: ({ chatId }) => chats.watch(chatId),
       SendMessage: ({ chatId, ...message }) => chats.send(chatId, message),
       EditMessage: ({ chatId, messageId, text }) => chats.edit(chatId, messageId, text),
@@ -91,10 +101,17 @@ const layerHandlers = BackendRpcs.toLayer(
 
 export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: true }).pipe(
   Layer.provide(layerHandlers),
-  Layer.provide([Campaigns.layer, Changelog.layer, DraftStore.layer, Theme.layer, Updater.layer]),
+  Layer.provide([
+    Agent.layer,
+    Campaigns.layer,
+    Changelog.layer,
+    DraftStore.layer,
+    Theme.layer,
+    Updater.layer,
+  ]),
   Layer.provide(Chats.layer),
-  Layer.provide([layerCampaignContexts, layerChatProviders]),
-  Layer.provide([CampaignStore.layer, ChatStore.layer, DocumentStore.layer]),
+  Layer.provide([layerChatContexts, layerChatProviders]),
+  Layer.provide([AgentStore.layer, CampaignStore.layer, ChatStore.layer, DocumentStore.layer]),
   Layer.provide([OpenRouter.layer, UsageStore.layer]),
   Layer.provide(layerDatabase),
   Layer.provide([FetchHttpClient.layer, layerChildProcesses]),

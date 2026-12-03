@@ -6,7 +6,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { CommandGroup } from "@jaquelene/ui/command-list";
 import { useNavigate } from "@tanstack/react-router";
 import { getDocumentName } from "#bridge/documents.ts";
-import { chats } from "#renderer/chats/chats.ts";
+import { campaigns } from "#renderer/campaigns/campaigns.ts";
 import type { CommandPaletteMode } from "#renderer/command-palette/command-palette-state.ts";
 import { documents } from "#renderer/documents/documents.ts";
 import { useOpenNewDocument } from "#renderer/documents/use-open-new-document.ts";
@@ -31,7 +31,7 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
     run: () =>
       void navigate({ to: "/library/documents/$documentId", params: { documentId: document.id } }),
   }));
-  const campaignCommands = (useStore(chats) ?? []).map((campaign) => ({
+  const campaignCommands = (useStore(campaigns) ?? []).map((campaign) => ({
     id: campaign.id,
     label: campaign.title,
     icon: <HugeiconsIcon icon={CompassIcon} />,

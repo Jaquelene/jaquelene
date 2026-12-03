@@ -1,4 +1,5 @@
 import { Context, type Effect } from "effect";
+import type { ChatKind } from "#bridge/chats.ts";
 
 export interface ChatContext {
   readonly background: string;
@@ -7,5 +8,5 @@ export interface ChatContext {
 
 export class ChatContexts extends Context.Service<
   ChatContexts,
-  { readonly get: (chatId: string) => Effect.Effect<ChatContext> }
+  Record<ChatKind, (chatId: string) => Effect.Effect<ChatContext>>
 >()("@jaquelene/desktop/ChatContexts") {}

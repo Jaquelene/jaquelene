@@ -9,6 +9,8 @@ import { Shell } from "@jaquelene/ui/shell";
 import { Toaster } from "@jaquelene/ui/toast";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Outlet, useMatches } from "@tanstack/react-router";
+import { AgentButton } from "#renderer/agent/agent-button.tsx";
+import { AgentPanel } from "#renderer/agent/agent-panel.tsx";
 import { HistoryControls } from "#renderer/app-shell/history-controls.tsx";
 import { PageTitle } from "#renderer/app-shell/page-title.tsx";
 import { findSection } from "#renderer/app-shell/section.ts";
@@ -59,7 +61,7 @@ export function AppShell() {
             <UpdateButton />
           </Shell.SidebarFooter>
         </Shell.Sidebar>
-        <Shell.Panel>
+        <Shell.Panel className="relative">
           <Shell.PanelHeader>
             <Tooltip.Root>
               <Tooltip.Trigger
@@ -79,10 +81,12 @@ export function AppShell() {
             </Tooltip.Root>
             <HistoryControls />
             <PageTitle />
+            <AgentButton />
           </Shell.PanelHeader>
           <Shell.PanelContent>
             <Outlet />
           </Shell.PanelContent>
+          <AgentPanel />
         </Shell.Panel>
       </Shell.Root>
       <CommandPalette />
