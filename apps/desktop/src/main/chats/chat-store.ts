@@ -74,7 +74,7 @@ export class ChatStore extends Context.Service<
       choice: ModelChoice,
     ) => Effect.Effect<ChatMessage>;
     readonly selectVersion: (chatId: string, messageId: string) => Effect.Effect<void>;
-    readonly trySaveReply: (reply: ChatMessage) => Effect.Effect<void, SqlError.SqlError>;
+    readonly trySaveReply: (reply: ChatMessage) => Effect.Effect<boolean, SqlError.SqlError>;
     readonly delete: (chatIds: ReadonlyArray<string>) => Effect.Effect<void>;
     readonly stopUnfinishedReplies: Effect.Effect<void>;
   }
@@ -251,7 +251,8 @@ export class ChatStore extends Context.Service<
             SET status = ${status}, thinking = ${thinking}, steps = ${encodeSteps(steps)},
               text = ${text}, error = ${error}
             WHERE id = ${id} AND status = 'streaming'
-          `.pipe(Effect.asVoid),
+            RETURNING id
+          `.pipe(Effect.map((rows) => rows.length > 0)),
         delete: (chatIds) =>
           sql`DELETE FROM chats WHERE ${sql.in("id", chatIds)}`.pipe(
             Effect.andThen(writeAheadLog.truncate),

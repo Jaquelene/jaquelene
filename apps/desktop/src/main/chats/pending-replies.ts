@@ -17,11 +17,11 @@ export const makePendingReplies = Effect.fnUntraced(function* (
     Effect.suspend(() => {
       const reply = replies.get(chatId);
       if (!reply || saved.has(reply)) return Effect.void;
-      return Effect.flatMap(store.trySaveReply(reply), () => {
+      return Effect.flatMap(store.trySaveReply(reply), (isUpdated) => {
         saved.add(reply);
         if (reply.status === "streaming") return Effect.void;
         if (replies.get(chatId) === reply) replies.delete(chatId);
-        return onFinished(chatId);
+        return isUpdated ? onFinished(chatId) : Effect.void;
       });
     });
 
