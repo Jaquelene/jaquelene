@@ -16,8 +16,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { type Asset, assetUrl, type NamedAsset } from "#bridge/assets.ts";
-import { addImageFiles, assets, importImages } from "#renderer/assets/assets.ts";
+import type { Asset, NamedAsset } from "#bridge/assets.ts";
+import { addImageFiles, assets, assetUrl, importImages } from "#renderer/assets/assets.ts";
 import { type Box, justify } from "#renderer/assets/justify.ts";
 import { search } from "#renderer/search.ts";
 import { useStore } from "#renderer/store.ts";
@@ -214,7 +214,6 @@ interface ImageTileProps {
 
 function ImageTile({ image, box, isSelected, onSelect, onPick }: ImageTileProps) {
   const name = image.name || "Untitled image";
-  const pixels = Math.max(box.width, box.height) * window.devicePixelRatio;
 
   return (
     <button
@@ -231,7 +230,7 @@ function ImageTile({ image, box, isSelected, onSelect, onPick }: ImageTileProps)
         style={{ height: box.height }}
       >
         <img
-          src={assetUrl(image.id, pixels)}
+          src={assetUrl(image.id, Math.max(box.width, box.height))}
           alt=""
           loading="lazy"
           decoding="async"

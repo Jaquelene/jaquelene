@@ -19,7 +19,7 @@ class PendingInserts {
     const { from, to } = view.state.selection.main;
     const range = { from, to };
     this.pending.add(range);
-    const ready = await insertion;
+    const ready = await insertion.catch(() => undefined);
     if (!this.pending.delete(range) || !ready) return;
     const { selection, scrollIntoView, ...spec } = ready(view.state, range.from, range.to);
     const isCaretThere = view.state.selection.main.to === range.to;

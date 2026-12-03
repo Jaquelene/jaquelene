@@ -10,12 +10,7 @@ import {
 } from "#markdown/editor/embeds/widget.ts";
 
 export { embedOpener } from "#markdown/editor/embeds/lines.ts";
-export {
-  type Embed,
-  embedControls,
-  type EmbedHost,
-  isOnEmbedControls,
-} from "#markdown/editor/embeds/widget.ts";
+export { type Embed, embedControls, type EmbedHost } from "#markdown/editor/embeds/widget.ts";
 export type { EmbedFiles } from "#markdown/editor/embeds/files.ts";
 
 const blockLine = Decoration.line({ class: "md-embed-line" });

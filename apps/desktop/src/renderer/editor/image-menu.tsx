@@ -1,8 +1,7 @@
 import FolderOpenIcon from "@hugeicons-pro/core-stroke-rounded/FolderOpenIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { insertEmbeds, type Trigger } from "@jaquelene/markdown/editor";
-import { assetUrl } from "#bridge/assets.ts";
-import { assets, importImages } from "#renderer/assets/assets.ts";
+import { assets, assetUrl, importImages } from "#renderer/assets/assets.ts";
 import { toImageLink } from "#renderer/editor/image-embeds.tsx";
 import { type Choice, TriggerMenu } from "#renderer/editor/trigger-menu.tsx";
 import { search } from "#renderer/search.ts";
@@ -25,7 +24,7 @@ export function ImageMenu({ trigger }: { trigger: Trigger }) {
     label: image.name,
     icon: (
       <img
-        src={assetUrl(image.id, thumbnailSize * window.devicePixelRatio)}
+        src={assetUrl(image.id, thumbnailSize)}
         alt=""
         decoding="async"
         className="size-5 shrink-0 rounded-sm bg-fill object-cover"

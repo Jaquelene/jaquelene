@@ -29,7 +29,11 @@ export type EmbedsField = StateField<Embeds>;
 function openingsIn(doc: Text, from: number, to: number) {
   const text = doc.sliceString(from, to);
   const openings: number[] = [];
-  for (let at = text.indexOf(embedOpener); at !== -1; at = text.indexOf(embedOpener, at + 2)) {
+  for (
+    let at = text.indexOf(embedOpener);
+    at !== -1;
+    at = text.indexOf(embedOpener, at + embedOpener.length)
+  ) {
     openings.push(from + at);
   }
   return openings;

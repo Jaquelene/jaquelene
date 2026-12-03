@@ -9,14 +9,8 @@ import { type Embed, embedControls, type EmbedRenderer } from "@jaquelene/markdo
 import { ContextMenu } from "@jaquelene/ui/context-menu";
 import { IconButton } from "@jaquelene/ui/icon-button";
 import { Menu } from "@jaquelene/ui/menu";
-import {
-  type Asset,
-  assetUrl,
-  findAssetId,
-  getAssetLink,
-  type NamedAsset,
-} from "#bridge/assets.ts";
-import { addImageFiles, assets } from "#renderer/assets/assets.ts";
+import { type Asset, findAssetId, getAssetLink, type NamedAsset } from "#bridge/assets.ts";
+import { addImageFiles, assets, assetUrl } from "#renderer/assets/assets.ts";
 import { imagePicker } from "#renderer/assets/image-picker.tsx";
 import { useStore } from "#renderer/store.ts";
 
@@ -77,7 +71,7 @@ function Picture({ image, label }: { image: Asset; label: string }) {
 
   return (
     <img
-      src={assetUrl(image.id, width * window.devicePixelRatio)}
+      src={assetUrl(image.id, width)}
       alt={label}
       decoding="async"
       className="max-w-full bg-fill object-contain"

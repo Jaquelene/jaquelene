@@ -1,7 +1,7 @@
 import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
-import { assetUrl } from "#bridge/assets.ts";
+import { assetUrl } from "#renderer/assets/assets.ts";
 import { CampaignCover } from "#renderer/campaigns/campaign-cover.tsx";
 import {
   chooseCampaignCover,
@@ -42,7 +42,7 @@ export function CampaignCoverDetails({ campaignId }: Props) {
         onClick={choose}
       >
         <img
-          src={assetUrl(coverId, previewWidth * window.devicePixelRatio)}
+          src={assetUrl(coverId, previewWidth)}
           alt=""
           decoding="async"
           className="aspect-video w-full object-cover"

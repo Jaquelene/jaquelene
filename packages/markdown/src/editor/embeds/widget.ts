@@ -1,5 +1,5 @@
 import { EditorView, WidgetType } from "@codemirror/view";
-import type { MarkdownLink } from "#markdown/syntax.ts";
+import { isSameLink, type MarkdownLink } from "#markdown/syntax.ts";
 
 export const embedControls = "data-embed-controls";
 
@@ -15,7 +15,6 @@ export interface EmbedActions {
 
 export interface Embed extends EmbedActions {
   link: MarkdownLink;
-  editor: HTMLElement;
 }
 
 export interface EmbedHost {
@@ -31,7 +30,7 @@ export interface EmbedHostOptions {
 
 export type ActionsOf = (view: EditorView, element: HTMLElement) => EmbedActions;
 
-export function isOnEmbedControls(target: EventTarget | null) {
+function isOnEmbedControls(target: EventTarget | null) {
   return target instanceof Element && target.closest(`[${embedControls}]`) !== null;
 }
 
@@ -54,13 +53,13 @@ export function createEmbedHosts(actionsOf: ActionsOf, { onMount, onUnmount }: E
   }
 
   function mount(view: EditorView, element: HTMLElement, link: MarkdownLink) {
-    const embed = { ...actionsOf(view, element), link, editor: view.contentDOM };
+    const embed = { ...actionsOf(view, element), link };
     element.style.setProperty("--md-embed-reserved", `${heightOf(link.url)}px`);
     element.addEventListener("mousedown", ({ button, target }) => {
       if (button === 2 || isOnEmbedControls(target)) embed.select();
     });
     element.addEventListener("keydown", (event) => {
-      if (!erasers.has(event.key) || event.target instanceof HTMLInputElement) return;
+      if (!erasers.has(event.key)) return;
       event.preventDefault();
       embed.remove();
     });
@@ -91,16 +90,12 @@ export class EmbedWidget extends WidgetType {
     this.hosts = hosts;
   }
 
-  private hasSameLink({ link }: EmbedWidget) {
-    return link.url === this.link.url && link.label === this.link.label;
-  }
-
   override get estimatedHeight() {
     return this.hosts.heightOf(this.link.url);
   }
 
   override eq(other: EmbedWidget) {
-    return this.hasSameLink(other) && other.isSelected === this.isSelected;
+    return isSameLink(other.link, this.link) && other.isSelected === this.isSelected;
   }
 
   override toDOM(view: EditorView) {
@@ -112,7 +107,7 @@ export class EmbedWidget extends WidgetType {
   }
 
   override updateDOM(element: HTMLElement, _view: EditorView, previous: EmbedWidget) {
-    if (!this.hasSameLink(previous)) return false;
+    if (!isSameLink(previous.link, this.link)) return false;
     element.toggleAttribute("data-selected", this.isSelected);
     return true;
   }

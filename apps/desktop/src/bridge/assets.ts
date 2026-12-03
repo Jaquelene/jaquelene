@@ -4,11 +4,7 @@ import { Rpc, RpcGroup } from "effect/rpc";
 export const assetScheme = "asset";
 export const maxAssetBytes = 20 * 1024 * 1024;
 
-const assetLinkPrefix = "asset:";
-
-export function assetUrl(assetId: string, pixels: number) {
-  return `${assetScheme}://${assetId}?size=${Math.ceil(pixels)}`;
-}
+const assetLinkPrefix = `${assetScheme}:`;
 
 export function getAssetLink(assetId: string) {
   return assetLinkPrefix + assetId;

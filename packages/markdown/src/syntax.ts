@@ -60,6 +60,10 @@ export interface MarkdownLink {
   label: string;
 }
 
+export function isSameLink(a: MarkdownLink, b: MarkdownLink) {
+  return a.url === b.url && a.label === b.label;
+}
+
 interface LinkParts {
   text: { from: number; to: number };
   url: { from: number; to: number };
