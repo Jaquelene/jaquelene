@@ -27,18 +27,18 @@ export function CampaignDocumentsCard({ source }: { source: CampaignDocumentSour
       ) : (
         <>
           <ul className="-mx-2.5 grid">
-            {summaries.map(({ id, name, role }) => (
-              <li key={id}>
+            {summaries.map((summary) => (
+              <li key={summary.id}>
                 <Button
                   variant="ghost"
                   className="w-full justify-between"
                   onClick={(event) => {
                     const button = event.currentTarget;
-                    void openDocumentDialog(source, id, () => button);
+                    void openDocumentDialog(source, summary.id, () => button);
                   }}
                 >
-                  <span className="truncate">{getDocumentName({ name })}</span>
-                  <span className="shrink-0 text-muted">{roleLabels[role]}</span>
+                  <span className="truncate">{getDocumentName(summary)}</span>
+                  <span className="shrink-0 text-muted">{roleLabels[summary.role]}</span>
                 </Button>
               </li>
             ))}

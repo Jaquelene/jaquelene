@@ -1,4 +1,5 @@
 import { Effect, Schema } from "effect";
+import { CampaignDocumentRole } from "#bridge/campaigns.ts";
 import { ChatMessage } from "#bridge/chats.ts";
 import { createDocumentLinkReplacer, getDocumentName } from "#bridge/documents.ts";
 import { CampaignDocument, CampaignStore } from "#main/campaigns/campaign-store.ts";
@@ -15,7 +16,7 @@ export const CampaignOverview = Schema.Struct({
     Schema.Struct({
       id: Schema.String,
       name: Schema.String,
-      role: CampaignDocument.fields.role,
+      role: CampaignDocumentRole,
       text: Schema.String,
       isCut: Schema.Boolean,
     }),
