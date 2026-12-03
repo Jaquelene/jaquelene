@@ -9,7 +9,7 @@ import { ChatBusy, type ChatMessage } from "#bridge/chats.ts";
 import { ComposerBox } from "#renderer/chats/composer-box.tsx";
 import { editMessage } from "#renderer/chats/edit-message.ts";
 import { createStore, useStore } from "#renderer/store.ts";
-import { useEscape } from "#renderer/use-escape.ts";
+import { useShortcut } from "#renderer/use-shortcut.ts";
 
 interface Props {
   chatId: string;
@@ -26,7 +26,7 @@ export function MessageEditor({ chatId, message, onClose }: Props) {
   const canSave = newText !== "" && !isSaving;
   const noun = message.role === "user" ? "message" : "reply";
 
-  useEscape(cancel);
+  useShortcut(escapeShortcut, cancel, { anywhere: true });
 
   function cancel() {
     if (!isSaving) onClose();

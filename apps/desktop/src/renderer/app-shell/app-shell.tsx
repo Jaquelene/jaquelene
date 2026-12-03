@@ -4,11 +4,13 @@ import PanelLeftIcon from "@hugeicons-pro/core-stroke-rounded/PanelLeftIcon";
 import Settings01Icon from "@hugeicons-pro/core-stroke-rounded/Settings01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useConfineHeldPress } from "@jaquelene/ui/held-press";
+import { shortcutAria, shortcutLabel } from "@jaquelene/ui/keyboard";
 import { Nav } from "@jaquelene/ui/nav";
 import { Shell } from "@jaquelene/ui/shell";
 import { Toaster } from "@jaquelene/ui/toast";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Outlet, useMatches } from "@tanstack/react-router";
+import { settingsShortcut } from "#bridge/shortcuts.ts";
 import { HistoryControls } from "#renderer/app-shell/history-controls.tsx";
 import { PageTitle } from "#renderer/app-shell/page-title.tsx";
 import { SectionLink } from "#renderer/app-shell/section-link.tsx";
@@ -23,7 +25,7 @@ import { DeleteDocumentsDialog } from "#renderer/documents/delete-documents-dial
 import { DocumentDialog } from "#renderer/documents/document-dialog.tsx";
 import { useApplyInterfaceSize } from "#renderer/preferences/interface-size.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
-import { settingsShortcut, useSettingsShortcut } from "#renderer/settings/use-settings-shortcut.ts";
+import { useSettingsCommand } from "#renderer/settings/use-settings-command.ts";
 import { UpdateAnnouncement } from "#renderer/updater/update-announcement.ts";
 import { UpdateButton } from "#renderer/updater/update-button.tsx";
 
@@ -33,7 +35,7 @@ export function AppShell() {
   useApplyInterfaceSize();
   useApplyPointerCursors();
   useApplyChatTextStyle();
-  useSettingsShortcut();
+  useSettingsCommand();
   const sidebar = useSidebar();
   const section = useMatches({ select: findSection });
 
@@ -71,7 +73,7 @@ export function AppShell() {
                 render={
                   <Shell.SidebarToggle
                     aria-label="Toggle sidebar"
-                    aria-keyshortcuts={sidebarShortcut}
+                    aria-keyshortcuts={shortcutAria(sidebarShortcut)}
                   />
                 }
               >
@@ -79,7 +81,7 @@ export function AppShell() {
               </Tooltip.Trigger>
               <Tooltip.Content side="bottom">
                 Toggle sidebar
-                <Tooltip.Shortcut>{sidebarShortcut}</Tooltip.Shortcut>
+                <Tooltip.Shortcut>{shortcutLabel(sidebarShortcut)}</Tooltip.Shortcut>
               </Tooltip.Content>
             </Tooltip.Root>
             <HistoryControls />

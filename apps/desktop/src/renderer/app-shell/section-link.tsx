@@ -1,5 +1,5 @@
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
-import type { Shortcut } from "@jaquelene/ui/keyboard";
+import { type Shortcut, shortcutAria, shortcutLabel } from "@jaquelene/ui/keyboard";
 import { Nav } from "@jaquelene/ui/nav";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Link, useMatch } from "@tanstack/react-router";
@@ -25,14 +25,18 @@ export function SectionLink(section: Props) {
     <Tooltip.Root>
       <Tooltip.Trigger
         render={
-          <Nav.IconItem aria-label={label} aria-keyshortcuts={shortcut?.aria} render={link} />
+          <Nav.IconItem
+            aria-label={label}
+            aria-keyshortcuts={shortcut && shortcutAria(shortcut)}
+            render={link}
+          />
         }
       >
         <HugeiconsIcon icon={icon} />
       </Tooltip.Trigger>
       <Tooltip.Content>
         {label}
-        {shortcut && <Tooltip.Shortcut>{shortcut.label}</Tooltip.Shortcut>}
+        {shortcut && <Tooltip.Shortcut>{shortcutLabel(shortcut)}</Tooltip.Shortcut>}
       </Tooltip.Content>
     </Tooltip.Root>
   );
