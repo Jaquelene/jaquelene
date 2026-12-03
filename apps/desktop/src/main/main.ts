@@ -1,6 +1,7 @@
 import path from "node:path";
 import { ManagedRuntime } from "effect";
 import { app, BrowserWindow, dialog } from "electron";
+import { registerAssetScheme } from "#main/assets/asset-protocol.ts";
 import { layerBackend } from "#main/backend.ts";
 import { installMenu } from "#main/menu.ts";
 import { platform } from "#main/platform.ts";
@@ -12,6 +13,8 @@ if (!app.isPackaged) {
     app.setPath("userData", path.join(app.getAppPath(), "../../.user-data"));
   }
 }
+
+registerAssetScheme();
 
 app.on("window-all-closed", () => {
   if (platform !== "mac") app.quit();

@@ -3,6 +3,7 @@ import { Effect, Stream } from "effect";
 import { app, shell } from "electron";
 import type { ChatKind } from "#bridge/chats.ts";
 import type { DiskTrace, DiskTraceKind, DiskTracePlace } from "#bridge/disk.ts";
+import { assetDirectory } from "#main/assets/assets.ts";
 import { type ChatContentSize, measureChatContent } from "#main/chats/chat-store.ts";
 import { findFiles, listFiles, measure } from "#main/disk/files.ts";
 import { logFailure } from "#main/log.ts";
@@ -24,6 +25,8 @@ const measureInterval = "10 seconds";
 
 const tableKinds: Record<string, DiskTraceKind | "chats"> = {
   agent_context: "agent",
+  assets: "images",
+  asset_references: "images",
   chats: "chats",
   messages: "chats",
   events: "chats",
@@ -58,6 +61,7 @@ interface Source {
 function getKind(place: DiskTracePlace, file: string): DiskTraceKind {
   if (place === "caches") return "caches";
   if (place !== "appData") return "other";
+  if (path.basename(file) === assetDirectory) return "images";
 
   return profileCachePattern.test(path.basename(file)) ? "caches" : "other";
 }
