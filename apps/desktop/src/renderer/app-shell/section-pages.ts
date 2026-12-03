@@ -29,3 +29,9 @@ export function rememberSectionPage(sectionId: SectionId, href: string) {
   const pages = sectionPages.get();
   if (pages[sectionId] !== href) sectionPages.set({ ...pages, [sectionId]: href });
 }
+
+export function forgetSectionPages(isGone: (href: string) => boolean) {
+  const pages = sectionPages.get();
+  const kept = Object.entries(pages).filter(([, href]) => !isGone(href));
+  if (kept.length < Object.keys(pages).length) sectionPages.set(Object.fromEntries(kept));
+}

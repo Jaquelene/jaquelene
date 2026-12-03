@@ -1,4 +1,6 @@
-import { useNavigate } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
+import { matchHref } from "#renderer/app-shell/match-href.ts";
+import { forgetSectionPages } from "#renderer/app-shell/section-pages.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { useOpenCampaignId } from "#renderer/campaigns/use-open-campaign-id.ts";
 import { forgetDrafts } from "#renderer/chats/drafts.ts";
@@ -8,15 +10,19 @@ import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
 export const deleteCampaignsPrompt = createDeletePrompt("campaign");
 
 export function DeleteCampaignsDialog() {
-  const navigate = useNavigate();
+  const router = useRouter();
   const openId = useOpenCampaignId();
 
   async function deleteCampaigns(campaignIds: string[]) {
     if (openId !== undefined && campaignIds.includes(openId)) {
-      await navigate({ to: "/", replace: true });
+      await router.navigate({ to: "/", replace: true });
     }
     await callBackend((backend) => backend.DeleteChats({ chatIds: campaignIds }));
     forgetDrafts(campaignIds);
+    forgetSectionPages((href) => {
+      const [, { campaignId }] = matchHref(router, href);
+      return campaignIds.some((id) => id === campaignId);
+    });
   }
 
   return <DeleteDialog deletePrompt={deleteCampaignsPrompt} onDelete={deleteCampaigns} />;
