@@ -41,6 +41,7 @@
 
 @theme inline {
   --color-canvas: var(--theme-canvas);
+  --color-sunken: var(--theme-sunken);
   --color-surface: var(--theme-surface);
   --color-raised: var(--theme-raised);
   --color-control: var(--theme-control);

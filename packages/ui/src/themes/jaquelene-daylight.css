@@ -2,6 +2,7 @@
   color-scheme: light;
 
   --theme-canvas: oklch(0.96 0.012 76);
+  --theme-sunken: oklch(0.972 0.011 76);
   --theme-surface: oklch(0.985 0.009 76);
   --theme-raised: oklch(0.995 0.004 76);
   --theme-control: var(--theme-raised);
