@@ -15,7 +15,12 @@ import {
   openDocumentDialog,
 } from "#renderer/documents/document-dialog-state.ts";
 import { DocumentEditor } from "#renderer/documents/document-editor.tsx";
-import { documentLink, documents, type OpenDocument } from "#renderer/documents/documents.ts";
+import {
+  documentLink,
+  documents,
+  librarySource,
+  type OpenDocument,
+} from "#renderer/documents/documents.ts";
 import type { FinalFocus } from "#renderer/final-focus.ts";
 import { ItemTitle } from "#renderer/items/item-title.tsx";
 import { SidePanelPopover } from "#renderer/side-panel/side-panel-popover.tsx";
@@ -33,7 +38,7 @@ export function DocumentDialog() {
       {openDocument && (
         <DocumentDialogContent
           openDocument={openDocument}
-          previousId={trail.at(-2)?.get().id}
+          previous={trail.at(-2)}
           finalFocus={finalFocus}
         />
       )}
@@ -43,15 +48,17 @@ export function DocumentDialog() {
 
 interface ContentProps {
   openDocument: OpenDocument;
-  previousId: string | undefined;
+  previous: OpenDocument | undefined;
   finalFocus: FinalFocus;
 }
 
-function DocumentDialogContent({ openDocument, previousId, finalFocus }: ContentProps) {
+function DocumentDialogContent({ openDocument, previous, finalFocus }: ContentProps) {
   const navigate = useNavigate();
   const document = useStore(openDocument);
   const name = getDocumentName(document);
-  const isCreated = useStore(documents)?.some(({ id }) => id === document.id);
+  const isInLibrary =
+    useStore(documents)?.some(({ id }) => id === document.id) &&
+    openDocument.source === librarySource;
 
   return (
     <Dialog.Content
@@ -61,13 +68,16 @@ function DocumentDialogContent({ openDocument, previousId, finalFocus }: Content
       className="grid h-180 max-h-full w-190 grid-rows-[auto_minmax(0,1fr)]"
     >
       <header className="flex h-12 items-center gap-1 px-3">
-        {previousId !== undefined && (
-          <TooltipButton label="Back" onClick={() => void openDocumentDialog(previousId)}>
+        {previous && (
+          <TooltipButton
+            label="Back"
+            onClick={() => void openDocumentDialog(previous.source, previous.get().id)}
+          >
             <HugeiconsIcon icon={ArrowLeft02Icon} />
           </TooltipButton>
         )}
         <div className="mr-auto min-w-0 pl-1 font-medium">
-          {isCreated ? (
+          {isInLibrary ? (
             <ItemTitle id={document.id} name={name} deletePrompt={deleteDocumentsPrompt} />
           ) : (
             <span className="block truncate">{name}</span>
@@ -76,7 +86,7 @@ function DocumentDialogContent({ openDocument, previousId, finalFocus }: Content
         <SidePanelPopover label="Document details">
           <DocumentDetails openDocument={openDocument} />
         </SidePanelPopover>
-        {isCreated && (
+        {isInLibrary && (
           <TooltipButton
             label="Open in Library"
             onClick={() => void navigate(documentLink(document.id))}

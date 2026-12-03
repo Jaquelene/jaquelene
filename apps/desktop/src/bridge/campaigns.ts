@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { Chat } from "#bridge/chats.ts";
+import { Document, DocumentSummary } from "#bridge/documents.ts";
 
 export const CampaignSetup = Schema.Struct({
   worldId: Schema.NullOr(Schema.String),
@@ -17,4 +18,14 @@ export class CampaignRpcs extends RpcGroup.make(
     payload: { ...CampaignSetup.fields, title: Schema.NonEmptyString },
     success: Chat,
   }),
+  Rpc.make("WatchCampaignDocuments", {
+    payload: { chatId: Schema.String },
+    success: Schema.Array(DocumentSummary),
+    stream: true,
+  }),
+  Rpc.make("GetCampaignDocument", {
+    payload: { chatId: Schema.String, id: Schema.String },
+    success: Schema.NullOr(Document),
+  }),
+  Rpc.make("SaveCampaignDocument", { payload: { chatId: Schema.String, ...Document.fields } }),
 ) {}
