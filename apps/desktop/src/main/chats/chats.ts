@@ -17,6 +17,7 @@ import {
   type ChatKind,
   type ChatMessage,
   ChatNotFound,
+  type KnowledgeSnapshot,
 } from "#bridge/chats.ts";
 import type { CompactionOutcome } from "#bridge/compaction.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
@@ -25,6 +26,7 @@ import { buildRequestMessages } from "#main/chats/build-request-messages.ts";
 import { ChatContexts, type ChatTools } from "#main/chats/chat-contexts.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { createMessage } from "#main/chats/create-message.ts";
+import { makeMentionSnapshots } from "#main/chats/message-knowledge.ts";
 import { makePendingReplies } from "#main/chats/pending-replies.ts";
 import { type CompactionRequest, Compactor, uncompacted } from "#main/compaction/compactor.ts";
 import {
@@ -48,8 +50,8 @@ interface NewMessage {
   readonly choice: ModelChoice;
 }
 
-function createPrompt(text: string) {
-  return createMessage({ role: "user", status: "complete", text });
+function createPrompt(text: string, knowledge: ReadonlyArray<KnowledgeSnapshot>) {
+  return createMessage({ role: "user", status: "complete", text, knowledge });
 }
 
 function createReply() {
@@ -178,6 +180,7 @@ export class Chats extends Context.Service<
       const contexts = yield* ChatContexts;
       const compactor = yield* Compactor;
       const recaller = yield* Recaller;
+      const snapshotMentions = yield* makeMentionSnapshots;
       yield* store.stopUnfinishedReplies;
 
       const chats = yield* SubscriptionRef.make(yield* store.list);
@@ -234,7 +237,8 @@ export class Chats extends Context.Service<
         const reply = replies.get(chatId);
         const stored = yield* store.messages(chatId);
         const messages = stored.map((message) => (message.id === reply?.id ? reply : message));
-        const event: ChatEvent = { _tag: "Opened", chat, messages };
+        const pendingKnowledge = yield* store.pendingKnowledge(chatId);
+        const event: ChatEvent = { _tag: "Opened", chat, messages, pendingKnowledge };
         return event;
       });
 
@@ -417,7 +421,8 @@ export class Chats extends Context.Service<
         send: Effect.fnUntraced(function* (chatId, { text, choice }) {
           const chat = yield* prepareChange(chatId);
           const reply = createReply();
-          yield* store.append(chatId, [createPrompt(text), reply], choice);
+          const prompt = createPrompt(text, yield* snapshotMentions(text));
+          yield* store.append(chatId, [prompt, reply], choice);
           yield* refreshChats;
           yield* reopenChat(chatId);
           yield* startReply(chat, reply, choice);
@@ -425,7 +430,15 @@ export class Chats extends Context.Service<
         }, runExclusively),
         edit: Effect.fnUntraced(function* (chatId, messageId, text) {
           yield* prepareChange(chatId);
-          yield* store.editMessage(chatId, messageId, text);
+          const edited = (yield* store.messages(chatId)).find(({ id }) => id === messageId);
+          const added =
+            edited?.role === "user"
+              ? yield* snapshotMentions(
+                  text,
+                  edited.knowledge.map(({ documentId }) => documentId),
+                )
+              : [];
+          yield* store.editMessage(chatId, messageId, text, added);
           yield* compactor.forgetCovering(chatId, messageId);
           yield* reopenChat(chatId);
           yield* publishActivity(chatId, "edit");

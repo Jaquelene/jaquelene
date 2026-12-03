@@ -4,7 +4,6 @@ import {
   Document,
   DocumentSummary,
   documentUrlPrefix,
-  findLinkedDocumentIds,
   LibraryDocumentSummary,
 } from "#bridge/documents.ts";
 import { runQuery } from "#main/storage/run-query.ts";
@@ -24,10 +23,6 @@ export class DocumentStore extends Context.Service<
     readonly changes: Stream.Stream<ReadonlyArray<LibraryDocumentSummary>>;
     readonly get: (id: string) => Effect.Effect<Document | null>;
     readonly search: (query: string) => Effect.Effect<ReadonlyArray<DocumentMatch>>;
-    readonly followLinks: (
-      startIds: ReadonlyArray<string>,
-      skipIds?: ReadonlyArray<string>,
-    ) => Effect.Effect<ReadonlyArray<Document>>;
     readonly create: (document: Document) => Effect.Effect<void>;
     readonly save: (document: Document) => Effect.Effect<void>;
     readonly countLinkingDocuments: (documentIds: ReadonlyArray<string>) => Effect.Effect<number>;
@@ -111,19 +106,6 @@ export class DocumentStore extends Context.Service<
         ),
         get,
         search: (query) => runQuery(findMatches(query)),
-        followLinks: Effect.fnUntraced(function* (startIds, skipIds = []) {
-          const ids = new Set(startIds);
-          const skipped = new Set(skipIds);
-          const followed: Document[] = [];
-          for (const id of ids) {
-            if (skipped.has(id)) continue;
-            const document = yield* get(id);
-            if (!document) continue;
-            followed.push(document);
-            for (const linkedId of findLinkedDocumentIds(document.text)) ids.add(linkedId);
-          }
-          return followed;
-        }),
         create: ({ id, name, text }) =>
           write(
             sql`INSERT INTO documents ${sql.insert({ id, name, text, updatedAt: Date.now() })}`,

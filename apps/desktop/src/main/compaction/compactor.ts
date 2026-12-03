@@ -20,7 +20,7 @@ import {
 import type { ModelChoice } from "#bridge/providers.ts";
 import type { CompactionStep } from "#bridge/steps.ts";
 import type { ChatContext } from "#main/chats/chat-contexts.ts";
-import { countTokens } from "#main/chats/count-tokens.ts";
+import { countMessageTokens, countTokens } from "#main/chats/count-tokens.ts";
 import { CompactionSettingsStore } from "#main/compaction/compaction-settings.ts";
 import { CompactionStore } from "#main/compaction/compaction-store.ts";
 import {
@@ -56,7 +56,7 @@ export function uncompacted(history: ReadonlyArray<ChatMessage>): CompactedHisto
 }
 
 function sizeOf(backgroundTokens: number, { summary, history }: CompactedHistory) {
-  return backgroundTokens + countTokens(summary ?? "", ...history.map(({ text }) => text));
+  return backgroundTokens + countTokens(summary ?? "") + countMessageTokens(history);
 }
 
 export class Compactor extends Context.Service<

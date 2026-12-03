@@ -13,10 +13,7 @@ export const ApprovalAction = Schema.Union([
 ]);
 export type ApprovalAction = typeof ApprovalAction.Type;
 
-export const AppliedChange = Schema.Struct({
-  campaignId: Schema.NullOr(Schema.String),
-  document: Document,
-});
+export const AppliedChange = Schema.Struct({ document: Document });
 export type AppliedChange = typeof AppliedChange.Type;
 
 export const AccessLevel = Schema.Literals(["read", "ask", "edit"]);

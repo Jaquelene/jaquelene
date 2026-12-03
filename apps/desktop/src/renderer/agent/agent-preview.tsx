@@ -15,6 +15,7 @@ const completed = {
   createdAt: 0,
   endedAt: null,
   waitedMs: 0,
+  knowledge: [],
 } as const;
 
 const prompt: ChatMessage = {

@@ -15,7 +15,7 @@ export interface OpenDocument extends AutosavedStore<Document> {
 export const documents = createLiveValue((backend) => backend.WatchDocuments());
 
 export const librarySource: DocumentSource = {
-  key: documentSourceKey(null),
+  key: "library",
   summaries: documents,
   get: (id, signal) => callBackend((backend) => backend.GetDocument({ id }), signal),
   save: (document) => callBackend((backend) => backend.SaveDocument(document)),
@@ -28,10 +28,6 @@ export function documentLink(documentId: string) {
 
 const unsavedDocuments = new Set<OpenDocument>();
 const changeListeners = new Set<(change: AppliedChange) => void>();
-
-export function documentSourceKey(campaignId: string | null) {
-  return campaignId === null ? "library" : `campaign:${campaignId}`;
-}
 
 export function onDocumentChange(listener: (change: AppliedChange) => void) {
   changeListeners.add(listener);

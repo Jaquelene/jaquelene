@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ChatMessage } from "#bridge/chats.ts";
+import type { ChatMessage, KnowledgeSnapshot } from "#bridge/chats.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 import {
   CampaignCoverDetails,
@@ -13,7 +13,6 @@ import {
   CampaignNarratorDetails,
   CampaignNarratorSummary,
 } from "#renderer/campaigns/campaign-narrator-panel.tsx";
-import type { KnowledgeSource } from "#renderer/campaigns/knowledge-source.ts";
 import { ChatCostSummary, ChatUsageDetails } from "#renderer/chats/chat-usage-panel.tsx";
 import { type ChatUsage, getContextTokens } from "#renderer/chats/chat-usage.ts";
 import { ContextDetails, ContextSummary } from "#renderer/chats/context-panel.tsx";
@@ -29,7 +28,7 @@ import { useStore } from "#renderer/store.ts";
 
 interface Props {
   campaignId: string;
-  knowledgeSource: KnowledgeSource;
+  pendingKnowledge: readonly KnowledgeSnapshot[];
   messages: readonly ChatMessage[];
   usage: ChatUsage;
   statistics: LiveChatStatistics;
@@ -38,7 +37,7 @@ interface Props {
 
 export function CampaignDetails({
   campaignId,
-  knowledgeSource,
+  pendingKnowledge,
   messages,
   usage,
   statistics,
@@ -97,9 +96,13 @@ export function CampaignDetails({
         {
           id: "knowledge",
           label: "Knowledge",
-          summary: <CampaignKnowledgeSummary source={knowledgeSource} />,
+          summary: (
+            <CampaignKnowledgeSummary messages={messages} pendingKnowledge={pendingKnowledge} />
+          ),
           title: "Knowledge",
-          content: <CampaignKnowledgeDetails source={knowledgeSource} />,
+          content: (
+            <CampaignKnowledgeDetails messages={messages} pendingKnowledge={pendingKnowledge} />
+          ),
         },
         {
           id: "compactions",

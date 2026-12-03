@@ -42,7 +42,7 @@ export class Agent extends Context.Service<
           choice: null,
           updatedAt: Date.now(),
         };
-        yield* chatStore.create(chat, []);
+        yield* chatStore.create(chat, [], []);
         if (attachment) yield* agentStore.attach(chat.id, attachment);
         yield* chats.refresh;
         return chat.id;

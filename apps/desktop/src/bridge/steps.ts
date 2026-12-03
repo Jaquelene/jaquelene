@@ -2,10 +2,9 @@ import { Schema } from "effect";
 
 export const toolInputs = {
   SearchDocuments: { query: Schema.String },
-  ReadDocument: { id: Schema.String, campaignId: Schema.optionalKey(Schema.String) },
+  ReadDocument: { id: Schema.String },
   EditDocument: {
     id: Schema.String,
-    campaignId: Schema.optionalKey(Schema.String),
     edits: Schema.Array(Schema.Struct({ find: Schema.String, replace: Schema.String })),
   },
   CreateDocument: { name: Schema.String, text: Schema.String },
@@ -37,7 +36,6 @@ export const ToolStep = Schema.Union([
   Schema.TaggedStruct("ReadDocument", { ...toolInputs.ReadDocument, ...progress }),
   Schema.TaggedStruct("EditDocument", {
     id: Schema.String,
-    campaignId: Schema.optionalKey(Schema.String),
     ...lineCounts,
     ...progress,
   }),
