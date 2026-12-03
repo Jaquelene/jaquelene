@@ -25,24 +25,40 @@ const failures: Record<ImageGenerationErrorReason, string> = {
   Failed: "The image couldn't be made.",
 };
 
+const SeenImage = Schema.Struct({
+  assetId: Schema.String,
+  image: Schema.optionalKey(Schema.Uint8ArrayFromBase64),
+});
+
+function showImage({ assetId, image }: typeof SeenImage.Type) {
+  return [
+    Prompt.textPart({ text: JSON.stringify({ assetId }) }),
+    ...(image ? [Prompt.filePart({ mediaType: renditionMime, data: image })] : []),
+  ];
+}
+
+const ViewImage = Tool.make("ViewImage", {
+  description:
+    "Look at one of the user's images by its asset id, such as an image in a document embedded as ![Name](asset:assetId).",
+  parameters: Schema.Struct(toolInputs.ViewImage),
+  success: SeenImage,
+  toModelOutput: showImage,
+  failure: Schema.String,
+  failureMode: "return",
+}).annotate(Tool.Readonly, true);
+
 const GenerateImage = Tool.make("GenerateImage", {
   description:
     "Make one image from a detailed description with the chat's model, and save it to the user's images under name. To edit images or draw on them, pass their asset ids as references. You and the user see the result. Returns assetId; embed the image in documents as ![name](asset:assetId).",
   parameters: Schema.Struct(toolInputs.GenerateImage),
-  success: Schema.Struct({
-    assetId: Schema.String,
-    image: Schema.optionalKey(Schema.Uint8ArrayFromBase64),
-  }),
-  toModelOutput: ({ assetId, image }) => [
-    Prompt.textPart({ text: JSON.stringify({ assetId }) }),
-    ...(image ? [Prompt.filePart({ mediaType: renditionMime, data: image })] : []),
-  ],
+  success: SeenImage,
+  toModelOutput: showImage,
   failure: Schema.String,
   failureMode: "return",
   dependencies: [ToolCaller],
 });
 
-export const ImageToolkit = Toolkit.make(GenerateImage);
+export const ImageToolkit = Toolkit.make(ViewImage, GenerateImage);
 
 export const makeImageToolHandlers = Effect.gen(function* () {
   const assets = yield* Assets;
@@ -50,7 +66,14 @@ export const makeImageToolHandlers = Effect.gen(function* () {
   const providers = yield* ChatProviders;
   const usageStore = yield* UsageStore;
 
+  const readImage = (assetId: string, size: number) =>
+    Effect.flatMap(assets.readRendition(assetId, size), (data) =>
+      data ? Effect.succeed(data) : Effect.fail(`No image has the asset id ${assetId}.`),
+    );
+
   return ImageToolkit.of({
+    ViewImage: ({ assetId }) =>
+      Effect.map(readImage(assetId, seenSize), (image) => ({ assetId, image })),
     GenerateImage: ({ name, prompt, references = [] }) =>
       Effect.gen(function* () {
         const { chatId } = yield* ToolCaller;
@@ -66,11 +89,7 @@ export const makeImageToolHandlers = Effect.gen(function* () {
         const referenceUrls = yield* Effect.forEach(
           references,
           (assetId) =>
-            Effect.flatMap(assets.readRendition(assetId, referenceSize), (data) =>
-              data
-                ? Effect.succeed(dataUrl(renditionMime, data))
-                : Effect.fail(`No image has the asset id ${assetId}.`),
-            ),
+            Effect.map(readImage(assetId, referenceSize), (data) => dataUrl(renditionMime, data)),
           { concurrency: "unbounded" },
         );
         const target = { provider, model, chatId, messageId: head.lastMessageId };

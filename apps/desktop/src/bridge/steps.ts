@@ -17,6 +17,7 @@ export const toolInputs = {
     prompt: Schema.String,
     references: Schema.optionalKey(Schema.Array(Schema.String)),
   },
+  ViewImage: { assetId: Schema.String },
 } satisfies Record<string, Schema.Struct.Fields>;
 
 export const StepStatus = Schema.Literals(["running", "done", "failed", "declined", "blocked"]);
@@ -50,6 +51,7 @@ export const ToolStep = Schema.Union([
     assetId: Schema.optionalKey(Schema.String),
     ...progress,
   }),
+  Schema.TaggedStruct("ViewImage", { ...toolInputs.ViewImage, ...progress }),
   Schema.TaggedStruct("UnknownTool", { name: Schema.String, ...progress }),
 ]);
 export type ToolStep = typeof ToolStep.Type;
