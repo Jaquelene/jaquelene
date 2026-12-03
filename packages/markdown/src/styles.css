@@ -45,6 +45,7 @@
 
     & a {
       @apply text-link underline underline-offset-2;
+      cursor: pointer;
     }
 
     & :is(ul, ol) {

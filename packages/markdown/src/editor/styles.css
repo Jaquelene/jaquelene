@@ -39,7 +39,7 @@
 
   & [data-command-held] {
     & :is([data-href], .md-chip) {
-      cursor: var(--control-cursor);
+      cursor: pointer;
     }
 
     & .md-link {
