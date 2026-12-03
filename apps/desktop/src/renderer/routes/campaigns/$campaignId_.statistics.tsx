@@ -1,0 +1,27 @@
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { ItemPage } from "#renderer/app-shell/item-page.tsx";
+import { campaigns } from "#renderer/campaigns/campaigns.ts";
+import { loadChatStatistics } from "#renderer/statistics/chat-statistics.ts";
+import { StatisticsPage } from "#renderer/statistics/statistics-page.tsx";
+
+export const Route = createFileRoute("/campaigns/$campaignId_/statistics")({
+  staticData: { title: "Statistics" },
+  preload: false,
+  gcTime: 0,
+  loader: async ({ params: { campaignId } }) => {
+    const [statistics] = await Promise.all([loadChatStatistics(campaignId), campaigns.load()]);
+    if (!campaigns.get()?.some(({ id }) => id === campaignId)) {
+      throw redirect({ to: "/", replace: true });
+    }
+    return statistics;
+  },
+  component: CampaignStatistics,
+});
+
+function CampaignStatistics() {
+  return (
+    <ItemPage>
+      <StatisticsPage statistics={Route.useLoaderData()} />
+    </ItemPage>
+  );
+}
