@@ -33,16 +33,6 @@ interface Sizes {
   readonly details: number;
 }
 
-function usePanel(preference: Store<boolean>, docks: boolean) {
-  const [isPinned, setPinned] = useLocalPreference(preference);
-  const [isFloating, setFloating] = useState(false);
-
-  return {
-    isOpen: docks ? isPinned : isFloating,
-    setOpen: (open: boolean) => (docks ? setPinned(open) : setFloating(open)),
-  };
-}
-
 interface Props {
   label: string;
   openPreference: Store<boolean>;
@@ -74,8 +64,11 @@ export function SidePanelLayout({
   const detailsDocks =
     sizes !== undefined &&
     sizes.available - (isAgentOpen ? width : 0) >= sizes.content + sizes.details;
-  const detailsPanel = usePanel(openPreference, detailsDocks);
-  const detailsInsets = detailsDocks && detailsPanel.isOpen;
+  const [isDetailsPinned, setDetailsPinned] = useLocalPreference(openPreference);
+  const [isDetailsFloating, setDetailsFloating] = useState(false);
+  const isDetailsOpen = detailsDocks ? isDetailsPinned : isDetailsFloating;
+  const setDetailsOpen = detailsDocks ? setDetailsPinned : setDetailsFloating;
+  const detailsInsets = detailsDocks && isDetailsOpen;
 
   const [hasOpenedAgent, setHasOpenedAgent] = useState(isAgentOpen);
   if (isAgentOpen && !hasOpenedAgent) setHasOpenedAgent(true);
@@ -136,8 +129,8 @@ export function SidePanelLayout({
               label={label}
               icon={PanelRightIcon}
               aria-controls={detailsId}
-              aria-expanded={detailsPanel.isOpen}
-              onClick={() => detailsPanel.setOpen(!detailsPanel.isOpen)}
+              aria-expanded={isDetailsOpen}
+              onClick={() => setDetailsOpen(!isDetailsOpen)}
             />
             <SidePanelToggle
               label="Agent"
@@ -151,8 +144,8 @@ export function SidePanelLayout({
           <aside
             id={detailsId}
             aria-label={label}
-            inert={!detailsPanel.isOpen}
-            className={`pointer-events-none absolute top-3 right-[calc(var(--agent-inset)+var(--spacing)*3)] z-10 grid w-side-panel gap-2 transition-[right,translate] ${motion} [&_button]:pointer-events-auto ${detailsPanel.isOpen ? "" : "translate-x-side-panel-inset"}`}
+            inert={!isDetailsOpen}
+            className={`pointer-events-none absolute top-3 right-[calc(var(--agent-inset)+var(--spacing)*3)] z-10 grid w-side-panel gap-2 transition-[right,translate] ${motion} [&_button]:pointer-events-auto ${isDetailsOpen ? "" : "translate-x-side-panel-inset"}`}
           >
             {details}
           </aside>
