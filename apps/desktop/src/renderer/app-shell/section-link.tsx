@@ -17,14 +17,20 @@ export function SectionLink(section: Props) {
     select: () => true,
   });
   const { label, icon } = isOpen ? back : section;
+  const shortcut = isOpen ? back.shortcut : undefined;
   const link = isOpen ? <ReturnLink /> : <Link to={section.to} />;
 
   return (
     <Tooltip.Root>
-      <Tooltip.Trigger render={<Nav.IconItem aria-label={label} render={link} />}>
+      <Tooltip.Trigger
+        render={<Nav.IconItem aria-label={label} aria-keyshortcuts={shortcut?.key} render={link} />}
+      >
         <HugeiconsIcon icon={icon} />
       </Tooltip.Trigger>
-      <Tooltip.Content>{label}</Tooltip.Content>
+      <Tooltip.Content>
+        {label}
+        {shortcut && <Tooltip.Shortcut>{shortcut.label}</Tooltip.Shortcut>}
+      </Tooltip.Content>
     </Tooltip.Root>
   );
 }

@@ -6,7 +6,11 @@ import { sectionPages } from "#renderer/app-shell/section-pages.ts";
 import { useStore } from "#renderer/store.ts";
 import { isShortcutKeyDown, useWindowKeyDown } from "#renderer/use-window-key-down.ts";
 
-export const back = { label: "Back", icon: ArrowLeft01Icon } as const;
+export const back = {
+  label: "Back",
+  icon: ArrowLeft01Icon,
+  shortcut: { key: "Escape", label: "Esc" },
+} as const;
 
 function getReturnHref(pages: Record<string, string>) {
   return pages[rootRouteId] ?? "/";
@@ -20,12 +24,12 @@ export function BackLink() {
   const navigate = useNavigate();
 
   useWindowKeyDown((event) => {
-    if (event.key !== "Escape" || !isShortcutKeyDown(event)) return;
+    if (event.key !== back.shortcut.key || !isShortcutKeyDown(event)) return;
     void navigate({ to: ".", href: getReturnHref(sectionPages.get()) });
   });
 
   return (
-    <Nav.Item render={<ReturnLink />}>
+    <Nav.Item aria-keyshortcuts={back.shortcut.key} render={<ReturnLink />}>
       <HugeiconsIcon icon={back.icon} />
       {back.label}
     </Nav.Item>
