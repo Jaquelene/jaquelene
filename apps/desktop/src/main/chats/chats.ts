@@ -170,14 +170,21 @@ export class Chats extends Context.Service<
           const calls: ToolCall[] = [];
           let text = "";
           yield* providers[provider]
-            .reply({ chatId, messageId, model, effort, messages, tools: tools?.definitions ?? [] })
+            .reply({ chatId, messageId, model, effort, messages, tools: tools ?? null })
             .pipe(
-              Stream.tap((event) =>
-                Effect.sync(() => {
+              Stream.tap((event) => {
+                if (event._tag === "ToolUsed" && tools) {
+                  const step = tools.describe(event.call, event.failed);
+                  return changeReply(chatId, (reply) => ({
+                    ...reply,
+                    steps: [...reply.steps, step],
+                  }));
+                }
+                return Effect.sync(() => {
                   if (event._tag === "ToolCall") calls.push(event.call);
                   if (event._tag === "Text") text += event.text;
-                }),
-              ),
+                });
+              }),
               Stream.filter(isWriting),
               Stream.groupedWithin(maxEventsPerUpdate, updateInterval),
               Stream.runForEach((events) =>

@@ -1,6 +1,6 @@
 import { Effect, Stream } from "effect";
 import type { Connection, ServerEvent } from "./connection.ts";
-import { type ChatMessage, makeConversations } from "./conversations.ts";
+import { type ChatMessage, makeConversations, type ToolServer } from "./conversations.ts";
 import { CodexError, fromTurnError } from "./error.ts";
 import { type ChatUsage, subtract } from "./usage.ts";
 
@@ -9,12 +9,21 @@ export interface ChatRequest {
   readonly model: string;
   readonly effort: string | null;
   readonly instructions: string;
+  readonly toolServer: ToolServer | null;
   readonly messages: ReadonlyArray<ChatMessage>;
 }
 
 export type ChatEvent =
   | { readonly _tag: "Text"; readonly text: string }
   | { readonly _tag: "Thinking"; readonly text: string }
+  | {
+      readonly _tag: "ToolUsed";
+      readonly id: string;
+      readonly server: string;
+      readonly tool: string;
+      readonly arguments: string;
+      readonly failed: boolean;
+    }
   | { readonly _tag: "Usage"; readonly usage: ChatUsage };
 
 function toStep(event: ServerEvent): Effect.Effect<ChatEvent | "Done" | null, CodexError> {
@@ -23,6 +32,17 @@ function toStep(event: ServerEvent): Effect.Effect<ChatEvent | "Done" | null, Co
       return Effect.succeed({ _tag: "Text", text: event.delta });
     case "item/reasoning/summaryTextDelta":
       return Effect.succeed({ _tag: "Thinking", text: event.delta });
+    case "item/completed": {
+      const { id, server, tool, status } = event.item;
+      return Effect.succeed({
+        _tag: "ToolUsed",
+        id,
+        server,
+        tool,
+        arguments: JSON.stringify(event.item.arguments ?? {}),
+        failed: status !== "completed",
+      });
+    }
     case "thread/tokenUsage/updated": {
       const { total } = event.tokenUsage;
       return Effect.succeed({
@@ -78,6 +98,7 @@ export function makeStreamChat() {
                 connection,
                 threadId,
                 instructions: request.instructions,
+                toolServer: request.toolServer,
                 history: [...request.messages, { role: "assistant", text: reply }],
                 totals,
               })

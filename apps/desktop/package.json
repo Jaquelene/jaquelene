@@ -17,6 +17,7 @@
     "generate": "tsr generate"
   },
   "devDependencies": {
+    "@effect/platform-node": "4.1.7",
     "@effect/platform-node-shared": "4.1.7",
     "@effect/sql-sqlite-node": "4.1.7",
     "@hugeicons-pro/core-stroke-rounded": "4.4.0",

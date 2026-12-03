@@ -14,6 +14,16 @@ export interface ToolDefinition {
   readonly parameters: unknown;
 }
 
+export interface ToolServer {
+  readonly url: string;
+  readonly headers: Readonly<Record<string, string>>;
+}
+
+export interface ToolSet {
+  readonly definitions: ReadonlyArray<ToolDefinition>;
+  readonly server: ToolServer;
+}
+
 export type RequestMessage =
   | { readonly role: "system" | "user"; readonly content: string }
   | {
@@ -27,13 +37,14 @@ export interface ReplyRequest extends Pick<ModelChoice, "model" | "effort"> {
   readonly chatId: string;
   readonly messageId: string;
   readonly messages: ReadonlyArray<RequestMessage>;
-  readonly tools: ReadonlyArray<ToolDefinition>;
+  readonly tools: ToolSet | null;
 }
 
 export type ReplyEvent =
   | { readonly _tag: "Text"; readonly text: string }
   | { readonly _tag: "Thinking"; readonly text: string }
   | { readonly _tag: "ToolCall"; readonly call: ToolCall }
+  | { readonly _tag: "ToolUsed"; readonly call: ToolCall; readonly failed: boolean }
   | {
       readonly _tag: "Served";
       readonly upstreamProvider: string | null;

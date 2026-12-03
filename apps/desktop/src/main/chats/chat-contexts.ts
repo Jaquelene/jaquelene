@@ -1,16 +1,16 @@
 import { Context, type Effect } from "effect";
 import type { ChatKind } from "#bridge/chats.ts";
 import type { ToolStep } from "#bridge/tool-steps.ts";
-import type { ToolCall, ToolDefinition } from "#main/providers/chat-provider.ts";
+import type { ToolCall, ToolSet } from "#main/providers/chat-provider.ts";
 
 export interface ToolResult {
   readonly output: string;
   readonly step: ToolStep;
 }
 
-export interface ChatTools {
-  readonly definitions: ReadonlyArray<ToolDefinition>;
+export interface ChatTools extends ToolSet {
   readonly run: (call: ToolCall) => Effect.Effect<ToolResult>;
+  readonly describe: (call: ToolCall, failed: boolean) => ToolStep;
 }
 
 export interface ChatContext {

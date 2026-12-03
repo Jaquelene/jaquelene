@@ -10,7 +10,7 @@ const SearchDocuments = Tool.make("SearchDocuments", {
     "Search the user's documents by name and text, newest first. Returns each match's id, name and a snippet. An empty query lists every document.",
   parameters: Schema.Struct(toolInputs.SearchDocuments),
   success: Schema.Array(DocumentMatch),
-});
+}).annotate(Tool.Readonly, true);
 
 const ReadDocument = Tool.make("ReadDocument", {
   description:
@@ -19,7 +19,7 @@ const ReadDocument = Tool.make("ReadDocument", {
   success: Schema.Struct({ ...Document.fields, isCut: Schema.Boolean }),
   failure: Schema.String,
   failureMode: "return",
-});
+}).annotate(Tool.Readonly, true);
 
 export const DocumentToolkit = Toolkit.make(SearchDocuments, ReadDocument);
 

@@ -1,15 +1,18 @@
 import { Effect, Option, Schema, Stream } from "effect";
-import { Tool, Toolkit } from "effect/ai";
+import { Tool } from "effect/ai";
 import { ToolStep } from "#bridge/tool-steps.ts";
-import { CampaignToolkit, makeCampaignToolHandlers } from "#main/campaigns/campaign-tools.ts";
+import { AgentToolServer } from "#main/agent/agent-tool-server.ts";
+import { AgentToolkit, makeAgentToolHandlers } from "#main/agent/agent-toolkit.ts";
 import type { ChatTools, ToolResult } from "#main/chats/chat-contexts.ts";
-import { DocumentToolkit, makeDocumentToolHandlers } from "#main/documents/document-tools.ts";
 
-const AgentToolkit = Toolkit.merge(DocumentToolkit, CampaignToolkit);
 type AgentToolName = keyof typeof AgentToolkit.tools;
 
 const decodeStep = Schema.decodeUnknownOption(ToolStep);
 const failedOutput = JSON.stringify({ error: "Couldn’t run this tool. Check its name and input." });
+
+function parseInput(json: string): Schema.Json {
+  return JSON.parse(json.trim() || "{}");
+}
 
 function toStep(name: string, input: unknown, failed: boolean): ToolStep {
   const fields = typeof input === "object" ? input : {};
@@ -25,10 +28,11 @@ function toOutput(encoded: unknown) {
 }
 
 export const makeAgentTools = Effect.gen(function* () {
-  const handlers = { ...(yield* makeDocumentToolHandlers), ...(yield* makeCampaignToolHandlers) };
-  const toolkit = yield* Effect.provide(AgentToolkit, AgentToolkit.toLayer(handlers));
+  const server = yield* AgentToolServer;
+  const toolkit = yield* Effect.provide(AgentToolkit, AgentToolkit.toLayer(makeAgentToolHandlers));
 
   const tools: ChatTools = {
+    server,
     definitions: Object.values(toolkit.tools).map((tool) => ({
       name: tool.name,
       description: Tool.getDescription(tool) ?? "",
@@ -36,7 +40,7 @@ export const makeAgentTools = Effect.gen(function* () {
     })),
     run: ({ name, arguments: json }) =>
       Effect.gen(function* () {
-        const input: Schema.Json = yield* Effect.try(() => JSON.parse(json.trim() || "{}"));
+        const input = yield* Effect.try(() => parseInput(json));
         const results = yield* toolkit.handle(name as AgentToolName, input);
         const result = Option.getOrUndefined(yield* Stream.runLast(results));
         const toolResult: ToolResult = {
@@ -49,6 +53,10 @@ export const makeAgentTools = Effect.gen(function* () {
           Effect.succeed<ToolResult>({ output: failedOutput, step: toStep(name, null, true) }),
         ),
       ),
+    describe: ({ name, arguments: json }, failed) => {
+      const input = Option.getOrNull(Option.liftThrowable(parseInput)(json));
+      return toStep(name, input, failed);
+    },
   };
   return tools;
 });

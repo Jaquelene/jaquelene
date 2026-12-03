@@ -57,6 +57,17 @@ const Delta = { threadId: Schema.String, delta: Schema.String };
 export const Notification = Schema.Union([
   Schema.TaggedStruct("item/agentMessage/delta", Delta),
   Schema.TaggedStruct("item/reasoning/summaryTextDelta", Delta),
+  Schema.TaggedStruct("item/completed", {
+    threadId: Schema.String,
+    item: Schema.Struct({
+      type: Schema.Literal("mcpToolCall"),
+      id: Schema.String,
+      server: Schema.String,
+      tool: Schema.String,
+      arguments: Schema.Unknown,
+      status: Schema.String,
+    }),
+  }),
   Schema.TaggedStruct("thread/tokenUsage/updated", {
     threadId: Schema.String,
     tokenUsage: Schema.Struct({ total: TokenUsage }),
