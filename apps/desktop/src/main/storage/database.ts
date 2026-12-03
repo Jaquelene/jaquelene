@@ -26,6 +26,10 @@ export const measureTables = Effect.flatMap(
   `,
 );
 
+export const countChanges = Effect.flatMap(SqlClient.SqlClient, (sql) =>
+  Effect.map(sql<{ count: number }>`SELECT total_changes() AS count`, ([{ count }]) => count),
+);
+
 const migrations = Migrator.fromRecord({
   "0001_chats": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
