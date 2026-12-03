@@ -40,12 +40,12 @@ export const CompactionRecord = Schema.Struct({
   throughId: Schema.String,
   summary: Schema.String,
   createdAt: Schema.Number,
-  trigger: Schema.NullOr(CompactionTrigger),
-  covered: Schema.NullOr(Schema.Number),
-  tokensBefore: Schema.NullOr(Schema.Number),
-  tokensAfter: Schema.NullOr(Schema.Number),
-  provider: Schema.NullOr(ProviderId),
-  model: Schema.NullOr(Schema.String),
+  trigger: CompactionTrigger,
+  covered: Schema.Number,
+  tokensBefore: Schema.Number,
+  tokensAfter: Schema.Number,
+  provider: ProviderId,
+  model: Schema.String,
 });
 export type CompactionRecord = typeof CompactionRecord.Type;
 

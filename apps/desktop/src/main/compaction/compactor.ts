@@ -160,6 +160,10 @@ export class Compactor extends Context.Service<
         let folded = 0;
         let failed = false;
         let savedThroughId: string | null = null;
+        const progress = () => ({
+          summary,
+          history: [...plan.fold.slice(folded), ...plan.keep],
+        });
         for (const chunk of splitForSummary(plan.fold, chunkTokens)) {
           const result = yield* Effect.result(
             summarize({
@@ -188,10 +192,7 @@ export class Compactor extends Context.Service<
             trigger,
             covered: covered + folded,
             tokensBefore: plan.before,
-            tokensAfter: sizeOf(backgroundTokens, {
-              summary,
-              history: [...plan.fold.slice(folded), ...plan.keep],
-            }),
+            tokensAfter: sizeOf(backgroundTokens, progress()),
             provider: summaryChoice.provider,
             model: summaryChoice.model,
           });
@@ -199,7 +200,7 @@ export class Compactor extends Context.Service<
           savedThroughId = through.id;
         }
 
-        const partial = { summary, history: [...plan.fold.slice(folded), ...plan.keep] };
+        const partial = progress();
         const compacted =
           sizeOf(backgroundTokens, partial) > budget.window
             ? { summary, history: plan.keep }

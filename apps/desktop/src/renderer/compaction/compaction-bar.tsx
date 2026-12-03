@@ -79,7 +79,8 @@ export function CompactionBar({ chatId, choice, isReplying }: Props) {
   const isRunning = activity?._tag === "Running";
   const tokens = useOfferedTokens(chatId, choice, isReplying || isRunning);
   const [isDismissed, setIsDismissed] = useState(false);
-  const isOffered = tokens !== null && !isDismissed;
+  const offered = isDismissed ? null : tokens;
+  const progress = isRunning || activity?._tag === "Finished" ? activity : null;
 
   function compact() {
     if (!choice) return;
@@ -89,17 +90,15 @@ export function CompactionBar({ chatId, choice, isReplying }: Props) {
     );
   }
 
-  const shown = isRunning || activity?._tag === "Finished" ? activity._tag : isOffered && "Offer";
-
   return (
-    <Composer.Tray contentKey={shown || null}>
-      {shown === "Running" && <span className="shimmer-text">Compacting context…</span>}
-      {activity?._tag === "Finished" && <Finished outcome={activity.outcome} />}
-      {shown === "Offer" && tokens !== null && (
+    <Composer.Tray contentKey={progress?._tag ?? (offered === null ? null : "Offer")}>
+      {progress?._tag === "Running" && <span className="shimmer-text">Compacting context…</span>}
+      {progress?._tag === "Finished" && <Finished outcome={progress.outcome} />}
+      {!progress && offered !== null && (
         <>
           <span className="min-w-0 truncate">Compact to save usage?</span>
           <span className="mr-auto shrink-0 text-muted tabular-nums">
-            {formatTokens(tokens)} tokens in context
+            {formatTokens(offered)} tokens in context
           </span>
           <Button variant="ghost" onClick={() => setIsDismissed(true)}>
             Not now

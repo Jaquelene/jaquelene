@@ -34,15 +34,12 @@ export function useThreadCompactions(
 
 function useModelName({ provider, model }: CompactionRecord) {
   const list = useStore(providers) ?? [];
-  if (!provider || !model) return null;
   const models = list.find(({ id }) => id === provider)?.models;
   return (models?._tag === "Ready" && models.models.find(({ id }) => id === model)?.name) || model;
 }
 
 function formatChange({ tokensBefore, tokensAfter }: CompactionRecord) {
-  return tokensBefore === null || tokensAfter === null
-    ? null
-    : `${formatTokens(tokensBefore)} → ${formatTokens(tokensAfter)}`;
+  return `${formatTokens(tokensBefore)} → ${formatTokens(tokensAfter)}`;
 }
 
 export function CompactionsSummary({ compactions }: { compactions: readonly CompactionRecord[] }) {
@@ -95,14 +92,13 @@ interface RowProps {
 }
 
 function CompactionRow({ compaction, isInUse, onOpen }: RowProps) {
-  const change = formatChange(compaction);
   return (
     <Button variant="ghost" className="h-auto w-full justify-between py-1.5" onClick={onOpen}>
       <span className="grid min-w-0 text-left">
         <span className="truncate">{useShortTime(compaction.createdAt)}</span>
         <span className="truncate text-muted">{isInUse ? "In use" : "Earlier"}</span>
       </span>
-      {change && <span className="shrink-0 text-muted tabular-nums">{change}</span>}
+      <span className="shrink-0 text-muted tabular-nums">{formatChange(compaction)}</span>
     </Button>
   );
 }
@@ -117,8 +113,6 @@ interface DetailProps {
 function CompactionDetail({ chatId, compaction, isInUse, onBack }: DetailProps) {
   const { throughId, summary, trigger, covered } = compaction;
   const [draft, setDraft] = useState(summary);
-  const change = formatChange(compaction);
-  const model = useModelName(compaction);
   const edited = draft.trim();
 
   function save() {
@@ -141,10 +135,10 @@ function CompactionDetail({ chatId, compaction, isInUse, onBack }: DetailProps) 
         {useShortTime(compaction.createdAt)}
       </Button>
       <dl className="grid gap-1.5">
-        {change && <PanelRow label="Tokens">{change}</PanelRow>}
-        {covered !== null && <PanelRow label="Covers">{formatCount(covered)} messages</PanelRow>}
-        {trigger && <PanelRow label="How">{triggerLabels[trigger]}</PanelRow>}
-        {model && <PanelRow label="Written by">{model}</PanelRow>}
+        <PanelRow label="Tokens">{formatChange(compaction)}</PanelRow>
+        <PanelRow label="Covers">{formatCount(covered)} messages</PanelRow>
+        <PanelRow label="How">{triggerLabels[trigger]}</PanelRow>
+        <PanelRow label="Written by">{useModelName(compaction)}</PanelRow>
       </dl>
       <textarea
         aria-label="Summary"
