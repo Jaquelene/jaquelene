@@ -133,6 +133,27 @@ const migrations = Migrator.fromRecord({
       )
     `;
   }),
+  "0002_step_progress": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      UPDATE messages SET steps = (
+        SELECT json_group_array(json(json_remove(
+          json_set(
+            value,
+            '$.callId', '',
+            '$.status', IIF(json_extract(value, '$.failed'), 'failed', 'done'),
+            '$.startedAt', 0,
+            '$.tookMs', json('null'),
+            '$.added', 0,
+            '$.removed', 0
+          ),
+          '$.failed'
+        )))
+        FROM json_each(messages.steps)
+      )
+      WHERE steps <> '[]'
+    `;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

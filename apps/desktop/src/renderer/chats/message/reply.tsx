@@ -6,7 +6,7 @@ import { type ReactNode, use } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { useChatDisplay } from "#renderer/chats/chat-display.tsx";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
-import { ToolSteps } from "#renderer/chats/message/tool-steps.tsx";
+import { Steps } from "#renderer/chats/message/steps.tsx";
 import { useIsQuiet } from "#renderer/chats/use-is-quiet.ts";
 import { useRevealedText } from "#renderer/chats/use-revealed-text.ts";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
@@ -17,6 +17,7 @@ export function ReplyContent({ message }: { message: ChatMessage }) {
   const isStreaming = status === "streaming";
   const isUnfinished = status !== "complete";
   const isThinking = isStreaming && thinking !== "" && text === "";
+  const isUsingTool = isStreaming && message.steps.some(({ status }) => status === "running");
 
   return (
     <div className="flex flex-col gap-chat-block chat-text">
@@ -25,7 +26,9 @@ export function ReplyContent({ message }: { message: ChatMessage }) {
           <RevealedText text={thinking} isUnfinished={isUnfinished} />
         </Thinking>
       )}
-      {message.steps.length > 0 && <ToolSteps steps={message.steps} />}
+      {message.steps.length > 0 && (
+        <Steps id={id} steps={message.steps} isStreaming={isStreaming} />
+      )}
       {text && (
         <RevealedText
           text={text}
@@ -33,7 +36,7 @@ export function ReplyContent({ message }: { message: ChatMessage }) {
           className="[&>pre]:-mx-chat-gutter [&>pre]:px-chat-gutter"
         />
       )}
-      {isStreaming && !isThinking && <Pause text={text} />}
+      {isStreaming && !isThinking && !isUsingTool && <Pause text={text} />}
       {status === "stopped" && <p className="font-sans text-sm text-muted">Stopped</p>}
       {error && <p className="font-sans text-sm text-danger">{error}</p>}
     </div>

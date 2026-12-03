@@ -42,10 +42,13 @@ function toReplyEvents(event: ChatEvent): ReadonlyArray<ReplyEvent> {
   switch (event._tag) {
     case "Usage":
       return [{ _tag: "Usage", usage: { ...event.usage, cost: null } }];
-    case "ToolUsed": {
-      const { id, server, tool, arguments: input, failed } = event;
-      if (server !== toolServerName) return [];
-      return [{ _tag: "ToolUsed", call: { id, name: tool, arguments: input }, failed }];
+    case "ToolStarted":
+    case "ToolFinished": {
+      if (event.server !== toolServerName) return [];
+      const call = { id: event.id, name: event.tool, arguments: event.arguments };
+      if (event._tag === "ToolStarted") return [{ _tag: "ToolStarted", call }];
+      const { failed, result, tookMs } = event;
+      return [{ _tag: "ToolFinished", call, failed, result, tookMs }];
     }
     default:
       return [event];
