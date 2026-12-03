@@ -99,16 +99,12 @@ export function FolderHeading({ folder, documentIds }: HeadingProps) {
 
   return (
     <ContextMenu.Root>
-      <ContextMenu.Trigger render={<Nav.Row className="pt-4" />}>
+      <ContextMenu.Trigger render={<Nav.Row className="mt-4" />}>
         <div className="flex h-7 items-center px-2 text-muted">
           <span className="truncate pr-5">{folder}</span>
         </div>
         <Menu.Root>
-          <Menu.Trigger
-            render={
-              <Nav.RowAction aria-label={`Options for ${folder}`} className="top-auto bottom-1" />
-            }
-          >
+          <Menu.Trigger render={<Nav.RowAction aria-label={`Options for ${folder}`} />}>
             <HugeiconsIcon icon={MoreHorizontalIcon} />
           </Menu.Trigger>
           <Menu.Content>{menuItems}</Menu.Content>

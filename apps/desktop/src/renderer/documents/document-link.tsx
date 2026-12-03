@@ -81,7 +81,7 @@ function DocumentLink({ id, link }: { id: string; link: MarkdownLink }) {
       className="interactive cursor-pointer text-inherit no-underline"
       render={
         target.source === librarySource ? (
-          <Link {...documentLink(id)} draggable={false} onClick={follow} />
+          <Link {...documentLink(id)} onClick={follow} />
         ) : (
           <button type="button" onClick={follow} />
         )
