@@ -15,7 +15,7 @@ export const Route = createFileRoute("/campaigns/$campaignId")({
   loader: async ({ params: { campaignId }, abortController: { signal } }) => {
     const [loadedChat, draft, usage, statistics] = await Promise.all([
       loadChat(campaignId, signal),
-      loadDraft(campaignId, signal),
+      loadDraft(campaignId),
       loadChatUsage(campaignId),
       loadChatStatistics(campaignId),
       documents.load(),
