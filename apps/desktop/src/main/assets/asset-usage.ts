@@ -20,7 +20,7 @@ export const findAssetUsage = Effect.gen(function* () {
       sql<{ name: string; text: string }>`
         SELECT name, text FROM documents WHERE text LIKE ${mayEmbedAsset}
         UNION ALL
-        SELECT name, text FROM campaign_documents WHERE text LIKE ${mayEmbedAsset}
+        SELECT name, text FROM campaign_knowledge WHERE text LIKE ${mayEmbedAsset}
       `,
       sql<{ assetId: string; title: string }>`
         SELECT DISTINCT step.value ->> '$.assetId' AS asset_id, chats.title

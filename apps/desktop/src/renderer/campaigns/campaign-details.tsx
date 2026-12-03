@@ -5,15 +5,15 @@ import {
   CampaignCoverDetails,
   CampaignCoverSummary,
 } from "#renderer/campaigns/campaign-cover-panel.tsx";
-import type { CampaignDocumentSource } from "#renderer/campaigns/campaign-document-source.ts";
 import {
-  CampaignDocumentsDetails,
-  CampaignDocumentsSummary,
-} from "#renderer/campaigns/campaign-documents-panel.tsx";
+  CampaignKnowledgeDetails,
+  CampaignKnowledgeSummary,
+} from "#renderer/campaigns/campaign-knowledge-panel.tsx";
 import {
   CampaignNarratorDetails,
   CampaignNarratorSummary,
 } from "#renderer/campaigns/campaign-narrator-panel.tsx";
+import type { KnowledgeSource } from "#renderer/campaigns/knowledge-source.ts";
 import { ChatCostSummary, ChatUsageDetails } from "#renderer/chats/chat-usage-panel.tsx";
 import { type ChatUsage, getContextTokens } from "#renderer/chats/chat-usage.ts";
 import { ContextDetails, ContextSummary } from "#renderer/chats/context-panel.tsx";
@@ -29,7 +29,7 @@ import { useStore } from "#renderer/store.ts";
 
 interface Props {
   campaignId: string;
-  documentSource: CampaignDocumentSource;
+  knowledgeSource: KnowledgeSource;
   messages: readonly ChatMessage[];
   usage: ChatUsage;
   statistics: LiveChatStatistics;
@@ -38,7 +38,7 @@ interface Props {
 
 export function CampaignDetails({
   campaignId,
-  documentSource,
+  knowledgeSource,
   messages,
   usage,
   statistics,
@@ -95,11 +95,11 @@ export function CampaignDetails({
           content: <CampaignNarratorDetails {...narrator} />,
         },
         {
-          id: "documents",
-          label: "Documents",
-          summary: <CampaignDocumentsSummary source={documentSource} />,
-          title: "Documents",
-          content: <CampaignDocumentsDetails source={documentSource} />,
+          id: "knowledge",
+          label: "Knowledge",
+          summary: <CampaignKnowledgeSummary source={knowledgeSource} />,
+          title: "Knowledge",
+          content: <CampaignKnowledgeDetails source={knowledgeSource} />,
         },
         {
           id: "compactions",

@@ -9,14 +9,11 @@ export const makeCampaignContexts = Effect.gen(function* () {
   const documentStore = yield* DocumentStore;
 
   return Effect.fnUntraced(function* (chatId: string) {
-    const campaignDocuments = yield* campaignStore.documents(chatId);
-    const replaceLinks = createDocumentLinkReplacer([
-      ...campaignDocuments,
-      ...(yield* documentStore.list),
-    ]);
+    const knowledge = yield* campaignStore.knowledge(chatId);
+    const replaceLinks = createDocumentLinkReplacer([...knowledge, ...(yield* documentStore.list)]);
     const narrator = yield* campaignStore.narrator(chatId);
     return {
-      background: buildBackground(narrator?.text ?? "", campaignDocuments, replaceLinks),
+      background: buildBackground(narrator?.text ?? "", knowledge, replaceLinks),
       replaceLinks,
     };
   });

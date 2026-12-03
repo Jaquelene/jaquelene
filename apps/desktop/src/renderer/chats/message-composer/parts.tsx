@@ -29,9 +29,9 @@ interface NewMessage {
 interface MessageComposerContextValue {
   modelSelection: ModelSelection;
   imageIds: readonly string[];
-  canAttach: boolean;
-  attach: (assetIds: readonly string[]) => void;
-  remove: (assetId: string) => void;
+  canAttachImages: boolean;
+  attachImages: (assetIds: readonly string[]) => void;
+  removeImage: (assetId: string) => void;
   canSend: boolean;
   stop: (() => void) | undefined;
   stopStatus: StopStatus;
@@ -66,7 +66,7 @@ export function Root({ ref, draft, modelSelection, onSend, onStop, children }: R
   const message = useStore(draft).trim();
   const canSend =
     message !== "" && selected !== undefined && onSend !== undefined && !sending && !onStop;
-  const canAttach =
+  const canAttachImages =
     onSend !== undefined && selected?.model.capabilities.includes("vision") === true;
   const stopReply = onStop && (() => void stop());
 
@@ -74,7 +74,7 @@ export function Root({ ref, draft, modelSelection, onSend, onStop, children }: R
     setImageIds((current) => [...new Set([...current, ...assetIds])].slice(0, maxImages));
   }
 
-  function attach(assetIds: readonly string[]) {
+  function attachImages(assetIds: readonly string[]) {
     const fresh = assetIds.filter((id) => !imageIds.includes(id));
     if (imageIds.length + fresh.length > maxImages) {
       toasts.add({ title: `You can attach up to ${maxImages} images` });
@@ -82,7 +82,7 @@ export function Root({ ref, draft, modelSelection, onSend, onStop, children }: R
     addImages(assetIds);
   }
 
-  function remove(assetId: string) {
+  function removeImage(assetId: string) {
     setImageIds((current) => current.filter((id) => id !== assetId));
   }
 
@@ -109,9 +109,9 @@ export function Root({ ref, draft, modelSelection, onSend, onStop, children }: R
       value={{
         modelSelection,
         imageIds,
-        canAttach,
-        attach,
-        remove,
+        canAttachImages,
+        attachImages,
+        removeImage,
         canSend,
         stop: stopReply,
         stopStatus,
@@ -126,25 +126,25 @@ export function Root({ ref, draft, modelSelection, onSend, onStop, children }: R
 }
 
 export function Form({ children }: { children: ReactNode }) {
-  const { canAttach, attach } = useMessageComposer();
-  const { dropProps, overlay } = useImageDrop((added) => attach(added.map(({ id }) => id)));
+  const { canAttachImages, attachImages } = useMessageComposer();
+  const { dropProps, overlay } = useImageDrop((added) => attachImages(added.map(({ id }) => id)));
 
   return (
-    <Composer.Form {...(canAttach && dropProps)}>
+    <Composer.Form {...(canAttachImages && dropProps)}>
       {children}
-      {canAttach && overlay}
+      {canAttachImages && overlay}
     </Composer.Form>
   );
 }
 
 export function Images() {
-  const { imageIds, remove } = useMessageComposer();
-  return <AttachedImages imageIds={imageIds} onRemove={remove} />;
+  const { imageIds, removeImage } = useMessageComposer();
+  return <AttachedImages imageIds={imageIds} onRemove={removeImage} />;
 }
 
-export function Attach() {
-  const { canAttach, attach } = useMessageComposer();
-  if (!canAttach) return null;
+export function AttachImages() {
+  const { canAttachImages, attachImages } = useMessageComposer();
+  if (!canAttachImages) return null;
 
   return (
     <TooltipButton
@@ -154,7 +154,7 @@ export function Attach() {
         imagePicker.openWithPayload({
           title: "Attach an image",
           action: "Attach",
-          onPick: ({ id }) => attach([id]),
+          onPick: ({ id }) => attachImages([id]),
         })
       }
     >

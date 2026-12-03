@@ -19,7 +19,7 @@ export const librarySource: DocumentSource = {
   summaries: documents,
   get: (id, signal) => callBackend((backend) => backend.GetDocument({ id }), signal),
   save: (document) => callBackend((backend) => backend.SaveDocument(document)),
-  agentContext: (id) => ({ _tag: "Document", id }),
+  attachmentOf: (id) => ({ _tag: "Document", id }),
 };
 
 export function documentLink(documentId: string) {
