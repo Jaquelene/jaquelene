@@ -23,6 +23,7 @@ import {
 } from "#bridge/steps.ts";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
+import { formatClock, Timestamp } from "#renderer/chats/timestamp.tsx";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
 import { documents } from "#renderer/documents/documents.ts";
 import { formatTokens } from "#renderer/format-tokens.ts";
@@ -202,6 +203,20 @@ function previewOf(text: string, from: "start" | "end") {
   return (from === "start" ? meaningful[0] : meaningful.at(-1)) ?? "";
 }
 
+function TookTime({ step: { startedAt, tookMs } }: { step: ReplyStep }) {
+  return (
+    tookMs !== null && (
+      <Timestamp
+        at={startedAt}
+        tooltip={`Started at ${formatClock(startedAt)}`}
+        className="shrink-0 tabular-nums"
+      >
+        {formatDuration(tookMs)}
+      </Timestamp>
+    )
+  );
+}
+
 function ThoughtLine({ step }: { step: ThoughtStep }) {
   const holdTranscript = use(HoldTranscriptContext);
   return (
@@ -211,9 +226,7 @@ function ThoughtLine({ step }: { step: ThoughtStep }) {
           <HugeiconsIcon icon={AiBrain03Icon} className="size-4 shrink-0" />
           <span className="shrink-0">Thought</span>
           <span className="truncate opacity-70">{previewOf(step.text, "start")}</span>
-          {step.tookMs !== null && (
-            <span className="shrink-0 tabular-nums">{formatDuration(step.tookMs)}</span>
-          )}
+          <TookTime step={step} />
         </Collapsible.Trigger>
         <Collapsible.Panel>
           <div className="mt-1 border-l border-edge pl-3 chat-text text-muted select-text">
@@ -249,9 +262,7 @@ function ActionLine({ step, isStopped }: { step: ActionStep; isStopped: boolean 
       {outcome !== "running" && outcome !== "done" && (
         <span className={outcome === "failed" ? "text-danger" : ""}>{outcomeLabels[outcome]}</span>
       )}
-      {step.tookMs !== null && (
-        <span className="shrink-0 tabular-nums">{formatDuration(step.tookMs)}</span>
-      )}
+      <TookTime step={step} />
     </li>
   );
 }

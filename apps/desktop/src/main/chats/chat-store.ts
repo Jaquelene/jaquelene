@@ -107,7 +107,7 @@ export class ChatStore extends Context.Service<
           ${withThread(sql, chatId)}
           SELECT
             messages.id, messages.role, messages.status, messages.steps,
-            messages.text, messages.error,
+            messages.text, messages.error, messages.created_at,
             json_group_array(
               IFNULL(version.id, messages.id) ORDER BY version.created_at, version.rowid
             ) AS version_ids
@@ -124,7 +124,6 @@ export class ChatStore extends Context.Service<
         parentId: string | null,
         messages: ReadonlyArray<ChatMessage>,
         choice: ModelChoice | null,
-        createdAt: number,
       ) {
         let lastId = parentId;
         for (const message of messages) {
@@ -134,7 +133,6 @@ export class ChatStore extends Context.Service<
             ...(choice ?? noChoice),
             chatId,
             parentId: lastId,
-            createdAt,
           };
           yield* sql`INSERT INTO messages ${sql.insert(row)}`;
           lastId = message.id;
@@ -149,7 +147,7 @@ export class ChatStore extends Context.Service<
         choice: ModelChoice,
       ) {
         const now = Date.now();
-        const lastMessageId = yield* insertMessages(chatId, parentId, messages, choice, now);
+        const lastMessageId = yield* insertMessages(chatId, parentId, messages, choice);
         yield* sql`
           UPDATE chats
           SET provider = ${choice.provider}, model = ${choice.model}, effort = ${choice.effort},
@@ -174,7 +172,7 @@ export class ChatStore extends Context.Service<
               updatedAt: now,
             };
             yield* sql`INSERT INTO chats ${sql.insert(row)}`;
-            yield* insertMessages(id, null, messages, choice, now);
+            yield* insertMessages(id, null, messages, choice);
           }).pipe(sql.withTransaction, runQuery),
         append: (chatId, messages, choice) =>
           Effect.gen(function* () {

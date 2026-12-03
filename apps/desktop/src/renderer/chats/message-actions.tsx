@@ -3,11 +3,11 @@ import ArrowRight01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowRight01Ico
 import Delete02Icon from "@hugeicons-pro/core-stroke-rounded/Delete02Icon";
 import Edit03Icon from "@hugeicons-pro/core-stroke-rounded/Edit03Icon";
 import Refresh01Icon from "@hugeicons-pro/core-stroke-rounded/Refresh01Icon";
-import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
-import { TooltipButton } from "@jaquelene/ui/tooltip-button";
-import { type ComponentProps, memo, use } from "react";
+import type { IconSvgElement } from "@hugeicons/react";
+import { memo, use } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
+import { ActionButton } from "#renderer/chats/message/action-button.tsx";
 
 interface Props {
   message: ChatMessage;
@@ -34,7 +34,7 @@ export const MessageActions = memo(function MessageActions({
   }
 
   return (
-    <div className="flex items-center gap-1 text-muted opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100">
+    <>
       {text !== "" && <ActionButton label="Edit" icon={Edit03Icon} onClick={edit} />}
       {canRegenerate && (
         <ActionButton
@@ -48,21 +48,9 @@ export const MessageActions = memo(function MessageActions({
       {canRegenerate && versionIds.length > 1 && (
         <VersionSwitcher id={id} versionIds={versionIds} onSelect={onSelectVersion} />
       )}
-    </div>
+    </>
   );
 });
-
-interface ActionButtonProps extends Omit<ComponentProps<typeof TooltipButton>, "children"> {
-  icon: IconSvgElement;
-}
-
-function ActionButton({ icon, ...props }: ActionButtonProps) {
-  return (
-    <TooltipButton {...props} side="bottom" className="size-6 [&_svg]:size-3.5">
-      <HugeiconsIcon icon={icon} />
-    </TooltipButton>
-  );
-}
 
 interface VersionSwitcherProps {
   id: string;

@@ -104,15 +104,21 @@ export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
         <Message.Root message={message}>
           {message.role === "user" ? <Message.Prompt /> : <Message.Reply />}
           <Message.Actions>
-            {!isReplying && !editing && (
-              <MessageActions
-                message={message}
-                canRegenerate={message === latest && hasPrompt}
-                onEdit={setEditingId}
-                onRegenerate={regenerate}
-                onDelete={requestDelete}
-                onSelectVersion={selectVersion}
-              />
+            {!editing && message.status !== "streaming" && (
+              <>
+                <Message.Copy />
+                {!isReplying && (
+                  <MessageActions
+                    message={message}
+                    canRegenerate={message === latest && hasPrompt}
+                    onEdit={setEditingId}
+                    onRegenerate={regenerate}
+                    onDelete={requestDelete}
+                    onSelectVersion={selectVersion}
+                  />
+                )}
+                <Message.Time />
+              </>
             )}
           </Message.Actions>
         </Message.Root>
