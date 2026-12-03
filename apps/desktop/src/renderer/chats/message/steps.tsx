@@ -216,6 +216,8 @@ function summarize(steps: readonly ToolStep[], names: Names) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+const chrome = "font-sans text-sm text-muted select-none";
+
 const openStepIds = new Set<string>();
 
 interface Props {
@@ -231,7 +233,7 @@ export function Steps({ id, steps, isStreaming }: Props) {
 
   if (active) {
     return (
-      <div className="font-sans text-sm text-muted select-none">
+      <div className={chrome}>
         <ActiveStep step={active} />
       </div>
     );
@@ -240,7 +242,7 @@ export function Steps({ id, steps, isStreaming }: Props) {
   const [only] = steps;
   if (steps.length === 1 && only) {
     return (
-      <ol className="font-sans text-sm text-muted select-none">
+      <ol className={chrome}>
         <StepLine step={only} isStopped={!isStreaming} />
       </ol>
     );
@@ -256,7 +258,7 @@ export function Steps({ id, steps, isStreaming }: Props) {
     <Collapsible.Root
       defaultOpen={openStepIds.has(id)}
       onOpenChange={changeOpen}
-      className="font-sans text-sm text-muted select-none"
+      className={chrome}
     >
       <Collapsible.Trigger className="-ml-1.5 text-muted">
         <span className="truncate">{summarize(steps, names)}</span>
