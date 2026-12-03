@@ -1,13 +1,17 @@
 import type { CampaignDocumentSummary } from "#bridge/campaigns.ts";
 import { callBackend } from "#renderer/backend/client.ts";
-import type { LiveValue } from "#renderer/backend/live-value.ts";
-import { getCampaignDocuments } from "#renderer/campaigns/campaign-documents.ts";
+import { createLiveValues, type LiveValue } from "#renderer/backend/live-value.ts";
 import type { DocumentSource } from "#renderer/documents/document-source.ts";
 import { documentSourceKey } from "#renderer/documents/documents.ts";
 
 export interface CampaignDocumentSource extends DocumentSource {
   readonly summaries: LiveValue<readonly CampaignDocumentSummary[]>;
 }
+
+export const getCampaignDocuments = createLiveValues(
+  (chatId: string) => chatId,
+  (backend, chatId) => backend.WatchCampaignDocuments({ chatId }),
+);
 
 export function createCampaignDocumentSource(chatId: string): CampaignDocumentSource {
   return {

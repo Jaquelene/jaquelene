@@ -22,7 +22,7 @@ import {
   type ThoughtStep,
   type ToolStep,
 } from "#bridge/steps.ts";
-import { getCampaignDocuments } from "#renderer/campaigns/campaign-documents.ts";
+import { getCampaignDocuments } from "#renderer/campaigns/campaign-document-source.ts";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
