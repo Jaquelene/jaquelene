@@ -7,11 +7,9 @@ import { rememberSectionPage } from "#renderer/app-shell/section-pages.ts";
 import { findSection } from "#renderer/app-shell/section.ts";
 import { routeTree } from "#renderer/routeTree.gen.ts";
 
-const history = createHashHistory();
-
 export const router = createRouter({
   routeTree,
-  history,
+  history: createHashHistory(),
   defaultErrorComponent: PageError,
   defaultPendingComponent: PageLoading,
   defaultPreload: "intent",

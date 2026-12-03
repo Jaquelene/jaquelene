@@ -2,8 +2,8 @@ import Add01Icon from "@hugeicons-pro/core-stroke-rounded/Add01Icon";
 import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
+import { Kbd } from "@jaquelene/ui/kbd";
 import { enterShortcut } from "@jaquelene/ui/keyboard";
-import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useId } from "react";
 import type { Chat } from "#bridge/chats.ts";
@@ -49,7 +49,7 @@ export function CampaignHome() {
             New campaign
           </Button>
           {others.length > 0 && (
-            <RecentCampaigns campaigns={others.slice(0, recentLimit)} playedAt={playedAt} />
+            <RecentCampaigns recent={others.slice(0, recentLimit)} playedAt={playedAt} />
           )}
         </div>
       ) : (
@@ -71,13 +71,13 @@ function ContinueCard({ campaign, playedAt }: { campaign: Chat; playedAt: number
       </div>
       <Button variant="accent" autoFocus onClick={() => void navigate(campaignLink(campaign.id))}>
         Continue
-        <Tooltip.Shortcut shortcut={enterShortcut} />
+        <Kbd shortcut={enterShortcut} />
       </Button>
     </div>
   );
 }
 
-function RecentCampaigns({ campaigns, playedAt }: { campaigns: Chat[]; playedAt: LastPlayed }) {
+function RecentCampaigns({ recent, playedAt }: { recent: Chat[]; playedAt: LastPlayed }) {
   const labelId = useId();
 
   return (
@@ -86,7 +86,7 @@ function RecentCampaigns({ campaigns, playedAt }: { campaigns: Chat[]; playedAt:
         Recent
       </h2>
       <ul className="grid gap-px">
-        {campaigns.map((campaign) => (
+        {recent.map((campaign) => (
           <li key={campaign.id}>
             <Link
               {...campaignLink(campaign.id)}
@@ -119,7 +119,7 @@ function FirstCampaign() {
       </div>
       <Button variant="accent" autoFocus onClick={() => void navigate({ to: "/campaigns/new" })}>
         Start your first campaign
-        <Tooltip.Shortcut shortcut={enterShortcut} />
+        <Kbd shortcut={enterShortcut} />
       </Button>
     </div>
   );
