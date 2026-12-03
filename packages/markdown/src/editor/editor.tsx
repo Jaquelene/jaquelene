@@ -78,31 +78,25 @@ function submitOnEnter(submit: () => void) {
 }
 
 function exitTop(exit: () => void) {
-  function onFirstVisualLine(view: EditorView) {
-    const { main } = view.state.selection;
-    if (!main.empty) return false;
-    const here = view.coordsAtPos(main.head);
-    const start = view.coordsAtPos(0);
-    return Boolean(here && start && here.top < start.bottom);
-  }
-
-  function exitFrom(atTop: (view: EditorView) => boolean) {
+  function exitWhen(atTop: (view: EditorView, head: number) => boolean) {
     return (view: EditorView) => {
-      if (!atTop(view)) return false;
+      const { main } = view.state.selection;
+      if (!main.empty || !atTop(view, main.head)) return false;
       exit();
       return true;
     };
   }
 
+  function onFirstVisualLine(view: EditorView, head: number) {
+    const here = view.coordsAtPos(head);
+    const start = view.coordsAtPos(0);
+    return Boolean(here && start && here.top < start.bottom);
+  }
+
   return Prec.high(
     keymap.of([
-      {
-        key: "Backspace",
-        run: exitFrom(
-          ({ state: { selection } }) => selection.main.empty && selection.main.head === 0,
-        ),
-      },
-      { key: "ArrowUp", run: exitFrom(onFirstVisualLine) },
+      { key: "Backspace", run: exitWhen((_view, head) => head === 0) },
+      { key: "ArrowUp", run: exitWhen(onFirstVisualLine) },
     ]),
   );
 }
