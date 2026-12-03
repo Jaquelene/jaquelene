@@ -2,6 +2,7 @@ import ArrowUp02Icon from "@hugeicons-pro/core-stroke-rounded/ArrowUp02Icon";
 import StopIcon from "@hugeicons-pro/core-stroke-rounded/StopIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { MarkdownEditorHandle } from "@jaquelene/markdown/editor";
+import { enterShortcut, escapeShortcut } from "@jaquelene/ui/keyboard";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { type Ref, useImperativeHandle, useRef, useState } from "react";
 import type { ModelChoice } from "#bridge/providers.ts";
@@ -81,7 +82,7 @@ export function Composer({ ref, draft, modelSelection, autoFocus, onSend, onStop
         {onStop ? (
           <TooltipButton
             label={isStopping ? "Stopping…" : "Stop"}
-            shortcut="Esc"
+            shortcut={escapeShortcut.label}
             disabled={isStopping}
             className="bg-danger/15 text-danger engaged:text-danger"
             onClick={stopAndFocus}
@@ -89,7 +90,12 @@ export function Composer({ ref, draft, modelSelection, autoFocus, onSend, onStop
             <HugeiconsIcon icon={StopIcon} className="fill-current" />
           </TooltipButton>
         ) : (
-          <TooltipButton type="submit" label="Send" shortcut="↵" disabled={!canSend}>
+          <TooltipButton
+            type="submit"
+            label="Send"
+            shortcut={enterShortcut.label}
+            disabled={!canSend}
+          >
             <HugeiconsIcon icon={ArrowUp02Icon} />
           </TooltipButton>
         )}

@@ -23,7 +23,9 @@ export function SectionLink(section: Props) {
   return (
     <Tooltip.Root>
       <Tooltip.Trigger
-        render={<Nav.IconItem aria-label={label} aria-keyshortcuts={shortcut?.key} render={link} />}
+        render={
+          <Nav.IconItem aria-label={label} aria-keyshortcuts={shortcut?.aria} render={link} />
+        }
       >
         <HugeiconsIcon icon={icon} />
       </Tooltip.Trigger>
