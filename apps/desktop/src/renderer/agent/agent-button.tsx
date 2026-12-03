@@ -1,4 +1,4 @@
-import RoboticIcon from "@hugeicons-pro/core-stroke-rounded/RoboticIcon";
+import Navigation03Icon from "@hugeicons-pro/core-stroke-rounded/Navigation03Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { commandShortcut, isCommandKey } from "@jaquelene/ui/keyboard";
 import { Tooltip } from "@jaquelene/ui/tooltip";
@@ -35,7 +35,7 @@ export function AgentButton() {
           />
         }
       >
-        <HugeiconsIcon icon={RoboticIcon} className="size-4" />
+        <HugeiconsIcon icon={Navigation03Icon} className="size-4" />
         Agent
       </Tooltip.Trigger>
       <Tooltip.Content side="top">

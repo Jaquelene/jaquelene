@@ -11,6 +11,7 @@ import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Outlet, useMatches } from "@tanstack/react-router";
 import { AgentButton } from "#renderer/agent/agent-button.tsx";
 import { AgentPanel } from "#renderer/agent/agent-panel.tsx";
+import { DeleteAgentChatsDialog } from "#renderer/agent/delete-agent-chats-dialog.tsx";
 import { HistoryControls } from "#renderer/app-shell/history-controls.tsx";
 import { PageTitle } from "#renderer/app-shell/page-title.tsx";
 import { findSection } from "#renderer/app-shell/section.ts";
@@ -95,6 +96,7 @@ export function AppShell() {
       </Shell.Root>
       <CommandPalette />
       <DocumentDialog />
+      <DeleteAgentChatsDialog />
       <DeleteCampaignsDialog />
       <DeleteDocumentsDialog />
       <UpdateAnnouncement />

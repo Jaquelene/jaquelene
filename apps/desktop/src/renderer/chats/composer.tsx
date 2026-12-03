@@ -3,7 +3,7 @@ import StopIcon from "@hugeicons-pro/core-stroke-rounded/StopIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { MarkdownEditorHandle } from "@jaquelene/markdown/editor";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
-import { type Ref, useImperativeHandle, useRef, useState } from "react";
+import { type ReactNode, type Ref, useImperativeHandle, useRef, useState } from "react";
 import type { ModelChoice } from "#bridge/providers.ts";
 import { ComposerBox } from "#renderer/chats/composer-box.tsx";
 import { returnToDraft } from "#renderer/chats/drafts.ts";
@@ -22,11 +22,20 @@ export interface ComposerProps {
   draft: Store<string>;
   modelSelection: ModelSelection;
   autoFocus?: boolean;
+  tray?: ReactNode;
   onSend?: (message: { text: string; choice: ModelChoice }) => Promise<unknown>;
   onStop?: () => Promise<unknown>;
 }
 
-export function Composer({ ref, draft, modelSelection, autoFocus, onSend, onStop }: ComposerProps) {
+export function Composer({
+  ref,
+  draft,
+  modelSelection,
+  autoFocus,
+  tray,
+  onSend,
+  onStop,
+}: ComposerProps) {
   const { selected } = modelSelection;
   const editor = useRef<MarkdownEditorHandle>(null);
   const { status: stopStatus, stop } = useStop(onStop);
@@ -70,6 +79,7 @@ export function Composer({ ref, draft, modelSelection, autoFocus, onSend, onStop
         editor={editor}
         draft={draft}
         autoFocus={autoFocus}
+        tray={tray}
         label="Message"
         placeholder="Write a message…"
         onSubmit={() => void send()}

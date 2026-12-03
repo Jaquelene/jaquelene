@@ -1,137 +1,74 @@
 import ArrowExpand01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowExpand01Icon";
-import ArrowShrink01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowShrink01Icon";
 import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import Clock01Icon from "@hugeicons-pro/core-stroke-rounded/Clock01Icon";
 import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Menu } from "@jaquelene/ui/menu";
-import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
-import { useMemo, useState } from "react";
-import type { ChatMessage } from "#bridge/chats.ts";
-import { agentChats } from "#renderer/agent/agent-chats.ts";
-import {
-  agentPanel,
-  type AgentPanelState,
-  changeAgentPanel,
-} from "#renderer/agent/agent-panel-state.ts";
-import { useViewedContext } from "#renderer/agent/use-viewed-context.ts";
-import { callBackend } from "#renderer/backend/client.ts";
-import { ChatViewportContext } from "#renderer/chats/chat-viewport.ts";
-import { createOpenChat, type OpenChat } from "#renderer/chats/chats.ts";
-import { Composer } from "#renderer/chats/composer.tsx";
-import { Message } from "#renderer/chats/message.tsx";
-import { Transcript } from "#renderer/chats/transcript.tsx";
-import { useModelSelection } from "#renderer/models/model-choice.ts";
-import { createStore, type ReadableStore, useStore } from "#renderer/store.ts";
+import { useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { agentChats, newChatTitle } from "#renderer/agent/agent-chats.ts";
+import { AgentConversation, useAgentChat } from "#renderer/agent/agent-conversation.tsx";
+import { agentPanel, changeAgentPanel } from "#renderer/agent/agent-panel-state.ts";
+import type { ComposerHandle } from "#renderer/chats/composer.tsx";
+import { useStore } from "#renderer/store.ts";
 import { escapeScope } from "#renderer/use-escape.ts";
 
-const draft = createStore("");
-const noChat = createStore<OpenChat | undefined>(undefined);
-const untitled = "New chat";
-
-function renderMessage(message: ChatMessage) {
-  return <Message message={message} />;
-}
-
 export function AgentPanel() {
-  const { isOpen, isExpanded, chatId } = useStore(agentPanel);
-  return isOpen && <OpenAgentPanel isExpanded={isExpanded} chatId={chatId} />;
+  const { isOpen } = useStore(agentPanel);
+  const [hasOpened, setHasOpened] = useState(isOpen);
+  if (isOpen && !hasOpened) setHasOpened(true);
+  return hasOpened && <FloatingAgent isOpen={isOpen} />;
 }
 
-function OpenAgentPanel({ isExpanded, chatId }: Omit<AgentPanelState, "isOpen">) {
-  const openChat = useMemo<ReadableStore<OpenChat | undefined>>(
-    () => (chatId ? createOpenChat(chatId) : noChat),
-    [chatId],
-  );
-  const conversation = useStore(openChat);
-  const messages = conversation?.messages ?? [];
-  const isReplying = messages.at(-1)?.status === "streaming";
-  const modelSelection = useModelSelection("agent");
-  const viewed = useViewedContext();
-  const [dismissedKey, setDismissedKey] = useState<string>();
-  const shared = viewed?.key === dismissedKey ? undefined : viewed;
-  const [viewport, setViewport] = useState<HTMLElement | null>(null);
+function FloatingAgent({ isOpen }: { isOpen: boolean }) {
+  const { chatId } = useStore(agentPanel);
+  const conversation = useAgentChat(chatId);
+  const composer = useRef<ComposerHandle>(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (isOpen) composer.current?.focus();
+  }, [isOpen]);
+
+  function openAsPage() {
+    changeAgentPanel({ isOpen: false });
+    void navigate(chatId ? { to: "/agent/$chatId", params: { chatId } } : { to: "/agent" });
+  }
 
   return (
     <section
       {...escapeScope}
       aria-label="Agent"
-      className={`surface-overlay absolute right-2 bottom-2 z-10 flex flex-col overflow-hidden rounded-xl ${isExpanded ? "top-13 left-2" : "h-[min(40rem,calc(100%-4rem))] w-96 max-w-[calc(100%-1rem)]"}`}
+      inert={!isOpen}
+      data-closed={isOpen ? undefined : ""}
+      className="surface-overlay absolute right-2 bottom-2 z-10 flex h-[min(40rem,calc(100%-4rem))] w-96 max-w-[calc(100%-1rem)] origin-bottom-right flex-col overflow-hidden rounded-xl transition-[opacity,scale,display] transition-discrete duration-150 ease-out starting:scale-95 starting:opacity-0 data-closed:hidden data-closed:scale-95 data-closed:opacity-0"
     >
       <header className="flex h-11 shrink-0 items-center gap-1 border-b border-line pr-1.5 pl-3.5">
         <h2 className="min-w-0 flex-1 truncate font-medium">
-          {conversation?.chat.title ?? untitled}
+          {conversation?.chat.title ?? newChatTitle}
         </h2>
         <AgentHistory />
         <TooltipButton
-          label="New chat"
+          label={newChatTitle}
           disabled={chatId === null}
           onClick={() => changeAgentPanel({ chatId: null })}
         >
           <HugeiconsIcon icon={PencilEdit02Icon} />
         </TooltipButton>
-        <TooltipButton
-          label={isExpanded ? "Shrink" : "Expand"}
-          onClick={() => changeAgentPanel({ isExpanded: !isExpanded })}
-        >
-          <HugeiconsIcon icon={isExpanded ? ArrowShrink01Icon : ArrowExpand01Icon} />
+        <TooltipButton label="Open as page" onClick={openAsPage}>
+          <HugeiconsIcon icon={ArrowExpand01Icon} />
         </TooltipButton>
         <TooltipButton label="Close" onClick={() => changeAgentPanel({ isOpen: false })}>
           <HugeiconsIcon icon={Cancel01Icon} />
         </TooltipButton>
       </header>
-      <ScrollArea
-        ref={setViewport}
-        className="min-h-0 flex-1"
-        footer={
-          <div className="grid gap-2 p-3">
-            {shared && (
-              <span className="flex w-fit max-w-full items-center gap-1 rounded-lg bg-fill py-0.5 pr-0.5 pl-2 text-muted">
-                <span className="truncate">{shared.name}</span>
-                <TooltipButton
-                  label={`Don’t share ${shared.name}`}
-                  className="size-5 [&_svg]:size-3"
-                  onClick={() => setDismissedKey(shared.key)}
-                >
-                  <HugeiconsIcon icon={Cancel01Icon} />
-                </TooltipButton>
-              </span>
-            )}
-            <Composer
-              autoFocus
-              draft={draft}
-              modelSelection={modelSelection}
-              onSend={async (message) => {
-                const id = await callBackend((backend) =>
-                  backend.SendAgentMessage({
-                    ...message,
-                    chatId,
-                    context: shared?.context ?? null,
-                  }),
-                );
-                changeAgentPanel({ chatId: id });
-              }}
-              onStop={
-                isReplying && chatId
-                  ? () => callBackend((backend) => backend.StopReply({ chatId }))
-                  : undefined
-              }
-            />
-          </div>
-        }
-      >
-        {viewport && (
-          <ChatViewportContext value={viewport}>
-            <Transcript
-              key={chatId}
-              messages={messages}
-              isReplying={isReplying}
-              renderMessage={renderMessage}
-            />
-          </ChatViewportContext>
-        )}
-      </ScrollArea>
+      <AgentConversation
+        composer={composer}
+        chatId={chatId}
+        conversation={conversation}
+        onStart={(id) => changeAgentPanel({ chatId: id })}
+      />
     </section>
   );
 }
