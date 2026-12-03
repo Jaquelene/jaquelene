@@ -44,6 +44,7 @@ export const results = {
     nextCursor: nullable(Schema.String),
   }),
   "thread/start": Schema.Struct({ thread: Schema.Struct({ id: Schema.String }) }),
+  "thread/inject_items": Schema.Unknown,
   "turn/start": Schema.Struct({ turn: Schema.Struct({ id: Schema.String }) }),
   "turn/interrupt": Schema.Unknown,
   "thread/unsubscribe": Schema.Unknown,

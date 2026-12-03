@@ -1,20 +1,15 @@
 import { Effect, Stream } from "effect";
 import type { Connection, ServerEvent } from "./connection.ts";
+import { makeConversations, type ChatMessage } from "./conversations.ts";
 import { CodexError, fromTurnError } from "./error.ts";
+import { type ChatUsage, subtract } from "./usage.ts";
 
 export interface ChatRequest {
+  readonly conversationId: string;
   readonly model: string;
   readonly effort: string | null;
   readonly instructions: string;
-  readonly prompt: string;
-}
-
-export interface ChatUsage {
-  readonly inputTokens: number;
-  readonly cachedInputTokens: number;
-  readonly cacheWriteTokens: number;
-  readonly outputTokens: number;
-  readonly reasoningTokens: number;
+  readonly messages: ReadonlyArray<ChatMessage>;
 }
 
 export type ChatEvent =
@@ -53,53 +48,75 @@ function toStep(event: ServerEvent): Effect.Effect<ChatEvent | "Done" | null, Co
   }
 }
 
-export function streamChat(
-  connection: Connection,
-  { model, effort, instructions, prompt }: ChatRequest,
-): Stream.Stream<ChatEvent, CodexError> {
-  return Stream.unwrap(
-    Effect.gen(function* () {
-      const subscription = yield* connection.subscribe;
-      const { thread } = yield* connection.request("thread/start", {
-        model,
-        cwd: connection.cwd,
-        sandbox: "read-only",
-        approvalPolicy: "never",
-        baseInstructions: instructions,
-        ephemeral: true,
-      });
-      const threadId = thread.id;
-      yield* Effect.addFinalizer(() =>
-        Effect.ignore(connection.request("thread/unsubscribe", { threadId })),
-      );
+export function makeStreamChat() {
+  const conversations = makeConversations();
 
-      const { turn } = yield* connection.request("turn/start", {
-        threadId,
-        input: [{ type: "text", text: prompt, text_elements: [] }],
-        effort,
-        summary: "auto",
-      });
-      let isFinished = false;
-      const finish = Effect.sync(() => {
-        isFinished = true;
-      });
-      yield* Effect.addFinalizer(() =>
-        isFinished
-          ? Effect.void
-          : Effect.ignore(connection.request("turn/interrupt", { threadId, turnId: turn.id })),
-      );
+  return (connection: Connection, request: ChatRequest): Stream.Stream<ChatEvent, CodexError> => {
+    const prompt = request.messages.at(-1);
+    if (prompt?.role !== "user") return Stream.fail(new CodexError({ reason: "Failed" }));
+    const history = request.messages.slice(0, -1);
 
-      return Stream.fromSubscription(subscription).pipe(
-        Stream.filter((event) => event._tag === "Closed" || event.threadId === threadId),
-        Stream.mapEffect((event) =>
-          toStep(event).pipe(
-            Effect.tap((step) => (step === "Done" ? finish : Effect.void)),
-            Effect.tapError(() => finish),
+    return Stream.unwrap(
+      Effect.gen(function* () {
+        const subscription = yield* connection.subscribe;
+        const opened = yield* conversations.open(connection, request, history);
+        const { threadId } = opened;
+        let totals = opened.totals;
+        let turnId: string | undefined;
+        let reply = "";
+        let outcome: "Running" | "Completed" | "Failed" = "Running";
+        const settle = (result: typeof outcome) =>
+          Effect.sync(() => {
+            outcome = result;
+          });
+        const interrupt = (id: string) =>
+          Effect.ignore(connection.request("turn/interrupt", { threadId, turnId: id }));
+
+        yield* Effect.addFinalizer(() =>
+          outcome === "Completed"
+            ? conversations.keep(request.conversationId, {
+                connection,
+                threadId,
+                instructions: request.instructions,
+                history: [...request.messages, { role: "assistant", text: reply }],
+                totals,
+              })
+            : Effect.andThen(
+                outcome === "Running" && turnId ? interrupt(turnId) : Effect.void,
+                conversations.close({ connection, threadId }),
+              ),
+        );
+
+        const { turn } = yield* connection.request("turn/start", {
+          threadId,
+          input: [{ type: "text", text: prompt.text, text_elements: [] }],
+          model: request.model,
+          effort: request.effort,
+          summary: "auto",
+        });
+        turnId = turn.id;
+
+        return Stream.fromSubscription(subscription).pipe(
+          Stream.filter((event) => event._tag === "Closed" || event.threadId === threadId),
+          Stream.mapEffect((event) =>
+            toStep(event).pipe(
+              Effect.map((step) => {
+                if (step === "Done" || step?._tag !== "Usage") return step;
+                totals = step.usage;
+                return { _tag: "Usage", usage: subtract(step.usage, opened.totals) } as const;
+              }),
+              Effect.tap((step) => {
+                if (step === "Done") return settle("Completed");
+                if (step?._tag === "Text") reply += step.text;
+                return Effect.void;
+              }),
+              Effect.tapError(() => settle("Failed")),
+            ),
           ),
-        ),
-        Stream.takeWhile((step) => step !== "Done"),
-        Stream.filter((step) => step !== null),
-      );
-    }),
-  );
+          Stream.takeWhile((step) => step !== "Done"),
+          Stream.filter((step) => step !== null),
+        );
+      }),
+    );
+  };
 }
