@@ -30,8 +30,8 @@ export function Content({ fill, className, ...props }: ContentProps) {
       />
       <Dialog.Viewport
         className={cn(
-          "fixed inset-0 flex flex-col items-center",
-          fill ? "p-13" : "p-4 before:max-h-[12vh] before:grow after:grow",
+          "fixed inset-0 flex flex-col items-center p-4",
+          !fill && "before:max-h-[12vh] before:grow after:grow",
         )}
       >
         <Dialog.Popup
@@ -40,7 +40,7 @@ export function Content({ fill, className, ...props }: ContentProps) {
             popupMotion,
             timing,
             "surface-overlay outer-rounded-2xl max-w-full overflow-hidden outline-none",
-            fill ? "h-full w-6xl" : "w-120",
+            fill ? "size-full" : "w-120",
             className,
           )}
         />

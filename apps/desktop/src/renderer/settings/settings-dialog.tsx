@@ -33,7 +33,7 @@ export function SettingsDialog() {
       <Dialog.Content aria-label="Settings" fill className="grid grid-cols-[13rem_minmax(0,1fr)]">
         <Nav.Root
           aria-label="Settings pages"
-          className="content-start border-r border-line px-2 pb-2"
+          className="content-start border-r border-line px-2 pt-8 pb-2"
         >
           {settingsSections.map((section) => (
             <Nav.Group key={section.label}>
