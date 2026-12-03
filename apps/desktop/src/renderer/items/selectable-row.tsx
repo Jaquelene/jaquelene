@@ -62,7 +62,7 @@ export const SelectableRow = memo(function SelectableRow({
         <span className="truncate">{name}</span>
       </Nav.Item>
       {detail && (
-        <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-xs text-muted tabular-nums transition-opacity group-hover/row:opacity-0 group-has-focus-visible/row:opacity-0 group-data-active/row:opacity-0">
+        <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-xs text-muted tabular-nums transition-opacity parent-engaged:opacity-0">
           {detail}
         </span>
       )}

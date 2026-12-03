@@ -83,6 +83,18 @@
   }
 }
 
+@custom-variant parent-engaged {
+  :is([data-active], [data-popup-open], :has(:focus-visible, [data-popup-open])) > & {
+    @slot;
+  }
+
+  @media (hover: hover) {
+    :hover > & {
+      @slot;
+    }
+  }
+}
+
 @utility wash {
   background-image: linear-gradient(var(--theme-hover), var(--theme-hover));
 }

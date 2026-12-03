@@ -35,7 +35,7 @@ function ImageEmbed({ embed }: { embed: Embed }) {
 
   return (
     <ContextMenu.Root>
-      <ContextMenu.Trigger className="group/embed relative w-fit max-w-full overflow-hidden rounded-md">
+      <ContextMenu.Trigger className="relative w-fit max-w-full overflow-hidden rounded-md">
         {image ? (
           <Picture image={image} label={embed.link.label} />
         ) : (
@@ -46,7 +46,7 @@ function ImageEmbed({ embed }: { embed: Embed }) {
         )}
         <div
           {...controls}
-          className="absolute top-1 right-1 rounded-full bg-overlay opacity-0 shadow-sm transition-opacity group-focus-within/embed:opacity-100 group-hover/embed:opacity-100 group-data-popup-open/embed:opacity-100 has-data-popup-open:opacity-100 [.cm-focused_[data-selected]_&]:opacity-100"
+          className="absolute top-1 right-1 rounded-full bg-overlay opacity-0 shadow-sm transition-opacity parent-engaged:opacity-100 [.cm-focused_[data-selected]_&]:opacity-100"
         >
           <OptionsMenu label="Image options" align="end">
             {items}
