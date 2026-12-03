@@ -66,6 +66,6 @@ export class AssetRpcs extends RpcGroup.make(
   Rpc.make("SaveAsset", { payload: NamedAsset.fields, error: AssetNotFound }),
   Rpc.make("CopyAsset", { payload: { id: Schema.String }, error: AssetNotFound }),
   Rpc.make("GetAssetUsage", { success: Schema.Record(Schema.String, AssetUsage) }),
-  Rpc.make("RenameAsset", { payload: { assetId: Schema.String, name: Schema.String } }),
+  Rpc.make("RenameAsset", { payload: NamedAsset.fields }),
   Rpc.make("DeleteAssets", { payload: { assetIds: Schema.Array(Schema.String) } }),
 ) {}

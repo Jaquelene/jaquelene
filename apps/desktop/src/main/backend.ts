@@ -103,7 +103,7 @@ const layerHandlers = BackendRpcs.toLayer(
       SaveAsset: (asset) => Effect.provideService(saveAsset(asset), Assets, assets),
       CopyAsset: ({ id }) => Effect.provideService(copyAsset(id), Assets, assets),
       GetAssetUsage: () => Effect.provideService(findAssetUsage, SqlClient.SqlClient, sql),
-      RenameAsset: ({ assetId, name }) => assets.rename(assetId, name),
+      RenameAsset: ({ id, name }) => assets.rename(id, name),
       DeleteAssets: ({ assetIds }) =>
         Effect.andThen(campaignStore.removeCovers(assetIds), assets.delete(assetIds)),
       StartCampaign: ({ title, ...setup }) => campaigns.start(title, setup),

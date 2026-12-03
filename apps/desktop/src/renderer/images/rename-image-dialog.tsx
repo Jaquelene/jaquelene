@@ -29,7 +29,7 @@ function RenameImageForm({ id, name: currentName }: NamedAsset) {
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    if (trimmedName !== currentName) renameImage(id, trimmedName);
+    if (trimmedName !== currentName) renameImage({ id, name: trimmedName });
     renameImageDialog.close();
   }
 

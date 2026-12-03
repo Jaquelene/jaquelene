@@ -46,8 +46,8 @@ export async function importImages() {
   return added;
 }
 
-export function renameImage(assetId: string, name: string) {
-  callBackend((backend) => backend.RenameAsset({ assetId, name })).catch(() =>
+export function renameImage(image: NamedAsset) {
+  callBackend((backend) => backend.RenameAsset(image)).catch(() =>
     toasts.add({ title: "Couldn’t rename the image" }),
   );
 }
