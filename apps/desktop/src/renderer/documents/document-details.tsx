@@ -1,10 +1,11 @@
 import { Schema } from "effect";
 import { createDocumentLinkReplacer } from "#bridge/documents.ts";
-import { documents, type OpenDocument } from "#renderer/documents/documents.ts";
+import { useLinkableSummaries } from "#renderer/documents/document-source.ts";
+import type { OpenDocument } from "#renderer/documents/documents.ts";
 import { formatTokens } from "#renderer/format-tokens.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
 import { PanelCard, PanelRow } from "#renderer/side-panel/panel-card.tsx";
-import { useSettledStore, useStore } from "#renderer/store.ts";
+import { useSettledStore } from "#renderer/store.ts";
 
 const openPreference = createPreference("document.panel.statistics", Schema.Boolean, true);
 const settleMs = 400;
@@ -19,7 +20,9 @@ function formatEstimate(characterCount: number) {
 
 export function DocumentDetails({ openDocument }: { openDocument: OpenDocument }) {
   const { text } = useSettledStore(openDocument, settleMs);
-  const namedText = createDocumentLinkReplacer(useStore(documents) ?? [])(text).trim();
+  const namedText = createDocumentLinkReplacer(useLinkableSummaries(openDocument.source))(
+    text,
+  ).trim();
   const wordCount = namedText.match(word)?.length ?? 0;
 
   return (

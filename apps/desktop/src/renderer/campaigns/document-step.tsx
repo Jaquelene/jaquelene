@@ -9,7 +9,7 @@ import { flushSync } from "react-dom";
 import { type DocumentSummary, getDocumentName } from "#bridge/documents.ts";
 import { DocumentOptions } from "#renderer/campaigns/document-options.tsx";
 import { openDocumentDialog } from "#renderer/documents/document-dialog-state.ts";
-import { createDraftDocument } from "#renderer/documents/documents.ts";
+import { createDraftDocument, librarySource } from "#renderer/documents/documents.ts";
 
 interface Props {
   label: string;
@@ -25,7 +25,7 @@ export function DocumentStep({ label, selected, documents, usedIds, onSelect }: 
   const chooseButton = useRef<HTMLButtonElement>(null);
 
   function edit(documentId: string) {
-    void openDocumentDialog(documentId, () => mainControl.current);
+    void openDocumentDialog(librarySource, documentId, () => mainControl.current);
   }
 
   function choose(documentId: string) {
