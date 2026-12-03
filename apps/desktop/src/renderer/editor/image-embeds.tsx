@@ -10,7 +10,7 @@ import { ContextMenu } from "@jaquelene/ui/context-menu";
 import { IconButton } from "@jaquelene/ui/icon-button";
 import { Menu } from "@jaquelene/ui/menu";
 import { findAssetId, getAssetLink, type NamedAsset } from "#bridge/assets.ts";
-import { addImageFiles, assets } from "#renderer/assets/assets.ts";
+import { addImageFiles, assets, getImageName } from "#renderer/assets/assets.ts";
 import { imagePicker } from "#renderer/assets/image-picker.tsx";
 import { Picture } from "#renderer/assets/picture.tsx";
 import { useStore } from "#renderer/store.ts";
@@ -18,7 +18,7 @@ import { useStore } from "#renderer/store.ts";
 const controls = { [embedControls]: "" };
 
 export function toImageLink({ id, name }: NamedAsset): MarkdownLink {
-  return { url: getAssetLink(id), label: name };
+  return { url: getAssetLink(id), label: getImageName({ name }) };
 }
 
 export const imageEmbeds: EmbedRenderer = {
