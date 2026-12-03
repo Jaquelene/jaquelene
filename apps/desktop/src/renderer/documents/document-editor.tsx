@@ -22,6 +22,7 @@ import { imageEmbeds } from "#renderer/editor/image-embeds.tsx";
 import { ImageMenu } from "#renderer/editor/image-menu.tsx";
 import { documentLinkOpener, slashOpener } from "#renderer/editor/openers.ts";
 import { SlashMenu } from "#renderer/editor/slash-menu.tsx";
+import { inputCaretX } from "#renderer/input-caret.ts";
 import { SaveError } from "#renderer/save-error.tsx";
 import { useStore } from "#renderer/store.ts";
 
@@ -43,7 +44,7 @@ function nameKeyAction(event: KeyboardEvent<HTMLInputElement>, top: TopHandle) {
   const input = event.currentTarget;
   const modified = event.shiftKey || event.altKey || event.metaKey || event.ctrlKey;
   if (event.key === "Enter") return () => replaceSelection(top, input, "\n");
-  if (event.key === "ArrowDown" && !modified) return top.enter;
+  if (event.key === "ArrowDown" && !modified) return () => top.enter(inputCaretX(input));
   if (matchesShortcut(event.nativeEvent, undoShortcut)) {
     return event.shiftKey ? top.redo : top.undo;
   }
