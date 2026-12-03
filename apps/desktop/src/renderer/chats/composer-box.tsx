@@ -3,7 +3,7 @@ import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { type ReactNode, type RefObject, type SubmitEvent, useEffect, useState } from "react";
 import { documentLinkOpener } from "#renderer/editor/openers.ts";
 import { DocumentLinkMenu } from "#renderer/documents/document-link-menu.tsx";
-import { renderDocumentChip } from "#renderer/documents/document-link.tsx";
+import { renderDocumentChip, useFollowDocumentLink } from "#renderer/documents/document-link.tsx";
 import type { Store } from "#renderer/store.ts";
 
 const triggerMenus = { [documentLinkOpener]: DocumentLinkMenu };
@@ -28,6 +28,7 @@ export function ComposerBox({
   children,
 }: Props) {
   const [initialText] = useState(draft.get);
+  const followDocumentLink = useFollowDocumentLink();
 
   useEffect(() => {
     const showDraft = () => editor.current?.setText(draft.get());
@@ -52,6 +53,7 @@ export function ComposerBox({
           placeholder={placeholder}
           triggerMenus={triggerMenus}
           renderLink={renderDocumentChip}
+          onFollowLink={followDocumentLink}
           defaultValue={initialText}
           onChange={draft.set}
           onSubmit={onSubmit}

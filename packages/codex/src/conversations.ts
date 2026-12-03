@@ -1,0 +1,87 @@
+import { Effect } from "effect";
+import type { Connection } from "./connection.ts";
+import { type ChatUsage, noUsage } from "./usage.ts";
+
+export interface ChatMessage {
+  readonly role: "user" | "assistant";
+  readonly text: string;
+}
+
+export interface Conversation {
+  readonly connection: Connection;
+  readonly threadId: string;
+  readonly instructions: string;
+  readonly history: ReadonlyArray<ChatMessage>;
+  readonly totals: ChatUsage;
+}
+
+const maxConversations = 20;
+
+function isSameHistory(a: ReadonlyArray<ChatMessage>, b: ReadonlyArray<ChatMessage>) {
+  return (
+    a.length === b.length &&
+    a.every((message, index) => message.role === b[index]?.role && message.text === b[index].text)
+  );
+}
+
+function toItem({ role, text }: ChatMessage) {
+  const type = role === "user" ? "input_text" : "output_text";
+  return { type: "message", role, content: [{ type, text }] };
+}
+
+export function makeConversations() {
+  const conversations = new Map<string, Conversation>();
+
+  const close = ({ connection, threadId }: Pick<Conversation, "connection" | "threadId">) =>
+    Effect.ignore(connection.request("thread/unsubscribe", { threadId }));
+
+  const take = (id: string) => {
+    const conversation = conversations.get(id);
+    conversations.delete(id);
+    return conversation;
+  };
+
+  const keep = (id: string, conversation: Conversation) =>
+    Effect.suspend(() => {
+      conversations.set(id, conversation);
+      const [oldest] = conversations.keys();
+      const evicted = conversations.size > maxConversations && oldest ? take(oldest) : undefined;
+      return evicted ? close(evicted) : Effect.void;
+    });
+
+  const open = Effect.fnUntraced(function* (
+    connection: Connection,
+    {
+      conversationId,
+      model,
+      instructions,
+    }: { conversationId: string; model: string; instructions: string },
+    history: ReadonlyArray<ChatMessage>,
+  ) {
+    const known = take(conversationId);
+    if (
+      known?.connection === connection &&
+      known.instructions === instructions &&
+      isSameHistory(known.history, history)
+    ) {
+      return { threadId: known.threadId, totals: known.totals };
+    }
+    if (known) yield* close(known);
+    const { thread } = yield* connection.request("thread/start", {
+      model,
+      cwd: connection.cwd,
+      sandbox: "read-only",
+      approvalPolicy: "never",
+      baseInstructions: instructions,
+      ephemeral: true,
+    });
+    if (history.length > 0) {
+      yield* connection
+        .request("thread/inject_items", { threadId: thread.id, items: history.map(toItem) })
+        .pipe(Effect.onError(() => close({ connection, threadId: thread.id })));
+    }
+    return { threadId: thread.id, totals: noUsage };
+  });
+
+  return { open, keep, close };
+}

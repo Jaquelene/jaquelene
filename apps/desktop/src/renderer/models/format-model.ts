@@ -24,6 +24,7 @@ function formatPricing(pricing: Pricing) {
   return `${priceFormat.format(inputPerMillion)} in · ${priceFormat.format(outputPerMillion)} out`;
 }
 
-export function formatModelDetails(model: Model) {
-  return `${formatTokens(model.contextLength)} context · ${formatPricing(model.pricing)}`;
+export function formatModelDetails({ contextLength, pricing }: Model) {
+  const context = contextLength === null ? [] : [`${formatTokens(contextLength)} context`];
+  return [...context, formatPricing(pricing)].join(" · ");
 }

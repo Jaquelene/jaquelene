@@ -5,24 +5,27 @@ import { formatBytes } from "#renderer/disk/format-bytes.ts";
 import { SeriesItem } from "#renderer/series-item.tsx";
 
 const kindDetails: Record<DiskTraceKind, { label: string; description: string; color: string }> = {
-  database: {
+  campaigns: {
     label: "Campaigns",
-    description: "Your campaigns and documents",
+    description: "Your campaigns, their messages and drafts",
     color: "bg-series-1",
   },
+  documents: { label: "Documents", description: "Your document library", color: "bg-series-2" },
+  usage: { label: "Usage history", description: "Token and cost records", color: "bg-series-3" },
   updates: {
     label: "Updates",
     description: "Update downloads and leftover files",
-    color: "bg-series-2",
+    color: "bg-series-4",
   },
   caches: {
     label: "Caches",
     description: "Files that help Jaquelene load faster",
-    color: "bg-series-3",
+    color: "bg-series-5",
   },
   other: {
     label: "Other",
-    description: "Settings, saved API key, logs, crash reports and temporary files",
+    description:
+      "Settings, saved API key, database upkeep, logs, crash reports and temporary files",
     color: "bg-series-other",
   },
 };

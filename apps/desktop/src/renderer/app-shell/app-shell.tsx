@@ -22,6 +22,7 @@ import { DeleteDocumentsDialog } from "#renderer/documents/delete-documents-dial
 import { DocumentDialog } from "#renderer/documents/document-dialog.tsx";
 import { useApplyInterfaceSize } from "#renderer/preferences/interface-size.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
+import { useSettingsShortcut } from "#renderer/settings/use-settings-shortcut.ts";
 import { UpdateAnnouncement } from "#renderer/updater/update-announcement.ts";
 import { UpdateButton } from "#renderer/updater/update-button.tsx";
 
@@ -31,6 +32,7 @@ export function AppShell() {
   useApplyInterfaceSize();
   useApplyPointerCursors();
   useApplyChatTextStyle();
+  useSettingsShortcut();
   const sidebar = useSidebar();
   const section = useMatches({
     select: (matches) => matches.findLast((match) => match.staticData.sidebar),

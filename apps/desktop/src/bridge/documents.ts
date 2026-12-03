@@ -38,11 +38,16 @@ export function findLinkedDocumentIds(text: string) {
   return Array.from(text.matchAll(documentLink), ([, , id]) => id);
 }
 
-export function replaceDocumentLinks(text: string, documents: readonly DocumentSummary[]) {
-  return text.replace(documentLink, (_link, label: string, id: string) => {
-    const document = documents.find((candidate) => candidate.id === id);
-    return document ? getDocumentName(document) : label.replace(/\\(.)/g, "$1");
-  });
+export function createDocumentLinkReplacer(documents: readonly DocumentSummary[]) {
+  const names = new Map<string, string>();
+  for (const document of documents) {
+    if (!names.has(document.id)) names.set(document.id, getDocumentName(document));
+  }
+  return (text: string) =>
+    text.replace(
+      documentLink,
+      (_link, label: string, id: string) => names.get(id) ?? label.replace(/\\(.)/g, "$1"),
+    );
 }
 
 const DocumentTargets = { documentIds: Schema.Array(Schema.String) };

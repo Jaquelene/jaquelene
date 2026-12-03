@@ -1,0 +1,77 @@
+import { Schema } from "effect";
+
+const nullable = <S extends Schema.Top>(schema: S) => Schema.optionalKey(Schema.NullOr(schema));
+
+export const Message = Schema.fromJsonString(
+  Schema.Struct({
+    id: Schema.optionalKey(Schema.Union([Schema.Number, Schema.String])),
+    method: Schema.optionalKey(Schema.String),
+    params: Schema.optionalKey(Schema.Unknown),
+    result: Schema.optionalKey(Schema.Unknown),
+    error: Schema.optionalKey(Schema.Struct({ message: Schema.String })),
+  }),
+);
+
+const TokenUsage = Schema.Struct({
+  inputTokens: Schema.Number,
+  cachedInputTokens: Schema.Number,
+  cacheWriteInputTokens: Schema.Number,
+  outputTokens: Schema.Number,
+  reasoningOutputTokens: Schema.Number,
+});
+
+export const TurnError = Schema.Struct({
+  message: Schema.String,
+  codexErrorInfo: nullable(Schema.Unknown),
+});
+export type TurnError = typeof TurnError.Type;
+
+export const results = {
+  initialize: Schema.Struct({ userAgent: Schema.String }),
+  "account/read": Schema.Struct({
+    account: Schema.NullOr(Schema.Struct({ type: Schema.String })),
+  }),
+  "model/list": Schema.Struct({
+    data: Schema.Array(
+      Schema.Struct({
+        model: Schema.String,
+        displayName: Schema.String,
+        hidden: Schema.Boolean,
+        supportedReasoningEfforts: Schema.Array(Schema.Struct({ reasoningEffort: Schema.String })),
+        inputModalities: Schema.Array(Schema.String),
+      }),
+    ),
+    nextCursor: nullable(Schema.String),
+  }),
+  "thread/start": Schema.Struct({ thread: Schema.Struct({ id: Schema.String }) }),
+  "thread/inject_items": Schema.Unknown,
+  "turn/start": Schema.Struct({ turn: Schema.Struct({ id: Schema.String }) }),
+  "turn/interrupt": Schema.Unknown,
+  "thread/unsubscribe": Schema.Unknown,
+};
+export type Method = keyof typeof results;
+export type Result<M extends Method> = (typeof results)[M]["Type"];
+
+const Delta = { threadId: Schema.String, delta: Schema.String };
+
+export const Notification = Schema.Union([
+  Schema.TaggedStruct("item/agentMessage/delta", Delta),
+  Schema.TaggedStruct("item/reasoning/summaryTextDelta", Delta),
+  Schema.TaggedStruct("thread/tokenUsage/updated", {
+    threadId: Schema.String,
+    tokenUsage: Schema.Struct({ total: TokenUsage }),
+  }),
+  Schema.TaggedStruct("turn/completed", {
+    threadId: Schema.String,
+    turn: Schema.Struct({
+      status: Schema.String,
+      error: nullable(TurnError),
+    }),
+  }),
+  Schema.TaggedStruct("error", {
+    threadId: Schema.String,
+    error: TurnError,
+    willRetry: Schema.Boolean,
+  }),
+]);
+export type Notification = typeof Notification.Type;

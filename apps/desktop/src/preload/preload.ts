@@ -1,10 +1,10 @@
 import { ipcRenderer, webFrame } from "electron";
 import {
   connectChannel,
+  menuChannels,
   readyChannel,
   themeChannel,
   zoomChannel,
-  zoomStepChannel,
 } from "#bridge/channel.ts";
 
 const theme: string = ipcRenderer.sendSync(themeChannel);
@@ -29,6 +29,8 @@ window.addEventListener("message", ({ source, data, ports }) => {
   if (data?.type === zoomChannel) setZoom(data.factor);
 });
 
-ipcRenderer.on(zoomStepChannel, (_event, step: unknown) => {
-  window.postMessage({ type: zoomStepChannel, step }, "*");
-});
+for (const channel of menuChannels) {
+  ipcRenderer.on(channel, (_event, payload: unknown) => {
+    window.postMessage({ type: channel, payload }, "*");
+  });
+}

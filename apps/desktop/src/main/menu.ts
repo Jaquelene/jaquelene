@@ -1,20 +1,55 @@
 import { BrowserWindow, Menu, type MenuItemConstructorOptions } from "electron";
-import { zoomStepChannel } from "#bridge/channel.ts";
+import { type MenuChannel, openSettingsChannel, zoomStepChannel } from "#bridge/channel.ts";
 import type { ZoomStep } from "#bridge/zoom.ts";
 
-function zoomItem(label: string, accelerator: string, step: ZoomStep): MenuItemConstructorOptions {
+function commandItem(
+  label: string,
+  accelerator: string,
+  channel: MenuChannel,
+  payload?: unknown,
+): MenuItemConstructorOptions {
   return {
     label,
     accelerator,
-    click: () => BrowserWindow.getFocusedWindow()?.webContents.send(zoomStepChannel, step),
+    click: () => BrowserWindow.getFocusedWindow()?.webContents.send(channel, payload),
   };
+}
+
+function zoomItem(label: string, accelerator: string, step: ZoomStep) {
+  return commandItem(label, accelerator, zoomStepChannel, step);
+}
+
+function platformMenus(): MenuItemConstructorOptions[] {
+  const settingsItem = commandItem("Settings…", "CommandOrControl+,", openSettingsChannel);
+  if (process.platform !== "darwin") {
+    return [{ label: "File", submenu: [settingsItem, { type: "separator" }, { role: "quit" }] }];
+  }
+
+  return [
+    {
+      role: "appMenu",
+      submenu: [
+        { role: "about" },
+        { type: "separator" },
+        settingsItem,
+        { type: "separator" },
+        { role: "services" },
+        { type: "separator" },
+        { role: "hide" },
+        { role: "hideOthers" },
+        { role: "unhide" },
+        { type: "separator" },
+        { role: "quit" },
+      ],
+    },
+    { role: "fileMenu" },
+  ];
 }
 
 export function installMenu() {
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
-      { role: "appMenu" },
-      { role: "fileMenu" },
+      ...platformMenus(),
       { role: "editMenu" },
       {
         label: "View",

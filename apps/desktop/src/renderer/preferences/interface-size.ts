@@ -1,9 +1,10 @@
 import { Schema } from "effect";
-import { useEffect, useLayoutEffect } from "react";
+import { useLayoutEffect } from "react";
 import { zoomChannel, zoomStepChannel } from "#bridge/channel.ts";
 import { ZoomStep } from "#bridge/zoom.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
 import { useStore } from "#renderer/store.ts";
+import { useMenuCommand } from "#renderer/use-menu-command.ts";
 
 export const InterfaceSize = Schema.Literals([
   "80",
@@ -40,13 +41,7 @@ export function useApplyInterfaceSize() {
     window.postMessage({ type: zoomChannel, factor: Number(size) / 100 }, "*");
   }, [size]);
 
-  useEffect(() => {
-    function onMessage({ source, data }: MessageEvent) {
-      if (source !== window || data?.type !== zoomStepChannel || !isZoomStep(data.step)) return;
-      interfaceSize.set(stepSize(interfaceSize.get(), data.step));
-    }
-
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, []);
+  useMenuCommand(zoomStepChannel, (step) => {
+    if (isZoomStep(step)) interfaceSize.set(stepSize(interfaceSize.get(), step));
+  });
 }

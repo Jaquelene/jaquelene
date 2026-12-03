@@ -3,7 +3,7 @@ import { Context, Effect, Layer } from "effect";
 import { SqlClient } from "effect/sql";
 import type { CampaignSetup } from "#bridge/campaigns.ts";
 import type { Chat } from "#bridge/chats.ts";
-import { replaceDocumentLinks } from "#bridge/documents.ts";
+import { createDocumentLinkReplacer } from "#bridge/documents.ts";
 import { type CampaignDocument, CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { Chats } from "#main/chats/chats.ts";
@@ -42,7 +42,9 @@ export class Campaigns extends Context.Service<
             return yield* Effect.die(new Error(`Document ${missingId} does not exist`));
 
           const openingDocument = included.find(({ id }) => id === openingId);
-          const openingText = replaceDocumentLinks(openingDocument?.text ?? "", included).trim();
+          const openingText = createDocumentLinkReplacer(included)(
+            openingDocument?.text ?? "",
+          ).trim();
           const documents = included
             .filter((document) => document !== openingDocument)
             .map((document): CampaignDocument => ({

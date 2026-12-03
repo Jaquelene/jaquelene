@@ -1,13 +1,13 @@
 import { Schema } from "effect";
-import { useDeferredValue } from "react";
-import { replaceDocumentLinks } from "#bridge/documents.ts";
+import { createDocumentLinkReplacer } from "#bridge/documents.ts";
 import { formatTokens } from "#renderer/format-tokens.ts";
 import { documents, type OpenDocument } from "#renderer/documents/documents.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
 import { PanelCard, PanelRow } from "#renderer/side-panel/panel-card.tsx";
-import { useStore } from "#renderer/store.ts";
+import { useSettledStore, useStore } from "#renderer/store.ts";
 
 const openPreference = createPreference("document.panel.statistics", Schema.Boolean, true);
+const settleMs = 400;
 const charactersPerToken = 4;
 const word = /[\p{L}\p{M}\p{N}]+(?:['’-][\p{L}\p{M}\p{N}]+)*/gu;
 const countFormat = new Intl.NumberFormat("en");
@@ -18,8 +18,8 @@ function formatEstimate(characterCount: number) {
 }
 
 export function DocumentDetails({ openDocument }: { openDocument: OpenDocument }) {
-  const { text } = useDeferredValue(useStore(openDocument));
-  const namedText = replaceDocumentLinks(text, useStore(documents) ?? []).trim();
+  const { text } = useSettledStore(openDocument, settleMs);
+  const namedText = createDocumentLinkReplacer(useStore(documents) ?? [])(text).trim();
   const wordCount = namedText.match(word)?.length ?? 0;
 
   return (

@@ -5,7 +5,7 @@ import { defaultDocumentName } from "#bridge/documents.ts";
 import { documentLinkOpener, slashOpener } from "#renderer/editor/openers.ts";
 import { SlashMenu } from "#renderer/editor/slash-menu.tsx";
 import { EditingDocumentId } from "#renderer/documents/editing-document-id.ts";
-import { renderDocumentChip } from "#renderer/documents/document-link.tsx";
+import { renderDocumentChip, useFollowDocumentLink } from "#renderer/documents/document-link.tsx";
 import { DocumentLinkMenu } from "#renderer/documents/document-link-menu.tsx";
 import type { OpenDocument } from "#renderer/documents/documents.ts";
 import { SaveError } from "#renderer/save-error.tsx";
@@ -22,6 +22,7 @@ interface Props {
 export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
   const { id, name, text } = useStore(openDocument);
   const editor = useRef<MarkdownEditorHandle>(null);
+  const followDocumentLink = useFollowDocumentLink();
 
   function handleNameKeyDown(event: KeyboardEvent) {
     if (event.nativeEvent.isComposing || event.key !== "Enter") return;
@@ -58,6 +59,7 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
             placeholder={`Start writing, type ${documentLinkOpener} to link a document or ${slashOpener} for commands…`}
             triggerMenus={triggerMenus}
             renderLink={renderDocumentChip}
+            onFollowLink={followDocumentLink}
             defaultValue={text}
             onChange={(newText) => openDocument.set({ ...openDocument.get(), text: newText })}
           />

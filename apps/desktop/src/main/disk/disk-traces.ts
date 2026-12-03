@@ -4,7 +4,7 @@ import { app, shell } from "electron";
 import type { DiskTracePlace, DiskTrace, DiskTraceKind } from "#bridge/disk.ts";
 import { findFiles, listFiles, measure } from "#main/disk/files.ts";
 import { logFailure } from "#main/log.ts";
-import { isDatabaseFile } from "#main/storage/database.ts";
+import { isDatabaseFile, measureTables, type TableSize } from "#main/storage/database.ts";
 import { tryStorage } from "#main/storage/storage-error.ts";
 
 const appFilePattern = /^\.?app\.jaquelene\.desktop(\.|$)/;
@@ -14,11 +14,23 @@ const updaterCacheName = "@jaquelenedesktop-updater";
 const crashReportPattern = /^Jaquelene( Helper.*)?[-_]/;
 const measureInterval = "10 seconds";
 
+const tableKinds: Record<string, DiskTraceKind> = {
+  chats: "campaigns",
+  messages: "campaigns",
+  drafts: "campaigns",
+  campaign_documents: "campaigns",
+  campaign_setups: "campaigns",
+  documents: "documents",
+  usage: "usage",
+};
+
 interface Target {
   place: DiskTracePlace;
   file: string;
   location?: string;
 }
+
+type TraceLocation = Omit<DiskTrace, "kind" | "bytes">;
 
 interface Source {
   place: DiskTracePlace;
@@ -31,9 +43,7 @@ function getKind(place: DiskTracePlace, file: string): DiskTraceKind {
   if (place === "caches") return "caches";
   if (place !== "appData") return "other";
 
-  const name = path.basename(file);
-  if (isDatabaseFile(name)) return "database";
-  return profileCachePattern.test(name) ? "caches" : "other";
+  return profileCachePattern.test(path.basename(file)) ? "caches" : "other";
 }
 
 async function findAppData(): Promise<Target[]> {
@@ -99,12 +109,26 @@ function abbreviateHome(file: string, home: string) {
   return file.startsWith(home + path.sep) ? `~${file.slice(home.length)}` : file;
 }
 
-async function findTraces(signal: AbortSignal): Promise<DiskTrace[]> {
+function splitDatabase(
+  bytes: number,
+  tables: readonly TableSize[],
+  location: TraceLocation,
+): DiskTrace[] {
+  const traces = tables.flatMap(({ name, bytes }) => {
+    const kind = tableKinds[name];
+    return kind ? [{ kind, ...location, bytes }] : [];
+  });
+  const tableBytes = traces.reduce((total, trace) => total + trace.bytes, 0);
+  return [...traces, { kind: "other", ...location, bytes: Math.max(0, bytes - tableBytes) }];
+}
+
+async function findTraces(signal: AbortSignal, tables: readonly TableSize[]) {
   const targets = await findTargets();
   signal.throwIfAborted();
   const home = app.getPath("home");
-  const traces = await Promise.all(
+  const measured = await Promise.all(
     targets.map(async ({ place, file, location = file }) => ({
+      isDatabase: place === "appData" && isDatabaseFile(path.basename(file)),
       kind: getKind(place, file),
       place,
       path: location,
@@ -112,12 +136,21 @@ async function findTraces(signal: AbortSignal): Promise<DiskTrace[]> {
       bytes: await measure(file, signal),
     })),
   );
+
+  const traces: DiskTrace[] = [];
+  let database: { location: TraceLocation; bytes: number } | undefined;
+  for (const { isDatabase, kind, bytes, ...location } of measured) {
+    if (!isDatabase) traces.push({ kind, ...location, bytes });
+    else database = { location, bytes: bytes + (database?.bytes ?? 0) };
+  }
+  if (database) traces.push(...splitDatabase(database.bytes, tables, database.location));
   return traces.filter(({ bytes }) => bytes > 0);
 }
 
 export const diskTraces = Stream.tick(measureInterval).pipe(
   Stream.mapEffect(() =>
-    Effect.tryPromise(findTraces).pipe(
+    measureTables.pipe(
+      Effect.flatMap((tables) => Effect.tryPromise((signal) => findTraces(signal, tables))),
       Effect.catch(({ cause }) =>
         Effect.as(logFailure("Couldn't measure disk usage", cause), null),
       ),

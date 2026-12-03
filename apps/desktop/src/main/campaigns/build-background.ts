@@ -1,13 +1,13 @@
-import { getDocumentName, type DocumentSummary, replaceDocumentLinks } from "#bridge/documents.ts";
+import { getDocumentName } from "#bridge/documents.ts";
 import type { CampaignDocument } from "#main/campaigns/campaign-store.ts";
 
 export function buildBackground(
   campaignDocuments: readonly CampaignDocument[],
-  namedDocuments: readonly DocumentSummary[],
+  replaceLinks: (text: string) => string,
 ) {
   return campaignDocuments
     .flatMap((document) => {
-      const text = replaceDocumentLinks(document.text, namedDocuments).trim();
+      const text = replaceLinks(document.text).trim();
       if (text === "") return [];
       if (document.role === "instructions") return text;
       return `<document name=${JSON.stringify(getDocumentName(document))}>\n${text}\n</document>`;
