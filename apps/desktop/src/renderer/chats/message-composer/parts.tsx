@@ -20,7 +20,7 @@ import { type Store, useStore } from "#renderer/store.ts";
 
 const maxImages = 10;
 
-export interface NewMessage {
+interface NewMessage {
   text: string;
   imageIds: readonly string[];
   choice: ModelChoice;

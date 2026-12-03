@@ -45,17 +45,18 @@ function isImageType(type: string | undefined): type is ImageType {
   return imageTypes.some((known) => known === type);
 }
 
-function toImageBlock(url: string) {
-  const [, mediaType, data = ""] = dataUrl.exec(url) ?? [];
-  return isImageType(mediaType)
-    ? { type: "image" as const, source: { type: "base64" as const, media_type: mediaType, data } }
-    : { type: "image" as const, source: { type: "url" as const, url } };
+function toImageBlocks(url: string) {
+  const [, mediaType, data] = dataUrl.exec(url) ?? [];
+  if (!isImageType(mediaType) || !data) return [];
+  return [
+    { type: "image" as const, source: { type: "base64" as const, media_type: mediaType, data } },
+  ];
 }
 
 function toContent({ text, images = [] }: ChatMessage) {
   return images.length === 0
     ? text
-    : [{ type: "text" as const, text }, ...images.map(toImageBlock)];
+    : [{ type: "text" as const, text }, ...images.flatMap(toImageBlocks)];
 }
 
 function isEffort(effort: string | null): effort is EffortLevel {
