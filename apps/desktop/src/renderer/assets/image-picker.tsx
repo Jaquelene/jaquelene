@@ -8,7 +8,7 @@ import type { Shortcut } from "@jaquelene/ui/keyboard";
 import { type SubmitEvent, useState } from "react";
 import type { NamedAsset } from "#bridge/assets.ts";
 import { assets, importImages, searchImages } from "#renderer/assets/assets.ts";
-import { ImageGrid } from "#renderer/assets/image-grid.tsx";
+import { ImageGrid, type Reveal } from "#renderer/assets/image-grid.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import { useStore } from "#renderer/store.ts";
 
@@ -42,6 +42,7 @@ function ImagePickerForm({ action, selectedId: initialId, onPick }: ImagePickReq
   const images = useStore(assets) ?? [];
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState(initialId);
+  const [reveal, setReveal] = useState<Reveal>();
   const shown = searchImages(images, query);
 
   function pick(assetId: string) {
@@ -54,7 +55,7 @@ function ImagePickerForm({ action, selectedId: initialId, onPick }: ImagePickReq
     const last = added.at(-1);
     if (!last) return;
     setQuery("");
-    setSelectedId(last.id);
+    setReveal({ assetId: last.id });
   }
 
   const { dropProps, overlay } = useImageDrop(select);
@@ -80,6 +81,7 @@ function ImagePickerForm({ action, selectedId: initialId, onPick }: ImagePickReq
       {shown.length > 0 ? (
         <ImageGrid
           images={shown}
+          reveal={reveal}
           selectedIds={new Set(selectedId === undefined ? [] : [selectedId])}
           onSelect={setSelectedId}
           onOpen={pick}

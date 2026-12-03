@@ -6,10 +6,10 @@ import { Button } from "@jaquelene/ui/button";
 import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
 import { useSearch } from "@tanstack/react-router";
-import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useRef, useState } from "react";
 import type { Asset, NamedAsset } from "#bridge/assets.ts";
 import { assets, assetUsage, getImageName, searchImages } from "#renderer/assets/assets.ts";
-import { findTileButton, ImageGrid } from "#renderer/assets/image-grid.tsx";
+import { findTileButton, ImageGrid, type Reveal } from "#renderer/assets/image-grid.tsx";
 import { imageViewer } from "#renderer/assets/image-viewer.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import type { FinalFocus } from "#renderer/final-focus.ts";
@@ -89,20 +89,15 @@ export function ImagesPage() {
   const selection = useSelection(shown, undefined);
   const selectedIds = useStoreSelection(selection, ({ ids }) => ids);
   const selected = shown.filter(({ id }) => selectedIds.has(id));
-  const addedId = useRef<string>(undefined);
+  const [reveal, setReveal] = useState<Reveal>();
   const searchInput = useRef<HTMLInputElement>(null);
   const { listRef, rowRef, createFinalFocus } = useListFocus(shown, searchInput, findTileButton);
 
   const { dropProps, overlay } = useImageDrop((added: readonly NamedAsset[]) => {
+    const last = added.at(-1);
+    if (!last) return;
     setQuery("");
-    addedId.current = added.at(-1)?.id;
-  });
-
-  useLayoutEffect(() => {
-    const id = addedId.current;
-    if (id === undefined || !shown.some((image) => image.id === id)) return;
-    addedId.current = undefined;
-    selection.select(id, { extend: false, toggle: false });
+    setReveal({ assetId: last.id });
   });
 
   function open(assetId: string) {
@@ -153,6 +148,7 @@ export function ImagesPage() {
       {shown.length > 0 ? (
         <ImageGrid
           images={shown}
+          reveal={reveal}
           selectedIds={selectedIds}
           onSelect={(id, options) => selection.select(id, options)}
           onDeselect={selection.clear}
