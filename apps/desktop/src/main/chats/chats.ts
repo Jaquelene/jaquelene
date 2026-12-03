@@ -185,10 +185,11 @@ export class Chats extends Context.Service<
       const publishActivity = (chatId: string, action: ChatActivity["action"]) =>
         Effect.asVoid(PubSub.publish(activity, { chatId, action }));
       const touchChat = (chatId: string, updatedAt: number) =>
-        SubscriptionRef.update(chats, (list) => {
-          const chat = list.find(({ id }) => id === chatId);
-          return chat ? [{ ...chat, updatedAt }, ...list.filter((other) => other !== chat)] : list;
-        });
+        SubscriptionRef.update(chats, (list) =>
+          list
+            .map((chat) => (chat.id === chatId ? { ...chat, updatedAt } : chat))
+            .toSorted((a, b) => b.updatedAt - a.updatedAt),
+        );
       const replies = yield* makePendingReplies((chatId, { endedAt }) =>
         Effect.andThen(
           endedAt === null ? Effect.void : touchChat(chatId, endedAt),
