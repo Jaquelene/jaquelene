@@ -5,8 +5,9 @@ import {
   FailureReason,
   ModelUsage,
   ReplyUsage,
+  type UsageFilter,
   UsagePeriod,
-  type UsageRange,
+  UsageSource,
   type UsageSummary,
 } from "#bridge/usage.ts";
 import { logFailure } from "#main/log.ts";
@@ -38,6 +39,8 @@ export interface UsageRecord extends Pick<ModelChoice, "provider" | "model"> {
 
 const ModelTotals = ModelUsage.mapFields(Struct.omit(["failures"]));
 
+const SourceSince = Schema.Struct({ source: UsageSource, start: Schema.Number });
+
 const FailureCount = Schema.Struct({
   provider: ModelUsage.fields.provider,
   model: ModelUsage.fields.model,
@@ -49,7 +52,7 @@ export class UsageStore extends Context.Service<
   UsageStore,
   {
     readonly save: (record: UsageRecord) => Effect.Effect<void, SqlError.SqlError>;
-    readonly watch: (range: UsageRange) => Stream.Stream<UsageSummary | null>;
+    readonly watch: (filter: UsageFilter) => Stream.Stream<UsageSummary | null>;
     readonly watchChat: (chatId: string) => Stream.Stream<ReadonlyArray<ReplyUsage> | null>;
     readonly lastRequestAt: (chatId: string) => Effect.Effect<number | null>;
   }
@@ -59,16 +62,26 @@ export class UsageStore extends Context.Service<
       const sql = yield* SqlClient.SqlClient;
       const saveCount = yield* SubscriptionRef.make(0);
 
+      const fromSource = (source: UsageSource) =>
+        source === "all"
+          ? sql`TRUE`
+          : sql`chat_id IN (SELECT id FROM chats WHERE kind = ${source})`;
+
       const findFirstUse = SqlSchema.findAll({
-        Request: Schema.Void,
+        Request: UsageSource,
         Result: Schema.Struct({ createdAt: Schema.Number }),
-        execute: () => sql`SELECT created_at FROM usage ORDER BY created_at LIMIT 1`,
+        execute: (source) => sql`
+          SELECT created_at FROM usage WHERE ${fromSource(source)} ORDER BY created_at LIMIT 1
+        `,
       });
 
       const findPeriods = SqlSchema.findAll({
-        Request: Schema.fromJsonString(Schema.Array(Schema.Number)),
+        Request: Schema.Struct({
+          source: UsageSource,
+          starts: Schema.fromJsonString(Schema.Array(Schema.Number)),
+        }),
         Result: UsagePeriod,
-        execute: (starts) => sql`
+        execute: ({ source, starts }) => sql`
           WITH periods AS (
             SELECT value AS start, LEAD(value, 1, ${Number.MAX_SAFE_INTEGER}) OVER (ORDER BY value) AS next_start
             FROM json_each(${starts})
@@ -79,16 +92,17 @@ export class UsageStore extends Context.Service<
             IIF(COUNT(id) = 0, 0, SUM(output_tokens)) AS output_tokens,
             IIF(COUNT(id) = 0, 0, SUM(cost)) AS cost
           FROM periods
-          LEFT JOIN usage ON created_at >= start AND created_at < next_start
+          LEFT JOIN usage
+            ON created_at >= start AND created_at < next_start AND ${fromSource(source)}
           GROUP BY start
           ORDER BY start
         `,
       });
 
       const findModels = SqlSchema.findAll({
-        Request: Schema.Number,
+        Request: SourceSince,
         Result: ModelTotals,
-        execute: (start) => sql`
+        execute: ({ source, start }) => sql`
           SELECT
             provider, model, COUNT(*) AS requests,
             COUNT(*) FILTER (WHERE outcome = 'stopped') AS stopped,
@@ -102,19 +116,19 @@ export class UsageStore extends Context.Service<
             SUM(reasoning_tokens) AS reasoning_tokens,
             SUM(cost) AS cost
           FROM usage
-          WHERE created_at >= ${start}
+          WHERE created_at >= ${start} AND ${fromSource(source)}
           GROUP BY provider, model
           ORDER BY SUM(cost) DESC NULLS LAST, requests DESC
         `,
       });
 
       const findFailures = SqlSchema.findAll({
-        Request: Schema.Number,
+        Request: SourceSince,
         Result: FailureCount,
-        execute: (start) => sql`
+        execute: ({ source, start }) => sql`
           SELECT provider, model, IFNULL(failure_reason, 'other') AS reason, COUNT(*) AS count
           FROM usage
-          WHERE created_at >= ${start} AND outcome = 'failed'
+          WHERE created_at >= ${start} AND outcome = 'failed' AND ${fromSource(source)}
           GROUP BY provider, model, reason
           ORDER BY count DESC
         `,
@@ -130,13 +144,13 @@ export class UsageStore extends Context.Service<
         `,
       });
 
-      const summarize = Effect.fnUntraced(function* (range: UsageRange) {
-        const [first] = yield* findFirstUse(undefined);
+      const summarize = Effect.fnUntraced(function* ({ range, source }: UsageFilter) {
+        const [first] = yield* findFirstUse(source);
         const starts = getPeriodStarts(range, first?.createdAt ?? Date.now());
-        const periods = yield* findPeriods(starts);
-        const start = Math.min(...starts);
-        const failures = yield* findFailures(start);
-        const models = (yield* findModels(start)).map((totals) => ({
+        const periods = yield* findPeriods({ source, starts });
+        const since = { source, start: Math.min(...starts) };
+        const failures = yield* findFailures(since);
+        const models = (yield* findModels(since)).map((totals) => ({
           ...totals,
           failures: failures.flatMap(({ provider, model, ...failure }) =>
             provider === totals.provider && model === totals.model ? [failure] : [],
@@ -161,7 +175,7 @@ export class UsageStore extends Context.Service<
             Effect.andThen(SubscriptionRef.update(saveCount, (count) => count + 1)),
             waitWhileBusy,
           ),
-        watch: (range) => reloadAfterSaves(summarize(range)),
+        watch: (filter) => reloadAfterSaves(summarize(filter)),
         watchChat: (chatId) => reloadAfterSaves(findReplies(chatId)),
         lastRequestAt: (chatId) =>
           sql<{ createdAt: number | null }>`
