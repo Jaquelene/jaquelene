@@ -11,14 +11,22 @@ export function createLiveValue<Value, Failure>(
 ): LiveValue<Value> {
   const store = createStore<Value | undefined>(undefined);
   let subscribers = 0;
+  let isCurrent = false;
   let stop: () => void;
 
   function subscribe(listener: () => void) {
     const unsubscribe = store.subscribe(listener);
-    if (subscribers++ === 0) stop = watchBackend(watch, store.set);
+    if (subscribers++ === 0) {
+      stop = watchBackend(watch, (value) => {
+        isCurrent = true;
+        store.set(value);
+      });
+    }
     return () => {
       unsubscribe();
-      if (--subscribers === 0) stop();
+      if (--subscribers > 0) return;
+      isCurrent = false;
+      stop();
     };
   }
 
@@ -26,7 +34,7 @@ export function createLiveValue<Value, Failure>(
     get: store.get,
     subscribe,
     async load() {
-      if (store.get() !== undefined) return;
+      if (isCurrent) return;
       await new Promise<void>((resolve) => {
         const unsubscribe = subscribe(() => {
           unsubscribe();
