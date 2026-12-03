@@ -2,9 +2,9 @@ import { createHash } from "node:crypto";
 import { rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { normalizeImage } from "@jaquelene/imaging";
-import { Context, Duration, Effect, Layer, Schema } from "effect";
+import { Context, Duration, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
-import { UnsupportedAsset } from "#bridge/assets.ts";
+import { Asset, maxAssetBytes, UnsupportedAsset } from "#bridge/assets.ts";
 import { listFiles } from "#main/disk/files.ts";
 import { logFailure } from "#main/log.ts";
 import { dataPath, readDataFile, writeDataFile } from "#main/storage/data-file.ts";
@@ -13,8 +13,7 @@ import { nullIfMissing, tryStorage } from "#main/storage/storage-error.ts";
 import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 
 export const assetDirectory = "assets";
-const maxBytes = 20 * 1024 * 1024;
-const unusedGrace = Duration.toMillis("1 day");
+const strayGrace = Duration.toMillis("1 day");
 
 function assetFile(assetId: string) {
   return path.join(assetDirectory, assetId);
@@ -40,7 +39,8 @@ export interface StoredAsset {
 export class Assets extends Context.Service<
   Assets,
   {
-    readonly add: (bytes: Uint8Array) => Effect.Effect<string, UnsupportedAsset>;
+    readonly changes: Stream.Stream<ReadonlyArray<Asset>>;
+    readonly add: (bytes: Uint8Array, name: string) => Effect.Effect<string, UnsupportedAsset>;
     readonly read: (assetId: string) => Effect.Effect<StoredAsset | null>;
     readonly setReferences: (
       ownerId: string,
@@ -58,35 +58,42 @@ export class Assets extends Context.Service<
         execute: (assetId) => sql`SELECT mime FROM assets WHERE id = ${assetId}`,
       });
 
-      const removeUnused = Effect.gen(function* () {
-        const cutoff = Date.now() - unusedGrace;
-        yield* sql`
-          DELETE FROM assets
-          WHERE created_at < ${cutoff} AND id NOT IN (SELECT asset_id FROM asset_references)
-        `;
+      const changeCount = yield* SubscriptionRef.make(0);
+
+      const findAssets = SqlSchema.findAll({
+        Request: Schema.Void,
+        Result: Asset,
+        execute: () => sql`SELECT id, name, width, height FROM assets ORDER BY created_at DESC`,
+      });
+
+      const removeStrayFiles = Effect.gen(function* () {
         const rows = yield* sql<{ id: string }>`SELECT id FROM assets`;
         const knownIds = new Set(rows.map(({ id }) => id));
-        const stray = yield* tryStorage(() => findStrayFiles(knownIds, cutoff));
+        const stray = yield* tryStorage(() => findStrayFiles(knownIds, Date.now() - strayGrace));
         yield* tryStorage(() => Promise.all(stray.map((file) => rm(file, { force: true }))));
       }).pipe(
         waitWhileBusy,
-        Effect.catch((error) => logFailure("Couldn't remove unused images", error)),
+        Effect.catch((error) => logFailure("Couldn't remove leftover image files", error)),
       );
 
-      yield* Effect.forkScoped(removeUnused);
+      yield* Effect.forkScoped(removeStrayFiles);
 
       return Assets.of({
-        add: Effect.fnUntraced(function* (bytes) {
-          if (bytes.length > maxBytes) return yield* new UnsupportedAsset();
+        changes: SubscriptionRef.changes(changeCount).pipe(
+          Stream.mapEffect(() => runQuery(findAssets(undefined))),
+        ),
+        add: Effect.fnUntraced(function* (bytes, name) {
+          if (bytes.length > maxAssetBytes) return yield* new UnsupportedAsset();
           const image = yield* Effect.promise(() => normalizeImage(bytes).catch(() => null));
           if (!image) return yield* new UnsupportedAsset();
           const { data, mime, width, height } = image;
           const id = createHash("sha256").update(data).digest("hex");
           yield* Effect.orDie(writeDataFile(assetFile(id), data));
           yield* runQuery(sql`
-            INSERT INTO assets ${sql.insert({ id, mime, width, height, createdAt: Date.now() })}
+            INSERT INTO assets ${sql.insert({ id, name, mime, width, height, createdAt: Date.now() })}
             ON CONFLICT (id) DO UPDATE SET created_at = excluded.created_at
           `);
+          yield* SubscriptionRef.update(changeCount, (count) => count + 1);
           return id;
         }),
         read: Effect.fnUntraced(function* (assetId) {
