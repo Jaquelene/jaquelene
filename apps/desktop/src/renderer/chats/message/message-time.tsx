@@ -6,18 +6,18 @@ import { formatDate, formatDuration, formatTime, second } from "#renderer/format
 interface TimeProps {
   at: number;
   label: ReactNode;
-  className?: string;
+  isFirst: boolean;
   children: ReactNode;
 }
 
-function Time({ at, label, className, children }: TimeProps) {
+function Time({ at, label, isFirst, children }: TimeProps) {
   return (
     <Tooltip.Root>
       <Tooltip.Trigger
         render={
           <time
             dateTime={new Date(at).toISOString()}
-            className={`px-1 text-xs whitespace-nowrap tabular-nums ${className ?? ""}`}
+            className={`px-1 text-xs whitespace-nowrap tabular-nums ${isFirst ? "order-first" : ""}`}
           />
         }
       >
@@ -28,15 +28,13 @@ function Time({ at, label, className, children }: TimeProps) {
   );
 }
 
-interface Props {
-  message: Pick<ChatMessage, "createdAt" | "endedAt" | "waitedMs">;
-  className?: string;
-}
+type Props = Pick<ChatMessage, "role" | "createdAt" | "endedAt" | "waitedMs">;
 
-export function MessageTime({ message: { createdAt, endedAt, waitedMs }, className }: Props) {
+export function MessageTime({ role, createdAt, endedAt, waitedMs }: Props) {
+  const isFirst = role === "user";
   if (endedAt === null) {
     return (
-      <Time at={createdAt} label={formatDate(createdAt)} className={className}>
+      <Time at={createdAt} label={formatDate(createdAt)} isFirst={isFirst}>
         {formatTime(createdAt)}
       </Time>
     );
@@ -46,13 +44,13 @@ export function MessageTime({ message: { createdAt, endedAt, waitedMs }, classNa
   const details = [
     ["Ended", formatDate(endedAt)],
     ["Worked", worked],
-    ...(waitedMs >= second ? [["Waited for you", formatDuration(waitedMs)] as const] : []),
-  ] as const;
+  ];
+  if (waitedMs >= second) details.push(["Waited for you", formatDuration(waitedMs)]);
 
   return (
     <Time
       at={endedAt}
-      className={className}
+      isFirst={isFirst}
       label={
         <span className="grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5 tabular-nums">
           {details.map(([name, value]) => (

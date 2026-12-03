@@ -77,6 +77,5 @@ export function Copy() {
 }
 
 export function Time() {
-  const message = useMessage();
-  return <MessageTime message={message} className={message.role === "user" ? "order-first" : ""} />;
+  return <MessageTime {...useMessage()} />;
 }
