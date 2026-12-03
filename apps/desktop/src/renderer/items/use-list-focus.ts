@@ -1,4 +1,4 @@
-import { type RefObject, useLayoutEffect, useRef } from "react";
+import { type RefObject, useCallback, useLayoutEffect, useRef } from "react";
 import type { ListItem } from "#renderer/items/list-item.ts";
 import { findItemId, findItemLink } from "#renderer/items/selectable-row.tsx";
 
@@ -20,11 +20,12 @@ export function useListFocus(
   const currentItems = useRef(items);
   const focusedRemovedId = useRef<string>(undefined);
 
-  function rowRef(row: HTMLDivElement) {
-    return () => {
+  const rowRef = useCallback(
+    (row: HTMLDivElement) => () => {
       if (row.contains(document.activeElement)) focusedRemovedId.current = findItemId(row);
-    };
-  }
+    },
+    [],
+  );
 
   function findNearestElement(previousItems: readonly ListItem[], id: string) {
     const nearest = findNearest(previousItems, id, currentItems.current);
