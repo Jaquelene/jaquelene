@@ -183,7 +183,7 @@ export function makeStreamChat(options: ClaudeOptions) {
         };
 
         return session
-          .turn(prompt.text, request.model, request.effort)
+          .turn(prompt, request.model, request.effort)
           .pipe(Stream.mapEffect(translate), Stream.flattenIterable);
       }),
     );

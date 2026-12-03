@@ -129,6 +129,7 @@ export function makeStreamChat() {
         turnId = yield* startTurn(connection, threadId, {
           model: request.model,
           text: prompt.text,
+          images: prompt.images,
           effort: request.effort,
           summary: "auto",
         });

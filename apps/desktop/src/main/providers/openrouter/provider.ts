@@ -49,7 +49,7 @@ function toReplyError({ reason, detail }: RequestError) {
 }
 
 function withoutImages(message: RequestMessage): RequestMessage {
-  return message.role === "tool" ? { ...message, images: [] } : message;
+  return message.role === "tool" || message.role === "user" ? { ...message, images: [] } : message;
 }
 
 function toReplyEvents<E, R>(chunks: Stream.Stream<ChatChunk, E, R>) {
