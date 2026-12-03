@@ -113,7 +113,7 @@ export class ChatStore extends Context.Service<
         `,
       });
 
-      const findHeadOption = SqlSchema.findOneOption({
+      const findChatHead = SqlSchema.findOneOption({
         Request: Schema.String,
         Result: ChatHead,
         execute: (chatId) => sql`
@@ -179,7 +179,7 @@ export class ChatStore extends Context.Service<
 
       return ChatStore.of({
         list: runQuery(findChats(undefined)),
-        findHead: (chatId) => findHeadOption(chatId).pipe(Effect.map(Option.getOrNull), runQuery),
+        findHead: (chatId) => findChatHead(chatId).pipe(Effect.map(Option.getOrNull), runQuery),
         messages: (chatId) => findMessages(chatId).pipe(runQuery),
         create: ({ id, kind, title, choice }, messages) =>
           Effect.gen(function* () {

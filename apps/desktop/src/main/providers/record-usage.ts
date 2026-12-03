@@ -79,14 +79,15 @@ const imageFailureReasons: Record<ImageGenerationErrorReason, FailureReason> = {
   Failed: "other",
 };
 
-function imageOutcome(exit: Exit.Exit<unknown, ImageGenerationError>) {
-  if (Exit.isSuccess(exit)) return { outcome: "complete", failureReason: null } as const;
-  if (Cause.hasInterruptsOnly(exit.cause))
-    return { outcome: "stopped", failureReason: null } as const;
+function imageOutcome(
+  exit: Exit.Exit<unknown, ImageGenerationError>,
+): Pick<UsageRecord, "outcome" | "failureReason"> {
+  if (Exit.isSuccess(exit)) return { outcome: "complete", failureReason: null };
+  if (Cause.hasInterruptsOnly(exit.cause)) return { outcome: "stopped", failureReason: null };
   const error = Cause.squash(exit.cause);
   const failureReason =
     error instanceof ImageGenerationError ? imageFailureReasons[error.reason] : "other";
-  return { outcome: "failed", failureReason } as const;
+  return { outcome: "failed", failureReason };
 }
 
 export function recordImageUsage(
