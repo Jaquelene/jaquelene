@@ -42,7 +42,7 @@ export function followZoom(window: BrowserWindow) {
     if (bounds.width < minimum.width || bounds.height < minimum.height) {
       window.setBounds(growWithin(workArea, bounds, minimum));
     }
-    windowFrame.followZoom?.(window, factor);
+    windowFrame.positionButtons?.(window, factor);
   }
 
   window.webContents.ipc.on(zoomChannel, (_event, next: number) => {

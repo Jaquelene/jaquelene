@@ -1,7 +1,7 @@
 import { BrowserWindow, Menu, type MenuItemConstructorOptions } from "electron";
 import { type MenuChannel, openSettingsChannel, zoomStepChannel } from "#bridge/channel.ts";
 import type { ZoomStep } from "#bridge/zoom.ts";
-import { type Platform, platform } from "#main/platform.ts";
+import { byPlatform } from "#main/platform.ts";
 
 function commandItem(
   label: string,
@@ -22,7 +22,7 @@ function zoomItem(label: string, accelerator: string, step: ZoomStep) {
 
 const settingsItem = commandItem("Settings…", "CommandOrControl+,", openSettingsChannel);
 
-const appMenus: MenuItemConstructorOptions[] = [
+const macMenus: MenuItemConstructorOptions[] = [
   {
     role: "appMenu",
     submenu: [
@@ -46,16 +46,12 @@ const fileMenus: MenuItemConstructorOptions[] = [
   { label: "File", submenu: [settingsItem, { type: "separator" }, { role: "quit" }] },
 ];
 
-const leadingMenus: Record<Platform, MenuItemConstructorOptions[]> = {
-  mac: appMenus,
-  windows: fileMenus,
-  linux: fileMenus,
-};
+const leadingMenus = byPlatform({ mac: macMenus, windows: fileMenus, linux: fileMenus });
 
 export function installMenu() {
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
-      ...leadingMenus[platform],
+      ...leadingMenus,
       { role: "editMenu" },
       {
         label: "View",
