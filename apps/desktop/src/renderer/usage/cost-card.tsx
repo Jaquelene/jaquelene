@@ -23,7 +23,7 @@ const series: Record<UsageKind, UsageSeries & { description: string }> = {
 export function CostCard({ range, periods, models }: UsageSummary) {
   const costOf = (kind: UsageKind) =>
     sumKnown(models.filter((model) => model.kind === kind).map(({ cost }) => cost));
-  const hasImages = models.some(({ kind }) => kind === "image");
+  const kinds = UsageKind.literals.filter((kind) => models.some((model) => model.kind === kind));
 
   return (
     <UsageCard
@@ -37,13 +37,13 @@ export function CostCard({ range, periods, models }: UsageSummary) {
           label="Cost"
           range={range}
           periods={periods}
-          series={UsageKind.literals.map((kind) => series[kind])}
+          series={kinds.map((kind) => series[kind])}
           format={formatCost}
         />
       }
     >
-      {hasImages &&
-        UsageKind.literals.map((kind) => (
+      {kinds.length > 1 &&
+        kinds.map((kind) => (
           <SeriesItem
             key={kind}
             label={series[kind].label}
