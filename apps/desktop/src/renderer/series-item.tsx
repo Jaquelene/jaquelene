@@ -17,7 +17,7 @@ export function SeriesItem({ label, description, color, value }: Props) {
           <Item.Description>{description}</Item.Description>
         </Item.Content>
       </div>
-      <span className="text-muted tabular-nums">{value}</span>
+      <span className="shrink-0 text-muted tabular-nums">{value}</span>
     </Item.Root>
   );
 }
