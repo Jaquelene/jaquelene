@@ -45,6 +45,7 @@ function FloatingAgent({ isOpen }: { isOpen: boolean }) {
     <section
       ref={escapeAnchor}
       {...escapeScope}
+      role="dialog"
       aria-label="Agent"
       inert={!isOpen}
       data-closed={isOpen ? undefined : ""}

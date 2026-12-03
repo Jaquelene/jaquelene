@@ -1,11 +1,11 @@
 import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
-import Note01Icon from "@hugeicons-pro/core-stroke-rounded/Note01Icon";
+import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import type { AgentContext } from "#bridge/agent.ts";
 
-const icons = { Document: Note01Icon, Campaign: CompassIcon } as const;
+const icons = { Document: FileTextIcon, Campaign: CompassIcon } as const;
 
 interface Props {
   context: AgentContext;
