@@ -48,3 +48,9 @@ export function CopyButton({ copy, failure }: CopyButtonProps) {
     />
   );
 }
+
+export function renderCopyCodeButton(code: string) {
+  return (
+    <CopyButton copy={() => navigator.clipboard.writeText(code)} failure="Couldn’t copy the code" />
+  );
+}

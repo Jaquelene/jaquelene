@@ -1,4 +1,4 @@
-import { Context, type Effect } from "effect";
+import { Context, type Effect, type Stream } from "effect";
 import type { ChatKind } from "#bridge/chats.ts";
 import type { ToolStep } from "#bridge/steps.ts";
 import type { ToolCall, ToolSet } from "#main/providers/chat-provider.ts";
@@ -14,6 +14,7 @@ export interface ChatTools extends ToolSet {
   readonly describe: (call: ToolCall, startedAt: number) => ToolStep;
   readonly settle: (step: ToolStep, value: unknown, failed: boolean) => ToolStep;
   readonly cancel: (chatId: string) => Effect.Effect<void>;
+  readonly waiting: (chatId: string) => Stream.Stream<boolean>;
 }
 
 export interface ChatContext {

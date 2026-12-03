@@ -132,6 +132,7 @@ export function SelectableList<Item extends ListItem>({
                   ref={rowRef}
                   id={item.id}
                   name={item.name}
+                  detail={item.detail}
                   selection={selection}
                   isOpen={item.id === openId}
                   menu={menu}

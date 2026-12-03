@@ -1,9 +1,9 @@
 import { Markdown } from "@jaquelene/markdown";
 import { createContext, type ReactNode, use } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
-import { CopyButton } from "#renderer/chats/message/action-button.tsx";
+import { CopyButton, renderCopyCodeButton } from "#renderer/chats/message/action-button.tsx";
+import { MessageTime } from "#renderer/chats/message/message-time.tsx";
 import { ReplyContent } from "#renderer/chats/message/reply.tsx";
-import { fullTime, Timestamp, useShortTime } from "#renderer/chats/timestamp.tsx";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
 
 const MessageContext = createContext<ChatMessage | null>(null);
@@ -34,7 +34,11 @@ export function Prompt() {
 
   return (
     <div className="ml-auto w-fit max-w-[80%] rounded-2xl bg-bubble px-3.5 py-2 chat-text">
-      <Markdown text={text} renderLink={renderDocumentLink} />
+      <Markdown
+        text={text}
+        renderLink={renderDocumentLink}
+        renderCodeAction={renderCopyCodeButton}
+      />
     </div>
   );
 }
@@ -73,15 +77,5 @@ export function Copy() {
 }
 
 export function Time() {
-  const { createdAt } = useMessage();
-
-  return (
-    <Timestamp
-      at={createdAt}
-      tooltip={fullTime.format(createdAt)}
-      className="px-1 text-xs tabular-nums"
-    >
-      {useShortTime(createdAt)}
-    </Timestamp>
-  );
+  return <MessageTime {...useMessage()} />;
 }

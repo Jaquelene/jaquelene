@@ -24,9 +24,9 @@ import {
 } from "#bridge/steps.ts";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
-import { clockTime, fullTime, Timestamp } from "#renderer/chats/timestamp.tsx";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
 import { documents } from "#renderer/documents/documents.ts";
+import { formatDuration, second } from "#renderer/format-time.ts";
 import { formatTokens } from "#renderer/format-tokens.ts";
 import { useStore } from "#renderer/store.ts";
 
@@ -168,18 +168,28 @@ function useNames(): Names {
   };
 }
 
-function formatDuration(ms: number) {
-  const seconds = Math.max(1, Math.round(ms / 1000));
-  return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+const longStep = 10 * second;
+
+function StepTime({ ms }: { ms: number | null }) {
+  if (ms === null || ms < second) return null;
+  const hidden = ms < longStep;
+  return (
+    <span
+      className={`shrink-0 tabular-nums ${hidden ? "opacity-0 transition-opacity group-hover/step:opacity-100 group-has-focus-visible/step:opacity-100" : ""}`}
+    >
+      {formatDuration(ms)}
+    </span>
+  );
 }
 
-function useElapsed(startedAt: number) {
+function LiveStepTime({ since }: { since: number }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
+    const timer = setInterval(() => setNow(Date.now()), second);
     return () => clearInterval(timer);
   }, []);
-  return formatDuration(now - startedAt);
+  const ms = now - since;
+  return ms >= longStep && <span className="shrink-0 tabular-nums">{formatDuration(ms)}</span>;
 }
 
 function LineCounts({ added, removed }: { added: number; removed: number }) {
@@ -218,33 +228,16 @@ function previewOf(text: string, from: "start" | "end") {
   return (from === "start" ? meaningful[0] : meaningful.at(-1)) ?? "";
 }
 
-function StepTiming({ step: { startedAt, tookMs } }: { step: ReplyStep }) {
-  return (
-    <>
-      {tookMs !== null && <span className="shrink-0 tabular-nums">{formatDuration(tookMs)}</span>}
-      <StartTime at={startedAt} />
-    </>
-  );
-}
-
-function StartTime({ at }: { at: number }) {
-  return (
-    <Timestamp at={at} tooltip={fullTime.format(at)} className="shrink-0 tabular-nums opacity-70">
-      {clockTime.format(at)}
-    </Timestamp>
-  );
-}
-
 function ThoughtLine({ step }: { step: ThoughtStep }) {
   const holdTranscript = use(HoldTranscriptContext);
   return (
-    <li className="min-w-0">
+    <li className="group/step min-w-0">
       <Collapsible.Root onOpenChange={holdTranscript}>
         <Collapsible.Trigger className="-ml-1.5 max-w-full text-muted">
           <HugeiconsIcon icon={AiBrain03Icon} className="size-4 shrink-0" />
           <span className="shrink-0">Thought</span>
           <span className="truncate opacity-70">{previewOf(step.text, "start")}</span>
-          <StepTiming step={step} />
+          <StepTime ms={step.tookMs} />
         </Collapsible.Trigger>
         <Collapsible.Panel>
           <div className="mt-1 border-l border-edge pl-3 chat-text text-muted select-text">
@@ -273,14 +266,14 @@ function ActionLine({ step, isStopped }: { step: ActionStep; isStopped: boolean 
   const { icon, did } = lookOf(step, useNames());
   const outcome = isStopped && step.status === "running" ? "stopped" : step.status;
   return (
-    <li className="flex min-w-0 items-center gap-2">
+    <li className="group/step flex min-w-0 items-center gap-2">
       <HugeiconsIcon icon={icon} className="size-4 shrink-0" />
       <span className="truncate">{did}</span>
       <StepDetail step={step} />
       {outcome !== "running" && outcome !== "done" && (
         <span className={outcome === "failed" ? "text-danger" : ""}>{outcomeLabels[outcome]}</span>
       )}
-      <StepTiming step={step} />
+      <StepTime ms={step.tookMs} />
     </li>
   );
 }
@@ -295,7 +288,6 @@ function StepLine({ step, isStopped }: { step: ReplyStep; isStopped: boolean }) 
 
 function ActiveStep({ step }: { step: ReplyStep }) {
   const names = useNames();
-  const elapsed = useElapsed(step.startedAt);
   const { icon, doing } = isThought(step)
     ? { icon: AiBrain03Icon, doing: "Thinking" }
     : lookOf(step, names);
@@ -306,8 +298,7 @@ function ActiveStep({ step }: { step: ReplyStep }) {
       {isThought(step) && (
         <span className="truncate opacity-70">{previewOf(step.text, "end")}</span>
       )}
-      <span className="shrink-0 tabular-nums">{elapsed}</span>
-      <StartTime at={step.startedAt} />
+      <LiveStepTime since={step.startedAt} />
     </p>
   );
 }

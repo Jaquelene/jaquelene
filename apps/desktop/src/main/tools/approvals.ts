@@ -57,6 +57,7 @@ export class Approvals extends Context.Service<
   Approvals,
   {
     readonly changes: Stream.Stream<ReadonlyArray<Approval>>;
+    readonly waiting: (chatId: string) => Stream.Stream<boolean>;
     readonly applied: Stream.Stream<AppliedChange>;
     readonly levels: Stream.Stream<AccessLevel>;
     readonly setLevel: (level: AccessLevel) => Effect.Effect<void>;
@@ -137,6 +138,11 @@ export class Approvals extends Context.Service<
         changes: SubscriptionRef.changes(pending).pipe(
           Stream.map((list) => list.map(({ approval }) => approval)),
         ),
+        waiting: (chatId) =>
+          SubscriptionRef.changes(pending).pipe(
+            Stream.map((list) => list.some(({ approval }) => approval.chatId === chatId)),
+            Stream.changes,
+          ),
         applied: Stream.fromPubSub(applied),
         levels: SubscriptionRef.changes(level),
         setLevel: (newLevel) =>

@@ -11,6 +11,7 @@ export const Chat = Schema.Struct({
   kind: ChatKind,
   title: Schema.String,
   choice: Schema.NullOr(ModelChoice),
+  updatedAt: Schema.Number,
 });
 export type Chat = typeof Chat.Type;
 
@@ -23,6 +24,8 @@ export const ChatMessage = Schema.Struct({
   text: Schema.String,
   error: Schema.NullOr(Schema.String),
   createdAt: Schema.Number,
+  endedAt: Schema.NullOr(Schema.Number),
+  waitedMs: Schema.Number,
 });
 export type ChatMessage = typeof ChatMessage.Type;
 

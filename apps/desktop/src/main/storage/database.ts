@@ -327,6 +327,11 @@ const migrations = Migrator.fromRecord({
     `;
     yield* sql`INSERT INTO message_search (message_search) VALUES ('rebuild')`;
   }),
+  "0016_reply_timing": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE messages ADD COLUMN ended_at INTEGER`;
+    yield* sql`ALTER TABLE messages ADD COLUMN waited_ms INTEGER NOT NULL DEFAULT 0`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(
