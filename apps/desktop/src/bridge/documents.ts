@@ -13,6 +13,12 @@ export const Document = Schema.Struct({
 });
 export type Document = typeof Document.Type;
 
+export const LibraryDocumentSummary = Schema.Struct({
+  ...DocumentSummary.fields,
+  folder: Schema.NullOr(Schema.String),
+});
+export type LibraryDocumentSummary = typeof LibraryDocumentSummary.Type;
+
 export const defaultDocumentName = "Untitled";
 
 export function getDocumentName({ name }: Pick<DocumentSummary, "name">) {
@@ -53,10 +59,13 @@ export function createDocumentLinkReplacer(documents: readonly DocumentSummary[]
 const DocumentTargets = { documentIds: Schema.Array(Schema.String) };
 
 export class DocumentRpcs extends RpcGroup.make(
-  Rpc.make("WatchDocuments", { success: Schema.Array(DocumentSummary), stream: true }),
+  Rpc.make("WatchDocuments", { success: Schema.Array(LibraryDocumentSummary), stream: true }),
   Rpc.make("GetDocument", { payload: { id: Schema.String }, success: Schema.NullOr(Document) }),
   Rpc.make("CreateDocument", { payload: Document.fields }),
   Rpc.make("SaveDocument", { payload: Document.fields }),
   Rpc.make("CountLinkingDocuments", { payload: DocumentTargets, success: Schema.Number }),
+  Rpc.make("MoveDocuments", {
+    payload: { ...DocumentTargets, folder: Schema.NullOr(Schema.String) },
+  }),
   Rpc.make("DeleteDocuments", { payload: DocumentTargets }),
 ) {}

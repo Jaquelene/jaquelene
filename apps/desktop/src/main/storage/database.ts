@@ -184,6 +184,10 @@ const migrations = Migrator.fromRecord({
     `;
     yield* sql`CREATE INDEX asset_references_asset_id ON asset_references (asset_id)`;
   }),
+  "0006_document_folders": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE documents ADD COLUMN folder TEXT`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

@@ -3,7 +3,7 @@ import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
 import { Nav } from "@jaquelene/ui/nav";
 import { type LinkProps, useNavigate } from "@tanstack/react-router";
-import { type KeyboardEvent, type RefObject, useState } from "react";
+import { Fragment, type KeyboardEvent, type ReactNode, type RefObject, useState } from "react";
 import { DeleteMenuItem } from "#renderer/items/delete-menu-item.tsx";
 import type { DeletePrompt } from "#renderer/items/delete-prompt.ts";
 import type { ListItem } from "#renderer/items/list-item.ts";
@@ -11,22 +11,24 @@ import { findItemId, findItemLink, SelectableRow } from "#renderer/items/selecta
 import { useListFocus } from "#renderer/items/use-list-focus.ts";
 import { useSelection } from "#renderer/items/use-selection.ts";
 
-interface MenuTarget {
+interface MenuTarget<Item extends ListItem> {
   id: string;
-  items: readonly ListItem[];
+  items: readonly Item[];
 }
 
-interface Props {
+interface Props<Item extends ListItem> {
   label: string;
   showsLabel?: boolean;
-  items: readonly ListItem[];
+  items: readonly Item[];
   openId: string | undefined;
   getLink: (id: string) => LinkProps;
   deletePrompt: DeletePrompt;
   focusWhenEmpty: RefObject<HTMLElement | null>;
+  renderHeading?: (item: Item, previous: Item | undefined) => ReactNode;
+  renderMenuItems?: (items: readonly Item[]) => ReactNode;
 }
 
-export function SelectableList({
+export function SelectableList<Item extends ListItem>({
   label,
   showsLabel = false,
   items,
@@ -34,12 +36,14 @@ export function SelectableList({
   getLink,
   deletePrompt,
   focusWhenEmpty,
-}: Props) {
+  renderHeading,
+  renderMenuItems,
+}: Props<Item>) {
   const navigate = useNavigate();
   const selection = useSelection(items, openId);
   const { listRef, rowRef, createFinalFocus } = useListFocus(items, focusWhenEmpty);
   const [menu] = useState(() => Menu.createHandle());
-  const [menuTarget, setMenuTarget] = useState<MenuTarget>();
+  const [menuTarget, setMenuTarget] = useState<MenuTarget<Item>>();
   const [menuOpen, setMenuOpen] = useState(false);
 
   function getSelectedItems() {
@@ -47,7 +51,7 @@ export function SelectableList({
     return items.filter(({ id }) => ids.has(id));
   }
 
-  function getMenuTarget(element: EventTarget | undefined): MenuTarget | undefined {
+  function getMenuTarget(element: EventTarget | undefined): MenuTarget<Item> | undefined {
     const id = findItemId(element);
     if (id === undefined) return undefined;
     return {
@@ -96,11 +100,14 @@ export function SelectableList({
   }
 
   const menuItems = menuTarget && (
-    <DeleteMenuItem
-      deletePrompt={deletePrompt}
-      items={menuTarget.items}
-      finalFocus={createFinalFocus(menuTarget.id)}
-    />
+    <>
+      {renderMenuItems?.(menuTarget.items)}
+      <DeleteMenuItem
+        deletePrompt={deletePrompt}
+        items={menuTarget.items}
+        finalFocus={createFinalFocus(menuTarget.id)}
+      />
+    </>
   );
 
   return (
@@ -118,18 +125,20 @@ export function SelectableList({
             }}
           >
             {showsLabel && <Nav.GroupLabel>{label}</Nav.GroupLabel>}
-            {items.map(({ id, name }) => (
-              <SelectableRow
-                key={id}
-                ref={rowRef}
-                id={id}
-                name={name}
-                selection={selection}
-                isOpen={id === openId}
-                menu={menu}
-                menuOpen={menuOpen && menuTarget?.id === id}
-                getLink={getLink}
-              />
+            {items.map((item, index) => (
+              <Fragment key={item.id}>
+                {renderHeading?.(item, items[index - 1])}
+                <SelectableRow
+                  ref={rowRef}
+                  id={item.id}
+                  name={item.name}
+                  selection={selection}
+                  isOpen={item.id === openId}
+                  menu={menu}
+                  menuOpen={menuOpen && menuTarget?.id === item.id}
+                  getLink={getLink}
+                />
+              </Fragment>
             ))}
           </ContextMenu.Trigger>
           <ContextMenu.Content>{menuItems}</ContextMenu.Content>
