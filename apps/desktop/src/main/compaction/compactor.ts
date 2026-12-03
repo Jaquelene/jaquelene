@@ -1,5 +1,6 @@
 import { Context, Effect, Layer, Option, Result, Stream } from "effect";
-import type { ChatMessage } from "#bridge/chats.ts";
+import type { ChatKind, ChatMessage } from "#bridge/chats.ts";
+import { defaultInstructions } from "#bridge/compaction.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
 import type { CompactionStep } from "#bridge/steps.ts";
 import type { ChatContext } from "#main/chats/chat-contexts.ts";
@@ -11,13 +12,14 @@ import {
   planCompaction,
   splitForSummary,
 } from "#main/compaction/plan-compaction.ts";
-import { defaultSummaryPrompt, summarize } from "#main/compaction/summarize.ts";
+import { summarize } from "#main/compaction/summarize.ts";
 import { ChatProviders } from "#main/providers/chat-provider.ts";
 
 const summaryInputShare = 0.5;
 const minChunkTokens = 4_000;
 
 export interface CompactionRequest {
+  readonly kind: ChatKind;
   readonly chatId: string;
   readonly messageId: string;
   readonly choice: ModelChoice;
@@ -67,6 +69,7 @@ export class Compactor extends Context.Service<
       });
 
       const prepare = Effect.fnUntraced(function* ({
+        kind,
         chatId,
         messageId,
         choice,
@@ -119,7 +122,7 @@ export class Compactor extends Context.Service<
               choice: summaryChoice,
               chatId,
               messageId,
-              instructions: context.summaryPrompt ?? defaultSummaryPrompt,
+              instructions: settings.instructions[kind] ?? defaultInstructions[kind],
               background: context.background,
               previous: summary,
               messages: chunk,

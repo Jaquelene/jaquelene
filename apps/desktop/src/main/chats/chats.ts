@@ -225,6 +225,7 @@ export class Chats extends Context.Service<
         const { provider, model, effort } = choice;
         const { tools, ...context } = yield* contexts[kind](chatId);
         const compacted = yield* compactor.prepare({
+          kind,
           chatId,
           messageId,
           choice,

@@ -3,10 +3,6 @@ import type { ChatMessage } from "#bridge/chats.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
 import type { ChatProvider, ReplyError } from "#main/providers/chat-provider.ts";
 
-export const defaultSummaryPrompt = `You compress the earlier part of a conversation between a user and an AI assistant, so the assistant can continue it without the full transcript. Your summary replaces that transcript.
-
-Keep every fact, decision, name, number, preference, open question and commitment the rest of the conversation may rely on. Drop pleasantries and repetition. Never invent or guess. Write in the transcript's language.`;
-
 const roleLabels: Record<ChatMessage["role"], string> = { user: "USER", assistant: "ASSISTANT" };
 const wordsPerToken = 0.75;
 

@@ -3,6 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { IconButton } from "@jaquelene/ui/icon-button";
 import { Item } from "@jaquelene/ui/item";
 import { createFileRoute } from "@tanstack/react-router";
+import { ChatKind } from "#bridge/chats.ts";
 import { CompactionThreshold, RecentLength } from "#bridge/compaction.ts";
 import {
   compactionEnabled,
@@ -13,6 +14,7 @@ import {
   recentLabels,
   thresholdLabels,
 } from "#renderer/compaction/compaction-settings.ts";
+import { InstructionsItem } from "#renderer/compaction/instructions-item.tsx";
 import { findOption } from "#renderer/models/model-choice.ts";
 import { ModelPicker } from "#renderer/models/model-picker.tsx";
 import { PreferenceSelectItem } from "#renderer/preferences/preference-select-item.tsx";
@@ -32,32 +34,44 @@ function Compaction() {
   const enabled = useStore(compactionEnabled);
 
   return (
-    <Item.Group>
-      <PreferenceSwitchItem
-        preference={compactionEnabled}
-        label="Summarize long chats"
-        description="When a chat outgrows its model, earlier messages are replaced with a summary"
-      />
+    <Item.Sections>
+      <Item.Group>
+        <PreferenceSwitchItem
+          preference={compactionEnabled}
+          label="Summarize long chats"
+          description="When a chat outgrows its model, earlier messages are replaced with a summary"
+        />
+        {enabled && (
+          <>
+            <PreferenceSelectItem
+              preference={compactionThreshold}
+              label="Summarize when context is"
+              description="Later keeps more word for word, but each reply costs more"
+              options={CompactionThreshold.literals}
+              getLabel={(threshold) => thresholdLabels[threshold]}
+            />
+            <PreferenceSelectItem
+              preference={compactionRecent}
+              label="Recent messages kept word for word"
+              description="How much of the latest conversation is never summarized"
+              options={RecentLength.literals}
+              getLabel={(recent) => recentLabels[recent]}
+            />
+            <ModelItem />
+          </>
+        )}
+      </Item.Group>
       {enabled && (
-        <>
-          <PreferenceSelectItem
-            preference={compactionThreshold}
-            label="Summarize when context is"
-            description="Later keeps more word for word, but each reply costs more"
-            options={CompactionThreshold.literals}
-            getLabel={(threshold) => thresholdLabels[threshold]}
-          />
-          <PreferenceSelectItem
-            preference={compactionRecent}
-            label="Recent messages kept word for word"
-            description="How much of the latest conversation is never summarized"
-            options={RecentLength.literals}
-            getLabel={(recent) => recentLabels[recent]}
-          />
-          <ModelItem />
-        </>
+        <Item.Section>
+          <Item.SectionTitle>Summary instructions</Item.SectionTitle>
+          <Item.Group>
+            {ChatKind.literals.map((kind) => (
+              <InstructionsItem key={kind} kind={kind} />
+            ))}
+          </Item.Group>
+        </Item.Section>
       )}
-    </Item.Group>
+    </Item.Sections>
   );
 }
 

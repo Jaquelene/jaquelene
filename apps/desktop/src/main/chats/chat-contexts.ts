@@ -20,7 +20,6 @@ export interface ChatTools extends ToolSet {
 export interface ChatContext {
   readonly background: string;
   readonly replaceLinks: (text: string) => string;
-  readonly summaryPrompt?: string;
   readonly tools?: ChatTools;
 }
 

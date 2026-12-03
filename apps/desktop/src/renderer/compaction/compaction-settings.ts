@@ -1,4 +1,5 @@
 import { toasts } from "@jaquelene/ui/toast";
+import type { ChatKind } from "#bridge/chats.ts";
 import {
   type CompactionSettings,
   type CompactionThreshold,
@@ -32,6 +33,12 @@ export const compactionEnabled = field("enabled");
 export const compactionThreshold = field("threshold");
 export const compactionRecent = field("recent");
 export const compactionModel = field("model");
+export const compactionInstructions = field("instructions");
+
+export const instructionsLabels: Record<ChatKind, string> = {
+  campaign: "Campaigns",
+  agent: "Agent",
+};
 
 export const thresholdLabels: Record<CompactionThreshold, string> = {
   early: "Half full",
