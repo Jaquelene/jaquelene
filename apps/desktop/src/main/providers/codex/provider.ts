@@ -7,6 +7,7 @@ import {
 } from "@jaquelene/codex/client";
 import { Effect, Scope, Stream } from "effect";
 import { ChildProcessSpawner } from "effect/process";
+import type { FailureReason } from "#bridge/usage.ts";
 import { type ChatProvider, ReplyError, type ReplyEvent } from "#main/providers/chat-provider.ts";
 import { toConversation } from "#main/providers/codex/conversation.ts";
 import { makeCodexModels } from "#main/providers/codex/models.ts";
@@ -16,24 +17,43 @@ import { dataPath } from "#main/storage/data-file.ts";
 const workingFolder = "codex";
 const toolServerName = "jaquelene";
 
-const errorMessages: Record<CodexErrorReason, string> = {
-  NotInstalled: "Codex isn’t installed. Install it to use your ChatGPT plan.",
-  Outdated: "This version of Codex is too old. Update it, then try again.",
-  SignedOut: "Codex is signed out. Run “codex login” in Terminal, then try again.",
-  UsageLimit: "You’ve reached your ChatGPT plan’s usage limit.",
-  RateLimited: "You’ve sent too many messages. Wait a moment, then try again.",
-  TooLong: "This campaign is too long for this model. Choose one with a larger context size.",
-  Unavailable: "This model is unavailable right now. Try again or choose another one.",
-  Blocked: "This message or reply was blocked.",
-  Stopped: "Codex stopped unexpectedly. Try again.",
-  Failed: "Codex couldn’t finish this reply.",
+const errors: Record<CodexErrorReason, { reason: FailureReason; message: string }> = {
+  NotInstalled: {
+    reason: "setup",
+    message: "Codex isn’t installed. Install it to use your ChatGPT plan.",
+  },
+  Outdated: {
+    reason: "setup",
+    message: "This version of Codex is too old. Update it, then try again.",
+  },
+  SignedOut: {
+    reason: "setup",
+    message: "Codex is signed out. Run “codex login” in Terminal, then try again.",
+  },
+  UsageLimit: { reason: "limit", message: "You’ve reached your ChatGPT plan’s usage limit." },
+  RateLimited: {
+    reason: "limit",
+    message: "You’ve sent too many messages. Wait a moment, then try again.",
+  },
+  TooLong: {
+    reason: "tooLong",
+    message: "This campaign is too long for this model. Choose one with a larger context size.",
+  },
+  Unavailable: {
+    reason: "unavailable",
+    message: "This model is unavailable right now. Try again or choose another one.",
+  },
+  Blocked: { reason: "blocked", message: "This message or reply was blocked." },
+  Stopped: { reason: "other", message: "Codex stopped unexpectedly. Try again." },
+  Failed: { reason: "other", message: "Codex couldn’t finish this reply." },
 };
 
 const reasonsWithDetail: ReadonlySet<CodexErrorReason> = new Set(["Blocked", "Failed"]);
 
 function toReplyError({ reason, detail }: CodexError) {
-  const message = errorMessages[reason];
+  const { message, ...error } = errors[reason];
   return new ReplyError({
+    ...error,
     message: detail && reasonsWithDetail.has(reason) ? `${message} Codex says: ${detail}` : message,
   });
 }

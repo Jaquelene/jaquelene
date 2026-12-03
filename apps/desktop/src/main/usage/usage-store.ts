@@ -1,7 +1,8 @@
-import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
+import { Context, Effect, Layer, Schema, Stream, Struct, SubscriptionRef } from "effect";
 import { SqlClient, type SqlError, SqlSchema } from "effect/sql";
 import type { ModelChoice } from "#bridge/providers.ts";
 import {
+  FailureReason,
   ModelUsage,
   ReplyUsage,
   UsagePeriod,
@@ -9,7 +10,7 @@ import {
   type UsageSummary,
 } from "#bridge/usage.ts";
 import { logFailure } from "#main/log.ts";
-import type { ReplyOutcome } from "#main/providers/chat-provider.ts";
+import type { ReplyResult } from "#main/providers/chat-provider.ts";
 import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 import { getPeriodStarts } from "#main/usage/period-starts.ts";
 
@@ -29,9 +30,19 @@ export interface UsageRecord extends Pick<ModelChoice, "provider" | "model"> {
   readonly chatId: string;
   readonly messageId: string;
   readonly usage: Usage | null;
-  readonly outcome: ReplyOutcome | null;
+  readonly outcome: ReplyResult["status"] | null;
+  readonly failureReason: FailureReason | null;
   readonly createdAt: number;
 }
+
+const ModelTotals = ModelUsage.mapFields(Struct.omit(["failures"]));
+
+const ModelFailures = Schema.Struct({
+  provider: ModelUsage.fields.provider,
+  model: ModelUsage.fields.model,
+  reason: FailureReason,
+  count: Schema.Number,
+});
 
 export class UsageStore extends Context.Service<
   UsageStore,
@@ -74,12 +85,11 @@ export class UsageStore extends Context.Service<
 
       const findModels = SqlSchema.findAll({
         Request: Schema.Number,
-        Result: ModelUsage,
+        Result: ModelTotals,
         execute: (start) => sql`
           SELECT
             provider, model, COUNT(*) AS requests,
             COUNT(*) FILTER (WHERE outcome = 'stopped') AS stopped,
-            COUNT(*) FILTER (WHERE outcome = 'failed') AS failed,
             COUNT(*) FILTER (
               WHERE outcome IS NOT 'failed' AND (input_tokens IS NULL OR output_tokens IS NULL)
             ) AS unknown_tokens,
@@ -93,6 +103,18 @@ export class UsageStore extends Context.Service<
           WHERE created_at >= ${start}
           GROUP BY provider, model
           ORDER BY SUM(cost) DESC NULLS LAST, requests DESC
+        `,
+      });
+
+      const findFailures = SqlSchema.findAll({
+        Request: Schema.Number,
+        Result: ModelFailures,
+        execute: (start) => sql`
+          SELECT provider, model, IFNULL(failure_reason, 'other') AS reason, COUNT(*) AS count
+          FROM usage
+          WHERE created_at >= ${start} AND outcome = 'failed'
+          GROUP BY provider, model, reason
+          ORDER BY count DESC
         `,
       });
 
@@ -110,7 +132,14 @@ export class UsageStore extends Context.Service<
         const [first] = yield* findFirstUse(undefined);
         const starts = getPeriodStarts(range, first?.createdAt ?? Date.now());
         const periods = yield* findPeriods(starts);
-        const models = yield* findModels(Math.min(...starts));
+        const start = Math.min(...starts);
+        const failures = yield* findFailures(start);
+        const models = (yield* findModels(start)).map((totals) => ({
+          ...totals,
+          failures: failures.filter(
+            ({ provider, model }) => provider === totals.provider && model === totals.model,
+          ),
+        }));
         return { range, periods, models };
       });
 

@@ -1,5 +1,6 @@
 import { Cause, Context, Data, Exit, type Stream } from "effect";
 import type { ModelChoice, ModelsState, ProviderId } from "#bridge/providers.ts";
+import type { FailureReason } from "#bridge/usage.ts";
 import type { Usage } from "#main/usage/usage-store.ts";
 
 export interface ToolCall {
@@ -52,13 +53,22 @@ export type ReplyEvent =
     }
   | { readonly _tag: "Usage"; readonly usage: Usage };
 
-export class ReplyError extends Data.TaggedError("ReplyError")<{ readonly message: string }> {}
+export class ReplyError extends Data.TaggedError("ReplyError")<{
+  readonly reason: FailureReason;
+  readonly message: string;
+}> {}
 
-export type ReplyOutcome = "complete" | "stopped" | "failed";
+const unexpectedError = new ReplyError({ reason: "other", message: "Something went wrong." });
 
-export function getReplyOutcome(exit: Exit.Exit<unknown, unknown>): ReplyOutcome {
-  if (Exit.isSuccess(exit)) return "complete";
-  return Cause.hasInterruptsOnly(exit.cause) ? "stopped" : "failed";
+export type ReplyResult =
+  | { readonly status: "complete" | "stopped" }
+  | { readonly status: "failed"; readonly error: ReplyError };
+
+export function getReplyResult(exit: Exit.Exit<unknown, unknown>): ReplyResult {
+  if (Exit.isSuccess(exit)) return { status: "complete" };
+  if (Cause.hasInterruptsOnly(exit.cause)) return { status: "stopped" };
+  const error = Cause.squash(exit.cause);
+  return { status: "failed", error: error instanceof ReplyError ? error : unexpectedError };
 }
 
 export interface ChatProvider {

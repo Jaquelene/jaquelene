@@ -5,6 +5,16 @@ import { ModelChoice } from "#bridge/providers.ts";
 export const UsageRange = Schema.Literals(["sevenDays", "thirtyDays", "allTime"]);
 export type UsageRange = typeof UsageRange.Type;
 
+export const FailureReason = Schema.Literals([
+  "setup",
+  "limit",
+  "unavailable",
+  "tooLong",
+  "blocked",
+  "other",
+]);
+export type FailureReason = typeof FailureReason.Type;
+
 export const UsagePeriod = Schema.Struct({
   start: Schema.Number,
   inputTokens: Schema.NullOr(Schema.Number),
@@ -18,7 +28,7 @@ export const ModelUsage = Schema.Struct({
   model: ModelChoice.fields.model,
   requests: Schema.Number,
   stopped: Schema.Number,
-  failed: Schema.Number,
+  failures: Schema.Array(Schema.Struct({ reason: FailureReason, count: Schema.Number })),
   unknownTokens: Schema.Number,
   unknownCosts: Schema.Number,
   inputTokens: Schema.NullOr(Schema.Number),
