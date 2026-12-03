@@ -2,8 +2,12 @@ import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { ModelChoice } from "#bridge/providers.ts";
 
+export const ChatKind = Schema.Literals(["campaign", "agent"]);
+export type ChatKind = typeof ChatKind.Type;
+
 export const Chat = Schema.Struct({
   id: Schema.String,
+  kind: ChatKind,
   title: Schema.String,
   choice: Schema.NullOr(ModelChoice),
 });
@@ -30,12 +34,16 @@ export class ChatNotFound extends Schema.TaggedError<ChatNotFound>()("ChatNotFou
 
 export class ChatBusy extends Schema.TaggedError<ChatBusy>()("ChatBusy", {}) {}
 
-const NewMessage = { text: Schema.NonEmptyString, choice: ModelChoice };
+export const NewMessage = { text: Schema.NonEmptyString, choice: ModelChoice };
 const ChatTarget = { chatId: Schema.String };
-const ChangeError = Schema.Union([ChatNotFound, ChatBusy]);
+export const ChangeError = Schema.Union([ChatNotFound, ChatBusy]);
 
 export class ChatRpcs extends RpcGroup.make(
-  Rpc.make("WatchChats", { success: Schema.Array(Chat), stream: true }),
+  Rpc.make("WatchChats", {
+    payload: { kind: ChatKind },
+    success: Schema.Array(Chat),
+    stream: true,
+  }),
   Rpc.make("WatchChat", {
     payload: ChatTarget,
     success: ChatEvent,

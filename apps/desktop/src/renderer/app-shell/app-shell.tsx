@@ -1,5 +1,6 @@
 import BookOpen01Icon from "@hugeicons-pro/core-stroke-rounded/BookOpen01Icon";
 import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
+import Navigation03Icon from "@hugeicons-pro/core-stroke-rounded/Navigation03Icon";
 import PanelLeftIcon from "@hugeicons-pro/core-stroke-rounded/PanelLeftIcon";
 import Settings01Icon from "@hugeicons-pro/core-stroke-rounded/Settings01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -9,6 +10,9 @@ import { Shell } from "@jaquelene/ui/shell";
 import { Toaster } from "@jaquelene/ui/toast";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Outlet, useMatches } from "@tanstack/react-router";
+import { AgentButton } from "#renderer/agent/agent-button.tsx";
+import { AgentPanel } from "#renderer/agent/agent-panel.tsx";
+import { DeleteAgentChatsDialog } from "#renderer/agent/delete-agent-chats-dialog.tsx";
 import { HistoryControls } from "#renderer/app-shell/history-controls.tsx";
 import { PageTitle } from "#renderer/app-shell/page-title.tsx";
 import { SectionLink } from "#renderer/app-shell/section-link.tsx";
@@ -55,38 +59,46 @@ export function AppShell() {
             <Nav.Root aria-label="App" className="flex">
               <SectionLink to="/settings" label="Settings" icon={Settings01Icon} />
               <SectionLink to="/library" label="Library" icon={BookOpen01Icon} />
+              <SectionLink to="/agent" label="Agent" icon={Navigation03Icon} />
             </Nav.Root>
             <UpdateButton />
           </Shell.SidebarFooter>
         </Shell.Sidebar>
-        <Shell.Panel>
-          <Shell.PanelHeader>
-            <Tooltip.Root>
-              <Tooltip.Trigger
-                render={
-                  <Shell.SidebarToggle
-                    aria-label="Toggle sidebar"
-                    aria-keyshortcuts={sidebarShortcut}
-                  />
-                }
-              >
-                <HugeiconsIcon icon={PanelLeftIcon} />
-              </Tooltip.Trigger>
-              <Tooltip.Content side="bottom">
-                Toggle sidebar
-                <Tooltip.Shortcut>{sidebarShortcut}</Tooltip.Shortcut>
-              </Tooltip.Content>
-            </Tooltip.Root>
-            <HistoryControls />
-            <PageTitle />
-          </Shell.PanelHeader>
-          <Shell.PanelContent>
-            <Outlet />
-          </Shell.PanelContent>
-        </Shell.Panel>
+        <Shell.Column className="relative">
+          <Shell.Panel className="mb-0">
+            <Shell.PanelHeader>
+              <Tooltip.Root>
+                <Tooltip.Trigger
+                  render={
+                    <Shell.SidebarToggle
+                      aria-label="Toggle sidebar"
+                      aria-keyshortcuts={sidebarShortcut}
+                    />
+                  }
+                >
+                  <HugeiconsIcon icon={PanelLeftIcon} />
+                </Tooltip.Trigger>
+                <Tooltip.Content side="bottom">
+                  Toggle sidebar
+                  <Tooltip.Shortcut>{sidebarShortcut}</Tooltip.Shortcut>
+                </Tooltip.Content>
+              </Tooltip.Root>
+              <HistoryControls />
+              <PageTitle />
+            </Shell.PanelHeader>
+            <Shell.PanelContent>
+              <Outlet />
+            </Shell.PanelContent>
+          </Shell.Panel>
+          <Shell.Footer>
+            <AgentButton />
+          </Shell.Footer>
+          <AgentPanel />
+        </Shell.Column>
       </Shell.Root>
       <CommandPalette />
       <DocumentDialog />
+      <DeleteAgentChatsDialog />
       <DeleteCampaignsDialog />
       <DeleteDocumentsDialog />
       <UpdateAnnouncement />

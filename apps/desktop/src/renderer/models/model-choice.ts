@@ -1,9 +1,9 @@
 import { Schema } from "effect";
-import { useState } from "react";
-import { type Model, ModelChoice, type Provider } from "#bridge/providers.ts";
+import { useMemo, useState } from "react";
+import { type Capability, type Model, ModelChoice, type Provider } from "#bridge/providers.ts";
 import { createPreference, usePreference } from "#renderer/preferences/preference.ts";
 import { providers } from "#renderer/providers/providers.ts";
-import { useStore } from "#renderer/store.ts";
+import { type Store, useStore } from "#renderer/store.ts";
 
 export interface ModelOption {
   provider: Provider;
@@ -11,7 +11,33 @@ export interface ModelOption {
   choice: ModelChoice;
 }
 
-const lastChoice = createPreference("chat.modelChoice", Schema.NullOr(ModelChoice), null);
+export type ModelUse = "campaign" | "agent";
+
+function createLastChoice(key: string) {
+  return createPreference(key, Schema.NullOr(ModelChoice), null);
+}
+
+const uses: Record<ModelUse, { lastChoice: Store<ModelChoice | null>; need: Capability | null }> = {
+  campaign: { lastChoice: createLastChoice("chat.modelChoice"), need: null },
+  agent: { lastChoice: createLastChoice("agent.modelChoice"), need: "tools" },
+};
+
+function keepCapable(list: readonly Provider[], need: Capability | null): readonly Provider[] {
+  if (!need) return list;
+  return list.map((provider) =>
+    provider.models._tag === "Ready"
+      ? {
+          ...provider,
+          models: {
+            ...provider.models,
+            models: provider.models.models.filter(({ capabilities }) =>
+              capabilities.includes(need),
+            ),
+          },
+        }
+      : provider,
+  );
+}
 
 export function createOption(
   provider: Provider,
@@ -42,8 +68,10 @@ export function isSameModel(a: ModelChoice, b: ModelChoice) {
 
 export type ModelSelection = ReturnType<typeof useModelSelection>;
 
-export function useModelSelection(chatChoice: ModelChoice | null = null) {
-  const list = useStore(providers) ?? [];
+export function useModelSelection(use: ModelUse, chatChoice: ModelChoice | null = null) {
+  const { lastChoice, need } = uses[use];
+  const all = useStore(providers);
+  const list = useMemo(() => keepCapable(all ?? [], need), [all, need]);
   const [last, setLast] = usePreference(lastChoice);
   const [picked, setPicked] = useState<ModelChoice>();
   const wanted = picked ?? chatChoice ?? last;

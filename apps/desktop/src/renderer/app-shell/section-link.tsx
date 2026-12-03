@@ -5,7 +5,7 @@ import { Link, useMatch } from "@tanstack/react-router";
 import { back, ReturnLink } from "#renderer/app-shell/back-link.tsx";
 
 interface Props {
-  to: "/library" | "/settings";
+  to: "/agent" | "/library" | "/settings";
   label: string;
   icon: IconSvgElement;
 }

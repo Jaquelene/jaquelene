@@ -26,7 +26,7 @@ export function MessageEditor({ chatId, message, onClose }: Props) {
   const canSave = newText !== "" && !isSaving;
   const noun = message.role === "user" ? "message" : "reply";
 
-  useEscape(cancel);
+  const escapeAnchor = useEscape<HTMLDivElement>(cancel);
 
   function cancel() {
     if (!isSaving) onClose();
@@ -52,7 +52,7 @@ export function MessageEditor({ chatId, message, onClose }: Props) {
   }
 
   return (
-    <div className="chat-column pb-6">
+    <div ref={escapeAnchor} className="chat-column pb-6">
       <ComposerBox
         editor={editor}
         draft={draft}

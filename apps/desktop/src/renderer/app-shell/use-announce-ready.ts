@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { readyChannel } from "#bridge/channel.ts";
-import { chats } from "#renderer/chats/chats.ts";
+import { campaigns } from "#renderer/campaigns/campaigns.ts";
 import { useStore } from "#renderer/store.ts";
 
 function waitForPaint() {
@@ -14,9 +14,9 @@ async function announceReady() {
 }
 
 export function useAnnounceReady() {
-  const areChatsLoaded = useStore(chats) !== undefined;
+  const areCampaignsLoaded = useStore(campaigns) !== undefined;
 
   useEffect(() => {
-    if (areChatsLoaded) void announceReady();
-  }, [areChatsLoaded]);
+    if (areCampaignsLoaded) void announceReady();
+  }, [areCampaignsLoaded]);
 }

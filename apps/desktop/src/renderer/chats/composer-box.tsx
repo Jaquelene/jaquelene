@@ -14,6 +14,7 @@ interface Props {
   label: string;
   placeholder?: string;
   autoFocus?: boolean;
+  tray?: ReactNode;
   onSubmit: () => void;
   children: ReactNode;
 }
@@ -24,6 +25,7 @@ export function ComposerBox({
   label,
   placeholder,
   autoFocus,
+  tray,
   onSubmit,
   children,
 }: Props) {
@@ -41,7 +43,7 @@ export function ComposerBox({
     onSubmit();
   }
 
-  return (
+  const form = (
     <form className="surface-raised -mx-px grid gap-2 rounded-2xl p-chat-gutter" onSubmit={submit}>
       <ScrollArea tabIndex={-1} className="-m-1 max-h-[35dvh]" contentClassName="p-1">
         <MarkdownEditor
@@ -61,5 +63,15 @@ export function ComposerBox({
       </ScrollArea>
       <div className="flex items-center justify-end gap-1">{children}</div>
     </form>
+  );
+
+  if (!tray) return form;
+  return (
+    <div className="grid">
+      <div className="mx-chat-gutter flex flex-wrap items-center gap-x-3 gap-y-1 rounded-t-xl border border-b-0 border-line bg-fill/40 px-3 pt-1.5 pb-2">
+        {tray}
+      </div>
+      <div className="-mt-1">{form}</div>
+    </div>
   );
 }
