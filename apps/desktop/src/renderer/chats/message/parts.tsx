@@ -5,7 +5,7 @@ import { createContext, type ReactNode, use, useEffect, useState } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { ActionButton } from "#renderer/chats/message/action-button.tsx";
 import { ReplyContent } from "#renderer/chats/message/reply.tsx";
-import { formatFull, Timestamp, useShortTime } from "#renderer/chats/timestamp.tsx";
+import { fullTime, Timestamp, useShortTime } from "#renderer/chats/timestamp.tsx";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
 
 const MessageContext = createContext<ChatMessage | null>(null);
@@ -47,16 +47,18 @@ export function Reply() {
 }
 
 export function Actions({ children }: { children: ReactNode }) {
-  const { role } = useMessage();
+  const { role, status } = useMessage();
 
   return (
-    <div
-      className={`absolute top-full right-0 pt-2 ${role === "user" ? "left-0 flex justify-end" : "-left-1"}`}
-    >
-      <div className="flex items-center gap-1 text-muted opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100">
-        {children}
+    status !== "streaming" && (
+      <div
+        className={`absolute top-full right-0 pt-2 ${role === "user" ? "left-0 flex justify-end" : "-left-1"}`}
+      >
+        <div className="flex items-center gap-1 text-muted opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100">
+          {children}
+        </div>
       </div>
-    </div>
+    )
   );
 }
 
@@ -92,7 +94,11 @@ export function Time() {
   const { createdAt } = useMessage();
 
   return (
-    <Timestamp at={createdAt} tooltip={formatFull(createdAt)} className="px-1 text-xs tabular-nums">
+    <Timestamp
+      at={createdAt}
+      tooltip={fullTime.format(createdAt)}
+      className="px-1 text-xs tabular-nums"
+    >
       {useShortTime(createdAt)}
     </Timestamp>
   );

@@ -104,7 +104,7 @@ export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
         <Message.Root message={message}>
           {message.role === "user" ? <Message.Prompt /> : <Message.Reply />}
           <Message.Actions>
-            {!editing && message.status !== "streaming" && (
+            {!editing && (
               <>
                 <Message.Copy />
                 {!isReplying && (

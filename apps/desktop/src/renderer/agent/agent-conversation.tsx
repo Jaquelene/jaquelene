@@ -27,12 +27,8 @@ function renderMessage(message: ChatMessage) {
     <Message.Root message={message}>
       {message.role === "user" ? <Message.Prompt /> : <Message.Reply />}
       <Message.Actions>
-        {message.status !== "streaming" && (
-          <>
-            <Message.Copy />
-            <Message.Time />
-          </>
-        )}
+        <Message.Copy />
+        <Message.Time />
       </Message.Actions>
     </Message.Root>
   );
