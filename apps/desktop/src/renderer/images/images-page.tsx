@@ -10,7 +10,7 @@ import { assets, assetUsage, getImageName, searchImages } from "#renderer/assets
 import { ImageGrid } from "#renderer/assets/image-grid.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import { deleteImagesPrompt } from "#renderer/images/delete-images-dialog.tsx";
-import { findImageFilter, usageOf } from "#renderer/images/image-filters.ts";
+import { filterImages, findImageFilter } from "#renderer/images/image-filters.ts";
 import { renameImageDialog } from "#renderer/images/rename-image-dialog.tsx";
 import { useStore } from "#renderer/store.ts";
 
@@ -43,10 +43,8 @@ export function ImagesPage() {
     setQuery("");
     setSelectedId(added.at(-1)?.id);
   });
-  const filtered =
-    filter.show === undefined
-      ? images
-      : images.filter(({ id }) => usage && filter.matches(usageOf(usage, id)));
+  const isFiltered = filter.show !== undefined;
+  const filtered = usage || !isFiltered ? filterImages(images, usage ?? {}, filter) : [];
   const shown = searchImages(filtered, query);
   const selected = shown.find(({ id }) => id === selectedId);
 
@@ -80,7 +78,7 @@ export function ImagesPage() {
           renderMenu={(image) => <ImageActions image={image} />}
         />
       ) : (
-        (filter.show === undefined || usage) && (
+        (usage || !isFiltered) && (
           <p className="grid flex-1 place-content-center text-muted">
             {query ? "No images match that search" : filter.emptyLabel}
           </p>

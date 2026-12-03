@@ -108,7 +108,7 @@ const layerHandlers = BackendRpcs.toLayer(
         Effect.andThen(campaignStore.removeCovers(assetIds), assets.delete(assetIds)),
       StartCampaign: ({ title, ...setup }) => campaigns.start(title, setup),
       WatchCampaignCovers: () => campaignStore.covers,
-      SetCampaignCover: ({ chatId, assetId }) => campaigns.setCover(chatId, assetId),
+      SetCampaignCover: ({ chatId, assetId }) => campaignStore.setCover(chatId, assetId),
       WatchCampaignDocuments: ({ chatId }) => campaignStore.documentChanges(chatId),
       GetCampaignDocument: ({ chatId, id }) => campaignStore.getDocument(chatId, id),
       SaveCampaignDocument: ({ chatId, ...document }) =>

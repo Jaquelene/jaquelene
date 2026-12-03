@@ -134,10 +134,12 @@ export class Assets extends Context.Service<
           yield* Effect.forEach(
             assetIds,
             (assetId) =>
-              Effect.all([
-                Effect.orDie(removeDataFile(assetFile(assetId))),
+              Effect.andThen(
+                removeDataFile(assetFile(assetId)).pipe(
+                  Effect.catch((error) => logFailure("Couldn't remove an image file", error)),
+                ),
                 Effect.promise(() => renditions.forget(assetId)),
-              ]),
+              ),
             { discard: true },
           );
         }),

@@ -4,7 +4,7 @@ import { Nav } from "@jaquelene/ui/nav";
 import { Link } from "@tanstack/react-router";
 import { BackLink } from "#renderer/app-shell/back-link.tsx";
 import { assets, assetUsage, importImages } from "#renderer/assets/assets.ts";
-import { imageFilters, usageOf } from "#renderer/images/image-filters.ts";
+import { filterImages, imageFilters } from "#renderer/images/image-filters.ts";
 import { useStore } from "#renderer/store.ts";
 
 export function ImagesSidebar() {
@@ -20,13 +20,16 @@ export function ImagesSidebar() {
       </Nav.Item>
       <Nav.Group>
         <Nav.GroupLabel>Show</Nav.GroupLabel>
-        {imageFilters.map(({ show, label, icon, matches }) => (
-          <Nav.Item key={label} render={<Link to="/images" search={{ show }} />}>
-            <HugeiconsIcon icon={icon} />
-            {label}
+        {imageFilters.map((filter) => (
+          <Nav.Item
+            key={filter.label}
+            render={<Link to="/images" search={{ show: filter.show }} />}
+          >
+            <HugeiconsIcon icon={filter.icon} />
+            {filter.label}
             {usage && (
               <span className="ml-auto text-muted tabular-nums">
-                {images.filter(({ id }) => matches(usageOf(usage, id))).length}
+                {filterImages(images, usage, filter).length}
               </span>
             )}
           </Nav.Item>

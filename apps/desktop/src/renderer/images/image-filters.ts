@@ -3,7 +3,7 @@ import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
 import Unlink02Icon from "@hugeicons-pro/core-stroke-rounded/Unlink02Icon";
 import type { IconSvgElement } from "@hugeicons/react";
-import type { AssetUsage } from "#bridge/assets.ts";
+import type { Asset, AssetUsage } from "#bridge/assets.ts";
 
 interface ImageFilter {
   show: "covers" | "documents" | "unused" | undefined;
@@ -56,4 +56,12 @@ export function findImageFilter(show: unknown) {
 
 export function usageOf(usage: Readonly<Record<string, AssetUsage>>, assetId: string) {
   return usage[assetId] ?? noUsage;
+}
+
+export function filterImages(
+  images: readonly Asset[],
+  usage: Readonly<Record<string, AssetUsage>>,
+  { matches }: ImageFilter,
+) {
+  return images.filter(({ id }) => matches(usageOf(usage, id)));
 }
