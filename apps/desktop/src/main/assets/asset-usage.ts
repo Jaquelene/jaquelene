@@ -7,7 +7,7 @@ import { runQuery } from "#main/storage/run-query.ts";
 const mayEmbedAsset = `%](${getAssetLink("")}%`;
 const imageStepTag = "GenerateImage";
 
-type Use = [place: keyof AssetUsage, assetId: string, name: string];
+type Appearance = [place: keyof AssetUsage, assetId: string, name: string];
 
 export const findAssetUsage = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
@@ -34,19 +34,19 @@ export const findAssetUsage = Effect.gen(function* () {
     ]),
   );
 
-  const uses: Use[] = [
-    ...covers.map(({ assetId, title }): Use => ["covers", assetId, title]),
+  const appearances: Appearance[] = [
+    ...covers.map(({ assetId, title }): Appearance => ["covers", assetId, title]),
     ...documents.flatMap((document) =>
-      findEmbeddedAssetIds(document.text).map((assetId): Use => [
+      findEmbeddedAssetIds(document.text).map((assetId): Appearance => [
         "documents",
         assetId,
         getDocumentName(document),
       ]),
     ),
-    ...chats.map(({ assetId, title }): Use => ["chats", assetId, title]),
+    ...chats.map(({ assetId, title }): Appearance => ["chats", assetId, title]),
   ];
   const usage: Record<string, { -readonly [Place in keyof AssetUsage]: string[] }> = {};
-  for (const [place, assetId, name] of uses) {
+  for (const [place, assetId, name] of appearances) {
     const names = (usage[assetId] ??= { covers: [], documents: [], chats: [] })[place];
     if (!names.includes(name)) names.push(name);
   }

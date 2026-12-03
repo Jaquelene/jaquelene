@@ -8,7 +8,7 @@ import { useStore } from "#renderer/store.ts";
 
 export const deleteImagesPrompt = createDeletePrompt("image");
 
-const usePhrases: readonly [keyof AssetUsage, string][] = [
+const placePhrases: readonly [keyof AssetUsage, string][] = [
   ["covers", "Cover of"],
   ["documents", "Shown in"],
   ["chats", "Made in"],
@@ -18,7 +18,7 @@ function UsageWarning({ items }: { items: readonly ListItem[] }) {
   const usage = useStore(assetUsage);
   if (!usage) return null;
   const used = items.map(({ id }) => usageOf(usage, id));
-  return usePhrases.map(([place, phrase]) => {
+  return placePhrases.map(([place, phrase]) => {
     const names = new Set(used.flatMap((use) => use[place]));
     if (names.size === 0) return null;
     return ` ${phrase} ${[...names].map((name) => `“${name}”`).join(", ")}.`;
