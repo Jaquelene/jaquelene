@@ -5,7 +5,12 @@ import type { DiskTracePlace, DiskTrace, DiskTraceKind } from "#bridge/disk.ts";
 import { findFiles, listFiles, measure } from "#main/disk/files.ts";
 import { logFailure } from "#main/log.ts";
 import { byPlatform } from "#main/platform.ts";
-import { isDatabaseFile, measureTables, type TableSize } from "#main/storage/database.ts";
+import {
+  countChanges,
+  isDatabaseFile,
+  measureTables,
+  type TableSize,
+} from "#main/storage/database.ts";
 import { tryStorage } from "#main/storage/storage-error.ts";
 
 const appFilePattern = /^\.?app\.jaquelene\.desktop(\.|$)/;
@@ -14,7 +19,6 @@ const profileCachePattern = /Cache$/;
 const updaterCacheName = "@jaquelenedesktop-updater";
 const crashReportPattern = /^Jaquelene( Helper.*)?[-_]/;
 const measureInterval = "10 seconds";
-const tableMeasureInterval = "1 minute";
 
 const tableKinds: Record<string, DiskTraceKind> = {
   chats: "campaigns",
@@ -23,6 +27,7 @@ const tableKinds: Record<string, DiskTraceKind> = {
   campaign_documents: "campaigns",
   campaign_setups: "campaigns",
   documents: "documents",
+  effect_sql_migrations: "other",
 };
 
 interface Target {
@@ -167,9 +172,25 @@ const fileTraces = Stream.tick(measureInterval).pipe(
   ),
 );
 
-const tableSizes = Stream.tick(tableMeasureInterval).pipe(
+function warnUnsortedTables(tables: readonly TableSize[]) {
+  return Effect.forEach(
+    tables.filter(({ name }) => !(name in tableKinds) && !name.startsWith("sqlite_")),
+    ({ name }) => Effect.logWarning(`Disk usage doesn't sort the ${name} table into a row`),
+  );
+}
+
+const tableSizes = Stream.tick(measureInterval).pipe(
+  Stream.mapEffect(() =>
+    countChanges.pipe(
+      Effect.catch(({ cause }) =>
+        Effect.as(logFailure("Couldn't check database changes", cause), null),
+      ),
+    ),
+  ),
+  Stream.changes,
   Stream.mapEffect(() =>
     measureTables.pipe(
+      Effect.tap(warnUnsortedTables),
       Effect.catch(({ cause }) =>
         Effect.as(logFailure("Couldn't measure database tables", cause), []),
       ),
