@@ -28,7 +28,7 @@ export class Campaigns extends Context.Service<
   Campaigns,
   {
     readonly start: (title: string, setup: CampaignSetup) => Effect.Effect<Chat>;
-    readonly addDocument: (chatId: string, documentId: string) => Effect.Effect<void>;
+    readonly addKnowledge: (chatId: string, documentId: string) => Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/Campaigns") {
   static readonly layer = Layer.effect(Campaigns)(
@@ -40,7 +40,7 @@ export class Campaigns extends Context.Service<
       const documentStore = yield* DocumentStore;
 
       return Campaigns.of({
-        addDocument: Effect.fnUntraced(function* (chatId, documentId) {
+        addKnowledge: Effect.fnUntraced(function* (chatId, documentId) {
           const presentIds = (yield* campaignStore.knowledgeSummaries(chatId)).map(({ id }) => id);
           const newDocuments = yield* documentStore.followLinks([documentId], presentIds);
           if (newDocuments.length === 0) return;

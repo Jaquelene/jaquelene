@@ -49,7 +49,7 @@ export const makeAgentContexts = Effect.gen(function* () {
           );
           return campaign && document
             ? [
-                `- Document ${JSON.stringify(getDocumentName(document))}, id ${attachment.id}, in campaign ${JSON.stringify(campaign.title)}, campaignId ${attachment.campaignId}`,
+                `- Knowledge document ${JSON.stringify(getDocumentName(document))}, id ${attachment.id}, in campaign ${JSON.stringify(campaign.title)}, campaignId ${attachment.campaignId}`,
               ]
             : [];
         }

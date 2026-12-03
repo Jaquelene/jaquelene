@@ -111,7 +111,7 @@ const layerHandlers = BackendRpcs.toLayer(
       GetKnowledgeDocument: ({ chatId, id }) => campaignStore.getKnowledgeDocument(chatId, id),
       SaveKnowledgeDocument: ({ chatId, ...document }) =>
         campaignStore.saveKnowledgeDocument(chatId, document),
-      AddKnowledgeDocument: ({ chatId, id }) => campaigns.addDocument(chatId, id),
+      AddKnowledgeDocument: ({ chatId, id }) => campaigns.addKnowledge(chatId, id),
       WatchCampaignNarrator: ({ chatId }) => campaignStore.narratorChanges(chatId),
       SetCampaignNarrator: ({ chatId, narratorId }) =>
         campaignStore.setNarrator(chatId, narratorId),
