@@ -6,7 +6,7 @@ import { PreferenceSelect } from "#renderer/preferences/preference-select.tsx";
 import { usePreference } from "#renderer/preferences/preference.ts";
 import { useStore } from "#renderer/store.ts";
 import { CostCard } from "#renderer/usage/cost-card.tsx";
-import { ModelTable } from "#renderer/usage/model-table.tsx";
+import { ModelTables } from "#renderer/usage/model-table.tsx";
 import { TokensCard } from "#renderer/usage/tokens-card.tsx";
 import { getUsage, usageRange, usageSource } from "#renderer/usage/usage.ts";
 
@@ -70,7 +70,7 @@ function Summary(summary: UsageSummary) {
     <>
       <CostCard {...summary} />
       <TokensCard {...summary} />
-      <ModelTable models={summary.models} />
+      <ModelTables models={summary.models} />
     </>
   );
 }

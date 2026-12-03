@@ -6,7 +6,7 @@ import {
   ModelUsage,
   ReplyUsage,
   type UsageFilter,
-  type UsageKind,
+  UsageKind,
   UsagePeriod,
   UsageSource,
   type UsageSummary,
@@ -46,6 +46,7 @@ const SourceSince = Schema.Struct({ source: UsageSource, start: Schema.Number })
 const FailureCount = Schema.Struct({
   provider: ModelUsage.fields.provider,
   model: ModelUsage.fields.model,
+  kind: UsageKind,
   reason: FailureReason,
   count: Schema.Number,
 });
@@ -68,6 +69,9 @@ export class UsageStore extends Context.Service<
         source === "all"
           ? sql`TRUE`
           : sql`chat_id IN (SELECT id FROM chats WHERE kind = ${source})`;
+
+      const costOf = (kind: UsageKind) =>
+        sql`IIF(COUNT(id) FILTER (WHERE kind = ${kind}) = 0, 0, SUM(cost) FILTER (WHERE kind = ${kind}))`;
 
       const findFirstUse = SqlSchema.findAll({
         Request: UsageSource,
@@ -92,7 +96,8 @@ export class UsageStore extends Context.Service<
             start,
             IIF(COUNT(id) = 0, 0, SUM(input_tokens)) AS input_tokens,
             IIF(COUNT(id) = 0, 0, SUM(output_tokens)) AS output_tokens,
-            IIF(COUNT(id) = 0, 0, SUM(cost)) AS cost
+            ${costOf("reply")} AS reply_cost,
+            ${costOf("image")} AS image_cost
           FROM periods
           LEFT JOIN usage
             ON created_at >= start AND created_at < next_start AND ${fromSource(source)}
@@ -106,7 +111,7 @@ export class UsageStore extends Context.Service<
         Result: ModelTotals,
         execute: ({ source, start }) => sql`
           SELECT
-            provider, model, COUNT(*) AS requests,
+            provider, model, kind, COUNT(*) AS requests,
             COUNT(*) FILTER (WHERE outcome = 'stopped') AS stopped,
             COUNT(*) FILTER (
               WHERE outcome IS NOT 'failed' AND (input_tokens IS NULL OR output_tokens IS NULL)
@@ -119,7 +124,7 @@ export class UsageStore extends Context.Service<
             SUM(cost) AS cost
           FROM usage
           WHERE created_at >= ${start} AND ${fromSource(source)}
-          GROUP BY provider, model
+          GROUP BY provider, model, kind
           ORDER BY SUM(cost) DESC NULLS LAST, requests DESC
         `,
       });
@@ -128,10 +133,10 @@ export class UsageStore extends Context.Service<
         Request: SourceSince,
         Result: FailureCount,
         execute: ({ source, start }) => sql`
-          SELECT provider, model, IFNULL(failure_reason, 'other') AS reason, COUNT(*) AS count
+          SELECT provider, model, kind, IFNULL(failure_reason, 'other') AS reason, COUNT(*) AS count
           FROM usage
           WHERE created_at >= ${start} AND outcome = 'failed' AND ${fromSource(source)}
-          GROUP BY provider, model, reason
+          GROUP BY provider, model, kind, reason
           ORDER BY count DESC
         `,
       });
@@ -154,8 +159,10 @@ export class UsageStore extends Context.Service<
         const failures = yield* findFailures(since);
         const models = (yield* findModels(since)).map((totals) => ({
           ...totals,
-          failures: failures.flatMap(({ provider, model, ...failure }) =>
-            provider === totals.provider && model === totals.model ? [failure] : [],
+          failures: failures.flatMap(({ provider, model, kind, ...failure }) =>
+            provider === totals.provider && model === totals.model && kind === totals.kind
+              ? [failure]
+              : [],
           ),
         }));
         return { range, periods, models };

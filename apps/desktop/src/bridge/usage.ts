@@ -29,13 +29,15 @@ export const UsagePeriod = Schema.Struct({
   start: Schema.Number,
   inputTokens: Schema.NullOr(Schema.Number),
   outputTokens: Schema.NullOr(Schema.Number),
-  cost: Schema.NullOr(Schema.Number),
+  replyCost: Schema.NullOr(Schema.Number),
+  imageCost: Schema.NullOr(Schema.Number),
 });
 export type UsagePeriod = typeof UsagePeriod.Type;
 
 export const ModelUsage = Schema.Struct({
   provider: ModelChoice.fields.provider,
   model: ModelChoice.fields.model,
+  kind: UsageKind,
   requests: Schema.Number,
   stopped: Schema.Number,
   failures: Schema.Array(Schema.Struct({ reason: FailureReason, count: Schema.Number })),
