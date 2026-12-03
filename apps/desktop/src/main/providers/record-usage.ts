@@ -51,12 +51,10 @@ export function recordUsage(
 
         return chatProvider.reply(request).pipe(
           Stream.tap(update),
-          Stream.onExit((exit) =>
-            Effect.suspend(() => {
-              record = { ...record, outcome: getReplyOutcome(exit) };
-              return save;
-            }),
-          ),
+          Stream.onExit((exit) => {
+            record = { ...record, outcome: getReplyOutcome(exit) };
+            return save;
+          }),
         );
       }),
   };

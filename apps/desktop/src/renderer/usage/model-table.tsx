@@ -59,9 +59,7 @@ export function ModelTable({ models }: { models: readonly ModelUsage[] }) {
                       <BrandLogo brand={model?.maker ?? { id, name }} />
                       <div className="grid min-w-0 text-left">
                         <span className="truncate">{name}</span>
-                        {outcomes && (
-                          <span className="truncate font-normal text-muted">{outcomes}</span>
-                        )}
+                        {outcomes && <span className="truncate text-muted">{outcomes}</span>}
                       </div>
                     </div>
                   </th>
