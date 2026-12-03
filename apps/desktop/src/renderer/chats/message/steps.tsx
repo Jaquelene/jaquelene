@@ -1,3 +1,4 @@
+import AiBrain03Icon from "@hugeicons-pro/core-stroke-rounded/AiBrain03Icon";
 import ArrowRight01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowRight01Icon";
 import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
 import FilePlusIcon from "@hugeicons-pro/core-stroke-rounded/FilePlusIcon";
@@ -6,12 +7,20 @@ import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Ico
 import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
 import Wrench01Icon from "@hugeicons-pro/core-stroke-rounded/Wrench01Icon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import { Markdown } from "@jaquelene/markdown";
 import { Collapsible } from "@jaquelene/ui/collapsible";
 import { use, useEffect, useState } from "react";
 import { getDocumentName } from "#bridge/documents.ts";
-import type { ToolStep } from "#bridge/tool-steps.ts";
+import {
+  isStepRunning,
+  isToolStep,
+  type ReplyStep,
+  type ThoughtStep,
+  type ToolStep,
+} from "#bridge/steps.ts";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
+import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
 import { documents } from "#renderer/documents/documents.ts";
 import { useStore } from "#renderer/store.ts";
 
@@ -174,7 +183,36 @@ const outcomeLabels = {
   stopped: "Stopped",
 } as const;
 
-function StepLine({ step, isStopped }: { step: ToolStep; isStopped: boolean }) {
+function previewOf(text: string, from: "start" | "end") {
+  const lines = text.split("\n").map((line) => line.replace(/[#*_`>]/g, "").trim());
+  const meaningful = lines.filter((line) => line !== "");
+  return (from === "start" ? meaningful[0] : meaningful.at(-1)) ?? "";
+}
+
+function ThoughtLine({ step }: { step: ThoughtStep }) {
+  const holdTranscript = use(HoldTranscriptContext);
+  return (
+    <li className="min-w-0">
+      <Collapsible.Root onOpenChange={holdTranscript}>
+        <Collapsible.Trigger className="-ml-1.5 max-w-full text-muted">
+          <HugeiconsIcon icon={AiBrain03Icon} className="size-4 shrink-0" />
+          <span className="shrink-0">Thought</span>
+          <span className="truncate opacity-70">{previewOf(step.text, "start")}</span>
+          {step.tookMs !== null && (
+            <span className="shrink-0 tabular-nums">{formatDuration(step.tookMs)}</span>
+          )}
+        </Collapsible.Trigger>
+        <Collapsible.Panel>
+          <div className="mt-1 border-l border-edge pl-3 chat-text text-muted select-text">
+            <Markdown text={step.text} renderLink={renderDocumentLink} />
+          </div>
+        </Collapsible.Panel>
+      </Collapsible.Root>
+    </li>
+  );
+}
+
+function ToolLine({ step, isStopped }: { step: ToolStep; isStopped: boolean }) {
   const { icon, did } = lookOf(step, useNames());
   const outcome = isStopped && step.status === "running" ? "stopped" : step.status;
   return (
@@ -192,24 +230,39 @@ function StepLine({ step, isStopped }: { step: ToolStep; isStopped: boolean }) {
   );
 }
 
-function ActiveStep({ step }: { step: ToolStep }) {
-  const { icon, doing } = lookOf(step, useNames());
+function StepLine({ step, isStopped }: { step: ReplyStep; isStopped: boolean }) {
+  return isToolStep(step) ? (
+    <ToolLine step={step} isStopped={isStopped} />
+  ) : (
+    <ThoughtLine step={step} />
+  );
+}
+
+function ActiveStep({ step }: { step: ReplyStep }) {
+  const names = useNames();
   const elapsed = useElapsed(step.startedAt);
+  const { icon, doing } = isToolStep(step)
+    ? lookOf(step, names)
+    : { icon: AiBrain03Icon, doing: "Thinking" };
   return (
     <p className="flex min-w-0 items-center gap-2">
       <HugeiconsIcon icon={icon} className="size-4 shrink-0" />
-      <span className="truncate shimmer-text">{doing}…</span>
+      <span className="shrink-0 shimmer-text">{doing}…</span>
+      {!isToolStep(step) && (
+        <span className="truncate opacity-70">{previewOf(step.text, "end")}</span>
+      )}
       <span className="shrink-0 tabular-nums">{elapsed}</span>
     </p>
   );
 }
 
-function summarize(steps: readonly ToolStep[], names: Names) {
+function summarize(steps: readonly ReplyStep[], names: Names) {
   const groups = new Map<ToolStep["_tag"], { step: ToolStep; count: number }>();
-  for (const step of steps) {
+  for (const step of steps.filter(isToolStep)) {
     const group = groups.get(step._tag);
     groups.set(step._tag, { step: group?.step ?? step, count: (group?.count ?? 0) + 1 });
   }
+  if (groups.size === 0) return "Thought";
   const text = Array.from(groups.values(), ({ step, count }) =>
     lookOf(step, names).summarize(count),
   ).join(", ");
@@ -222,14 +275,14 @@ const openStepIds = new Set<string>();
 
 interface Props {
   id: string;
-  steps: readonly ToolStep[];
+  steps: readonly ReplyStep[];
   isStreaming: boolean;
 }
 
 export function Steps({ id, steps, isStreaming }: Props) {
   const names = useNames();
   const holdTranscript = use(HoldTranscriptContext);
-  const active = isStreaming ? steps.findLast(({ status }) => status === "running") : undefined;
+  const active = isStreaming ? steps.findLast(isStepRunning) : undefined;
 
   if (active) {
     return (
@@ -262,13 +315,17 @@ export function Steps({ id, steps, isStreaming }: Props) {
     >
       <Collapsible.Trigger className="-ml-1.5 text-muted">
         <span className="truncate">{summarize(steps, names)}</span>
-        <LineCounts {...lineCountsOf(steps)} />
+        <LineCounts {...lineCountsOf(steps.filter(isToolStep))} />
         <HugeiconsIcon icon={ArrowRight01Icon} />
       </Collapsible.Trigger>
       <Collapsible.Panel>
         <ol className="mt-2 grid gap-1 border-l border-edge pl-3">
-          {steps.map((step) => (
-            <StepLine key={step.callId} step={step} isStopped={!isStreaming} />
+          {steps.map((step, index) => (
+            <StepLine
+              key={isToolStep(step) ? step.callId : `thought-${index}`}
+              step={step}
+              isStopped={!isStreaming}
+            />
           ))}
         </ol>
       </Collapsible.Panel>

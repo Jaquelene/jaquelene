@@ -193,6 +193,17 @@ const migrations = Migrator.fromRecord({
     yield* sql`ALTER TABLE assets ADD COLUMN width INTEGER NOT NULL DEFAULT 0`;
     yield* sql`ALTER TABLE assets ADD COLUMN height INTEGER NOT NULL DEFAULT 0`;
   }),
+  "0008_thought_steps": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      UPDATE messages SET steps = '['
+        || json_object('_tag', 'Thought', 'text', thinking, 'startedAt', 0, 'tookMs', json('null'))
+        || IIF(steps = '[]', '', ',' || substr(steps, 2, length(steps) - 2))
+        || ']'
+      WHERE thinking <> ''
+    `;
+    yield* sql`ALTER TABLE messages DROP COLUMN thinking`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

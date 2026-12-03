@@ -1,6 +1,6 @@
 import { Context, type Effect } from "effect";
 import type { ChatKind } from "#bridge/chats.ts";
-import type { StepStatus, ToolStep } from "#bridge/tool-steps.ts";
+import type { StepStatus, ToolStep } from "#bridge/steps.ts";
 import type { ToolCall, ToolSet } from "#main/providers/chat-provider.ts";
 
 export type FinishedStatus = Exclude<StepStatus, "running">;

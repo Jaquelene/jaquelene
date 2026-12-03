@@ -1,7 +1,7 @@
 import { diffLines } from "diff";
 import { Effect, Option, Schema, Stream } from "effect";
 import { Tool } from "effect/ai";
-import { toolInputs, ToolStep } from "#bridge/tool-steps.ts";
+import { toolInputs, ToolStep } from "#bridge/steps.ts";
 import { AgentToolServer } from "#main/agent/agent-tool-server.ts";
 import { AgentToolkit } from "#main/agent/agent-toolkit.ts";
 import type { ChatTools, FinishedStatus, ToolResult } from "#main/chats/chat-contexts.ts";

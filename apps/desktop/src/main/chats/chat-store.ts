@@ -44,7 +44,7 @@ export const measureChatContent = Effect.flatMap(
   (sql) => sql<ChatContentSize>`
     SELECT
       chats.kind,
-      total(octet_length(messages.text) + octet_length(messages.thinking)) AS bytes
+      total(octet_length(messages.text) + octet_length(messages.steps)) AS bytes
     FROM chats
     LEFT JOIN messages ON messages.chat_id = chats.id
     GROUP BY chats.kind
@@ -106,7 +106,7 @@ export class ChatStore extends Context.Service<
         execute: (chatId) => sql`
           ${withThread(sql, chatId)}
           SELECT
-            messages.id, messages.role, messages.status, messages.thinking, messages.steps,
+            messages.id, messages.role, messages.status, messages.steps,
             messages.text, messages.error,
             json_group_array(
               IFNULL(version.id, messages.id) ORDER BY version.created_at, version.rowid
@@ -245,10 +245,10 @@ export class ChatStore extends Context.Service<
               WHERE version.id = ${messageId} AND latest.id = chats.last_message_id
             )
           `.pipe(Effect.asVoid, runQuery),
-        trySaveReply: ({ id, status, thinking, steps, text, error }) =>
+        trySaveReply: ({ id, status, steps, text, error }) =>
           sql`
             UPDATE messages
-            SET status = ${status}, thinking = ${thinking}, steps = ${encodeSteps(steps)},
+            SET status = ${status}, steps = ${encodeSteps(steps)},
               text = ${text}, error = ${error}
             WHERE id = ${id} AND status = 'streaming'
             RETURNING id

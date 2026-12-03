@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Effect, Result, Schema } from "effect";
 import { Tool, Toolkit } from "effect/ai";
 import { Document } from "#bridge/documents.ts";
-import { toolInputs } from "#bridge/tool-steps.ts";
+import { toolInputs } from "#bridge/steps.ts";
 import { applyEdits } from "#main/documents/apply-edits.ts";
 import { DocumentMatch, DocumentStore } from "#main/documents/document-store.ts";
 import { type ApprovalOutcome, Approvals } from "#main/tools/approvals.ts";

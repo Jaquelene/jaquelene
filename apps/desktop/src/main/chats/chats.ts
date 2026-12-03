@@ -19,7 +19,7 @@ import {
   ChatNotFound,
 } from "#bridge/chats.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
-import type { ToolStep } from "#bridge/tool-steps.ts";
+import { isToolStep, type ReplyStep, type ToolStep } from "#bridge/steps.ts";
 import { buildRequestMessages } from "#main/chats/build-request-messages.ts";
 import { ChatContexts, type ChatTools, type FinishedStatus } from "#main/chats/chat-contexts.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
@@ -68,20 +68,47 @@ function isWriting(event: ReplyEvent): event is WritingEvent {
   return event._tag === "Text" || event._tag === "Thinking";
 }
 
+function openThought(reply: ChatMessage) {
+  const last = reply.steps.at(-1);
+  return last?._tag === "Thought" && last.tookMs === null ? last : undefined;
+}
+
+function closeThought(reply: ChatMessage): ChatMessage {
+  const thought = openThought(reply);
+  if (!thought) return reply;
+  const closed = { ...thought, tookMs: Date.now() - thought.startedAt };
+  return { ...reply, steps: [...reply.steps.slice(0, -1), closed] };
+}
+
+function addThinking(reply: ChatMessage, text: string): ChatMessage {
+  const thought = openThought(reply);
+  return thought
+    ? { ...reply, steps: [...reply.steps.slice(0, -1), { ...thought, text: thought.text + text }] }
+    : {
+        ...reply,
+        steps: [...reply.steps, { _tag: "Thought", text, startedAt: Date.now(), tookMs: null }],
+      };
+}
+
 function addWriting(reply: ChatMessage, { _tag, text }: WritingEvent): ChatMessage {
-  return _tag === "Text"
-    ? { ...reply, text: reply.text + text }
-    : { ...reply, thinking: reply.thinking + text };
+  if (_tag === "Thinking") return addThinking(reply, text);
+  const closed = closeThought(reply);
+  return { ...closed, text: closed.text + text };
+}
+
+function isSameCall(step: ReplyStep, callId: string) {
+  return isToolStep(step) && step.callId === callId;
 }
 
 function withStep(reply: ChatMessage, step: ToolStep): ChatMessage {
-  const isKnown = reply.steps.some(({ callId }) => callId === step.callId);
-  return {
-    ...reply,
-    steps: isKnown
-      ? reply.steps.map((known) => (known.callId === step.callId ? step : known))
-      : [...reply.steps, step],
-  };
+  if (reply.steps.some((known) => isSameCall(known, step.callId))) {
+    return {
+      ...reply,
+      steps: reply.steps.map((known) => (isSameCall(known, step.callId) ? step : known)),
+    };
+  }
+  const closed = closeThought(reply);
+  return { ...closed, steps: [...closed.steps, step] };
 }
 
 function finishStep(step: ToolStep, status: FinishedStatus, tookMs = Date.now() - step.startedAt) {
@@ -202,7 +229,9 @@ export class Chats extends Context.Service<
 
         const followTool = (chatTools: ChatTools, event: ToolEvent) =>
           changeReply(chatId, (reply) => {
-            const known = reply.steps.find(({ callId }) => callId === event.call.id);
+            const known = reply.steps
+              .filter(isToolStep)
+              .find(({ callId }) => callId === event.call.id);
             if (event._tag === "ToolStarted") {
               return withStep(reply, known ?? chatTools.describe(event.call, Date.now()));
             }
@@ -269,7 +298,10 @@ export class Chats extends Context.Service<
             chat.id,
             generate(chat, reply.id, choice).pipe(
               Effect.onExit((exit) =>
-                changeReply(chat.id, (latest) => ({ ...latest, ...getOutcome(exit) })),
+                changeReply(chat.id, (latest) => ({
+                  ...closeThought(latest),
+                  ...getOutcome(exit),
+                })),
               ),
               Effect.catchCause((cause) =>
                 Cause.hasDies(cause) ? Effect.logError("A reply crashed", cause) : Effect.void,
