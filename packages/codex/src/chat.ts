@@ -1,6 +1,6 @@
 import { Effect, Stream } from "effect";
 import type { Connection, ServerEvent } from "./connection.ts";
-import { makeConversations, type ChatMessage } from "./conversations.ts";
+import { type ChatMessage, makeConversations } from "./conversations.ts";
 import { CodexError, fromTurnError } from "./error.ts";
 import { type ChatUsage, subtract } from "./usage.ts";
 

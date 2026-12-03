@@ -24,7 +24,7 @@ import { ChatContexts } from "#main/chats/chat-contexts.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { createMessage } from "#main/chats/create-message.ts";
 import { makePendingReplies } from "#main/chats/pending-replies.ts";
-import { ChatProviders, type ReplyEvent, ReplyError } from "#main/providers/chat-provider.ts";
+import { ChatProviders, ReplyError, type ReplyEvent } from "#main/providers/chat-provider.ts";
 
 const updateInterval = "33 millis";
 const maxEventsPerUpdate = 256;

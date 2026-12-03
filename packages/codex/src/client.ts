@@ -1,7 +1,7 @@
 import { Effect, Exit, Scope, Semaphore, Stream } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 import { type ChatEvent, type ChatRequest, makeStreamChat } from "./chat.ts";
-import { type Connection, connect, type ServerOptions } from "./connection.ts";
+import { connect, type Connection, type ServerOptions } from "./connection.ts";
 import type { CodexError } from "./error.ts";
 import type { Result } from "./protocol.ts";
 

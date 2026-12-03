@@ -1,8 +1,8 @@
 import { Cache, Context, Effect, Exit, Layer, Schedule } from "effect";
 import { HttpClient } from "effect/http";
 import type { ReleaseNotes } from "#bridge/release-notes.ts";
-import { logFailure } from "#main/log.ts";
 import { parseChangelog } from "#main/changelog/parse-changelog.ts";
+import { logFailure } from "#main/log.ts";
 
 const changelogsUrl = "https://raw.githubusercontent.com/Jaquelene/jaquelene";
 const cachedChangelogs = 2;

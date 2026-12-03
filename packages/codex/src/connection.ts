@@ -1,7 +1,7 @@
 import { Deferred, Effect, Option, PubSub, Schema, type Scope, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { CodexError } from "./error.ts";
-import { type Method, Message, Notification, type Result, results } from "./protocol.ts";
+import { Message, type Method, Notification, type Result, results } from "./protocol.ts";
 
 const minimumVersion = [0, 173, 0];
 const startupTimeout = "30 seconds";
