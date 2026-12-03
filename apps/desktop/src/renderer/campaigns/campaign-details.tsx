@@ -1,12 +1,19 @@
 import type { ChatMessage } from "#bridge/chats.ts";
-import { CampaignCoverCard } from "#renderer/campaigns/campaign-cover-card.tsx";
+import {
+  CampaignCoverDetails,
+  CampaignCoverSummary,
+} from "#renderer/campaigns/campaign-cover-panel.tsx";
 import type { CampaignDocumentSource } from "#renderer/campaigns/campaign-document-source.ts";
-import { CampaignDocumentsCard } from "#renderer/campaigns/campaign-documents-card.tsx";
-import { ChatUsageCard } from "#renderer/chats/chat-usage-card.tsx";
+import {
+  CampaignDocumentsDetails,
+  CampaignDocumentsSummary,
+} from "#renderer/campaigns/campaign-documents-panel.tsx";
+import { ChatCostSummary, ChatUsageDetails } from "#renderer/chats/chat-usage-panel.tsx";
 import { type ChatUsage, getContextTokens } from "#renderer/chats/chat-usage.ts";
-import { ContextCard } from "#renderer/chats/context-card.tsx";
+import { ContextDetails, ContextSummary } from "#renderer/chats/context-panel.tsx";
+import { PanelStack } from "#renderer/side-panel/panel-stack.tsx";
 import type { LiveChatStatistics } from "#renderer/statistics/chat-statistics.ts";
-import { StatisticsCard } from "#renderer/statistics/statistics-card.tsx";
+import { StatisticsDetails, TimePlayedSummary } from "#renderer/statistics/statistics-panel.tsx";
 import { useStore } from "#renderer/store.ts";
 
 interface Props {
@@ -29,14 +36,48 @@ export function CampaignDetails({
   const recorded = useStore(usage) ?? [];
   const streaming = messages.findLast(({ status }) => status === "streaming");
   const replies = recorded.filter(({ messageId }) => messageId !== streaming?.id);
+  const context = { tokens: getContextTokens(messages, replies), limit: contextLimit };
 
   return (
-    <>
-      <CampaignCoverCard campaignId={campaignId} />
-      <CampaignDocumentsCard source={documentSource} />
-      <ChatUsageCard replies={replies} />
-      <ContextCard tokens={getContextTokens(messages, replies)} limit={contextLimit} />
-      <StatisticsCard campaignId={campaignId} statistics={statistics} />
-    </>
+    <PanelStack
+      pages={[
+        {
+          id: "context",
+          label: "Context",
+          summary: <ContextSummary {...context} />,
+          title: "Context",
+          content: <ContextDetails {...context} />,
+        },
+        {
+          id: "usage",
+          label: "Cost",
+          summary: <ChatCostSummary replies={replies} />,
+          title: "Usage",
+          content: <ChatUsageDetails replies={replies} />,
+        },
+        {
+          id: "statistics",
+          label: "Time played",
+          summary: <TimePlayedSummary statistics={statistics} />,
+          title: "Statistics",
+          content: <StatisticsDetails campaignId={campaignId} statistics={statistics} />,
+        },
+        {
+          id: "cover",
+          label: "Cover",
+          summary: <CampaignCoverSummary campaignId={campaignId} />,
+          title: "Cover",
+          content: <CampaignCoverDetails campaignId={campaignId} />,
+          separated: true,
+        },
+        {
+          id: "documents",
+          label: "Documents",
+          summary: <CampaignDocumentsSummary source={documentSource} />,
+          title: "Documents",
+          content: <CampaignDocumentsDetails source={documentSource} />,
+        },
+      ]}
+    />
   );
 }
