@@ -4,7 +4,7 @@ import { app, shell } from "electron";
 import type { DiskTracePlace, DiskTrace, DiskTraceKind } from "#bridge/disk.ts";
 import { findFiles, listFiles, measure } from "#main/disk/files.ts";
 import { logFailure } from "#main/log.ts";
-import { platform } from "#main/platform.ts";
+import { type Platform, platform } from "#main/platform.ts";
 import { isDatabaseFile, measureTables, type TableSize } from "#main/storage/database.ts";
 import { tryStorage } from "#main/storage/storage-error.ts";
 
@@ -66,7 +66,7 @@ async function searchSource({
   }));
 }
 
-async function findSystemTraces(): Promise<Target[]> {
+async function findMacTraces(): Promise<Target[]> {
   const library = path.join(app.getPath("home"), "Library");
   const caches = path.join(library, "Caches");
   const preferences = path.join(library, "Preferences");
@@ -95,12 +95,15 @@ async function findSystemTraces(): Promise<Target[]> {
   return [{ place: "updateFiles", file: path.join(caches, updaterCacheName) }, ...targets.flat()];
 }
 
+const systemTraceFinders: Record<Platform, (() => Promise<Target[]>) | undefined> = {
+  mac: findMacTraces,
+  windows: undefined,
+  linux: undefined,
+};
+
 async function findTargets() {
-  const isInstalled = app.isPackaged && platform === "mac";
-  const [appData, systemTraces] = await Promise.all([
-    findAppData(),
-    isInstalled ? findSystemTraces() : [],
-  ]);
+  const findSystemTraces = app.isPackaged ? systemTraceFinders[platform] : undefined;
+  const [appData, systemTraces] = await Promise.all([findAppData(), findSystemTraces?.() ?? []]);
   return [...appData, ...systemTraces];
 }
 

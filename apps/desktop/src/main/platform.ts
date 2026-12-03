@@ -1,7 +1,7 @@
 import type { BrowserWindow, IpcMainEvent } from "electron";
 import { platformChannel } from "#bridge/channel.ts";
 
-type Platform = "mac" | "windows" | "linux";
+export type Platform = "mac" | "windows" | "linux";
 
 const platforms: Partial<Record<string, Platform>> = { darwin: "mac", win32: "windows" };
 
