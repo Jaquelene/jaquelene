@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { useState } from "react";
 import { DocumentDetails } from "#renderer/documents/document-details.tsx";
 import { DocumentEditor } from "#renderer/documents/document-editor.tsx";
 import type { OpenDocument } from "#renderer/documents/documents.ts";
@@ -14,10 +15,10 @@ interface Props {
 }
 
 export function DocumentWorkspace({ openDocument, autoFocus, scrollId }: Props) {
-  const shared = {
+  const [shared] = useState(() => ({
     context: openDocument.source.agentContext(openDocument.get().id),
     persist: openDocument.persist,
-  };
+  }));
 
   return (
     <SidePanelLayout

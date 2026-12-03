@@ -40,6 +40,7 @@ export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
   const chatId = loadedChat.chat.id;
   const [openChat] = useState(() => createOpenChat(chatId));
   const [documentSource] = useState(() => createCampaignDocumentSource(chatId));
+  const [shared] = useState(() => ({ context: documentSource.agentContext(chatId) }));
   const { chat, messages } = useStore(openChat) ?? loadedChat;
   const modelSelection = useModelSelection("campaign", chat.choice);
   const display = useCampaignDisplay();
@@ -144,7 +145,7 @@ export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
           label="Campaign details"
           openPreference={panelPreference}
           contentWidth="w-chat-page"
-          shared={{ context: { _tag: "Campaign", id: chatId } }}
+          shared={shared}
           details={
             <CampaignDetails
               campaignId={chatId}

@@ -6,7 +6,7 @@ import { Menu } from "@jaquelene/ui/menu";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { useNavigate } from "@tanstack/react-router";
-import { type Ref, useState } from "react";
+import { memo, type Ref, useState } from "react";
 import type { Chat } from "#bridge/chats.ts";
 import { agentChatLink } from "#renderer/agent/agent-chats.ts";
 import { AgentConversation, useAgentChat } from "#renderer/agent/agent-conversation.tsx";
@@ -21,7 +21,7 @@ interface Props {
   autoFocus: boolean;
 }
 
-export function AgentPanel({ composer, shared, autoFocus }: Props) {
+export const AgentPanel = memo(function AgentPanel({ composer, shared, autoFocus }: Props) {
   const navigate = useNavigate();
   const [watchedThreads] = useState(() =>
     createLiveValue((backend) => backend.WatchAgentThreads({ context: shared.context })),
@@ -86,4 +86,4 @@ export function AgentPanel({ composer, shared, autoFocus }: Props) {
       )}
     </>
   );
-}
+});
