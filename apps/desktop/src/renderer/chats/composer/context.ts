@@ -5,6 +5,7 @@ import type { Store } from "#renderer/store.ts";
 interface ComposerContextValue {
   editor: RefObject<MarkdownEditorHandle | null>;
   draft: Store<string>;
+  keepTyping: (action: () => void) => void;
   submit: () => void;
 }
 

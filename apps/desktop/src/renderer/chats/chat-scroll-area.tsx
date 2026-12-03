@@ -1,6 +1,7 @@
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
-import { type ComponentProps, useState } from "react";
-import { ChatViewportContext } from "#renderer/chats/chat-viewport.ts";
+import { type ComponentProps, createContext, useState } from "react";
+
+export const ChatViewportContext = createContext<HTMLElement | null>(null);
 
 type Props = Omit<ComponentProps<typeof ScrollArea>, "ref">;
 

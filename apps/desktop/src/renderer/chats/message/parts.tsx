@@ -1,7 +1,7 @@
 import { Markdown } from "@jaquelene/markdown";
 import { createContext, type ReactNode, use } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
-import { Reply as ReplyText } from "#renderer/chats/message/reply.tsx";
+import { ReplyContent } from "#renderer/chats/message/reply.tsx";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
 
 const MessageContext = createContext<ChatMessage | null>(null);
@@ -39,7 +39,7 @@ export function Prompt() {
 
 export function Reply() {
   const message = useMessage();
-  return <ReplyText key={message.id} message={message} />;
+  return <ReplyContent key={message.id} message={message} />;
 }
 
 export function Actions({ children }: { children: ReactNode }) {

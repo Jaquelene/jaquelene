@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { agentChats, newChatTitle } from "#renderer/agent/agent-chats.ts";
 import { AgentConversation, useAgentChat } from "#renderer/agent/agent-conversation.tsx";
 import { agentPanel, changeAgentPanel } from "#renderer/agent/agent-panel-state.ts";
-import type { ComposerHandle } from "#renderer/chats/composer/index.ts";
+import type { Composer } from "#renderer/chats/composer/index.ts";
 import { useStore } from "#renderer/store.ts";
 import { useEscape } from "#renderer/use-escape.ts";
 
@@ -24,7 +24,7 @@ export function AgentPanel() {
 function FloatingAgent({ isOpen }: { isOpen: boolean }) {
   const { chatId } = useStore(agentPanel);
   const conversation = useAgentChat(chatId);
-  const composer = useRef<ComposerHandle>(null);
+  const composer = useRef<Composer.Handle>(null);
   const navigate = useNavigate();
 
   const isReplying = conversation?.messages.at(-1)?.status === "streaming";

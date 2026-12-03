@@ -6,9 +6,9 @@ import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { createContext, type ReactNode, type Ref, use, useState } from "react";
 import type { ModelChoice } from "#bridge/providers.ts";
 import { useComposer } from "#renderer/chats/composer/context.ts";
-import { Composer, type ComposerHandle } from "#renderer/chats/composer/index.ts";
+import { Composer } from "#renderer/chats/composer/index.ts";
 import { returnToDraft } from "#renderer/chats/drafts.ts";
-import { useStop } from "#renderer/chats/use-stop.ts";
+import { type StopStatus, useStop } from "#renderer/chats/use-stop.ts";
 import type { ModelSelection } from "#renderer/models/model-choice.ts";
 import { ModelPicker as Picker } from "#renderer/models/model-picker.tsx";
 import { type Store, useStore } from "#renderer/store.ts";
@@ -17,7 +17,7 @@ interface MessageComposerContextValue {
   modelSelection: ModelSelection;
   canSend: boolean;
   stop: (() => void) | undefined;
-  stopStatus: ReturnType<typeof useStop>["status"];
+  stopStatus: StopStatus;
   sendFailed: boolean;
 }
 
@@ -32,7 +32,7 @@ function useMessageComposer() {
 }
 
 interface RootProps {
-  ref?: Ref<ComposerHandle>;
+  ref?: Ref<Composer.Handle>;
   draft: Store<string>;
   modelSelection: ModelSelection;
   onSend?: (message: { text: string; choice: ModelChoice }) => Promise<unknown>;
@@ -94,7 +94,7 @@ export function ModelPicker() {
 
 export function Send() {
   const { canSend, stop, stopStatus } = useMessageComposer();
-  const { editor } = useComposer();
+  const { keepTyping } = useComposer();
   const isStopping = stopStatus === "stopping";
 
   if (!stop) {
@@ -111,10 +111,7 @@ export function Send() {
       shortcut={escapeShortcut}
       disabled={isStopping}
       className="bg-danger/15 text-danger engaged:text-danger"
-      onClick={() => {
-        editor.current?.focus();
-        stop();
-      }}
+      onClick={() => keepTyping(stop)}
     >
       <HugeiconsIcon icon={StopIcon} className="fill-current" />
     </TooltipButton>

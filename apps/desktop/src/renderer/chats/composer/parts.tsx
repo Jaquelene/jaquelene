@@ -18,12 +18,12 @@ import { useEscape } from "#renderer/use-escape.ts";
 
 const triggerMenus = { [documentLinkOpener]: DocumentLinkMenu };
 
-export interface ComposerHandle {
+export interface Handle {
   focus: () => void;
 }
 
 interface RootProps {
-  ref?: Ref<ComposerHandle>;
+  ref?: Ref<Handle>;
   draft: Store<string>;
   onSubmit: () => void;
   onEscape?: () => void;
@@ -45,7 +45,7 @@ export function Root({ ref, draft, onSubmit, onEscape, children }: RootProps) {
   });
 
   return (
-    <ComposerContext value={{ editor, draft, submit: () => keepTyping(onSubmit) }}>
+    <ComposerContext value={{ editor, draft, keepTyping, submit: () => keepTyping(onSubmit) }}>
       <div ref={escapeAnchor} className="grid">
         {children}
       </div>

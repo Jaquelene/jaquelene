@@ -5,7 +5,7 @@ import { useViewedContext } from "#renderer/agent/use-viewed-context.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { ChatScrollArea } from "#renderer/chats/chat-scroll-area.tsx";
 import { createOpenChat, type OpenChat } from "#renderer/chats/chats.ts";
-import { Composer, type ComposerHandle } from "#renderer/chats/composer/index.ts";
+import { Composer } from "#renderer/chats/composer/index.ts";
 import { MessageComposer } from "#renderer/chats/message-composer/index.ts";
 import { Message } from "#renderer/chats/message/index.ts";
 import { Transcript } from "#renderer/chats/transcript.tsx";
@@ -32,7 +32,7 @@ export function useAgentChat(chatId: string | null) {
 }
 
 interface Props {
-  composer?: Ref<ComposerHandle>;
+  composer?: Ref<Composer.Handle>;
   chatId: string | null;
   conversation: OpenChat | undefined;
   onStart: (chatId: string) => void;

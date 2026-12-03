@@ -10,7 +10,7 @@ import { deleteCampaignsPrompt } from "#renderer/campaigns/delete-campaigns-dial
 import { ChatScrollArea } from "#renderer/chats/chat-scroll-area.tsx";
 import type { ChatUsage } from "#renderer/chats/chat-usage.ts";
 import { createOpenChat, type OpenChat } from "#renderer/chats/chats.ts";
-import type { ComposerHandle } from "#renderer/chats/composer/index.ts";
+import type { Composer } from "#renderer/chats/composer/index.ts";
 import { DeleteMessagesDialog } from "#renderer/chats/delete-messages-dialog.tsx";
 import { MessageActions } from "#renderer/chats/message-actions.tsx";
 import { MessageEditor } from "#renderer/chats/message-editor.tsx";
@@ -35,7 +35,7 @@ export function CampaignPage({ loadedChat, draft, usage }: Props) {
   const [openChat] = useState(() => createOpenChat(chatId));
   const { chat, messages } = useStore(openChat) ?? loadedChat;
   const modelSelection = useModelSelection("campaign", chat.choice);
-  const composer = useRef<ComposerHandle>(null);
+  const composer = useRef<Composer.Handle>(null);
   const [deletePrompt] = useState(() => createDeletePrompt("message"));
   const [editingId, setEditingId] = useState<string>();
   const [scrollId] = useState(() => crypto.randomUUID());
