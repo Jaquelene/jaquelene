@@ -22,6 +22,9 @@ import { ChatContexts } from "#main/chats/chat-contexts.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { Chats } from "#main/chats/chats.ts";
 import { DraftStore } from "#main/chats/draft-store.ts";
+import { CompactionSettingsStore } from "#main/compaction/compaction-settings.ts";
+import { CompactionStore } from "#main/compaction/compaction-store.ts";
+import { Compactor } from "#main/compaction/compactor.ts";
 import { diskTraces, showDiskTrace } from "#main/disk/disk-traces.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
 import { listen } from "#main/listen.ts";
@@ -63,6 +66,7 @@ const layerHandlers = BackendRpcs.toLayer(
     const openRouter = yield* OpenRouter;
     const chatProviders = yield* ChatProviders;
     const chats = yield* Chats;
+    const compactionSettings = yield* CompactionSettingsStore;
     const statistics = yield* Statistics;
     const theme = yield* Theme;
     const updater = yield* Updater;
@@ -109,6 +113,8 @@ const layerHandlers = BackendRpcs.toLayer(
           chats.delete(chatIds),
           Effect.forEach(chatIds, (chatId) => assets.setReferences(chatId, []), { discard: true }),
         ),
+      WatchCompactionSettings: () => compactionSettings.changes,
+      SetCompactionSettings: ({ settings }) => compactionSettings.set(settings),
       WatchDocuments: () => documentStore.changes,
       GetDocument: ({ id }) => documentStore.get(id),
       CreateDocument: (document) => documentStore.create(document),
@@ -146,6 +152,7 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
     Updater.layer,
   ]),
   Layer.provide(Chats.layer),
+  Layer.provide(Compactor.layer),
   Layer.provide([layerChatContexts, layerChatProviders]),
   Layer.provide(AgentToolServer.layer),
   Layer.provide(layerAgentToolHandlers),
@@ -155,6 +162,8 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
     Assets.layer,
     CampaignStore.layer,
     ChatStore.layer,
+    CompactionSettingsStore.layer,
+    CompactionStore.layer,
     DocumentStore.layer,
   ]),
   Layer.provide([OpenRouter.layer, UsageStore.layer]),

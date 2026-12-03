@@ -1,6 +1,6 @@
 import { Markdown } from "@jaquelene/markdown";
 import type { ChatMessage } from "#bridge/chats.ts";
-import { isStepRunning, isToolStep } from "#bridge/steps.ts";
+import { isStepRunning, isThought } from "#bridge/steps.ts";
 import { useChatDisplay } from "#renderer/chats/chat-display.tsx";
 import { Steps } from "#renderer/chats/message/steps.tsx";
 import { useIsQuiet } from "#renderer/chats/use-is-quiet.ts";
@@ -10,7 +10,7 @@ import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
 export function ReplyContent({ message }: { message: ChatMessage }) {
   const { id, status, text, error } = message;
   const { showThinking } = useChatDisplay();
-  const steps = showThinking ? message.steps : message.steps.filter(isToolStep);
+  const steps = showThinking ? message.steps : message.steps.filter((step) => !isThought(step));
   const isStreaming = status === "streaming";
   const isUnfinished = status !== "complete";
   const isWorking = isStreaming && steps.some(isStepRunning);
