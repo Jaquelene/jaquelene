@@ -86,7 +86,7 @@ export function RowAction({ className, ...props }: IconButtonProps) {
     <IconButton
       {...props}
       className={cn(
-        "absolute top-1 right-1 size-5 opacity-0 after:absolute after:-inset-1 group-hover/row:opacity-100 group-has-focus-visible/row:opacity-100 group-data-active/row:opacity-100 group-data-popup-open/row:opacity-100 aria-expanded:opacity-100 [&_svg]:size-3.5",
+        "absolute top-1 right-1 size-5 opacity-0 after:absolute after:-inset-1 group-hover/row:opacity-100 group-has-focus-visible/row:opacity-100 group-data-active/row:opacity-100 group-data-popup-open/row:opacity-100 data-popup-open:opacity-100 [&_svg]:size-3.5",
         className,
       )}
     />
