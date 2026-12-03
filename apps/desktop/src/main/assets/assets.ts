@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { rm, stat } from "node:fs/promises";
 import path from "node:path";
+import { normalizeImage } from "@jaquelene/imaging";
 import { Context, Duration, Effect, Layer, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { UnsupportedAsset } from "#bridge/assets.ts";
@@ -14,27 +15,6 @@ import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 export const assetDirectory = "assets";
 const maxBytes = 20 * 1024 * 1024;
 const unusedGrace = Duration.toMillis("1 day");
-
-const formats = [
-  { mime: "image/png", signature: [[0, Buffer.from("89504e470d0a1a0a", "hex")]] },
-  { mime: "image/jpeg", signature: [[0, Buffer.from("ffd8ff", "hex")]] },
-  { mime: "image/gif", signature: [[0, Buffer.from("GIF8")]] },
-  {
-    mime: "image/webp",
-    signature: [
-      [0, Buffer.from("RIFF")],
-      [8, Buffer.from("WEBP")],
-    ],
-  },
-] as const;
-
-function detectMime(data: Buffer) {
-  return formats.find(({ signature }) =>
-    signature.every(([offset, bytes]) =>
-      data.subarray(offset, offset + bytes.length).equals(bytes),
-    ),
-  )?.mime;
-}
 
 function assetFile(assetId: string) {
   return path.join(assetDirectory, assetId);
@@ -97,13 +77,14 @@ export class Assets extends Context.Service<
 
       return Assets.of({
         add: Effect.fnUntraced(function* (bytes) {
-          const data = Buffer.from(bytes);
-          const mime = detectMime(data);
-          if (!mime || data.length > maxBytes) return yield* new UnsupportedAsset();
+          if (bytes.length > maxBytes) return yield* new UnsupportedAsset();
+          const image = yield* Effect.promise(() => normalizeImage(bytes).catch(() => null));
+          if (!image) return yield* new UnsupportedAsset();
+          const { data, mime, width, height } = image;
           const id = createHash("sha256").update(data).digest("hex");
           yield* Effect.orDie(writeDataFile(assetFile(id), data));
           yield* runQuery(sql`
-            INSERT INTO assets ${sql.insert({ id, mime, createdAt: Date.now() })}
+            INSERT INTO assets ${sql.insert({ id, mime, width, height, createdAt: Date.now() })}
             ON CONFLICT (id) DO UPDATE SET created_at = excluded.created_at
           `);
           return id;
