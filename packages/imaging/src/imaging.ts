@@ -61,7 +61,7 @@ export async function normalizeImage(bytes: Uint8Array): Promise<Image | null> {
   return { data, mime, width: info.width, height: info.pageHeight ?? info.height };
 }
 
-export function fitRenditionSize(pixels: number) {
+function fitRenditionSize(pixels: number) {
   return renditionSizes.find((size) => size >= pixels) ?? largestRendition;
 }
 
@@ -132,5 +132,3 @@ export function createRenditionCache({ directory, limitBytes }: RenditionCacheOp
     },
   };
 }
-
-export type RenditionCache = ReturnType<typeof createRenditionCache>;
