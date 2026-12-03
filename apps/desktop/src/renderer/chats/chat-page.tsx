@@ -17,16 +17,18 @@ import { Transcript } from "#renderer/chats/transcript.tsx";
 import type { FinalFocus } from "#renderer/final-focus.ts";
 import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
+import type { LiveChatStatistics } from "#renderer/statistics/chat-statistics.ts";
 import { type Store, useStore } from "#renderer/store.ts";
 
 interface Props {
   loadedChat: OpenChat;
   draft: Store<string>;
   usage: ChatUsage;
+  statistics: LiveChatStatistics;
   onDeleteAll: (finalFocus: FinalFocus) => void;
 }
 
-export function ChatPage({ loadedChat, draft, usage, onDeleteAll }: Props) {
+export function ChatPage({ loadedChat, draft, usage, statistics, onDeleteAll }: Props) {
   const chatId = loadedChat.chat.id;
   const [openChat] = useState(() => createOpenChat(chatId));
   const { chat, messages } = useStore(openChat) ?? loadedChat;
@@ -129,6 +131,7 @@ export function ChatPage({ loadedChat, draft, usage, onDeleteAll }: Props) {
           <ChatDetails
             messages={messages}
             usage={usage}
+            statistics={statistics}
             contextLimit={modelSelection.selected?.model.contextLength ?? undefined}
           />
         }
