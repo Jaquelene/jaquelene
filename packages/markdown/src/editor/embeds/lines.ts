@@ -17,7 +17,7 @@ export interface EmbedLine extends Range {
   fillsLine: boolean;
 }
 
-export interface Embeds {
+interface Embeds {
   openings: readonly number[];
   lines: readonly EmbedLine[];
   blocks: readonly EmbedLine[];

@@ -6,7 +6,7 @@ export const embedControls = "data-embed-controls";
 const estimatedHeight = 320;
 const erasers = new Set(["Backspace", "Delete"]);
 
-export interface EmbedActions {
+interface EmbedActions {
   select: () => void;
   editText: () => void;
   remove: () => void;
