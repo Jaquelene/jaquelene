@@ -8,7 +8,7 @@ import { Menu } from "@jaquelene/ui/menu";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { agentChats, newChatTitle } from "#renderer/agent/agent-chats.ts";
+import { agentChatLink, agentChats, newChatTitle } from "#renderer/agent/agent-chats.ts";
 import { AgentConversation, useAgentChat } from "#renderer/agent/agent-conversation.tsx";
 import { agentPanel, changeAgentPanel } from "#renderer/agent/agent-panel-state.ts";
 import type { ComposerHandle } from "#renderer/chats/composer.tsx";
@@ -39,7 +39,7 @@ function FloatingAgent({ isOpen }: { isOpen: boolean }) {
 
   function openAsPage() {
     changeAgentPanel({ isOpen: false });
-    void navigate(chatId ? { to: "/agent/$chatId", params: { chatId } } : { to: "/agent" });
+    void navigate(chatId ? agentChatLink(chatId) : { to: "/agent/new" });
   }
 
   return (

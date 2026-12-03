@@ -8,7 +8,7 @@ export const Route = createFileRoute("/agent/$chatId")({
   beforeLoad: async ({ params: { chatId } }) => {
     await agentChats.load();
     if (!agentChats.get()?.some(({ id }) => id === chatId)) {
-      throw redirect({ to: "/agent", replace: true });
+      throw redirect({ to: "/agent/new", replace: true });
     }
   },
   component: AgentChat,
