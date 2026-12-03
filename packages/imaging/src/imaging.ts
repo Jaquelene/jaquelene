@@ -61,6 +61,10 @@ export async function normalizeImage(bytes: Uint8Array): Promise<Image | null> {
   return { data, mime, width: info.width, height: info.pageHeight ?? info.height };
 }
 
+export function encodePng(bytes: Uint8Array) {
+  return sharp(bytes).png().toBuffer();
+}
+
 function fitRenditionSize(pixels: number) {
   return renditionSizes.find((size) => size >= pixels) ?? largestRendition;
 }

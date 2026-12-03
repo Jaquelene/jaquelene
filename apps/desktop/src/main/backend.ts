@@ -13,6 +13,7 @@ import { layerAgentToolHandlers } from "#main/agent/agent-toolkit.ts";
 import { Agent } from "#main/agent/agent.ts";
 import { layerAssetProtocol } from "#main/assets/asset-protocol.ts";
 import { Assets } from "#main/assets/assets.ts";
+import { copyAsset, saveAsset } from "#main/assets/export-assets.ts";
 import { importAssets } from "#main/assets/import-assets.ts";
 import { makeCampaignContexts } from "#main/campaigns/campaign-contexts.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
@@ -91,6 +92,8 @@ const layerHandlers = BackendRpcs.toLayer(
       WatchAssets: () => assets.changes,
       AddAsset: ({ bytes, name }) => assets.add(bytes, name),
       ImportAssets: () => Effect.provideService(importAssets, Assets, assets),
+      SaveAsset: (asset) => Effect.provideService(saveAsset(asset), Assets, assets),
+      CopyAsset: ({ id }) => Effect.provideService(copyAsset(id), Assets, assets),
       StartCampaign: ({ title, ...setup }) => campaigns.start(title, setup),
       WatchCampaignCovers: () => campaignStore.covers,
       SetCampaignCover: ({ chatId, assetId }) => campaigns.setCover(chatId, assetId),
