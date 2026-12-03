@@ -8,7 +8,7 @@ import type { Shortcut } from "@jaquelene/ui/keyboard";
 import { type SubmitEvent, useState } from "react";
 import type { NamedAsset } from "#bridge/assets.ts";
 import { assets, importImages, searchImages } from "#renderer/assets/assets.ts";
-import { ImageGrid } from "#renderer/assets/image-grid.tsx";
+import { ImageGrid, useRevealAdded } from "#renderer/assets/image-grid.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import { useStore } from "#renderer/store.ts";
 
@@ -42,6 +42,7 @@ function ImagePickerForm({ action, selectedId: initialId, onPick }: ImagePickReq
   const images = useStore(assets) ?? [];
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState(initialId);
+  const { reveal, revealAdded } = useRevealAdded(() => setQuery(""));
   const shown = searchImages(images, query);
 
   function pick(assetId: string) {
@@ -50,14 +51,7 @@ function ImagePickerForm({ action, selectedId: initialId, onPick }: ImagePickReq
     imagePicker.close();
   }
 
-  function select(added: readonly NamedAsset[]) {
-    const last = added.at(-1);
-    if (!last) return;
-    setQuery("");
-    setSelectedId(last.id);
-  }
-
-  const { dropProps, overlay } = useImageDrop(select);
+  const { dropProps, overlay } = useImageDrop(revealAdded);
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -80,6 +74,7 @@ function ImagePickerForm({ action, selectedId: initialId, onPick }: ImagePickReq
       {shown.length > 0 ? (
         <ImageGrid
           images={shown}
+          reveal={reveal}
           selectedIds={new Set(selectedId === undefined ? [] : [selectedId])}
           onSelect={setSelectedId}
           onOpen={pick}
@@ -90,7 +85,7 @@ function ImagePickerForm({ action, selectedId: initialId, onPick }: ImagePickReq
         </p>
       )}
       <footer className="flex shrink-0 items-center gap-2 border-t border-line p-3">
-        <Button type="button" onClick={() => void importImages().then(select)}>
+        <Button type="button" onClick={() => void importImages().then(revealAdded)}>
           <HugeiconsIcon icon={FolderOpenIcon} />
           Import from computer…
         </Button>

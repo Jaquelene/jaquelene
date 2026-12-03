@@ -142,7 +142,11 @@ const layerHandlers = BackendRpcs.toLayer(
       GetDocument: ({ id }) => documentStore.get(id),
       CreateDocument: (document) => documentStore.create(document),
       SaveDocument: (document) => documentStore.save(document),
-      CountLinkingDocuments: ({ documentIds }) => documentStore.countLinkingDocuments(documentIds),
+      GetDocumentUses: ({ documentIds }) =>
+        Effect.all({
+          linkingDocumentCount: documentStore.countLinkingDocuments(documentIds),
+          narratedCampaignTitles: campaignStore.titlesNarratedBy(documentIds),
+        }),
       DeleteDocuments: ({ documentIds }) => documentStore.delete(documentIds),
       MoveDocuments: ({ documentIds, folder }) => documentStore.move(documentIds, folder),
       WatchDiskTraces: () => diskTraces,

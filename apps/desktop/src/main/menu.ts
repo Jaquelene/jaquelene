@@ -1,5 +1,5 @@
 import { BrowserWindow, Menu, type MenuItemConstructorOptions } from "electron";
-import { type MenuChannel, openSettingsChannel, zoomStepChannel } from "#bridge/channel.ts";
+import { type MenuChannel, settingsChannel, zoomStepChannel } from "#bridge/channel.ts";
 import { settingsShortcut } from "#bridge/shortcuts.ts";
 import type { ZoomStep } from "#bridge/zoom.ts";
 import { byPlatform } from "#main/platform.ts";
@@ -25,7 +25,7 @@ function toAccelerator({ key, command }: { key: string; command?: boolean }) {
   return command ? `CommandOrControl+${key}` : key;
 }
 
-const settingsItem = commandItem("Settings…", toAccelerator(settingsShortcut), openSettingsChannel);
+const settingsItem = commandItem("Settings…", toAccelerator(settingsShortcut), settingsChannel);
 
 const macMenus: MenuItemConstructorOptions[] = [
   {

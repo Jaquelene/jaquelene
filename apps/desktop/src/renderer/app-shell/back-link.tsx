@@ -4,15 +4,13 @@ import { escapeShortcut, shortcutAria } from "@jaquelene/ui/keyboard";
 import { Nav } from "@jaquelene/ui/nav";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { PageName } from "#renderer/app-shell/page-name.tsx";
-import { type SectionId, sectionPages } from "#renderer/app-shell/section-pages.ts";
+import { getReturnHref, sectionPages } from "#renderer/app-shell/section-pages.ts";
 import { useStore } from "#renderer/store.ts";
 import { useShortcut } from "#renderer/use-shortcut.ts";
 
-const mainSectionId: SectionId = "/_main";
-
 export function BackLink() {
   const navigate = useNavigate();
-  const href = useStore(sectionPages)[mainSectionId] ?? "/";
+  const href = getReturnHref(useStore(sectionPages));
 
   useShortcut(escapeShortcut, () => {
     void navigate({ href });
