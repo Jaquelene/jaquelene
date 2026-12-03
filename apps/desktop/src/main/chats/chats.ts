@@ -232,7 +232,7 @@ export class Chats extends Context.Service<
           history: yield* store.messages(chatId),
           report: (step) => changeReply(chatId, (reply) => withCompaction(reply, step)),
         });
-        let messages = buildRequestMessages(context, compacted.history, compacted.summary);
+        let messages = buildRequestMessages(context, compacted);
 
         const runTool = (chatTools: ChatTools, call: ToolCall) =>
           Effect.gen(function* () {

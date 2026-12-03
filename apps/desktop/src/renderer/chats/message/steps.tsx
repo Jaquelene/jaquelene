@@ -10,7 +10,7 @@ import Wrench01Icon from "@hugeicons-pro/core-stroke-rounded/Wrench01Icon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { Markdown } from "@jaquelene/markdown";
 import { Collapsible } from "@jaquelene/ui/collapsible";
-import { use, useEffect, useState } from "react";
+import { type ReactNode, use, useEffect, useState } from "react";
 import { getDocumentName } from "#bridge/documents.ts";
 import {
   type CompactionStep,
@@ -34,6 +34,12 @@ interface Look {
   did: string;
   summarize: (count: number) => string;
 }
+
+const compactionLook = {
+  icon: FoldVerticalIcon,
+  doing: "Summarizing earlier messages",
+  did: "Summarized earlier messages",
+};
 
 interface Names {
   document: (id: string) => string;
@@ -216,14 +222,21 @@ function ThoughtLine({ step }: { step: ThoughtStep }) {
   );
 }
 
-function ToolLine({ step, isStopped }: { step: ToolStep; isStopped: boolean }) {
-  const { icon, did } = lookOf(step, useNames());
+interface OutcomeLineProps {
+  step: ToolStep | CompactionStep;
+  icon: IconSvgElement;
+  did: string;
+  isStopped: boolean;
+  children?: ReactNode;
+}
+
+function OutcomeLine({ step, icon, did, isStopped, children }: OutcomeLineProps) {
   const outcome = isStopped && step.status === "running" ? "stopped" : step.status;
   return (
     <li className="flex min-w-0 items-center gap-2">
       <HugeiconsIcon icon={icon} className="size-4 shrink-0" />
       <span className="truncate">{did}</span>
-      {"added" in step && <LineCounts added={step.added} removed={step.removed} />}
+      {children}
       {outcome !== "running" && outcome !== "done" && (
         <span className={outcome === "failed" ? "text-danger" : ""}>{outcomeLabels[outcome]}</span>
       )}
@@ -234,24 +247,29 @@ function ToolLine({ step, isStopped }: { step: ToolStep; isStopped: boolean }) {
   );
 }
 
-function CompactionLine({ step, isStopped }: { step: CompactionStep; isStopped: boolean }) {
-  const outcome = isStopped && step.status === "running" ? "stopped" : step.status;
+function ToolLine({ step, isStopped }: { step: ToolStep; isStopped: boolean }) {
+  const { icon, did } = lookOf(step, useNames());
   return (
-    <li className="flex min-w-0 items-center gap-2">
-      <HugeiconsIcon icon={FoldVerticalIcon} className="size-4 shrink-0" />
-      <span className="truncate">Summarized earlier messages</span>
+    <OutcomeLine step={step} icon={icon} did={did} isStopped={isStopped}>
+      {"added" in step && <LineCounts added={step.added} removed={step.removed} />}
+    </OutcomeLine>
+  );
+}
+
+function CompactionLine({ step, isStopped }: { step: CompactionStep; isStopped: boolean }) {
+  return (
+    <OutcomeLine
+      step={step}
+      icon={compactionLook.icon}
+      did={compactionLook.did}
+      isStopped={isStopped}
+    >
       {step.after !== null && (
         <span className="shrink-0 tabular-nums">
           {formatTokens(step.before)} → {formatTokens(step.after)} tokens
         </span>
       )}
-      {outcome !== "running" && outcome !== "done" && (
-        <span className={outcome === "failed" ? "text-danger" : ""}>{outcomeLabels[outcome]}</span>
-      )}
-      {step.tookMs !== null && (
-        <span className="shrink-0 tabular-nums">{formatDuration(step.tookMs)}</span>
-      )}
-    </li>
+    </OutcomeLine>
   );
 }
 
@@ -263,10 +281,7 @@ function StepLine({ step, isStopped }: { step: ReplyStep; isStopped: boolean }) 
 
 function activeLook(step: ReplyStep, names: Names) {
   if (isThought(step)) return { icon: AiBrain03Icon, doing: "Thinking" };
-  if (step._tag === "Compaction") {
-    return { icon: FoldVerticalIcon, doing: "Summarizing earlier messages" };
-  }
-  return lookOf(step, names);
+  return step._tag === "Compaction" ? compactionLook : lookOf(step, names);
 }
 
 function ActiveStep({ step }: { step: ReplyStep }) {
@@ -291,7 +306,7 @@ function summarize(steps: readonly ReplyStep[], names: Names) {
     groups.set(step._tag, { step: group?.step ?? step, count: (group?.count ?? 0) + 1 });
   }
   const parts = [
-    ...(steps.some(({ _tag }) => _tag === "Compaction") ? ["summarized earlier messages"] : []),
+    ...(steps.some(({ _tag }) => _tag === "Compaction") ? [compactionLook.did.toLowerCase()] : []),
     ...Array.from(groups.values(), ({ step, count }) => lookOf(step, names).summarize(count)),
   ];
   if (parts.length === 0) return "Thought";

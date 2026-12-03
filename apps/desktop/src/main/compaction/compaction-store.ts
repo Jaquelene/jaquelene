@@ -3,11 +3,11 @@ import { SqlClient, SqlSchema } from "effect/sql";
 import { withThread } from "#main/chats/chat-store.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
-export const Compaction = Schema.Struct({
+const Compaction = Schema.Struct({
   throughId: Schema.String,
   summary: Schema.String,
 });
-export type Compaction = typeof Compaction.Type;
+type Compaction = typeof Compaction.Type;
 
 export class CompactionStore extends Context.Service<
   CompactionStore,

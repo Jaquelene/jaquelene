@@ -6,7 +6,7 @@ import type { ChatContext } from "#main/chats/chat-contexts.ts";
 import { CompactionSettingsStore } from "#main/compaction/compaction-settings.ts";
 import { CompactionStore } from "#main/compaction/compaction-store.ts";
 import {
-  estimateTokens,
+  countTokens,
   makeBudget,
   planCompaction,
   splitForSummary,
@@ -31,11 +31,8 @@ export interface CompactedHistory {
   readonly history: ReadonlyArray<ChatMessage>;
 }
 
-function sizeOf(context: ChatContext, { summary, history }: CompactedHistory) {
-  return [context.background, summary ?? "", ...history.map(({ text }) => text)].reduce(
-    (total, text) => total + estimateTokens(text),
-    0,
-  );
+function sizeOf(backgroundTokens: number, { summary, history }: CompactedHistory) {
+  return backgroundTokens + countTokens(summary ?? "", ...history.map(({ text }) => text));
 }
 
 export class Compactor extends Context.Service<
@@ -58,12 +55,15 @@ export class Compactor extends Context.Service<
           return models.models.find(({ id }) => id === model)?.contextLength ?? null;
         });
 
-      const resume = Effect.fnUntraced(function* (chatId: string, written: ChatMessage[]) {
+      const resume = Effect.fnUntraced(function* (
+        chatId: string,
+        written: ChatMessage[],
+      ): Effect.fn.Return<CompactedHistory> {
         const latest = yield* store.latest(chatId);
-        const index = latest ? written.findIndex(({ id }) => id === latest.throughId) : -1;
-        return index === -1 || !latest
-          ? { summary: null, history: written }
-          : { summary: latest.summary, history: written.slice(index + 1) };
+        const index = written.findIndex(({ id }) => id === latest?.throughId);
+        return latest && index !== -1
+          ? { summary: latest.summary, history: written.slice(index + 1) }
+          : { summary: null, history: written };
       });
 
       const prepare = Effect.fnUntraced(function* ({
@@ -78,23 +78,25 @@ export class Compactor extends Context.Service<
         const settings = yield* settingsStore.get;
         if (!settings.enabled) return { summary: null, history: written };
 
-        const resumed: CompactedHistory = yield* resume(chatId, written);
+        const resumed = yield* resume(chatId, written);
         const budget = makeBudget(
           yield* contextLengthOf(choice),
           settings.threshold,
           settings.recent,
         );
-        const fixed = estimateTokens(context.background) + estimateTokens(resumed.summary ?? "");
-        const plan = planCompaction(budget, fixed, resumed.history);
+        const backgroundTokens = countTokens(context.background);
+        const plan = planCompaction(
+          budget,
+          backgroundTokens + countTokens(resumed.summary ?? ""),
+          resumed.history,
+        );
         if (!plan) return resumed;
 
         const summaryChoice = settings.model ?? choice;
         const summaryWindow = (yield* contextLengthOf(summaryChoice)) ?? budget.window;
         const chunkTokens = Math.max(
           minChunkTokens,
-          Math.floor(summaryWindow * summaryInputShare) -
-            estimateTokens(context.background) -
-            budget.summary,
+          Math.floor(summaryWindow * summaryInputShare) - backgroundTokens - budget.summaryTokens,
         );
         const startedAt = Date.now();
         const step: CompactionStep = {
@@ -121,7 +123,7 @@ export class Compactor extends Context.Service<
               background: context.background,
               previous: summary,
               messages: chunk,
-              maxTokens: budget.summary,
+              maxTokens: budget.summaryTokens,
               replaceLinks: context.replaceLinks,
             }),
           );
@@ -135,17 +137,16 @@ export class Compactor extends Context.Service<
           yield* store.save({ throughId: through.id, summary });
         }
 
-        const unfolded = plan.fold.slice(folded);
-        const tooBig = failed && plan.before > budget.window;
-        const compacted: CompactedHistory = {
-          summary,
-          history: tooBig ? plan.keep : [...unfolded, ...plan.keep],
-        };
+        const partial = { summary, history: [...plan.fold.slice(folded), ...plan.keep] };
+        const compacted =
+          sizeOf(backgroundTokens, partial) > budget.window
+            ? { summary, history: plan.keep }
+            : partial;
         yield* report({
           ...step,
           status: failed ? "failed" : "done",
           tookMs: Date.now() - startedAt,
-          after: sizeOf(context, compacted),
+          after: sizeOf(backgroundTokens, compacted),
         });
         return compacted;
       });
