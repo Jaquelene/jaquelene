@@ -65,7 +65,7 @@ function Context() {
             description={withNote(
               "When a chat outgrows its model, earlier messages are replaced with a summary",
               sessionProviders &&
-                `${sessionProviders} compact their own chats and use this only when one restarts`,
+                `${sessionProviders} compact their own chats and use this only when a chat restarts`,
             )}
           />
           {isCompacting && (
