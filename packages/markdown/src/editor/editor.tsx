@@ -7,6 +7,7 @@ import { tagHighlighter, tags } from "@lezer/highlight";
 import { cn } from "cn";
 import {
   type ComponentType,
+  type ReactNode,
   type Ref,
   useEffect,
   useEffectEvent,
@@ -16,15 +17,28 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import type { RenderLink } from "#markdown/custom-link.tsx";
+import {
+  type Embed,
+  type EmbedFiles,
+  type EmbedHost,
+  embeds,
+} from "#markdown/editor/embeds/index.ts";
 import { formattingKeymap } from "#markdown/editor/formatting.ts";
 import { hangingIndents } from "#markdown/editor/hanging-indents.ts";
 import { type FollowLink, type LinkChip, linkChips } from "#markdown/editor/link-chips.ts";
 import { linkDecorations, unstyledLinkMarks } from "#markdown/editor/link-decorations.ts";
 import { linkOpening } from "#markdown/editor/link-opening.ts";
+import { pendingInserts } from "#markdown/editor/pending-inserts.ts";
 import { type Trigger, triggers } from "#markdown/editor/triggers.ts";
 import { type MarkdownLink, markdownSyntax } from "#markdown/syntax.ts";
 
-export { type Insertion, insertLink, insertMarkup } from "#markdown/editor/insertions.ts";
+export { type Embed, embedControls, embedOpener } from "#markdown/editor/embeds/index.ts";
+export {
+  type Insertion,
+  insertEmbeds,
+  insertLink,
+  insertMarkup,
+} from "#markdown/editor/insertions.ts";
 export type { Trigger, TriggerKey } from "#markdown/editor/triggers.ts";
 
 const highlighter = tagHighlighter([
@@ -39,6 +53,7 @@ const highlighter = tagHighlighter([
 
 const writing = [
   history(),
+  pendingInserts,
   linkOpening,
   keymap.of([...formattingKeymap, ...defaultKeymap, ...historyKeymap]),
   markdown({ extensions: [markdownSyntax, unstyledLinkMarks], completeHTMLTags: false }),
@@ -62,6 +77,30 @@ function submitOnEnter(submit: () => void) {
   return Prec.high(keymap.of([{ any: handleKey }]));
 }
 
+function exitTop(exit: () => void) {
+  function exitWhen(atTop: (view: EditorView, head: number) => boolean) {
+    return (view: EditorView) => {
+      const { main } = view.state.selection;
+      if (!main.empty || !atTop(view, main.head)) return false;
+      exit();
+      return true;
+    };
+  }
+
+  function onFirstVisualLine(view: EditorView, head: number) {
+    const here = view.coordsAtPos(head);
+    const start = view.coordsAtPos(0);
+    return Boolean(here && start && here.top < start.bottom);
+  }
+
+  return Prec.high(
+    keymap.of([
+      { key: "Backspace", run: exitWhen((_view, head) => head === 0) },
+      { key: "ArrowUp", run: exitWhen(onFirstVisualLine) },
+    ]),
+  );
+}
+
 function toDocument(text: string) {
   return Text.of(text.split(/\r\n?|\n/));
 }
@@ -70,6 +109,12 @@ export interface MarkdownEditorHandle {
   getElement: () => HTMLElement | null;
   focus: () => void;
   setText: (text: string) => void;
+}
+
+export interface EmbedRenderer {
+  recognizes: (url: string) => boolean;
+  render: (embed: Embed) => ReactNode;
+  fromFiles: EmbedFiles;
 }
 
 interface Props {
@@ -83,8 +128,10 @@ interface Props {
   triggerMenus?: Readonly<Record<string, ComponentType<{ trigger: Trigger }>>>;
   renderLink?: RenderLink;
   onFollowLink?: FollowLink;
+  embedRenderer?: EmbedRenderer;
   onChange: (text: string) => void;
   onSubmit?: () => void;
+  onExitTop?: () => void;
 }
 
 export function MarkdownEditor({
@@ -98,19 +145,27 @@ export function MarkdownEditor({
   triggerMenus = {},
   renderLink,
   onFollowLink,
+  embedRenderer,
   onChange,
   onSubmit,
+  onExitTop,
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView>(null);
   const lastState = useRef<EditorState>(null);
   const [chips, setChips] = useState<readonly LinkChip[]>([]);
+  const [embedHosts, setEmbedHosts] = useState<readonly EmbedHost[]>([]);
   const [trigger, setTrigger] = useState<Trigger>();
   const TriggerMenu = trigger && triggerMenus[trigger.opener];
   const handleChange = useEffectEvent(onChange);
   const handleSubmit = useEffectEvent(() => onSubmit?.());
+  const handleExitTop = useEffectEvent(() => onExitTop?.());
   const isChip = useEffectEvent((link: MarkdownLink) => Boolean(renderLink?.(link)));
   const followLink = useEffectEvent<FollowLink>((link, element) => onFollowLink?.(link, element));
+  const isEmbed = useEffectEvent((url: string) => Boolean(embedRenderer?.recognizes(url)));
+  const embedFiles = useEffectEvent<EmbedFiles>(
+    (files) => embedRenderer?.fromFiles(files) ?? Promise.resolve([]),
+  );
 
   const createView = useEffectEvent((parent: HTMLElement) => {
     const doc = toDocument(defaultValue);
@@ -128,7 +183,17 @@ export function MarkdownEditor({
             onUnmount: (element) =>
               setChips((current) => current.filter((chip) => chip.element !== element)),
           }),
+          embedRenderer
+            ? embeds({
+                recognizes: (url) => isEmbed(url),
+                fromFiles: (files) => embedFiles(files),
+                onMount: (embedHost) => setEmbedHosts((current) => [...current, embedHost]),
+                onUnmount: (element) =>
+                  setEmbedHosts((current) => current.filter((other) => other.element !== element)),
+              })
+            : [],
           onSubmit ? submitOnEnter(() => handleSubmit()) : [],
+          onExitTop ? exitTop(() => handleExitTop()) : [],
           variants[variant],
           writing,
           placeholder ? showPlaceholder(placeholder) : [],
@@ -182,6 +247,9 @@ export function MarkdownEditor({
     <>
       <div ref={host} className={cn("markdown-editor", className)} />
       {chips.map(({ key, link, element }) => createPortal(renderLink?.(link), element, key))}
+      {embedHosts.map(({ key, embed, element }) =>
+        createPortal(embedRenderer?.render(embed), element, key),
+      )}
       {TriggerMenu && createPortal(<TriggerMenu trigger={trigger} />, trigger.host)}
     </>
   );

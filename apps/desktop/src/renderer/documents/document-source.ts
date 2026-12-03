@@ -11,6 +11,7 @@ export interface DocumentSource {
   readonly get: (id: string, signal?: AbortSignal) => Promise<Document | null>;
   readonly save: (document: Document) => Promise<void>;
   readonly agentContext: (id: string) => AgentContext;
+  readonly addFromLibrary?: (id: string) => Promise<void>;
 }
 
 export const DocumentSourceContext = createContext<DocumentSource>(librarySource);
@@ -39,5 +40,7 @@ export function useLinkTarget(source: DocumentSource, id: string) {
 export function useLinkableSummaries(source: DocumentSource) {
   const own = useStore(source.summaries) ?? [];
   const library = useStore(librarySource.summaries) ?? [];
-  return source === librarySource ? own : [...own, ...library];
+  if (source === librarySource) return own;
+  const ownIds = new Set(own.map(({ id }) => id));
+  return [...own, ...library.filter(({ id }) => !ownIds.has(id))];
 }

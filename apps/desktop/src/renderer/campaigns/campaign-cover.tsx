@@ -1,6 +1,6 @@
 import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { assetUrl } from "#bridge/assets.ts";
+import { assetUrl } from "#renderer/assets/assets.ts";
 
 const sizes = {
   small: { className: "size-5 rounded [&_svg]:size-3", pixels: 20 },
@@ -22,7 +22,7 @@ export function CampaignCover({ assetId, size }: Props) {
     >
       {assetId ? (
         <img
-          src={assetUrl(assetId, pixels * window.devicePixelRatio)}
+          src={assetUrl(assetId, pixels)}
           alt=""
           decoding="async"
           className="size-full object-cover"

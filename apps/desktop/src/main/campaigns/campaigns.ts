@@ -31,6 +31,7 @@ export class Campaigns extends Context.Service<
   {
     readonly start: (title: string, setup: CampaignSetup) => Effect.Effect<Chat>;
     readonly setCover: (chatId: string, assetId: string | null) => Effect.Effect<void>;
+    readonly addDocument: (chatId: string, documentId: string) => Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/Campaigns") {
   static readonly layer = Layer.effect(Campaigns)(
@@ -51,6 +52,15 @@ export class Campaigns extends Context.Service<
               sql.withTransaction,
               runQuery,
             ),
+        addDocument: Effect.fnUntraced(function* (chatId, documentId) {
+          const presentIds = (yield* campaignStore.documentSummaries(chatId)).map(({ id }) => id);
+          const newDocuments = yield* documentStore.followLinks([documentId], presentIds);
+          if (newDocuments.length === 0) return;
+          yield* campaignStore.addDocuments(
+            chatId,
+            newDocuments.map((document) => ({ ...document, role: "linked" })),
+          );
+        }),
         start: Effect.fnUntraced(function* (title, setup) {
           const chosenIds = slots.flatMap((slot) => setup[slot] ?? []);
           const included = yield* documentStore.followLinks(chosenIds);
