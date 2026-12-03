@@ -45,13 +45,26 @@ export const ThoughtStep = Schema.TaggedStruct("Thought", {
 });
 export type ThoughtStep = typeof ThoughtStep.Type;
 
-export const ReplyStep = Schema.Union([ThoughtStep, ToolStep]);
+export const CompactionStep = Schema.TaggedStruct("Compaction", {
+  status: Schema.Literals(["running", "done", "failed"]),
+  startedAt: Schema.Number,
+  tookMs: Schema.NullOr(Schema.Number),
+  before: Schema.Number,
+  after: Schema.NullOr(Schema.Number),
+});
+export type CompactionStep = typeof CompactionStep.Type;
+
+export const ReplyStep = Schema.Union([ThoughtStep, CompactionStep, ToolStep]);
 export type ReplyStep = typeof ReplyStep.Type;
 
 export function isToolStep(step: ReplyStep): step is ToolStep {
-  return step._tag !== "Thought";
+  return step._tag !== "Thought" && step._tag !== "Compaction";
+}
+
+export function isThought(step: ReplyStep): step is ThoughtStep {
+  return step._tag === "Thought";
 }
 
 export function isStepRunning(step: ReplyStep) {
-  return isToolStep(step) ? step.status === "running" : step.tookMs === null;
+  return isThought(step) ? step.tookMs === null : step.status === "running";
 }

@@ -1,5 +1,6 @@
 import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
 import DashboardSpeed02Icon from "@hugeicons-pro/core-stroke-rounded/DashboardSpeed02Icon";
+import FoldVerticalIcon from "@hugeicons-pro/core-stroke-rounded/FoldVerticalIcon";
 import HardDriveIcon from "@hugeicons-pro/core-stroke-rounded/HardDriveIcon";
 import Navigation03Icon from "@hugeicons-pro/core-stroke-rounded/Navigation03Icon";
 import PaintBoardIcon from "@hugeicons-pro/core-stroke-rounded/PaintBoardIcon";
@@ -21,6 +22,7 @@ export const settingsSections = [
       { to: "/settings/providers", label: "Providers", icon: Plug01Icon },
       { to: "/settings/campaigns", label: "Campaigns", icon: CompassIcon },
       { to: "/settings/agent", label: "Agent", icon: Navigation03Icon },
+      { to: "/settings/compaction", label: "Compaction", icon: FoldVerticalIcon },
       { to: "/settings/usage", label: "Usage", icon: DashboardSpeed02Icon },
     ],
   },

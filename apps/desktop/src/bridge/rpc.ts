@@ -3,6 +3,7 @@ import { ApprovalRpcs } from "#bridge/approvals.ts";
 import { AssetRpcs } from "#bridge/assets.ts";
 import { CampaignRpcs } from "#bridge/campaigns.ts";
 import { ChatRpcs } from "#bridge/chats.ts";
+import { CompactionRpcs } from "#bridge/compaction.ts";
 import { DiskRpcs } from "#bridge/disk.ts";
 import { DocumentRpcs } from "#bridge/documents.ts";
 import { OpenRouterRpcs } from "#bridge/openrouter.ts";
@@ -20,6 +21,7 @@ export class BackendRpcs extends OpenRouterRpcs.merge(
   AssetRpcs,
   CampaignRpcs,
   ChatRpcs,
+  CompactionRpcs,
   DiskRpcs,
   DocumentRpcs,
   ReleaseNotesRpcs,
