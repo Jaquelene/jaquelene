@@ -1,18 +1,17 @@
 import Delete02Icon from "@hugeicons-pro/core-stroke-rounded/Delete02Icon";
 import Exchange01Icon from "@hugeicons-pro/core-stroke-rounded/Exchange01Icon";
 import ImageNotFound01Icon from "@hugeicons-pro/core-stroke-rounded/ImageNotFound01Icon";
-import MoreHorizontalIcon from "@hugeicons-pro/core-stroke-rounded/MoreHorizontalIcon";
 import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { MarkdownLink } from "@jaquelene/markdown";
 import { type Embed, embedControls, type EmbedRenderer } from "@jaquelene/markdown/editor";
 import { ContextMenu } from "@jaquelene/ui/context-menu";
-import { IconButton } from "@jaquelene/ui/icon-button";
 import { Menu } from "@jaquelene/ui/menu";
 import { findAssetId, getAssetLink, type NamedAsset } from "#bridge/assets.ts";
 import { addImageFiles, assets, getImageName } from "#renderer/assets/assets.ts";
 import { imagePicker } from "#renderer/assets/image-picker.tsx";
 import { Picture } from "#renderer/assets/picture.tsx";
+import { OptionsMenu } from "#renderer/options-menu.tsx";
 import { useStore } from "#renderer/store.ts";
 
 const controls = { [embedControls]: "" };
@@ -47,14 +46,11 @@ function ImageEmbed({ embed }: { embed: Embed }) {
         )}
         <div
           {...controls}
-          className="absolute top-1 right-1 rounded-full bg-overlay opacity-0 shadow-sm transition-opacity group-focus-within/embed:opacity-100 group-hover/embed:opacity-100 has-data-popup-open:opacity-100 [.cm-focused_[data-selected]_&]:opacity-100"
+          className="absolute top-1 right-1 rounded-full bg-overlay opacity-0 shadow-sm transition-opacity group-focus-within/embed:opacity-100 group-hover/embed:opacity-100 group-data-popup-open/embed:opacity-100 has-data-popup-open:opacity-100 [.cm-focused_[data-selected]_&]:opacity-100"
         >
-          <Menu.Root>
-            <Menu.Trigger render={<IconButton aria-label="Image options" />}>
-              <HugeiconsIcon icon={MoreHorizontalIcon} />
-            </Menu.Trigger>
-            <Menu.Content align="end">{items}</Menu.Content>
-          </Menu.Root>
+          <OptionsMenu label="Image options" align="end">
+            {items}
+          </OptionsMenu>
         </div>
       </ContextMenu.Trigger>
       <ContextMenu.Content>{items}</ContextMenu.Content>
