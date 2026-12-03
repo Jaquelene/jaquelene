@@ -1,5 +1,6 @@
 import { type BrowserWindow, type Rectangle, screen, type Size } from "electron";
 import { zoomChannel } from "#bridge/channel.ts";
+import { platform } from "#main/platform.ts";
 
 export const minWindowSize = { width: 720, height: 480 };
 export const trafficLightPosition = { x: 18, y: 23 };
@@ -50,7 +51,7 @@ export function followZoom(window: BrowserWindow) {
     if (bounds.width < minimum.width || bounds.height < minimum.height) {
       window.setBounds(growWithin(workArea, bounds, minimum));
     }
-    if (process.platform === "darwin") window.setWindowButtonPosition(trafficLightsAt(factor));
+    if (platform === "mac") window.setWindowButtonPosition(trafficLightsAt(factor));
   }
 
   window.webContents.ipc.on(zoomChannel, (_event, next: number) => {

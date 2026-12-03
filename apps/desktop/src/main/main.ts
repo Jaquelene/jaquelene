@@ -3,6 +3,7 @@ import { ManagedRuntime } from "effect";
 import { app, BrowserWindow, dialog } from "electron";
 import { layerBackend } from "#main/backend.ts";
 import { installMenu } from "#main/menu.ts";
+import { platform } from "#main/platform.ts";
 import { createWindow } from "#main/window.ts";
 
 if (!app.isPackaged) {
@@ -13,7 +14,7 @@ if (!app.isPackaged) {
 }
 
 app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") app.quit();
+  if (platform !== "mac") app.quit();
 });
 
 const backend = ManagedRuntime.make(layerBackend);

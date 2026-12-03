@@ -1,11 +1,12 @@
 import { Effect, Redacted } from "effect";
 import { safeStorage } from "electron";
+import { platform } from "#main/platform.ts";
 import { StorageError, tryStorage } from "#main/storage/storage-error.ts";
 
 const requireEncryption = Effect.gen(function* () {
   const available = yield* tryStorage(() => safeStorage.isAsyncEncryptionAvailable());
   const isPlainText =
-    process.platform === "linux" && safeStorage.getSelectedStorageBackend() === "basic_text";
+    platform === "linux" && safeStorage.getSelectedStorageBackend() === "basic_text";
   if (!available || isPlainText) {
     return yield* new StorageError({ cause: "Encryption is unavailable" });
   }

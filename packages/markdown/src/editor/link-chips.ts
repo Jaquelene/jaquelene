@@ -8,6 +8,7 @@ import {
   keymap,
   WidgetType,
 } from "@codemirror/view";
+import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { visibleDecorations } from "#markdown/editor/visible-decorations.ts";
 import { getLinkParts, type MarkdownLink, readLink } from "#markdown/syntax.ts";
 
@@ -171,7 +172,7 @@ export function linkChips(options: Options) {
         const chip = findClickedChip(view, event);
         if (!chip) return false;
         event.preventDefault();
-        if (!event.metaKey) {
+        if (!isCommandKey(event)) {
           view.dispatch({ selection: { anchor: chip.from, head: chip.to }, userEvent: "select" });
           view.focus();
         }
@@ -179,7 +180,7 @@ export function linkChips(options: Options) {
       },
       click(event, view) {
         const chip = findClickedChip(view, event);
-        if (chip && event.metaKey) options.follow(chip.link, view.contentDOM);
+        if (chip && isCommandKey(event)) options.follow(chip.link, view.contentDOM);
         return Boolean(chip);
       },
     }),

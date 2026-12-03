@@ -1,17 +1,19 @@
 import { EditorView, keymap, ViewPlugin } from "@codemirror/view";
+import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { findHrefAtCursor, findHrefAtElement } from "#markdown/editor/link-decorations.ts";
 
 function openLink(href: string) {
   window.open(href, "_blank", "noreferrer");
 }
 
-function findClickedHref({ button, metaKey, target }: MouseEvent) {
-  if (button !== 0 || !metaKey || !(target instanceof Element)) return undefined;
+function findClickedHref(event: MouseEvent) {
+  const { button, target } = event;
+  if (button !== 0 || !isCommandKey(event) || !(target instanceof Element)) return undefined;
   return findHrefAtElement(target);
 }
 
 function openAtCursor(view: EditorView, event: KeyboardEvent) {
-  if (event.key !== "Enter" || !event.metaKey || event.isComposing) return false;
+  if (event.key !== "Enter" || !isCommandKey(event) || event.isComposing) return false;
   const href = findHrefAtCursor(view);
   if (!href) return false;
   if (!event.repeat) openLink(href);
@@ -23,8 +25,8 @@ const commandKeyState = ViewPlugin.define(({ dom }) => {
   const { signal } = listeners;
   const setHeld = (isHeld: boolean) => dom.toggleAttribute("data-command-held", isHeld);
 
-  window.addEventListener("keydown", ({ metaKey }) => setHeld(metaKey), { signal });
-  window.addEventListener("keyup", ({ metaKey }) => setHeld(metaKey), { signal });
+  window.addEventListener("keydown", (event) => setHeld(isCommandKey(event)), { signal });
+  window.addEventListener("keyup", (event) => setHeld(isCommandKey(event)), { signal });
   window.addEventListener("blur", () => setHeld(false), { signal });
   return { destroy: () => listeners.abort() };
 });
