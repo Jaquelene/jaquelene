@@ -12,9 +12,10 @@ import { ReasoningList } from "#renderer/models/reasoning-list.tsx";
 interface Props {
   modelSelection: ModelSelection;
   getFinalFocus: () => HTMLElement | null;
+  emptyLabel?: string;
 }
 
-export function ModelPicker({ modelSelection, getFinalFocus }: Props) {
+export function ModelPicker({ modelSelection, getFinalFocus, emptyLabel }: Props) {
   const { providers, selected, choose } = modelSelection;
   const search = useRef<HTMLInputElement>(null);
 
@@ -24,7 +25,11 @@ export function ModelPicker({ modelSelection, getFinalFocus }: Props) {
         aria-label={selected ? `Model: ${selected.model.name}` : "Choose a model"}
         className="interactive-quiet flex h-7 min-w-0 items-center gap-1.5 rounded-lg px-2.5"
       >
-        {selected ? <SelectedModel option={selected} /> : <NoModel providers={providers} />}
+        {selected ? (
+          <SelectedModel option={selected} />
+        ) : (
+          <NoModel providers={providers} emptyLabel={emptyLabel} />
+        )}
         <HugeiconsIcon icon={ArrowDown01Icon} className="size-3.5 shrink-0" />
       </Popover.Trigger>
       <Popover.Content
@@ -57,11 +62,16 @@ function SelectedModel({ option: { model, choice } }: { option: ModelOption }) {
   );
 }
 
-function NoModel({ providers }: { providers: readonly Provider[] }) {
+interface NoModelProps {
+  providers: readonly Provider[];
+  emptyLabel?: string;
+}
+
+function NoModel({ providers, emptyLabel = "Choose a model" }: NoModelProps) {
   const hasStatus = (status: ModelsState["_tag"]) =>
     providers.some(({ models }) => models._tag === status);
 
-  if (hasStatus("Ready")) return "Choose a model";
+  if (hasStatus("Ready")) return emptyLabel;
   if (hasStatus("Loading")) return <span className="shimmer-text">Loading models…</span>;
   return hasStatus("Failed") ? "Couldn’t load models" : "Set up a provider";
 }

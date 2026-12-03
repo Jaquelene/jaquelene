@@ -208,6 +208,16 @@ const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE assets ADD COLUMN name TEXT NOT NULL DEFAULT ''`;
   }),
+  "0010_compactions": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE compactions (
+        through_id TEXT PRIMARY KEY REFERENCES messages (id) ON DELETE CASCADE,
+        summary TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    `;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

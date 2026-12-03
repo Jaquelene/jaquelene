@@ -19,12 +19,13 @@ import {
   ChatNotFound,
 } from "#bridge/chats.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
-import { isToolStep, type ReplyStep, type ToolStep } from "#bridge/steps.ts";
+import { type CompactionStep, isToolStep, type ReplyStep, type ToolStep } from "#bridge/steps.ts";
 import { buildRequestMessages } from "#main/chats/build-request-messages.ts";
 import { ChatContexts, type ChatTools, type FinishedStatus } from "#main/chats/chat-contexts.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { createMessage } from "#main/chats/create-message.ts";
 import { makePendingReplies } from "#main/chats/pending-replies.ts";
+import { Compactor } from "#main/compaction/compactor.ts";
 import {
   ChatProviders,
   getReplyResult,
@@ -111,6 +112,11 @@ function withStep(reply: ChatMessage, step: ToolStep): ChatMessage {
   return { ...closed, steps: [...closed.steps, step] };
 }
 
+function withCompaction(reply: ChatMessage, step: CompactionStep): ChatMessage {
+  const others = reply.steps.filter(({ _tag }) => _tag !== "Compaction");
+  return { ...reply, steps: [step, ...others] };
+}
+
 function finishStep(step: ToolStep, status: FinishedStatus, tookMs = Date.now() - step.startedAt) {
   return { ...step, status, tookMs };
 }
@@ -158,6 +164,7 @@ export class Chats extends Context.Service<
       const providers = yield* ChatProviders;
       const store = yield* ChatStore;
       const contexts = yield* ChatContexts;
+      const compactor = yield* Compactor;
       yield* store.stopUnfinishedReplies;
 
       const chats = yield* SubscriptionRef.make(yield* store.list);
@@ -213,10 +220,19 @@ export class Chats extends Context.Service<
       const generate = Effect.fnUntraced(function* (
         { id: chatId, kind }: Chat,
         messageId: string,
-        { provider, model, effort }: ModelChoice,
+        choice: ModelChoice,
       ) {
+        const { provider, model, effort } = choice;
         const { tools, ...context } = yield* contexts[kind](chatId);
-        let messages = buildRequestMessages(context, yield* store.messages(chatId));
+        const compacted = yield* compactor.prepare({
+          chatId,
+          messageId,
+          choice,
+          context,
+          history: yield* store.messages(chatId),
+          report: (step) => changeReply(chatId, (reply) => withCompaction(reply, step)),
+        });
+        let messages = buildRequestMessages(context, compacted.history, compacted.summary);
 
         const runTool = (chatTools: ChatTools, call: ToolCall) =>
           Effect.gen(function* () {
@@ -342,6 +358,7 @@ export class Chats extends Context.Service<
         edit: Effect.fnUntraced(function* (chatId, messageId, text) {
           yield* prepareChange(chatId);
           yield* store.editMessage(chatId, messageId, text);
+          yield* compactor.forgetCovering(messageId);
           yield* reopenChat(chatId);
           yield* publishActivity(chatId, "edit");
         }, runExclusively),
