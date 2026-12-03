@@ -48,7 +48,7 @@ export class CampaignStore extends Context.Service<
   static readonly layer = Layer.effect(CampaignStore)(
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
-      const changeCount = yield* SubscriptionRef.make(0);
+      const documentCount = yield* SubscriptionRef.make(0);
       const coverCount = yield* SubscriptionRef.make(0);
       const narratorCount = yield* SubscriptionRef.make(0);
 
@@ -117,7 +117,8 @@ export class CampaignStore extends Context.Service<
         `,
       });
 
-      const announceDocumentChange = SubscriptionRef.update(changeCount, (count) => count + 1);
+      const announce = (counter: SubscriptionRef.SubscriptionRef<number>) =>
+        SubscriptionRef.update(counter, (count) => count + 1);
       const documentSummaries = (chatId: string) => runQuery(findSummaries(chatId));
 
       const writeNarrator = (chatId: string, narratorId: string | null) =>
@@ -154,10 +155,7 @@ export class CampaignStore extends Context.Service<
             Stream.changes,
           ),
         setNarrator: (chatId, narratorId) =>
-          writeNarrator(chatId, narratorId).pipe(
-            Effect.andThen(SubscriptionRef.update(narratorCount, (count) => count + 1)),
-            runQuery,
-          ),
+          writeNarrator(chatId, narratorId).pipe(Effect.andThen(announce(narratorCount)), runQuery),
         covers: SubscriptionRef.changes(coverCount).pipe(
           Stream.mapEffect(() => runQuery(findCovers(undefined))),
           Stream.map((rows) => Object.fromEntries(rows.map((row) => [row.chatId, row.assetId]))),
@@ -169,15 +167,12 @@ export class CampaignStore extends Context.Service<
                 INSERT INTO campaign_covers ${sql.insert({ chatId, assetId })}
                 ON CONFLICT (chat_id) DO UPDATE SET asset_id = excluded.asset_id
               `
-          ).pipe(
-            Effect.andThen(SubscriptionRef.update(coverCount, (count) => count + 1)),
-            runQuery,
-          ),
+          ).pipe(Effect.andThen(announce(coverCount)), runQuery),
         setups: runQuery(findSetups(undefined)),
         documents: (chatId) => runQuery(findDocuments(chatId)),
         documentSummaries,
         documentChanges: (chatId) =>
-          SubscriptionRef.changes(changeCount).pipe(
+          SubscriptionRef.changes(documentCount).pipe(
             Stream.mapEffect(() => documentSummaries(chatId)),
             Stream.changes,
           ),
@@ -190,10 +185,10 @@ export class CampaignStore extends Context.Service<
           sql`
             UPDATE campaign_documents SET name = ${name}, text = ${text}
             WHERE chat_id = ${chatId} AND document_id = ${id}
-          `.pipe(Effect.andThen(announceDocumentChange), runQuery),
+          `.pipe(Effect.andThen(announce(documentCount)), runQuery),
         addDocuments: (chatId, documents) =>
           appendDocuments(chatId, documents).pipe(
-            Effect.andThen(announceDocumentChange),
+            Effect.andThen(announce(documentCount)),
             sql.withTransaction,
             runQuery,
           ),

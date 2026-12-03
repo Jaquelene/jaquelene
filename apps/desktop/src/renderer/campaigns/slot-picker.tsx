@@ -18,8 +18,8 @@ interface Props {
   selected: Selected | undefined;
   hasOptions: boolean;
   renderOptions: (choose: (id: string) => void) => ReactNode;
-  onEdit: (id: string, returnFocus: FinalFocus) => void;
-  onNew: (returnFocus: FinalFocus) => void;
+  onEdit: (id: string, finalFocus: FinalFocus) => void;
+  onNew: (finalFocus: FinalFocus) => void;
   onSelect: (id: string | null) => void;
 }
 
@@ -35,7 +35,7 @@ export function SlotPicker({
   const [isChoosing, setIsChoosing] = useState(false);
   const mainControl = useRef<HTMLButtonElement>(null);
   const chooseButton = useRef<HTMLButtonElement>(null);
-  const returnFocus = () => mainControl.current;
+  const finalFocus = () => mainControl.current;
 
   function choose(id: string) {
     setIsChoosing(false);
@@ -56,7 +56,7 @@ export function SlotPicker({
             variant="ghost"
             className="max-w-60 min-w-0"
             aria-label={`Edit ${selected.name}`}
-            onClick={() => onEdit(selected.id, returnFocus)}
+            onClick={() => onEdit(selected.id, finalFocus)}
           >
             <span className="truncate">{selected.name}</span>
           </Button>
@@ -66,7 +66,7 @@ export function SlotPicker({
         </Item.Control>
       ) : (
         <Item.Control key="empty">
-          <Button ref={mainControl} onClick={() => onNew(returnFocus)}>
+          <Button ref={mainControl} onClick={() => onNew(finalFocus)}>
             New
           </Button>
           {hasOptions && (

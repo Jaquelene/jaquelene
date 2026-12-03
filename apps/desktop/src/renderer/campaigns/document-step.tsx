@@ -25,11 +25,11 @@ export function DocumentStep({ label, selected, documents, usedIds, onSelect }: 
       renderOptions={(choose) => (
         <DocumentOptions documents={documents} usedIds={usedIds} onSelect={choose} />
       )}
-      onEdit={(documentId, returnFocus) =>
-        void openDocumentDialog(librarySource, documentId, returnFocus)
+      onEdit={(documentId, finalFocus) =>
+        void openDocumentDialog(librarySource, documentId, finalFocus)
       }
-      onNew={(returnFocus) =>
-        void openDocumentDialog(librarySource, createDraftDocument(onSelect), returnFocus)
+      onNew={(finalFocus) =>
+        void openDocumentDialog(librarySource, createDraftDocument(onSelect), finalFocus)
       }
       onSelect={onSelect}
     />

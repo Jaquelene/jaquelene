@@ -13,7 +13,7 @@ const role = ChatMessage.fields.role;
 export const CampaignOverview = Schema.Struct({
   title: Schema.String,
   narrator: Schema.NullOr(
-    Schema.Struct({ name: Schema.String, instructions: Schema.String, isCut: Schema.Boolean }),
+    Schema.Struct({ name: Schema.String, text: Schema.String, isCut: Schema.Boolean }),
   ),
   pc: Schema.NullOr(Schema.String),
   documents: Schema.Array(
@@ -85,15 +85,9 @@ function toOverview({
     room -= result.text.length;
     return result;
   }
-  const instructions = narrator && cut(narrator.instructions);
   return {
     title,
-    narrator: narrator &&
-      instructions && {
-        name: narrator.name,
-        instructions: instructions.text,
-        isCut: instructions.isCut,
-      },
+    narrator: narrator && { name: narrator.name, ...cut(narrator.instructions) },
     pc: pc ? getDocumentName(pc) : null,
     documents: documents.map((document) => ({
       id: document.id,
