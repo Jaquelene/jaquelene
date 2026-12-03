@@ -26,12 +26,12 @@ const tableKinds: Record<string, DiskTraceKind | "chats"> = {
   agent_context: "agent",
   chats: "chats",
   messages: "chats",
+  events: "chats",
   drafts: "campaigns",
   campaign_documents: "campaigns",
   campaign_setups: "campaigns",
   documents: "documents",
   effect_sql_migrations: "other",
-  events: "other",
 };
 
 const chatKinds: Record<ChatKind, DiskTraceKind> = { campaign: "campaigns", agent: "agent" };
