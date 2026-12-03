@@ -21,7 +21,14 @@ export const CampaignDocumentSummary = Schema.Struct({
 });
 export type CampaignDocumentSummary = typeof CampaignDocumentSummary.Type;
 
+export const CampaignCovers = Schema.Record(Schema.String, Schema.String);
+export type CampaignCovers = typeof CampaignCovers.Type;
+
 export class CampaignRpcs extends RpcGroup.make(
+  Rpc.make("WatchCampaignCovers", { success: CampaignCovers, stream: true }),
+  Rpc.make("SetCampaignCover", {
+    payload: { chatId: Schema.String, assetId: Schema.NullOr(Schema.String) },
+  }),
   Rpc.make("GetCampaignSetups", { success: Schema.Array(CampaignSetup) }),
   Rpc.make("StartCampaign", {
     payload: { ...CampaignSetup.fields, title: Schema.NonEmptyString },

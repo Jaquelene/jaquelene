@@ -26,6 +26,7 @@ import { useElementWidth } from "#renderer/use-element-width.ts";
 export interface ImagePickRequest {
   title: string;
   action: string;
+  selectedId?: string | undefined;
   onPick: (assetId: string) => void;
 }
 
@@ -59,10 +60,10 @@ export function ImagePicker() {
   );
 }
 
-function ImagePickerForm({ action, onPick }: ImagePickRequest) {
+function ImagePickerForm({ action, selectedId: initialId, onPick }: ImagePickRequest) {
   const images = useStore(assets) ?? [];
   const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState<string>();
+  const [selectedId, setSelectedId] = useState(initialId);
   const [isDragging, setIsDragging] = useState(false);
   const dragDepth = useRef(0);
   const shown = query

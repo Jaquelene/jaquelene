@@ -1,4 +1,8 @@
 import type { ChatMessage } from "#bridge/chats.ts";
+import {
+  CampaignCoverDetails,
+  CampaignCoverSummary,
+} from "#renderer/campaigns/campaign-cover-panel.tsx";
 import type { CampaignDocumentSource } from "#renderer/campaigns/campaign-document-source.ts";
 import {
   CampaignDocumentsDetails,
@@ -59,12 +63,19 @@ export function CampaignDetails({
           content: <StatisticsDetails campaignId={campaignId} statistics={statistics} />,
         },
         {
+          id: "cover",
+          label: "Cover",
+          summary: <CampaignCoverSummary campaignId={campaignId} />,
+          title: "Cover",
+          content: <CampaignCoverDetails campaignId={campaignId} />,
+          separated: true,
+        },
+        {
           id: "documents",
           label: "Documents",
           summary: <CampaignDocumentsSummary source={documentSource} />,
           title: "Documents",
           content: <CampaignDocumentsDetails source={documentSource} />,
-          separated: true,
         },
       ]}
     />
