@@ -25,7 +25,7 @@ import { SidePanelLayout } from "#renderer/side-panel/side-panel-layout.tsx";
 import type { LiveChatStatistics } from "#renderer/statistics/chat-statistics.ts";
 import { type Store, useStore } from "#renderer/store.ts";
 
-const panelPreference = createPreference("campaign.panel", Schema.Boolean, false);
+const panelPreference = createPreference("campaign.panel", Schema.Boolean, true);
 
 interface Props {
   loadedChat: OpenChat;
