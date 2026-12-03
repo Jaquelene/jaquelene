@@ -6,6 +6,8 @@ export const ChatStatistics = Schema.Struct({
   assistantMessages: Schema.Number,
   edits: Schema.Number,
   regenerations: Schema.Number,
+  sessions: Schema.Number,
+  playTime: Schema.Number,
 });
 export type ChatStatistics = typeof ChatStatistics.Type;
 
@@ -15,4 +17,5 @@ export class StatisticsRpcs extends RpcGroup.make(
     success: Schema.NullOr(ChatStatistics),
     stream: true,
   }),
+  Rpc.make("RecordChatOpened", { payload: { chatId: Schema.String } }),
 ) {}
