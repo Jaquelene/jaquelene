@@ -189,6 +189,19 @@ const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE messages ADD COLUMN steps TEXT NOT NULL DEFAULT '[]'`;
   }),
+  "0012_events": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE events (
+        id INTEGER PRIMARY KEY,
+        chat_id TEXT NOT NULL,
+        chat_kind TEXT NOT NULL,
+        action TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    `;
+    yield* sql`CREATE INDEX events_chat_id ON events (chat_id)`;
+  }),
 });
 
 const eraseOldDeletedData = Effect.gen(function* () {

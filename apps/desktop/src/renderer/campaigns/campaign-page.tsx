@@ -22,6 +22,7 @@ import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
 import { SidePanelLayout } from "#renderer/side-panel/side-panel-layout.tsx";
+import type { LiveChatStatistics } from "#renderer/statistics/chat-statistics.ts";
 import { type Store, useStore } from "#renderer/store.ts";
 
 const panelPreference = createPreference("campaign.panel", Schema.Boolean, false);
@@ -30,9 +31,10 @@ interface Props {
   loadedChat: OpenChat;
   draft: Store<string>;
   usage: ChatUsage;
+  statistics: LiveChatStatistics;
 }
 
-export function CampaignPage({ loadedChat, draft, usage }: Props) {
+export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
   const chatId = loadedChat.chat.id;
   const [openChat] = useState(() => createOpenChat(chatId));
   const { chat, messages } = useStore(openChat) ?? loadedChat;
@@ -139,6 +141,7 @@ export function CampaignPage({ loadedChat, draft, usage }: Props) {
             <CampaignDetails
               messages={messages}
               usage={usage}
+              statistics={statistics}
               contextLimit={modelSelection.selected?.model.contextLength ?? undefined}
             />
           }
