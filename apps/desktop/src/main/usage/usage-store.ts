@@ -9,6 +9,7 @@ import {
   type UsageSummary,
 } from "#bridge/usage.ts";
 import { logFailure } from "#main/log.ts";
+import type { ReplyOutcome } from "#main/providers/chat-provider.ts";
 import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 import { getPeriodStarts } from "#main/usage/period-starts.ts";
 
@@ -28,6 +29,7 @@ export interface UsageRecord extends Pick<ModelChoice, "provider" | "model"> {
   readonly chatId: string;
   readonly messageId: string;
   readonly usage: Usage | null;
+  readonly outcome: ReplyOutcome | null;
   readonly createdAt: number;
 }
 
@@ -76,10 +78,12 @@ export class UsageStore extends Context.Service<
         execute: (start) => sql`
           SELECT
             provider, model, COUNT(*) AS requests,
+            COUNT(*) FILTER (WHERE outcome = 'stopped') AS stopped,
+            COUNT(*) FILTER (WHERE outcome = 'failed') AS failed,
             COUNT(*) FILTER (
-              WHERE input_tokens IS NULL OR output_tokens IS NULL
+              WHERE outcome IS NOT 'failed' AND (input_tokens IS NULL OR output_tokens IS NULL)
             ) AS unknown_tokens,
-            COUNT(*) - COUNT(cost) AS unknown_costs,
+            COUNT(*) FILTER (WHERE outcome IS NOT 'failed' AND cost IS NULL) AS unknown_costs,
             SUM(input_tokens) AS input_tokens,
             SUM(cached_input_tokens) AS cached_input_tokens,
             SUM(output_tokens) AS output_tokens,
@@ -96,7 +100,9 @@ export class UsageStore extends Context.Service<
         Request: Schema.String,
         Result: ReplyUsage,
         execute: (chatId) => sql`
-          SELECT message_id, input_tokens, output_tokens, cost FROM usage WHERE chat_id = ${chatId}
+          SELECT message_id, input_tokens, output_tokens, cost
+          FROM usage
+          WHERE chat_id = ${chatId} AND outcome IS NOT 'failed'
         `,
       });
 

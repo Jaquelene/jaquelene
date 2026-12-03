@@ -17,6 +17,8 @@ export const ModelUsage = Schema.Struct({
   provider: ModelChoice.fields.provider,
   model: ModelChoice.fields.model,
   requests: Schema.Number,
+  stopped: Schema.Number,
+  failed: Schema.Number,
   unknownTokens: Schema.Number,
   unknownCosts: Schema.Number,
   inputTokens: Schema.NullOr(Schema.Number),
