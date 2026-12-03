@@ -1,15 +1,13 @@
 import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
-import MoreHorizontalIcon from "@hugeicons-pro/core-stroke-rounded/MoreHorizontalIcon";
 import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ContextMenu } from "@jaquelene/ui/context-menu";
-import { IconButton } from "@jaquelene/ui/icon-button";
-import { Menu } from "@jaquelene/ui/menu";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { type ReactNode, useRef } from "react";
 import type { Asset } from "#bridge/assets.ts";
 import { assetUrl, getImageName } from "#renderer/assets/assets.ts";
 import { type Box, justify } from "#renderer/assets/justify.ts";
+import { OptionsMenu } from "#renderer/options-menu.tsx";
 import { useElementWidth } from "#renderer/use-element-width.ts";
 
 const captionHeight = 28;
@@ -112,12 +110,9 @@ function ImageTile({ image, box, isSelected, onSelect, onOpen, menu }: TileProps
       </button>
       {menu && (
         <div className="absolute top-1.5 right-1.5 rounded-full bg-overlay opacity-0 shadow-sm transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 group-data-popup-open:opacity-100 has-data-popup-open:opacity-100">
-          <Menu.Root>
-            <Menu.Trigger render={<IconButton aria-label={`Options for ${name}`} />}>
-              <HugeiconsIcon icon={MoreHorizontalIcon} />
-            </Menu.Trigger>
-            <Menu.Content align="end">{menu}</Menu.Content>
-          </Menu.Root>
+          <OptionsMenu label={`Options for ${name}`} align="end">
+            {menu}
+          </OptionsMenu>
         </div>
       )}
     </div>
