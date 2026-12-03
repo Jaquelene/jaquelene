@@ -2,6 +2,7 @@ import { Effect, Schema } from "effect";
 import { CampaignDocumentRole } from "#bridge/campaigns.ts";
 import { ChatMessage } from "#bridge/chats.ts";
 import { createDocumentLinkReplacer, getDocumentName } from "#bridge/documents.ts";
+import type { Narrator } from "#bridge/narrators.ts";
 import { CampaignDocument, CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
@@ -11,6 +12,9 @@ const role = ChatMessage.fields.role;
 
 export const CampaignOverview = Schema.Struct({
   title: Schema.String,
+  narrator: Schema.NullOr(
+    Schema.Struct({ name: Schema.String, text: Schema.String, isCut: Schema.Boolean }),
+  ),
   pc: Schema.NullOr(Schema.String),
   documents: Schema.Array(
     Schema.Struct({
@@ -61,6 +65,7 @@ function pageBefore(transcript: readonly TranscriptMessage[], before?: number): 
 
 interface OpenCampaign {
   readonly title: string;
+  readonly narrator: Narrator | null;
   readonly documents: ReadonlyArray<CampaignDocument>;
   readonly replaceLinks: (text: string) => string;
   readonly transcript: ReadonlyArray<TranscriptMessage>;
@@ -68,20 +73,28 @@ interface OpenCampaign {
 
 function toOverview({
   title,
+  narrator,
   documents,
   replaceLinks,
   transcript,
 }: OpenCampaign): CampaignOverview {
   const pc = documents.find(({ role }) => role === "pc");
   let room = toolTextLimit;
+  function cut(text: string) {
+    const result = cutText(text.trim(), room);
+    room -= result.text.length;
+    return result;
+  }
   return {
     title,
+    narrator: narrator && { name: narrator.name, ...cut(narrator.instructions) },
     pc: pc ? getDocumentName(pc) : null,
-    documents: documents.map((document) => {
-      const cut = cutText(replaceLinks(document.text).trim(), room);
-      room -= cut.text.length;
-      return { id: document.id, name: getDocumentName(document), role: document.role, ...cut };
-    }),
+    documents: documents.map((document) => ({
+      id: document.id,
+      name: getDocumentName(document),
+      role: document.role,
+      ...cut(replaceLinks(document.text)),
+    })),
     messageCount: transcript.length,
   };
 }
@@ -101,7 +114,8 @@ export const makeCampaignReader = Effect.gen(function* () {
     const transcript = (yield* chatStore.messages(campaignId)).flatMap(({ role, text }, index) =>
       text === "" ? [] : [{ index, role, text: replaceLinks(text).trim(), isCut: false }],
     );
-    return { title: campaign.title, documents, replaceLinks, transcript };
+    const narrator = yield* campaignStore.narrator(campaignId);
+    return { title: campaign.title, narrator, documents, replaceLinks, transcript };
   });
 
   return {

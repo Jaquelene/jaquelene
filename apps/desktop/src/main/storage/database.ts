@@ -248,7 +248,56 @@ const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE usage ADD COLUMN kind TEXT NOT NULL DEFAULT 'reply'`;
   }),
-  "0014_message_search": Effect.gen(function* () {
+  "0014_narrators": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE narrators (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        instructions TEXT NOT NULL
+      )
+    `;
+    yield* sql`
+      INSERT INTO narrators (id, name, instructions)
+      SELECT id, name, text FROM documents
+      WHERE id IN (
+        SELECT instructions_id FROM campaign_setups
+        UNION SELECT document_id FROM campaign_documents WHERE role = 'instructions'
+      )
+    `;
+    yield* sql`
+      INSERT OR IGNORE INTO narrators (id, name, instructions)
+      SELECT document_id, name, text FROM campaign_documents WHERE role = 'instructions'
+    `;
+    yield* sql`UPDATE narrators SET name = 'Narrator' WHERE trim(name) = ''`;
+    yield* sql`
+      CREATE TABLE campaign_narrators (
+        chat_id TEXT PRIMARY KEY REFERENCES chats (id) ON DELETE CASCADE,
+        narrator_id TEXT NOT NULL REFERENCES narrators (id) ON DELETE CASCADE
+      )
+    `;
+    yield* sql`
+      INSERT INTO campaign_narrators (chat_id, narrator_id)
+      SELECT chat_id, document_id FROM campaign_documents WHERE role = 'instructions'
+    `;
+    yield* sql`DELETE FROM campaign_documents WHERE role = 'instructions'`;
+    yield* sql`
+      CREATE TABLE new_campaign_setups (
+        id INTEGER PRIMARY KEY,
+        world_id TEXT REFERENCES documents (id) ON DELETE SET NULL,
+        pc_id TEXT REFERENCES documents (id) ON DELETE SET NULL,
+        narrator_id TEXT REFERENCES narrators (id) ON DELETE SET NULL,
+        opening_id TEXT REFERENCES documents (id) ON DELETE SET NULL
+      )
+    `;
+    yield* sql`
+      INSERT INTO new_campaign_setups (id, world_id, pc_id, narrator_id, opening_id)
+      SELECT id, world_id, pc_id, instructions_id, opening_id FROM campaign_setups
+    `;
+    yield* sql`DROP TABLE campaign_setups`;
+    yield* sql`ALTER TABLE new_campaign_setups RENAME TO campaign_setups`;
+  }),
+  "0015_message_search": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`
       CREATE VIRTUAL TABLE message_search USING fts5(
