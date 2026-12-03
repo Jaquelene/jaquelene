@@ -6,7 +6,7 @@ import type { CodexError } from "./error.ts";
 import type { Result } from "./protocol.ts";
 
 export type { ChatEvent, ChatRequest } from "./chat.ts";
-export type { ChatMessage } from "./conversations.ts";
+export type { ChatMessage, ToolServer } from "./conversations.ts";
 export type { ChatUsage } from "./usage.ts";
 export { CodexError, type CodexErrorReason } from "./error.ts";
 

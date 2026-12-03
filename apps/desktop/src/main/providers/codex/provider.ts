@@ -14,6 +14,7 @@ import { loginShellEnv } from "#main/shell-env.ts";
 import { dataPath } from "#main/storage/data-file.ts";
 
 const workingFolder = "codex";
+const toolServerName = "jaquelene";
 
 const errorMessages: Record<CodexErrorReason, string> = {
   NotInstalled: "Codex isn’t installed. Install it to use your ChatGPT plan.",
@@ -37,8 +38,18 @@ function toReplyError({ reason, detail }: CodexError) {
   });
 }
 
-function toReplyEvent(event: ChatEvent): ReplyEvent {
-  return event._tag === "Usage" ? { _tag: "Usage", usage: { ...event.usage, cost: null } } : event;
+function toReplyEvents(event: ChatEvent): ReadonlyArray<ReplyEvent> {
+  switch (event._tag) {
+    case "Usage":
+      return [{ _tag: "Usage", usage: { ...event.usage, cost: null } }];
+    case "ToolUsed": {
+      const { id, server, tool, arguments: input, failed } = event;
+      if (server !== toolServerName) return [];
+      return [{ _tag: "ToolUsed", call: { id, name: tool, arguments: input }, failed }];
+    }
+    default:
+      return [event];
+  }
 }
 
 export const makeCodexProvider = Effect.gen(function* () {
@@ -59,12 +70,21 @@ export const makeCodexProvider = Effect.gen(function* () {
   const provider: ChatProvider = {
     name: "Codex",
     models: yield* makeCodexModels(client),
-    reply: ({ chatId, model, effort, messages }) =>
+    reply: ({ chatId, model, effort, messages, tools }) =>
       Stream.unwrap(
         Effect.map(client, ({ streamChat }) =>
-          streamChat({ conversationId: chatId, model, effort, ...toConversation(messages) }),
+          streamChat({
+            conversationId: chatId,
+            model,
+            effort,
+            toolServer: tools && { name: toolServerName, ...tools.server },
+            ...toConversation(messages),
+          }),
         ),
-      ).pipe(Stream.mapError(toReplyError), Stream.map(toReplyEvent)),
+      ).pipe(
+        Stream.mapError(toReplyError),
+        Stream.flatMap((event) => Stream.fromIterable(toReplyEvents(event))),
+      ),
   };
   return provider;
 });

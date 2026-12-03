@@ -8,6 +8,8 @@ import { connectChannel } from "#bridge/channel.ts";
 import { BackendRpcs } from "#bridge/rpc.ts";
 import { makeAgentContexts } from "#main/agent/agent-contexts.ts";
 import { AgentStore } from "#main/agent/agent-store.ts";
+import { AgentToolServer } from "#main/agent/agent-tool-server.ts";
+import { layerAgentToolHandlers } from "#main/agent/agent-toolkit.ts";
 import { Agent } from "#main/agent/agent.ts";
 import { makeCampaignContexts } from "#main/campaigns/campaign-contexts.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
@@ -115,6 +117,8 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
   ]),
   Layer.provide(Chats.layer),
   Layer.provide([layerChatContexts, layerChatProviders]),
+  Layer.provide(AgentToolServer.layer),
+  Layer.provide(layerAgentToolHandlers),
   Layer.provide([AgentStore.layer, CampaignStore.layer, ChatStore.layer, DocumentStore.layer]),
   Layer.provide([OpenRouter.layer, UsageStore.layer]),
   Layer.provide(layerDatabase),

@@ -74,10 +74,14 @@ export const makeOpenRouterProvider = Effect.gen(function* () {
     reply: ({ chatId, model, effort, messages, tools }) =>
       Stream.fromEffect(requireAccount).pipe(
         Stream.flatMap((account) =>
-          streamChat({ ...account, model, effort, tools, messages, sessionId: chatId }).pipe(
-            Stream.mapError(toReplyError),
-            toReplyEvents,
-          ),
+          streamChat({
+            ...account,
+            model,
+            effort,
+            messages,
+            tools: tools?.definitions ?? [],
+            sessionId: chatId,
+          }).pipe(Stream.mapError(toReplyError), toReplyEvents),
         ),
         Stream.provideService(HttpClient.HttpClient, http),
       ),

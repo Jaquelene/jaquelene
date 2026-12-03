@@ -7,10 +7,17 @@ export interface ChatMessage {
   readonly text: string;
 }
 
+export interface ToolServer {
+  readonly name: string;
+  readonly url: string;
+  readonly headers: Readonly<Record<string, string>>;
+}
+
 export interface Conversation {
   readonly connection: Connection;
   readonly threadId: string;
   readonly instructions: string;
+  readonly toolServer: ToolServer | null;
   readonly history: ReadonlyArray<ChatMessage>;
   readonly totals: ChatUsage;
 }
@@ -22,6 +29,12 @@ function isSameHistory(a: ReadonlyArray<ChatMessage>, b: ReadonlyArray<ChatMessa
     a.length === b.length &&
     a.every((message, index) => message.role === b[index]?.role && message.text === b[index].text)
   );
+}
+
+function toConfig(toolServer: ToolServer | null) {
+  if (!toolServer) return null;
+  const { name, url, headers } = toolServer;
+  return { [`mcp_servers.${name}`]: { url, http_headers: headers } };
 }
 
 function toItem({ role, text }: ChatMessage) {
@@ -55,13 +68,18 @@ export function makeConversations() {
       conversationId,
       model,
       instructions,
-    }: { conversationId: string; model: string; instructions: string },
+      toolServer,
+    }: Pick<Conversation, "instructions" | "toolServer"> & {
+      conversationId: string;
+      model: string;
+    },
     history: ReadonlyArray<ChatMessage>,
   ) {
     const known = take(conversationId);
     if (
       known?.connection === connection &&
       known.instructions === instructions &&
+      known.toolServer?.url === toolServer?.url &&
       isSameHistory(known.history, history)
     ) {
       return { threadId: known.threadId, totals: known.totals };
@@ -73,6 +91,7 @@ export function makeConversations() {
       sandbox: "read-only",
       approvalPolicy: "never",
       baseInstructions: instructions,
+      config: toConfig(toolServer),
       ephemeral: true,
     });
     if (history.length > 0) {

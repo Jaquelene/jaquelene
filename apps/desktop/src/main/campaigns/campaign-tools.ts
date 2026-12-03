@@ -15,7 +15,7 @@ const ListCampaigns = Tool.make("ListCampaigns", {
   description: "List the user's campaigns with their ids and titles, most recently played first.",
   parameters: Tool.EmptyParams,
   success: Schema.Array(Schema.Struct({ id: Schema.String, title: Schema.String })),
-});
+}).annotate(Tool.Readonly, true);
 
 const ReadCampaign = Tool.make("ReadCampaign", {
   description:
@@ -24,7 +24,7 @@ const ReadCampaign = Tool.make("ReadCampaign", {
   success: CampaignOverview,
   failure: Schema.String,
   failureMode: "return",
-});
+}).annotate(Tool.Readonly, true);
 
 const ReadCampaignMessages = Tool.make("ReadCampaignMessages", {
   description:
@@ -33,7 +33,7 @@ const ReadCampaignMessages = Tool.make("ReadCampaignMessages", {
   success: TranscriptPage,
   failure: Schema.String,
   failureMode: "return",
-});
+}).annotate(Tool.Readonly, true);
 
 const SearchCampaign = Tool.make("SearchCampaign", {
   description:
@@ -42,7 +42,7 @@ const SearchCampaign = Tool.make("SearchCampaign", {
   success: Schema.Array(TranscriptMatch),
   failure: Schema.String,
   failureMode: "return",
-});
+}).annotate(Tool.Readonly, true);
 
 export const CampaignToolkit = Toolkit.make(
   ListCampaigns,

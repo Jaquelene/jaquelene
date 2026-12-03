@@ -106,12 +106,6 @@ export const makeCampaignReader = Effect.gen(function* () {
   return {
     overview: (campaignId: string) =>
       Effect.map(open(campaignId), (opened) => opened && toOverview(opened)),
-    preview: (campaignId: string) =>
-      Effect.map(
-        open(campaignId),
-        (opened) =>
-          opened && { ...toOverview(opened), latestMessages: pageBefore(opened.transcript) },
-      ),
     messages: (campaignId: string, before?: number) =>
       Effect.map(open(campaignId), (opened) => opened && pageBefore(opened.transcript, before)),
     search: (campaignId: string, query: string) =>
