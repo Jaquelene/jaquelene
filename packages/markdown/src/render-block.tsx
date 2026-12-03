@@ -1,5 +1,6 @@
 import type { SyntaxNode } from "@lezer/common";
 import { createElement, type ReactNode } from "react";
+import { CodeBlock } from "./code-block.tsx";
 import { renderInline } from "./render-inline.tsx";
 import { getChildren, isHeading } from "./syntax.ts";
 
@@ -28,9 +29,13 @@ export function renderBlock(node: SyntaxNode, text: string): ReactNode {
       return <li key={key}>{renderChildren()}</li>;
     case "FencedCode":
       return (
-        <pre key={key}>
-          <code>{node.getChildren("CodeText").map(({ from, to }) => text.slice(from, to))}</code>
-        </pre>
+        <CodeBlock
+          key={key}
+          code={node
+            .getChildren("CodeText")
+            .map(({ from, to }) => text.slice(from, to))
+            .join("")}
+        />
       );
     case "HorizontalRule":
       return <hr key={key} />;

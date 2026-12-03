@@ -112,6 +112,7 @@ export const makeAgentTools = Effect.gen(function* () {
     describe,
     settle,
     cancel: approvals.cancel,
+    waiting: approvals.waiting,
   };
   return tools;
 });

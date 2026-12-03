@@ -7,7 +7,7 @@ import type { ChatMessage } from "#bridge/chats.ts";
 import type { CompactionRecord, CompactionTrigger } from "#bridge/compaction.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import type { LiveValue } from "#renderer/backend/live-value.ts";
-import { useShortTime } from "#renderer/chats/timestamp.tsx";
+import { formatMoment, useToday } from "#renderer/format-time.ts";
 import { formatTokens } from "#renderer/format-tokens.ts";
 import { providers } from "#renderer/providers/providers.ts";
 import { PanelRow } from "#renderer/side-panel/panel-card.tsx";
@@ -91,7 +91,7 @@ interface RowProps {
 }
 
 function CompactionRow({ compaction, isInUse, onOpen }: RowProps) {
-  const time = useShortTime(compaction.createdAt);
+  const time = formatMoment(compaction.createdAt, useToday());
   return (
     <Button variant="ghost" className="h-auto w-full justify-between py-1.5" onClick={onOpen}>
       <span className="grid min-w-0 text-left">
@@ -113,7 +113,7 @@ interface DetailProps {
 function CompactionDetail({ chatId, compaction, isInUse, onBack }: DetailProps) {
   const { throughId, summary, trigger, covered } = compaction;
   const [draft, setDraft] = useState(summary);
-  const time = useShortTime(compaction.createdAt);
+  const time = formatMoment(compaction.createdAt, useToday());
   const model = useModelName(compaction);
   const edited = draft.trim();
 

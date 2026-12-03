@@ -107,7 +107,7 @@ export class ChatStore extends Context.Service<
         Request: Schema.Void,
         Result: ChatRow,
         execute: () => sql`
-          SELECT id, kind, title, ${choiceColumn}
+          SELECT id, kind, title, ${choiceColumn}, updated_at
           FROM chats
           ORDER BY updated_at DESC
         `,
@@ -128,7 +128,8 @@ export class ChatStore extends Context.Service<
           ${withThread(sql, chatId)}
           SELECT
             messages.id, messages.role, messages.status, messages.steps,
-            messages.text, messages.error, messages.created_at,
+            messages.text, messages.error,
+            messages.created_at, messages.ended_at, messages.waited_ms,
             json_group_array(
               IFNULL(version.id, messages.id) ORDER BY version.created_at, version.rowid
             ) AS version_ids
@@ -181,9 +182,8 @@ export class ChatStore extends Context.Service<
         list: runQuery(findChats(undefined)),
         findHead: (chatId) => findChatHead(chatId).pipe(Effect.map(Option.getOrNull), runQuery),
         messages: (chatId) => findMessages(chatId).pipe(runQuery),
-        create: ({ id, kind, title, choice }, messages) =>
+        create: ({ id, kind, title, choice, updatedAt }, messages) =>
           Effect.gen(function* () {
-            const now = Date.now();
             const lastMessageId = messages.at(-1)?.id ?? null;
             const row = {
               id,
@@ -191,7 +191,7 @@ export class ChatStore extends Context.Service<
               title,
               ...(choice ?? noChoice),
               lastMessageId,
-              updatedAt: now,
+              updatedAt,
             };
             yield* sql`INSERT INTO chats ${sql.insert(row)}`;
             yield* insertMessages(id, null, messages, choice);
@@ -265,11 +265,11 @@ export class ChatStore extends Context.Service<
               WHERE version.id = ${messageId} AND latest.id = chats.last_message_id
             )
           `.pipe(Effect.asVoid, runQuery),
-        trySaveReply: ({ id, status, steps, text, error }) =>
+        trySaveReply: ({ id, status, steps, text, error, endedAt, waitedMs }) =>
           sql`
             UPDATE messages
             SET status = ${status}, steps = ${encodeSteps(steps)},
-              text = ${text}, error = ${error}
+              text = ${text}, error = ${error}, ended_at = ${endedAt}, waited_ms = ${waitedMs}
             WHERE id = ${id} AND status = 'streaming'
             RETURNING id
           `.pipe(Effect.map((rows) => rows.length > 0)),

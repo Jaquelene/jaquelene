@@ -1,11 +1,9 @@
-import Copy01Icon from "@hugeicons-pro/core-stroke-rounded/Copy01Icon";
-import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
 import { Markdown } from "@jaquelene/markdown";
-import { createContext, type ReactNode, use, useEffect, useState } from "react";
+import { createContext, type ReactNode, use } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
-import { ActionButton } from "#renderer/chats/message/action-button.tsx";
+import { CopyButton, renderCopyCodeButton } from "#renderer/chats/copy-button.tsx";
+import { MessageTime } from "#renderer/chats/message/message-time.tsx";
 import { ReplyContent } from "#renderer/chats/message/reply.tsx";
-import { fullTime, Timestamp, useShortTime } from "#renderer/chats/timestamp.tsx";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
 
 const MessageContext = createContext<ChatMessage | null>(null);
@@ -36,7 +34,11 @@ export function Prompt() {
 
   return (
     <div className="ml-auto w-fit max-w-[80%] rounded-2xl bg-bubble px-3.5 py-2 chat-text">
-      <Markdown text={text} renderLink={renderDocumentLink} />
+      <Markdown
+        text={text}
+        renderLink={renderDocumentLink}
+        renderCodeAction={renderCopyCodeButton}
+      />
     </div>
   );
 }
@@ -62,44 +64,12 @@ export function Actions({ children }: { children: ReactNode }) {
   );
 }
 
-const copiedFor = 1500;
-
 export function Copy() {
   const { text } = useMessage();
-  const [isCopied, setIsCopied] = useState(false);
-
-  useEffect(() => {
-    if (!isCopied) return;
-    const timer = setTimeout(() => setIsCopied(false), copiedFor);
-    return () => clearTimeout(timer);
-  }, [isCopied]);
-
-  async function copy() {
-    await navigator.clipboard.writeText(text);
-    setIsCopied(true);
-  }
-
-  return (
-    text !== "" && (
-      <ActionButton
-        label={isCopied ? "Copied" : "Copy"}
-        icon={isCopied ? Tick02Icon : Copy01Icon}
-        onClick={copy}
-      />
-    )
-  );
+  return text !== "" && <CopyButton text={text} failure="Couldn’t copy the message" />;
 }
 
 export function Time() {
-  const { createdAt } = useMessage();
-
-  return (
-    <Timestamp
-      at={createdAt}
-      tooltip={fullTime.format(createdAt)}
-      className="px-1 text-xs tabular-nums"
-    >
-      {useShortTime(createdAt)}
-    </Timestamp>
-  );
+  const message = useMessage();
+  return <MessageTime message={message} className={message.role === "user" ? "order-first" : ""} />;
 }

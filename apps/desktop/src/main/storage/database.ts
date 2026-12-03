@@ -297,6 +297,11 @@ const migrations = Migrator.fromRecord({
     yield* sql`DROP TABLE campaign_setups`;
     yield* sql`ALTER TABLE new_campaign_setups RENAME TO campaign_setups`;
   }),
+  "0015_reply_timing": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE messages ADD COLUMN ended_at INTEGER`;
+    yield* sql`ALTER TABLE messages ADD COLUMN waited_ms INTEGER NOT NULL DEFAULT 0`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

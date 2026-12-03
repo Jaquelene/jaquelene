@@ -21,6 +21,7 @@ interface Props {
   ref: Ref<HTMLDivElement>;
   id: string;
   name: string;
+  detail: string | undefined;
   selection: Selection;
   isOpen: boolean;
   menu: ComponentProps<typeof Menu.Trigger>["handle"];
@@ -32,6 +33,7 @@ export const SelectableRow = memo(function SelectableRow({
   ref,
   id,
   name,
+  detail,
   selection,
   isOpen,
   menu,
@@ -59,6 +61,11 @@ export const SelectableRow = memo(function SelectableRow({
       <Nav.Item render={<Link {...getLink(id)} />} selected={selected} onClick={handleClick}>
         <span className="truncate">{name}</span>
       </Nav.Item>
+      {detail && (
+        <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-xs text-muted tabular-nums transition-opacity group-hover/row:opacity-0 group-has-focus-visible/row:opacity-0 group-data-active/row:opacity-0">
+          {detail}
+        </span>
+      )}
       <Menu.Trigger handle={menu} render={<Nav.RowAction aria-label={`Options for ${name}`} />}>
         <HugeiconsIcon icon={MoreHorizontalIcon} />
       </Menu.Trigger>

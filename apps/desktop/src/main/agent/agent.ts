@@ -35,7 +35,13 @@ export class Agent extends Context.Service<
       const start = Effect.fnUntraced(function* (text: string, context: AgentContext | null) {
         const replaceLinks = createDocumentLinkReplacer(yield* documentStore.list);
         const title = replaceLinks(text.trim().split("\n", 1)[0] ?? "");
-        const chat: Chat = { id: randomUUID(), kind: "agent", title, choice: null };
+        const chat: Chat = {
+          id: randomUUID(),
+          kind: "agent",
+          title,
+          choice: null,
+          updatedAt: Date.now(),
+        };
         yield* chatStore.create(chat, []);
         if (context) yield* agentStore.share(chat.id, context);
         yield* chats.refresh;

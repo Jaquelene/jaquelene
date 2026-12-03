@@ -237,6 +237,23 @@ export class Chats extends Context.Service<
           );
         });
 
+      const countWaits = (chatId: string, waiting: Stream.Stream<boolean>) =>
+        Effect.suspend(() => {
+          let since: number | null = null;
+          const settle = Effect.suspend(() => {
+            if (since === null) return Effect.void;
+            const waitedMs = Date.now() - since;
+            since = null;
+            return changeReply(chatId, (reply) => ({
+              ...reply,
+              waitedMs: reply.waitedMs + waitedMs,
+            }));
+          });
+          return Stream.runForEach(waiting, (isWaiting) =>
+            isWaiting ? Effect.sync(() => (since ??= Date.now())) : settle,
+          ).pipe(Effect.ensuring(settle));
+        });
+
       const generate = Effect.fnUntraced(function* (
         chat: Chat,
         messageId: string,
@@ -317,7 +334,13 @@ export class Chats extends Context.Service<
             ];
           }
         });
-        yield* tools ? Effect.ensuring(rounds, tools.cancel(chatId)) : rounds;
+        yield* tools
+          ? Effect.forkScoped(countWaits(chatId, tools.waiting(chatId))).pipe(
+              Effect.andThen(rounds),
+              Effect.scoped,
+              Effect.ensuring(tools.cancel(chatId)),
+            )
+          : rounds;
         if (!replies.get(chatId)?.text.trim()) {
           return yield* new ReplyError({
             reason: "other",
@@ -337,6 +360,7 @@ export class Chats extends Context.Service<
                 changeReply(chat.id, (latest) => ({
                   ...closeThought(latest),
                   ...getOutcome(exit),
+                  endedAt: Date.now(),
                 })),
               ),
               Effect.catchCause((cause) =>
