@@ -133,22 +133,30 @@ const migrations = Migrator.fromRecord({
       )
     `;
   }),
-  "0002_step_progress": Effect.gen(function* () {
+  "0002_usage_outcome": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE usage ADD COLUMN outcome TEXT`;
+  }),
+  "0003_step_progress": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`
       UPDATE messages SET steps = (
-        SELECT json_group_array(json(json_remove(
-          json_set(
-            value,
-            '$.callId', '',
-            '$.status', IIF(json_extract(value, '$.failed'), 'failed', 'done'),
-            '$.startedAt', 0,
-            '$.tookMs', json('null'),
-            '$.added', 0,
-            '$.removed', 0
-          ),
-          '$.failed'
-        )))
+        SELECT json_group_array(IIF(
+          json_type(value, '$.failed') IS NULL,
+          json(value),
+          json(json_remove(
+            json_set(
+              value,
+              '$.callId', '',
+              '$.status', IIF(json_extract(value, '$.failed'), 'failed', 'done'),
+              '$.startedAt', 0,
+              '$.tookMs', json('null'),
+              '$.added', 0,
+              '$.removed', 0
+            ),
+            '$.failed'
+          ))
+        ))
         FROM json_each(messages.steps)
       )
       WHERE steps <> '[]'

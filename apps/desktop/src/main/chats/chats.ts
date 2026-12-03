@@ -27,6 +27,7 @@ import { createMessage } from "#main/chats/create-message.ts";
 import { makePendingReplies } from "#main/chats/pending-replies.ts";
 import {
   ChatProviders,
+  getReplyOutcome,
   ReplyError,
   type ReplyEvent,
   type RequestMessage,
@@ -88,13 +89,10 @@ function finishStep(step: ToolStep, status: FinishedStatus, tookMs = Date.now() 
 }
 
 function getOutcome(exit: Exit.Exit<unknown, ReplyError>): Pick<ChatMessage, "status" | "error"> {
-  if (Exit.isSuccess(exit)) return { status: "complete", error: null };
-  if (Cause.hasInterruptsOnly(exit.cause)) return { status: "stopped", error: null };
+  const status = getReplyOutcome(exit);
+  if (status !== "failed" || Exit.isSuccess(exit)) return { status, error: null };
   const error = Cause.squash(exit.cause);
-  return {
-    status: "failed",
-    error: error instanceof ReplyError ? error.message : "Something went wrong.",
-  };
+  return { status, error: error instanceof ReplyError ? error.message : "Something went wrong." };
 }
 
 export class Chats extends Context.Service<

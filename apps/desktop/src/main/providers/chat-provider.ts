@@ -1,4 +1,4 @@
-import { Context, Data, type Stream } from "effect";
+import { Cause, Context, Data, Exit, type Stream } from "effect";
 import type { ModelChoice, ModelsState, ProviderId } from "#bridge/providers.ts";
 import type { Usage } from "#main/usage/usage-store.ts";
 
@@ -60,6 +60,13 @@ export type ReplyEvent =
   | { readonly _tag: "Usage"; readonly usage: Usage };
 
 export class ReplyError extends Data.TaggedError("ReplyError")<{ readonly message: string }> {}
+
+export type ReplyOutcome = "complete" | "stopped" | "failed";
+
+export function getReplyOutcome(exit: Exit.Exit<unknown, unknown>): ReplyOutcome {
+  if (Exit.isSuccess(exit)) return "complete";
+  return Cause.hasInterruptsOnly(exit.cause) ? "stopped" : "failed";
+}
 
 export interface ChatProvider {
   readonly name: string;

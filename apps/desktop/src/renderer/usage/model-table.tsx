@@ -17,6 +17,15 @@ function getCells({ requests, inputTokens, outputTokens, cost }: ModelUsage) {
   ];
 }
 
+function describeOutcomes({ failed, stopped }: ModelUsage) {
+  return [
+    failed > 0 && `${formatCount(failed)} failed`,
+    stopped > 0 && `${formatCount(stopped)} stopped`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 export function ModelTable({ models }: { models: readonly ModelUsage[] }) {
   const list = useStore(providers) ?? [];
 
@@ -42,12 +51,16 @@ export function ModelTable({ models }: { models: readonly ModelUsage[] }) {
               const { provider, model: id } = usage;
               const model = findOption(list, { provider, model: id, effort: null })?.model;
               const name = model?.name ?? id;
+              const outcomes = describeOutcomes(usage);
               return (
                 <tr key={`${provider}/${id}`}>
                   <th scope="row" className="max-w-0 py-3">
                     <div className="flex items-center gap-3">
                       <BrandLogo brand={model?.maker ?? { id, name }} />
-                      <span className="truncate">{name}</span>
+                      <div className="grid min-w-0 text-left">
+                        <span className="truncate">{name}</span>
+                        {outcomes && <span className="truncate text-muted">{outcomes}</span>}
+                      </div>
                     </div>
                   </th>
                   {getCells(usage).map((cell, index) => (
