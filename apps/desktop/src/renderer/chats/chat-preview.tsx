@@ -1,6 +1,7 @@
 import type { ChatMessage } from "#bridge/chats.ts";
-import { Composer } from "#renderer/chats/composer.tsx";
-import { Message } from "#renderer/chats/message.tsx";
+import { Composer } from "#renderer/chats/composer/index.ts";
+import { MessageComposer } from "#renderer/chats/message-composer/index.ts";
+import { Message } from "#renderer/chats/message/index.ts";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
 import { createStore } from "#renderer/store.ts";
 
@@ -34,10 +35,22 @@ export function ChatPreview() {
   return (
     <div inert className="rounded-xl border border-line p-4">
       <div className="mx-chat-gutter">
-        <Message message={prompt} />
-        <Message message={reply} />
+        <Message.Root message={prompt}>
+          <Message.Prompt />
+        </Message.Root>
+        <Message.Root message={reply}>
+          <Message.Reply />
+        </Message.Root>
       </div>
-      <Composer draft={draft} modelSelection={modelSelection} />
+      <MessageComposer.Root draft={draft} modelSelection={modelSelection}>
+        <Composer.Form>
+          <MessageComposer.Editor />
+          <Composer.Actions>
+            <MessageComposer.ModelPicker />
+            <MessageComposer.Send />
+          </Composer.Actions>
+        </Composer.Form>
+      </MessageComposer.Root>
     </div>
   );
 }

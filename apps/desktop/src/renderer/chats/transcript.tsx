@@ -1,7 +1,7 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { type ReactNode, use, useCallback, useEffect, useState } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
-import { ChatViewportContext } from "#renderer/chats/chat-viewport.ts";
+import { ChatViewportContext } from "#renderer/chats/chat-scroll-area.tsx";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 
 const estimatedMessageHeight = 168;

@@ -18,7 +18,7 @@ function createLastChoice(key: string) {
 }
 
 const uses: Record<ModelUse, { lastChoice: Store<ModelChoice | null>; need: Capability | null }> = {
-  campaign: { lastChoice: createLastChoice("chat.modelChoice"), need: null },
+  campaign: { lastChoice: createLastChoice("campaign.modelChoice"), need: null },
   agent: { lastChoice: createLastChoice("agent.modelChoice"), need: "tools" },
 };
 
