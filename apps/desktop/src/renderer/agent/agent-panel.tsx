@@ -36,13 +36,16 @@ export const AgentPanel = memo(function AgentPanel({ composer, shared, autoFocus
 
   return (
     <>
-      {chatId && (
+      {conversation && (
         <header className="flex h-11 shrink-0 items-center gap-1 border-b border-line pr-1.5 pl-3.5">
-          <h2 className="min-w-0 flex-1 truncate font-medium">{conversation?.chat.title}</h2>
+          <h2 className="min-w-0 flex-1 truncate font-medium">{conversation.chat.title}</h2>
           <TooltipButton label="Start over" onClick={() => setPicked(null)}>
             <HugeiconsIcon icon={PencilEdit02Icon} />
           </TooltipButton>
-          <TooltipButton label="Open as page" onClick={() => void navigate(agentChatLink(chatId))}>
+          <TooltipButton
+            label="Open as page"
+            onClick={() => void navigate(agentChatLink(conversation.chat.id))}
+          >
             <HugeiconsIcon icon={ArrowExpand01Icon} />
           </TooltipButton>
         </header>
