@@ -3,7 +3,7 @@ import { Kbd } from "@jaquelene/ui/kbd";
 import { type Shortcut, shortcutAria } from "@jaquelene/ui/keyboard";
 import { Nav } from "@jaquelene/ui/nav";
 import { Tooltip } from "@jaquelene/ui/tooltip";
-import { Link, useMatch } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { back, ReturnLink } from "#renderer/app-shell/back-link.tsx";
 
 interface Props {
@@ -14,10 +14,8 @@ interface Props {
 }
 
 export function SectionLink(section: Props) {
-  const isOpen = useMatch({
-    from: section.to,
-    shouldThrow: false,
-    select: () => true,
+  const isOpen = useLocation({
+    select: ({ pathname }) => pathname === section.to || pathname.startsWith(`${section.to}/`),
   });
   const { label, icon, shortcut } = isOpen ? back : section;
   const link = isOpen ? <ReturnLink /> : <Link to={section.to} />;

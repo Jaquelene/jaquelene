@@ -3,7 +3,7 @@ import { callBackend } from "#renderer/backend/client.ts";
 import { NewCampaignPage } from "#renderer/campaigns/new-campaign-page.tsx";
 import { documents } from "#renderer/documents/documents.ts";
 
-export const Route = createFileRoute("/campaigns/new")({
+export const Route = createFileRoute("/_main/campaigns/new")({
   staticData: { title: "New campaign" },
   preload: false,
   gcTime: 0,
