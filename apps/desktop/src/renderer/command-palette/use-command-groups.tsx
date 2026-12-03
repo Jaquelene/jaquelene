@@ -10,7 +10,7 @@ import { useMatch, useNavigate } from "@tanstack/react-router";
 import { getDocumentName } from "#bridge/documents.ts";
 import { agentChatLink, agentChats } from "#renderer/agent/agent-chats.ts";
 import { changeAgentPanel } from "#renderer/agent/agent-panel-state.ts";
-import { campaigns } from "#renderer/campaigns/campaigns.ts";
+import { campaignLink, campaigns } from "#renderer/campaigns/campaigns.ts";
 import type { CommandPaletteMode } from "#renderer/command-palette/command-palette-state.ts";
 import { documentLink, documents } from "#renderer/documents/documents.ts";
 import { useOpenNewDocument } from "#renderer/documents/use-open-new-document.ts";
@@ -39,7 +39,7 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
     id: campaign.id,
     label: campaign.title,
     icon: <HugeiconsIcon icon={CompassIcon} />,
-    run: () => void navigate({ to: "/campaigns/$campaignId", params: { campaignId: campaign.id } }),
+    run: () => void navigate(campaignLink(campaign.id)),
   }));
   const agentChatCommands = (useStore(agentChats) ?? []).map((chat) => ({
     id: chat.id,

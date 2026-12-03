@@ -20,6 +20,7 @@ import {
   fillSetup,
 } from "#renderer/campaigns/campaign-draft.ts";
 import { CampaignName } from "#renderer/campaigns/campaign-name.tsx";
+import { campaignLink } from "#renderer/campaigns/campaigns.ts";
 import { DocumentStep } from "#renderer/campaigns/document-step.tsx";
 import { documents, loadDocumentSummaries, saveDocuments } from "#renderer/documents/documents.ts";
 import { useStore } from "#renderer/store.ts";
@@ -72,7 +73,7 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
       const { id: campaignId } = await callBackend((backend) =>
         backend.StartCampaign({ ...savedSetup, title }),
       );
-      await navigate({ to: "/campaigns/$campaignId", params: { campaignId } });
+      await navigate(campaignLink(campaignId));
       campaignDraft.set(emptyCampaignDraft);
     } catch {
       setIsStarting(false);
