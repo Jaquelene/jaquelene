@@ -46,7 +46,7 @@ export function DocumentLinkMenu({ trigger }: { trigger: Trigger }) {
     icon: <HugeiconsIcon icon={FileTextIcon} />,
     choose: () => {
       trigger.replace(insertLink(label, getDocumentUrl(id)));
-      source.add?.(id).catch(() => toasts.add({ title: "Couldn’t add the document" }));
+      source.addFromLibrary?.(id).catch(() => toasts.add({ title: "Couldn’t add the document" }));
     },
   }));
 

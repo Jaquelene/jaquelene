@@ -74,6 +74,16 @@ export class CampaignStore extends Context.Service<
         `,
       });
 
+      const findDocument = SqlSchema.findAll({
+        Request: Schema.Struct({ chatId: Schema.String, id: Schema.String }),
+        Result: Document,
+        execute: ({ chatId, id }) => sql`
+          SELECT document_id AS id, name, text
+          FROM campaign_documents
+          WHERE chat_id = ${chatId} AND document_id = ${id}
+        `,
+      });
+
       const findSummaries = SqlSchema.findAll({
         Request: Schema.String,
         Result: CampaignDocumentSummary,
@@ -85,7 +95,6 @@ export class CampaignStore extends Context.Service<
         `,
       });
 
-      const documents = (chatId: string) => runQuery(findDocuments(chatId));
       const documentSummaries = (chatId: string) => runQuery(findSummaries(chatId));
 
       const appendDocuments = (chatId: string, documents: ReadonlyArray<CampaignDocument>) =>
@@ -118,7 +127,7 @@ export class CampaignStore extends Context.Service<
             runQuery,
           ),
         setups: runQuery(findSetups(undefined)),
-        documents,
+        documents: (chatId) => runQuery(findDocuments(chatId)),
         documentSummaries,
         documentChanges: (chatId) =>
           SubscriptionRef.changes(changeCount).pipe(
@@ -126,10 +135,10 @@ export class CampaignStore extends Context.Service<
             Stream.changes,
           ),
         getDocument: (chatId, id) =>
-          Effect.map(documents(chatId), (list) => {
-            const document = list.find((candidate) => candidate.id === id);
-            return document ? { id, name: document.name, text: document.text } : null;
-          }),
+          findDocument({ chatId, id }).pipe(
+            Effect.map(([document]) => document ?? null),
+            runQuery,
+          ),
         saveDocument: (chatId, { id, name, text }) =>
           sql`
             UPDATE campaign_documents SET name = ${name}, text = ${text}
