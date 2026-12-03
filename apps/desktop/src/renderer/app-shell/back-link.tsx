@@ -16,16 +16,14 @@ export function ReturnLink(props: Omit<LinkComponentProps, "to" | "href">) {
   return <Link {...props} to="." href={getReturnHref(useStore(sectionPages))} />;
 }
 
-export function useReturnOnEscape(enabled: boolean) {
+export function BackLink() {
   const navigate = useNavigate();
 
   useWindowKeyDown((event) => {
-    if (!enabled || event.key !== "Escape" || !isShortcutKeyDown(event)) return;
+    if (event.key !== "Escape" || !isShortcutKeyDown(event)) return;
     void navigate({ to: ".", href: getReturnHref(sectionPages.get()) });
   });
-}
 
-export function BackLink() {
   return (
     <Nav.Item render={<ReturnLink />}>
       <HugeiconsIcon icon={back.icon} />
