@@ -27,7 +27,7 @@ function formatAverageWords({ messages, words }: ChatStatistics["assistant"]) {
   return messages === 0 ? "–" : `${formatCount(Math.round(words / messages))} words`;
 }
 
-const timePlayed: Statistic = {
+export const timePlayed: Statistic = {
   label: "Time played",
   format: ({ playTime }) => formatDuration(playTime),
 };

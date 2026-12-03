@@ -1,10 +1,8 @@
 import { Meter } from "@jaquelene/ui/meter";
-import { Schema } from "effect";
+import { ProgressRing } from "@jaquelene/ui/progress-ring";
 import { formatTokens } from "#renderer/format-tokens.ts";
-import { createPreference } from "#renderer/preferences/preference.ts";
-import { PanelCard, PanelRow } from "#renderer/side-panel/panel-card.tsx";
+import { PanelRow } from "#renderer/side-panel/panel-card.tsx";
 
-const openPreference = createPreference("chat.panel.context", Schema.Boolean, true);
 const almostFull = 0.9;
 const percentFormat = new Intl.NumberFormat("en", { style: "percent", roundingMode: "floor" });
 
@@ -22,13 +20,35 @@ interface Props {
   limit: number | undefined;
 }
 
-export function ContextCard({ tokens, limit }: Props) {
+function getShare({ tokens, limit }: Props) {
   const share = tokens !== undefined && limit ? tokens / limit : undefined;
-  const used = share === undefined ? "–" : formatShare(share);
-  const color = share !== undefined && share >= almostFull ? "text-danger" : undefined;
+  return {
+    share,
+    used: share === undefined ? "–" : formatShare(share),
+    color: share !== undefined && share >= almostFull ? "text-danger" : "",
+  };
+}
+
+export function ContextSummary(props: Props) {
+  const { share, used, color } = getShare(props);
 
   return (
-    <PanelCard title="Context" openPreference={openPreference}>
+    <span className={`flex items-center gap-1.5 ${color}`}>
+      <ProgressRing
+        aria-label="Context used"
+        value={Math.min(share ?? 0, 1)}
+        className="size-3.5!"
+      />
+      {used}
+    </span>
+  );
+}
+
+export function ContextDetails(props: Props) {
+  const { share, used, color } = getShare(props);
+
+  return (
+    <>
       <Meter
         aria-label="Context used"
         max={1}
@@ -40,8 +60,8 @@ export function ContextCard({ tokens, limit }: Props) {
         <PanelRow label="Used" className={color}>
           {used}
         </PanelRow>
-        <PanelRow label="Tokens">{formatUse(tokens, limit)}</PanelRow>
+        <PanelRow label="Tokens">{formatUse(props.tokens, props.limit)}</PanelRow>
       </dl>
-    </PanelCard>
+    </>
   );
 }
