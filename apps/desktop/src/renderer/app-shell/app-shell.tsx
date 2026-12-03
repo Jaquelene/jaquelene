@@ -5,7 +5,7 @@ import PanelLeftIcon from "@hugeicons-pro/core-stroke-rounded/PanelLeftIcon";
 import Settings01Icon from "@hugeicons-pro/core-stroke-rounded/Settings01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useConfineHeldPress } from "@jaquelene/ui/held-press";
-import { shortcutAria, shortcutLabel } from "@jaquelene/ui/keyboard";
+import { shortcutAria } from "@jaquelene/ui/keyboard";
 import { Nav } from "@jaquelene/ui/nav";
 import { Shell } from "@jaquelene/ui/shell";
 import { Toaster } from "@jaquelene/ui/toast";
@@ -87,7 +87,7 @@ export function AppShell() {
                 </Tooltip.Trigger>
                 <Tooltip.Content side="bottom">
                   Toggle sidebar
-                  <Tooltip.Shortcut>{shortcutLabel(sidebarShortcut)}</Tooltip.Shortcut>
+                  <Tooltip.Shortcut shortcut={sidebarShortcut} />
                 </Tooltip.Content>
               </Tooltip.Root>
               <HistoryControls />

@@ -1,19 +1,15 @@
 import { matchesShortcut, type Shortcut } from "@jaquelene/ui/keyboard";
-import type { RefObject } from "react";
+import { type RefObject, useRef } from "react";
 import { useWindowKeyDown } from "#renderer/use-window-key-down.ts";
 
 const shortcutExclusions =
   "input, textarea, select, [contenteditable], [role=dialog], [role=alertdialog], [role=menu], [role=listbox]";
 
-interface Options {
-  scope?: RefObject<Element | null>;
-}
-
 function findDialog(node: EventTarget | null) {
   return node instanceof Element ? node.closest("[role=dialog]") : null;
 }
 
-function isAllowed(event: KeyboardEvent, shortcut: Shortcut, scope: Options["scope"]) {
+function isAllowed(event: KeyboardEvent, shortcut: Shortcut, scope?: RefObject<Element | null>) {
   if (scope) return findDialog(event.target) === findDialog(scope.current);
   if (shortcut.command) return true;
   if (event.defaultPrevented) return false;
@@ -23,7 +19,7 @@ function isAllowed(event: KeyboardEvent, shortcut: Shortcut, scope: Options["sco
 export function useShortcuts(
   shortcuts: readonly Shortcut[],
   onPress: (index: number, event: KeyboardEvent) => void,
-  { scope }: Options = {},
+  scope?: RefObject<Element | null>,
 ) {
   useWindowKeyDown((event) => {
     if (event.repeat || event.isComposing) return;
@@ -36,10 +32,12 @@ export function useShortcuts(
   });
 }
 
-export function useShortcut(
-  shortcut: Shortcut,
-  onPress: (event: KeyboardEvent) => void,
-  options?: Options,
-) {
-  useShortcuts([shortcut], (_, event) => onPress(event), options);
+export function useShortcut(shortcut: Shortcut, onPress: (event: KeyboardEvent) => void) {
+  useShortcuts([shortcut], (_, event) => onPress(event));
+}
+
+export function useScopedShortcut<T extends Element>(shortcut: Shortcut, onPress: () => void) {
+  const scope = useRef<T>(null);
+  useShortcuts([shortcut], onPress, scope);
+  return scope;
 }

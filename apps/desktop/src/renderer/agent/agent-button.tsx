@@ -1,6 +1,6 @@
 import Navigation03Icon from "@hugeicons-pro/core-stroke-rounded/Navigation03Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { type Shortcut, shortcutAria, shortcutLabel } from "@jaquelene/ui/keyboard";
+import { type Shortcut, shortcutAria } from "@jaquelene/ui/keyboard";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { agentPanel, changeAgentPanel } from "#renderer/agent/agent-panel-state.ts";
 import { useStore } from "#renderer/store.ts";
@@ -35,7 +35,7 @@ export function AgentButton() {
       </Tooltip.Trigger>
       <Tooltip.Content side="top">
         {isOpen ? "Close the agent" : "Open the agent"}
-        <Tooltip.Shortcut>{shortcutLabel(shortcut)}</Tooltip.Shortcut>
+        <Tooltip.Shortcut shortcut={shortcut} />
       </Tooltip.Content>
     </Tooltip.Root>
   );

@@ -2,6 +2,7 @@ import { Tooltip } from "@base-ui/react/tooltip";
 import { cn } from "cn";
 import type { ComponentProps } from "react";
 import type { WithClassName } from "#ui/class-name.ts";
+import { type Shortcut as KeyShortcut, shortcutLabel } from "#ui/keyboard/index.ts";
 import { popupSurface } from "#ui/popup.ts";
 
 export const Provider = Tooltip.Provider;
@@ -38,7 +39,11 @@ export function Content({ side, className, ...props }: ContentProps) {
   );
 }
 
-export function Shortcut({ className, ...props }: ComponentProps<"kbd">) {
+interface ShortcutProps extends Omit<ComponentProps<"kbd">, "children"> {
+  shortcut: KeyShortcut;
+}
+
+export function Shortcut({ shortcut, className, ...props }: ShortcutProps) {
   return (
     <kbd
       {...props}
@@ -46,6 +51,8 @@ export function Shortcut({ className, ...props }: ComponentProps<"kbd">) {
         "grid h-4 min-w-4 place-items-center rounded-sm bg-fill px-1 font-sans",
         className,
       )}
-    />
+    >
+      {shortcutLabel(shortcut)}
+    </kbd>
   );
 }

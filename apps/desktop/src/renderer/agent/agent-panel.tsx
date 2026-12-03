@@ -13,7 +13,7 @@ import { AgentConversation, useAgentChat } from "#renderer/agent/agent-conversat
 import { agentPanel, changeAgentPanel } from "#renderer/agent/agent-panel-state.ts";
 import type { ComposerHandle } from "#renderer/chats/composer.tsx";
 import { useStore } from "#renderer/store.ts";
-import { useShortcut } from "#renderer/use-shortcut.ts";
+import { useScopedShortcut } from "#renderer/use-shortcut.ts";
 
 export function AgentPanel() {
   const { isOpen } = useStore(agentPanel);
@@ -29,14 +29,9 @@ function FloatingAgent({ isOpen }: { isOpen: boolean }) {
   const navigate = useNavigate();
 
   const isReplying = conversation?.messages.at(-1)?.status === "streaming";
-  const escapeScope = useRef<HTMLElement>(null);
-  useShortcut(
-    escapeShortcut,
-    () => {
-      if (!isReplying) changeAgentPanel({ isOpen: false });
-    },
-    { scope: escapeScope },
-  );
+  const escapeScope = useScopedShortcut<HTMLElement>(escapeShortcut, () => {
+    if (!isReplying) changeAgentPanel({ isOpen: false });
+  });
 
   useEffect(() => {
     if (isOpen) composer.current?.focus();
