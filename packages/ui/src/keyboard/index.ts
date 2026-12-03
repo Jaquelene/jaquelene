@@ -7,6 +7,14 @@ export function isCommandKey({ metaKey, ctrlKey }: Pick<KeyboardEvent, "metaKey"
   return isMac ? metaKey && !ctrlKey : ctrlKey && !metaKey;
 }
 
-export function commandShortcut(key: string) {
+export interface Shortcut {
+  label: string;
+  aria: string;
+}
+
+export const escapeShortcut: Shortcut = { label: "Esc", aria: "Escape" };
+export const enterShortcut: Shortcut = { label: "↵", aria: "Enter" };
+
+export function commandShortcut(key: string): Shortcut {
   return { label: command.label + key, aria: command.aria + key };
 }
