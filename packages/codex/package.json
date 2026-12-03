@@ -6,6 +6,7 @@
     "./client": "./src/client.ts"
   },
   "dependencies": {
+    "@jaquelene/harness": "workspace:*",
     "effect": "catalog:"
   }
 }

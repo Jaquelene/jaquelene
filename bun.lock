@@ -23,6 +23,7 @@
         "@hugeicons/react": "1.1.10",
         "@jaquelene/claude": "workspace:*",
         "@jaquelene/codex": "workspace:*",
+        "@jaquelene/harness": "workspace:*",
         "@jaquelene/imaging": "workspace:*",
         "@jaquelene/markdown": "workspace:*",
         "@jaquelene/openrouter": "workspace:*",
@@ -57,11 +58,19 @@
       "name": "@jaquelene/claude",
       "dependencies": {
         "@anthropic-ai/claude-agent-sdk": "0.3.335",
+        "@jaquelene/harness": "workspace:*",
         "effect": "catalog:",
       },
     },
     "packages/codex": {
       "name": "@jaquelene/codex",
+      "dependencies": {
+        "@jaquelene/harness": "workspace:*",
+        "effect": "catalog:",
+      },
+    },
+    "packages/harness": {
+      "name": "@jaquelene/harness",
       "dependencies": {
         "effect": "catalog:",
       },
@@ -337,6 +346,8 @@
     "@jaquelene/codex": ["@jaquelene/codex@workspace:packages/codex"],
 
     "@jaquelene/desktop": ["@jaquelene/desktop@workspace:apps/desktop"],
+
+    "@jaquelene/harness": ["@jaquelene/harness@workspace:packages/harness"],
 
     "@jaquelene/image-generation": ["@jaquelene/image-generation@workspace:packages/image-generation"],
 

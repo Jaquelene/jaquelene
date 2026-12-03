@@ -6,6 +6,7 @@ import {
   type SDKMessage,
   type SDKUserMessage,
 } from "@anthropic-ai/claude-agent-sdk";
+import type { ToolServer } from "@jaquelene/harness";
 import { Effect, Stream } from "effect";
 import { ClaudeError } from "./error.ts";
 import type { ClaudeOptions } from "./setup.ts";
@@ -18,12 +19,6 @@ const efforts: ReadonlySet<string> = new Set<EffortLevel>([
   "xhigh",
   "max",
 ]);
-
-export interface ToolServer {
-  readonly name: string;
-  readonly url: string;
-  readonly headers: Readonly<Record<string, string>>;
-}
 
 export interface SessionSetup {
   readonly instructions: string;

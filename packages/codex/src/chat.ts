@@ -1,22 +1,11 @@
+import { type ChatRequest, makeConversations } from "@jaquelene/harness";
 import { Effect, Stream } from "effect";
 import type { Connection, ServerEvent } from "./connection.ts";
-import { type ChatMessage, makeConversations, type ToolServer } from "./conversations.ts";
+import { closeConversation, type Conversation, startConversation } from "./conversations.ts";
 import { CodexError, fromTurnError } from "./error.ts";
 import type { FinishedToolCall, StartedToolCall } from "./protocol.ts";
 import { interruptTurn, startTurn, threadEvents } from "./threads.ts";
 import { type ChatUsage, subtract } from "./usage.ts";
-
-export interface ChatRequest {
-  readonly conversation: {
-    readonly id: string;
-    readonly seed: Effect.Effect<Pick<ChatRequest, "instructions" | "messages">>;
-  } | null;
-  readonly model: string;
-  readonly effort: string | null;
-  readonly instructions: string;
-  readonly toolServer: ToolServer | null;
-  readonly messages: ReadonlyArray<ChatMessage>;
-}
 
 export type ChatEvent =
   | { readonly _tag: "Text"; readonly text: string }
@@ -100,17 +89,20 @@ function toStep(event: ServerEvent): Effect.Effect<ChatEvent | "Done" | null, Co
 }
 
 export function makeStreamChat() {
-  const conversations = makeConversations();
+  const conversations = makeConversations<Conversation>(closeConversation);
 
   return (connection: Connection, request: ChatRequest): Stream.Stream<ChatEvent, CodexError> => {
     const prompt = request.messages.at(-1);
     if (prompt?.role !== "user") return Stream.fail(new CodexError({ reason: "Failed" }));
-    const history = request.messages.slice(0, -1);
 
     return Stream.unwrap(
       Effect.gen(function* () {
         const subscription = yield* connection.subscribe;
-        const opened = yield* conversations.open(connection, request, history);
+        const opened = yield* conversations.open(
+          request,
+          (opening) => startConversation(connection, request, opening),
+          (kept) => kept.connection === connection,
+        );
         const { threadId } = opened;
         let totals = opened.totals;
         let turnId: string | undefined;
@@ -122,21 +114,16 @@ export function makeStreamChat() {
           });
 
         yield* Effect.addFinalizer(() =>
-          outcome === "Completed" && request.conversation
-            ? conversations.keep(request.conversation.id, {
-                connection,
-                threadId,
-                instructions: request.instructions,
-                toolServer: request.toolServer,
-                history: [...request.messages, { role: "assistant", text: reply }],
-                totals,
-              })
-            : Effect.andThen(
-                outcome === "Running" && turnId
-                  ? interruptTurn(connection, threadId, turnId)
-                  : Effect.void,
-                conversations.close({ connection, threadId }),
-              ),
+          Effect.andThen(
+            outcome === "Running" && turnId
+              ? interruptTurn(connection, threadId, turnId)
+              : Effect.void,
+            conversations.release(
+              request,
+              { ...opened, totals },
+              outcome === "Completed" ? reply : null,
+            ),
+          ),
         );
 
         turnId = yield* startTurn(connection, threadId, {
