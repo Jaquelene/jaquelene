@@ -1,9 +1,7 @@
-import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
 import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Chip } from "@jaquelene/ui/chip";
-import { IconButton } from "@jaquelene/ui/icon-button";
 import type { AgentContext } from "#bridge/agent.ts";
 import { defaultDocumentName, getDocumentName } from "#bridge/documents.ts";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
@@ -23,23 +21,12 @@ function useContextName({ _tag, id }: AgentContext) {
   return document ? getDocumentName(document) : defaultDocumentName;
 }
 
-interface Props {
-  context: AgentContext;
-  onRemove: () => void;
-}
-
-export function ContextChip({ context, onRemove }: Props) {
-  const name = useContextName(context);
-
+export function ContextChip({ context }: { context: AgentContext }) {
   return (
-    <Chip icon={<HugeiconsIcon icon={icons[context._tag]} />} label={name} className="h-6">
-      <IconButton
-        aria-label={`Don’t share ${name}`}
-        className="-mr-1 size-5 [&_svg]:size-3"
-        onClick={onRemove}
-      >
-        <HugeiconsIcon icon={Cancel01Icon} />
-      </IconButton>
-    </Chip>
+    <Chip
+      icon={<HugeiconsIcon icon={icons[context._tag]} />}
+      label={useContextName(context)}
+      className="h-6"
+    />
   );
 }

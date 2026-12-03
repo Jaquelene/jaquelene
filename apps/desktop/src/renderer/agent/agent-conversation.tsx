@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { type Ref, Suspense, use, useMemo, useState } from "react";
+import { type Ref, Suspense, use, useMemo } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { useAgentDisplay } from "#renderer/agent/agent-display.ts";
 import { ApprovalCard } from "#renderer/agent/approval-card.tsx";
@@ -100,16 +100,12 @@ function AgentComposer({
   composer,
   chatId,
   isReplying,
-  shared: offered,
+  shared,
   autoFocus,
   onStart,
 }: ComposerProps) {
   const draft = use(chatId ? loadDraft(chatId) : newChatDraft);
   const modelSelection = useModelSelection("agent");
-  const [dismissedKey, setDismissedKey] = useState<string>();
-  const offeredKey = offered && contextKey(offered.context);
-  const shared = offeredKey === dismissedKey ? undefined : offered;
-  const sharedKey = shared ? offeredKey : undefined;
   const waiting = useStore(approvals)?.filter((pending) => pending.chatId === chatId) ?? [];
   const [approval] = waiting;
 
@@ -135,12 +131,8 @@ function AgentComposer({
         {approval && <ApprovalCard approval={approval} others={waiting.length - 1} />}
       </Composer.Tray>
       <Composer.Shell
-        contentKey={sharedKey ?? null}
-        header={
-          shared && (
-            <ContextChip context={shared.context} onRemove={() => setDismissedKey(offeredKey)} />
-          )
-        }
+        contentKey={shared ? contextKey(shared.context) : null}
+        header={shared && <ContextChip context={shared.context} />}
       >
         <Composer.Form>
           <MessageComposer.Editor autoFocus={autoFocus} />
