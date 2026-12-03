@@ -72,9 +72,17 @@ async function searchSource({
   }));
 }
 
-async function findMacTraces(): Promise<Target[]> {
+function getUserCachesPath() {
+  const home = app.getPath("home");
+  return byPlatform({
+    mac: path.join(home, "Library/Caches"),
+    windows: process.env.LOCALAPPDATA || path.join(home, "AppData/Local"),
+    linux: process.env.XDG_CACHE_HOME || path.join(home, ".cache"),
+  });
+}
+
+async function findMacTraces(caches: string): Promise<Target[]> {
   const library = path.join(app.getPath("home"), "Library");
-  const caches = path.join(library, "Caches");
   const preferences = path.join(library, "Preferences");
   const crashReports = path.join(library, "Logs/DiagnosticReports");
   const temp = app.getPath("temp");
@@ -97,20 +105,25 @@ async function findMacTraces(): Promise<Target[]> {
     },
   ];
   const targets = await Promise.all(sources.map(searchSource));
-
-  return [{ place: "updateFiles", file: path.join(caches, updaterCacheName) }, ...targets.flat()];
+  return targets.flat();
 }
 
-const findSystemTraces = byPlatform<(() => Promise<Target[]>) | undefined>({
+const findPlatformTraces = byPlatform<((caches: string) => Promise<Target[]>) | undefined>({
   mac: findMacTraces,
   windows: undefined,
   linux: undefined,
 });
 
+async function findSystemTraces(): Promise<Target[]> {
+  const caches = getUserCachesPath();
+  const platformTraces = (await findPlatformTraces?.(caches)) ?? [];
+  return [{ place: "updateFiles", file: path.join(caches, updaterCacheName) }, ...platformTraces];
+}
+
 async function findTargets() {
   const [appData, systemTraces] = await Promise.all([
     findAppData(),
-    app.isPackaged && findSystemTraces ? findSystemTraces() : [],
+    app.isPackaged ? findSystemTraces() : [],
   ]);
   return [...appData, ...systemTraces];
 }
