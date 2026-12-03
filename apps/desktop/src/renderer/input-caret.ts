@@ -1,4 +1,4 @@
-const measure = document.createElement("canvas").getContext("2d");
+const textCanvas = document.createElement("canvas").getContext("2d");
 
 export function inputCaretX(input: HTMLInputElement) {
   const style = getComputedStyle(input);
@@ -9,7 +9,7 @@ export function inputCaretX(input: HTMLInputElement) {
     input.clientLeft +
     Number.parseFloat(style.paddingLeft) -
     input.scrollLeft;
-  if (!measure) return textLeft;
-  measure.font = style.font;
-  return textLeft + measure.measureText(value.slice(0, caret)).width;
+  if (!textCanvas) return textLeft;
+  textCanvas.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  return textLeft + textCanvas.measureText(value.slice(0, caret)).width;
 }
