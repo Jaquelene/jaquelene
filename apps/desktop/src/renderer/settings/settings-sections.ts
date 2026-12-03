@@ -18,13 +18,23 @@ export const settingsSections = [
     ],
   },
   {
+    label: "Features",
+    pages: [
+      { to: "/settings/agent", label: "Agent", icon: Navigation03Icon },
+      { to: "/settings/campaigns", label: "Campaigns", icon: CompassIcon },
+    ],
+  },
+  {
+    label: "Memory",
+    pages: [
+      { to: "/settings/compaction", label: "Compaction", icon: FoldVerticalIcon },
+      { to: "/settings/recall", label: "Recall", icon: BookSearchIcon },
+    ],
+  },
+  {
     label: "AI",
     pages: [
       { to: "/settings/providers", label: "Providers", icon: Plug01Icon },
-      { to: "/settings/campaigns", label: "Campaigns", icon: CompassIcon },
-      { to: "/settings/agent", label: "Agent", icon: Navigation03Icon },
-      { to: "/settings/compaction", label: "Compaction", icon: FoldVerticalIcon },
-      { to: "/settings/recall", label: "Recall", icon: BookSearchIcon },
       { to: "/settings/usage", label: "Usage", icon: DashboardSpeed02Icon },
     ],
   },
