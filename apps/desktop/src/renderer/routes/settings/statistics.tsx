@@ -1,10 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ItemPage } from "#renderer/app-shell/item-page.tsx";
 import { loadLiveValue } from "#renderer/backend/live-value.ts";
 import { StatisticsPage } from "#renderer/statistics/statistics-page.tsx";
 import { overallStatisticSections } from "#renderer/statistics/statistics.ts";
 
-export const Route = createFileRoute("/_main/statistics")({
+export const Route = createFileRoute("/settings/statistics")({
   staticData: { title: "Statistics" },
   preload: false,
   gcTime: 0,
@@ -13,9 +12,5 @@ export const Route = createFileRoute("/_main/statistics")({
 });
 
 function OverallStatistics() {
-  return (
-    <ItemPage>
-      <StatisticsPage statistics={Route.useLoaderData()} sections={overallStatisticSections} />
-    </ItemPage>
-  );
+  return <StatisticsPage statistics={Route.useLoaderData()} sections={overallStatisticSections} />;
 }
