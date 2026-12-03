@@ -1,0 +1,13 @@
+{
+  "name": "@jaquelene/image-generation",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/image-generation.ts",
+    "./codex": "./src/codex.ts"
+  },
+  "dependencies": {
+    "@jaquelene/codex": "workspace:*",
+    "effect": "catalog:"
+  }
+}

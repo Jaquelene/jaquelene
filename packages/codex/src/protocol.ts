@@ -43,6 +43,7 @@ export const results = {
     ),
     nextCursor: nullable(Schema.String),
   }),
+  "modelProvider/capabilities/read": Schema.Struct({ imageGeneration: Schema.Boolean }),
   "thread/start": Schema.Struct({ thread: Schema.Struct({ id: Schema.String }) }),
   "thread/inject_items": Schema.Unknown,
   "turn/start": Schema.Struct({ turn: Schema.Struct({ id: Schema.String }) }),
@@ -62,26 +63,39 @@ const McpToolCall = {
   arguments: Schema.Unknown,
 };
 
+const ImageGeneration = {
+  type: Schema.Literal("imageGeneration"),
+  id: Schema.String,
+};
+
 export const Notification = Schema.Union([
   Schema.TaggedStruct("item/agentMessage/delta", Delta),
   Schema.TaggedStruct("item/reasoning/summaryTextDelta", Delta),
   Schema.TaggedStruct("item/started", {
     threadId: Schema.String,
-    item: Schema.Struct(McpToolCall),
+    item: Schema.Union([Schema.Struct(McpToolCall), Schema.Struct(ImageGeneration)]),
   }),
   Schema.TaggedStruct("item/completed", {
     threadId: Schema.String,
-    item: Schema.Struct({
-      ...McpToolCall,
-      status: Schema.String,
-      durationMs: nullable(Schema.Number),
-      result: nullable(
-        Schema.Struct({
-          content: Schema.Array(Schema.Unknown),
-          structuredContent: Schema.optionalKey(Schema.Unknown),
-        }),
-      ),
-    }),
+    item: Schema.Union([
+      Schema.Struct({
+        ...McpToolCall,
+        status: Schema.String,
+        durationMs: nullable(Schema.Number),
+        result: nullable(
+          Schema.Struct({
+            content: Schema.Array(Schema.Unknown),
+            structuredContent: Schema.optionalKey(Schema.Unknown),
+          }),
+        ),
+      }),
+      Schema.Struct({
+        ...ImageGeneration,
+        result: Schema.optionalKey(Schema.String),
+        savedPath: Schema.optionalKey(Schema.String),
+        failure: nullable(Schema.Struct({ type: Schema.String })),
+      }),
+    ]),
   }),
   Schema.TaggedStruct("thread/tokenUsage/updated", {
     threadId: Schema.String,

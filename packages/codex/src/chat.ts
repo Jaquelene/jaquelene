@@ -33,8 +33,14 @@ export interface ToolCall {
   readonly arguments: string;
 }
 
-type ToolItem = Extract<Notification, { _tag: "item/started" }>["item"];
-type FinishedToolItem = Extract<Notification, { _tag: "item/completed" }>["item"];
+type ToolItem = Extract<
+  Extract<Notification, { _tag: "item/started" }>["item"],
+  { type: "mcpToolCall" }
+>;
+type FinishedToolItem = Extract<
+  Extract<Notification, { _tag: "item/completed" }>["item"],
+  { type: "mcpToolCall" }
+>;
 
 function toToolCall({ id, server, tool, arguments: input }: ToolItem): ToolCall {
   return { id, server, tool, arguments: JSON.stringify(input ?? {}) };
@@ -60,8 +66,10 @@ function toStep(event: ServerEvent): Effect.Effect<ChatEvent | "Done" | null, Co
     case "item/reasoning/summaryTextDelta":
       return Effect.succeed({ _tag: "Thinking", text: event.delta });
     case "item/started":
+      if (event.item.type !== "mcpToolCall") return Effect.succeed(null);
       return Effect.succeed({ _tag: "ToolStarted", ...toToolCall(event.item) });
     case "item/completed": {
+      if (event.item.type !== "mcpToolCall") return Effect.succeed(null);
       const { status, durationMs, result } = event.item;
       return Effect.succeed({
         _tag: "ToolFinished",
