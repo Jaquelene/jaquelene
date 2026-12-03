@@ -29,7 +29,10 @@ interface HarnessMessage {
 }
 
 export interface HarnessRequest {
-  readonly conversationId: string;
+  readonly conversation: {
+    readonly id: string;
+    readonly seed: Effect.Effect<Pick<HarnessRequest, "instructions" | "messages">>;
+  } | null;
   readonly model: string;
   readonly effort: string | null;
   readonly instructions: string;
@@ -196,11 +199,14 @@ export const makeHarnessProvider = <Client extends HarnessClient<Reason>, Reason
           Effect.as(SubscriptionRef.changes(state)),
         ),
       ),
-      reply: ({ chatId, model, effort, messages, tools }) =>
+      reply: ({ chatId, model, effort, messages, tools, session }) =>
         Stream.unwrap(
           Effect.map(client, ({ streamChat }) =>
             streamChat({
-              conversationId: chatId,
+              conversation: session && {
+                id: chatId,
+                seed: Effect.map(session.seed, toConversation),
+              },
               model,
               effort,
               toolServer: tools && {

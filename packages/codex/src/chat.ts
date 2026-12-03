@@ -7,7 +7,10 @@ import { interruptTurn, startTurn, threadEvents } from "./threads.ts";
 import { type ChatUsage, subtract } from "./usage.ts";
 
 export interface ChatRequest {
-  readonly conversationId: string;
+  readonly conversation: {
+    readonly id: string;
+    readonly seed: Effect.Effect<Pick<ChatRequest, "instructions" | "messages">>;
+  } | null;
   readonly model: string;
   readonly effort: string | null;
   readonly instructions: string;
@@ -119,8 +122,8 @@ export function makeStreamChat() {
           });
 
         yield* Effect.addFinalizer(() =>
-          outcome === "Completed"
-            ? conversations.keep(request.conversationId, {
+          outcome === "Completed" && request.conversation
+            ? conversations.keep(request.conversation.id, {
                 connection,
                 threadId,
                 instructions: request.instructions,
