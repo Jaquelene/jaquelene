@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Effect, Stream } from "effect";
 import type { ChatMessage } from "#bridge/chats.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
@@ -10,7 +11,6 @@ export interface SummaryRequest {
   readonly provider: ChatProvider;
   readonly choice: ModelChoice;
   readonly chatId: string;
-  readonly messageId: string;
   readonly instructions: string;
   readonly background: string;
   readonly previous: string | null;
@@ -40,11 +40,11 @@ function buildPrompt({ background, previous, messages, maxTokens, replaceLinks }
 }
 
 export function summarize(request: SummaryRequest): Effect.Effect<string, ReplyError> {
-  const { provider, choice, chatId, messageId, instructions } = request;
+  const { provider, choice, chatId, instructions } = request;
   return provider
     .reply({
       chatId,
-      messageId,
+      messageId: randomUUID(),
       model: choice.model,
       effort: choice.effort,
       messages: [

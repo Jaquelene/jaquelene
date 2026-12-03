@@ -55,9 +55,9 @@ function lookOf(step: ActionStep, names: Names): Look {
     case "Compaction":
       return {
         icon: FoldVerticalIcon,
-        doing: "Summarizing earlier messages",
-        did: "Summarized earlier messages",
-        summarize: () => "summarized earlier messages",
+        doing: "Compacting context",
+        did: "Compacted context",
+        summarize: () => "compacted context",
       };
     case "SearchDocuments": {
       const what = step.query ? `documents for “${step.query}”` : null;

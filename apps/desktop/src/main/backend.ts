@@ -115,6 +115,8 @@ const layerHandlers = BackendRpcs.toLayer(
         ),
       WatchCompactionSettings: () => compactionSettings.changes,
       SetCompactionSettings: ({ settings }) => compactionSettings.set(settings),
+      GetCompactionOffer: ({ chatId, choice }) => chats.offerCompaction(chatId, choice),
+      CompactChat: ({ chatId, choice }) => chats.compact(chatId, choice),
       WatchDocuments: () => documentStore.changes,
       GetDocument: ({ id }) => documentStore.get(id),
       CreateDocument: (document) => documentStore.create(document),

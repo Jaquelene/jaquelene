@@ -1,6 +1,6 @@
-import { Context, Effect, Layer, Option, Result, Stream } from "effect";
+import { Context, Effect, FiberSet, Layer, Option, Result, Semaphore, Stream } from "effect";
 import type { ChatKind, ChatMessage } from "#bridge/chats.ts";
-import { defaultInstructions } from "#bridge/compaction.ts";
+import { type CompactionOutcome, defaultInstructions } from "#bridge/compaction.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
 import type { CompactionStep } from "#bridge/steps.ts";
 import type { ChatContext } from "#main/chats/chat-contexts.ts";
@@ -8,24 +8,26 @@ import { CompactionSettingsStore } from "#main/compaction/compaction-settings.ts
 import { CompactionStore } from "#main/compaction/compaction-store.ts";
 import {
   countTokens,
+  isWorthOffering,
   makeBudget,
+  type Plan,
   planCompaction,
   splitForSummary,
 } from "#main/compaction/plan-compaction.ts";
 import { summarize } from "#main/compaction/summarize.ts";
 import { ChatProviders } from "#main/providers/chat-provider.ts";
+import { UsageStore } from "#main/usage/usage-store.ts";
 
 const summaryInputShare = 0.5;
 const minChunkTokens = 4_000;
+const cacheExpiryMs = 60 * 60 * 1000;
 
 export interface CompactionRequest {
   readonly kind: ChatKind;
   readonly chatId: string;
-  readonly messageId: string;
   readonly choice: ModelChoice;
   readonly context: ChatContext;
   readonly history: ReadonlyArray<ChatMessage>;
-  readonly report: (step: CompactionStep) => Effect.Effect<void>;
 }
 
 export interface CompactedHistory {
@@ -40,8 +42,13 @@ function sizeOf(backgroundTokens: number, { summary, history }: CompactedHistory
 export class Compactor extends Context.Service<
   Compactor,
   {
-    readonly prepare: (request: CompactionRequest) => Effect.Effect<CompactedHistory>;
-    readonly forgetCovering: (messageId: string) => Effect.Effect<void>;
+    readonly prepare: (
+      request: CompactionRequest,
+      report: (step: CompactionStep) => Effect.Effect<void>,
+    ) => Effect.Effect<CompactedHistory>;
+    readonly compact: (request: CompactionRequest) => Effect.Effect<CompactionOutcome | null>;
+    readonly offer: (request: CompactionRequest) => Effect.Effect<number | null>;
+    readonly forgetCovering: (chatId: string, messageId: string) => Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/Compactor") {
   static readonly layer = Layer.effect(Compactor)(
@@ -49,6 +56,16 @@ export class Compactor extends Context.Service<
       const providers = yield* ChatProviders;
       const store = yield* CompactionStore;
       const settingsStore = yield* CompactionSettingsStore;
+      const usageStore = yield* UsageStore;
+      const locks = new Map<string, Semaphore.Semaphore>();
+      const forgetting = yield* FiberSet.make();
+
+      const exclusively = <A>(chatId: string, effect: Effect.Effect<A>) =>
+        Effect.suspend(() => {
+          const lock = locks.get(chatId) ?? Semaphore.makeUnsafe(1);
+          locks.set(chatId, lock);
+          return Semaphore.withPermit(lock, effect);
+        });
 
       const contextLengthOf = ({ provider, model }: ModelChoice) =>
         Effect.map(Stream.runHead(providers[provider].models), (state) => {
@@ -68,49 +85,48 @@ export class Compactor extends Context.Service<
           : { summary: null, history: written };
       });
 
-      const prepare = Effect.fnUntraced(function* ({
-        kind,
+      const load = Effect.fnUntraced(function* ({
         chatId,
-        messageId,
         choice,
         context,
         history,
-        report,
       }: CompactionRequest) {
-        const written = history.filter(({ text }) => text !== "");
         const settings = yield* settingsStore.get;
-        if (!settings.enabled) return { summary: null, history: written };
-
-        const resumed = yield* resume(chatId, written);
+        const written = history.filter(({ text }) => text !== "");
+        const resumed = settings.enabled
+          ? yield* resume(chatId, written)
+          : { summary: null, history: written };
         const budget = makeBudget(
           yield* contextLengthOf(choice),
           settings.threshold,
           settings.recent,
         );
         const backgroundTokens = countTokens(context.background);
-        const plan = planCompaction(
-          budget,
-          backgroundTokens + countTokens(resumed.summary ?? ""),
-          resumed.history,
-        );
-        if (!plan) return resumed;
+        const plan = (force: boolean) =>
+          settings.enabled
+            ? planCompaction(
+                budget,
+                backgroundTokens + countTokens(resumed.summary ?? ""),
+                resumed.history,
+                force,
+              )
+            : null;
+        return { settings, resumed, budget, backgroundTokens, plan };
+      });
 
+      type Loaded = Effect.Success<ReturnType<typeof load>>;
+
+      const fold = Effect.fnUntraced(function* (
+        { kind, chatId, choice, context }: CompactionRequest,
+        { settings, resumed, budget, backgroundTokens }: Loaded,
+        plan: Plan,
+      ) {
         const summaryChoice = settings.model ?? choice;
         const summaryWindow = (yield* contextLengthOf(summaryChoice)) ?? budget.window;
         const chunkTokens = Math.max(
           minChunkTokens,
           Math.floor(summaryWindow * summaryInputShare) - backgroundTokens - budget.summaryTokens,
         );
-        const startedAt = Date.now();
-        const step: CompactionStep = {
-          _tag: "Compaction",
-          status: "running",
-          startedAt,
-          tookMs: null,
-          before: plan.before,
-          after: null,
-        };
-        yield* report(step);
 
         let summary = resumed.summary;
         let folded = 0;
@@ -121,7 +137,6 @@ export class Compactor extends Context.Service<
               provider: providers[summaryChoice.provider],
               choice: summaryChoice,
               chatId,
-              messageId,
               instructions: settings.instructions[kind] ?? defaultInstructions[kind],
               background: context.background,
               previous: summary,
@@ -145,16 +160,64 @@ export class Compactor extends Context.Service<
           sizeOf(backgroundTokens, partial) > budget.window
             ? { summary, history: plan.keep }
             : partial;
-        yield* report({
-          ...step,
+        const outcome: CompactionOutcome = {
           status: failed ? "failed" : "done",
-          tookMs: Date.now() - startedAt,
+          before: plan.before,
           after: sizeOf(backgroundTokens, compacted),
-        });
-        return compacted;
+        };
+        return { compacted, outcome };
       });
 
-      return Compactor.of({ prepare, forgetCovering: store.forgetCovering });
+      const prepare = (
+        request: CompactionRequest,
+        report: (step: CompactionStep) => Effect.Effect<void>,
+      ) =>
+        exclusively(
+          request.chatId,
+          Effect.gen(function* () {
+            const loaded = yield* load(request);
+            const plan = loaded.plan(false);
+            if (!plan) return loaded.resumed;
+            const step: CompactionStep = {
+              _tag: "Compaction",
+              status: "running",
+              startedAt: Date.now(),
+              tookMs: null,
+              before: plan.before,
+              after: null,
+            };
+            yield* report(step);
+            const { compacted, outcome } = yield* fold(request, loaded, plan);
+            yield* report({ ...step, ...outcome, tookMs: Date.now() - step.startedAt });
+            return compacted;
+          }),
+        );
+
+      const compact = (request: CompactionRequest) =>
+        exclusively(
+          request.chatId,
+          Effect.gen(function* () {
+            const loaded = yield* load(request);
+            const plan = loaded.plan(true);
+            return plan ? (yield* fold(request, loaded, plan)).outcome : null;
+          }),
+        );
+
+      const offer = Effect.fnUntraced(function* (request: CompactionRequest) {
+        const loaded = yield* load(request);
+        const tokens = sizeOf(loaded.backgroundTokens, loaded.resumed);
+        if (!isWorthOffering(loaded.budget, tokens)) return null;
+        const lastRequestAt = yield* usageStore.lastRequestAt(request.chatId);
+        if (lastRequestAt !== null && Date.now() - lastRequestAt < cacheExpiryMs) return null;
+        return loaded.plan(true) ? tokens : null;
+      });
+
+      const forgetCovering = (chatId: string, messageId: string) =>
+        Effect.asVoid(
+          FiberSet.run(forgetting, exclusively(chatId, store.forgetCovering(messageId))),
+        );
+
+      return Compactor.of({ prepare, compact, offer, forgetCovering });
     }),
   );
 }

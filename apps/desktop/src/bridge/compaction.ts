@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
-import { ChatKind } from "#bridge/chats.ts";
+import { ChangeError, ChatKind, ChatNotFound } from "#bridge/chats.ts";
 import { ModelChoice } from "#bridge/providers.ts";
 
 export const CompactionThreshold = Schema.Literals(["early", "balanced", "late"]);
@@ -25,6 +25,13 @@ export const defaultCompactionSettings: CompactionSettings = {
   model: null,
   instructions: { campaign: null, agent: null },
 };
+
+export const CompactionOutcome = Schema.Struct({
+  status: Schema.Literals(["done", "failed"]),
+  before: Schema.Number,
+  after: Schema.Number,
+});
+export type CompactionOutcome = typeof CompactionOutcome.Type;
 
 export const defaultInstructions: Record<ChatKind, string> = {
   campaign: `You keep the memory of a roleplaying campaign. The user plays a character; the assistant narrates the world and plays everyone else. Your summary replaces the earlier transcript, so the narrator can continue the story without it and never contradict it.
@@ -58,4 +65,14 @@ Keep every fact, decision, name, number, preference, open question and commitmen
 export class CompactionRpcs extends RpcGroup.make(
   Rpc.make("WatchCompactionSettings", { success: CompactionSettings, stream: true }),
   Rpc.make("SetCompactionSettings", { payload: { settings: CompactionSettings } }),
+  Rpc.make("GetCompactionOffer", {
+    payload: { chatId: Schema.String, choice: ModelChoice },
+    success: Schema.NullOr(Schema.Number),
+    error: ChatNotFound,
+  }),
+  Rpc.make("CompactChat", {
+    payload: { chatId: Schema.String, choice: ModelChoice },
+    success: Schema.NullOr(CompactionOutcome),
+    error: ChangeError,
+  }),
 ) {}
