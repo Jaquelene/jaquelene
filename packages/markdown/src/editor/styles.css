@@ -29,7 +29,7 @@
   }
 
   & .cm-editor .cm-placeholder {
-    @apply text-muted;
+    color: var(--markdown-editor-placeholder, var(--color-muted));
   }
 
   & .md-link,
