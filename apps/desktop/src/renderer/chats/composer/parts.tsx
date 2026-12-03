@@ -112,7 +112,7 @@ export function Shell({ contentKey, header, children }: ShellProps) {
       >
         <div
           key={shown.key}
-          className={`flex flex-wrap items-center gap-x-3 gap-y-1 pb-1.5 transition-opacity duration-150 starting:opacity-0 ${isOpen ? "" : "opacity-0"}`}
+          className={`flex flex-wrap items-center gap-x-3 gap-y-1 pb-1.5 transition-opacity [&>*]:inner-rounded-1.5 duration-150 starting:opacity-0 ${isOpen ? "" : "opacity-0"}`}
         >
           {shown.children}
         </div>

@@ -70,17 +70,15 @@ export function SidePanelLayout({
   const [width, setWidth] = useLocalPreference(agentWidthPreference);
   const [focusesAgent, setFocusesAgent] = useState(false);
 
-  const agentDocks = sizes !== undefined && sizes.available >= sizes.content + width;
-  const agent = usePanel(agentOpenPreference, agentDocks);
-  const agentInsets = agentDocks && agent.isOpen;
+  const [isAgentOpen, setAgentOpen] = useLocalPreference(agentOpenPreference);
   const detailsDocks =
     sizes !== undefined &&
-    sizes.available - (agentInsets ? width : 0) >= sizes.content + sizes.details;
+    sizes.available - (isAgentOpen ? width : 0) >= sizes.content + sizes.details;
   const detailsPanel = usePanel(openPreference, detailsDocks);
   const detailsInsets = detailsDocks && detailsPanel.isOpen;
 
-  const [hasOpenedAgent, setHasOpenedAgent] = useState(agent.isOpen);
-  if (agent.isOpen && !hasOpenedAgent) setHasOpenedAgent(true);
+  const [hasOpenedAgent, setHasOpenedAgent] = useState(isAgentOpen);
+  if (isAgentOpen && !hasOpenedAgent) setHasOpenedAgent(true);
 
   useLayoutEffect(() => {
     const { current: available } = page;
@@ -109,9 +107,9 @@ export function SidePanelLayout({
   }, []);
 
   function toggleAgent() {
-    if (agent.isOpen) return agent.setOpen(false);
+    if (isAgentOpen) return setAgentOpen(false);
     flushSync(() => {
-      agent.setOpen(true);
+      setAgentOpen(true);
       setFocusesAgent(true);
     });
     composer.current?.focus();
@@ -119,7 +117,7 @@ export function SidePanelLayout({
 
   useAgentHost(toggleAgent);
 
-  const agentInset = agentInsets ? `var(${agentWidthProperty})` : "0px";
+  const agentInset = isAgentOpen ? `var(${agentWidthProperty})` : "0px";
   const style: CSSProperties & Record<`--${string}`, string> = {
     [agentWidthProperty]: `${width}px`,
     "--agent-inset": agentInset,
@@ -146,7 +144,7 @@ export function SidePanelLayout({
               icon={Navigation03Icon}
               shortcut={agentShortcut}
               aria-controls={agentId}
-              aria-expanded={agent.isOpen}
+              aria-expanded={isAgentOpen}
               onClick={toggleAgent}
             />
           </HeaderActions>
@@ -161,8 +159,8 @@ export function SidePanelLayout({
           <aside
             id={agentId}
             aria-label="Agent"
-            inert={!agent.isOpen}
-            className={`absolute inset-y-0 right-0 z-20 flex w-(--agent-pane-width) max-w-full flex-col transition-transform ${motion} ${agent.isOpen ? "" : "translate-x-full"} ${agentDocks ? "border-l border-line bg-(--current-surface)" : "surface-overlay"}`}
+            inert={!isAgentOpen}
+            className={`absolute inset-y-0 right-0 z-20 flex w-(--agent-pane-width) max-w-full flex-col transition-transform ${motion} ${isAgentOpen ? "" : "translate-x-full"} border-l border-line bg-(--current-surface)`}
           >
             {hasOpenedAgent && (
               <AgentPanel
