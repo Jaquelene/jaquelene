@@ -9,7 +9,7 @@ import type { SharedContext } from "#renderer/agent/shared-context.ts";
 import { agentShortcut } from "#renderer/agent/use-agent-shortcut.ts";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
 import type { Composer } from "#renderer/chats/composer/index.ts";
-import { createPreference, usePreference } from "#renderer/preferences/preference.ts";
+import { createPreference, useLocalPreference } from "#renderer/preferences/preference.ts";
 import { SidePanelToggle } from "#renderer/side-panel/side-panel-toggle.tsx";
 import type { Store } from "#renderer/store.ts";
 
@@ -53,8 +53,8 @@ export function SidePanelLayout({
   const spaces = useRef<Partial<Record<View, HTMLDivElement | null>>>({});
   const composer = useRef<Composer.Handle>(null);
   const [fits, setFits] = useState<Record<View, boolean>>();
-  const [view, setView] = usePreference(viewPreference);
-  const [isPinned, setPinned] = usePreference(openPreference);
+  const [view, setView] = useLocalPreference(viewPreference);
+  const [isPinned, setPinned] = useLocalPreference(openPreference);
   const [isFloating, setFloating] = useState(false);
   const [focusesAgent, setFocusesAgent] = useState(false);
   const isDocked = fits?.[view] ?? false;
