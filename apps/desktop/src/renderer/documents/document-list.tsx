@@ -22,7 +22,13 @@ export function DocumentList({ focusWhenEmpty }: Props) {
   const items: FiledItem[] = (useStore(documents) ?? [])
     .map(({ id, name, folder }) => ({ id, name: getDocumentName({ name }), folder }))
     .sort((a, b) => compare(a.folder ?? "", b.folder ?? "") || compare(a.name, b.name));
-  const folders = [...new Set(items.flatMap(({ folder }) => folder ?? []))];
+  const folderIds = new Map<string, string[]>();
+  for (const { id, folder } of items) {
+    if (folder === null) continue;
+    const ids = folderIds.get(folder);
+    if (ids) ids.push(id);
+    else folderIds.set(folder, [id]);
+  }
 
   return (
     <>
@@ -36,13 +42,12 @@ export function DocumentList({ focusWhenEmpty }: Props) {
         renderHeading={({ folder }, previous) =>
           folder !== null &&
           folder !== previous?.folder && (
-            <FolderHeading
-              folder={folder}
-              documentIds={items.filter((item) => item.folder === folder).map(({ id }) => id)}
-            />
+            <FolderHeading folder={folder} documentIds={folderIds.get(folder) ?? []} />
           )
         }
-        renderMenuItems={(targets) => <MoveToFolderItems items={targets} folders={folders} />}
+        renderMenuItems={(targets) => (
+          <MoveToFolderItems items={targets} folders={[...folderIds.keys()]} />
+        )}
       />
       <FolderDialog />
     </>
