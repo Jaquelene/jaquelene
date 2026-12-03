@@ -12,7 +12,7 @@ import { AgentConversation, useAgentChat } from "#renderer/agent/agent-conversat
 import { agentPanel, changeAgentPanel } from "#renderer/agent/agent-panel-state.ts";
 import type { ComposerHandle } from "#renderer/chats/composer.tsx";
 import { useStore } from "#renderer/store.ts";
-import { escapeScope } from "#renderer/use-escape.ts";
+import { escapeScope, useEscape } from "#renderer/use-escape.ts";
 
 export function AgentPanel() {
   const { isOpen } = useStore(agentPanel);
@@ -27,6 +27,11 @@ function FloatingAgent({ isOpen }: { isOpen: boolean }) {
   const composer = useRef<ComposerHandle>(null);
   const navigate = useNavigate();
 
+  const isReplying = conversation?.messages.at(-1)?.status === "streaming";
+  const escapeAnchor = useEscape<HTMLElement>(() => {
+    if (isOpen && !isReplying) changeAgentPanel({ isOpen: false });
+  });
+
   useEffect(() => {
     if (isOpen) composer.current?.focus();
   }, [isOpen]);
@@ -38,11 +43,12 @@ function FloatingAgent({ isOpen }: { isOpen: boolean }) {
 
   return (
     <section
+      ref={escapeAnchor}
       {...escapeScope}
       aria-label="Agent"
       inert={!isOpen}
       data-closed={isOpen ? undefined : ""}
-      className="surface-overlay absolute right-2 bottom-2 z-10 flex h-[min(40rem,calc(100%-4rem))] w-96 max-w-[calc(100%-1rem)] origin-bottom-right flex-col overflow-hidden rounded-xl transition-[opacity,scale,display] transition-discrete duration-150 ease-out starting:scale-95 starting:opacity-0 data-closed:hidden data-closed:scale-95 data-closed:opacity-0"
+      className="surface-overlay absolute right-2 bottom-10 z-10 flex h-[min(40rem,calc(100%-6rem))] w-96 max-w-[calc(100%-1rem)] origin-bottom-right flex-col overflow-hidden rounded-xl transition-[opacity,scale,display] transition-discrete duration-150 ease-out starting:scale-95 starting:opacity-0 data-closed:hidden data-closed:scale-95 data-closed:opacity-0"
     >
       <header className="flex h-11 shrink-0 items-center gap-1 border-b border-line pr-1.5 pl-3.5">
         <h2 className="min-w-0 flex-1 truncate font-medium">

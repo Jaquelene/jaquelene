@@ -1,5 +1,6 @@
 import BookOpen01Icon from "@hugeicons-pro/core-stroke-rounded/BookOpen01Icon";
 import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
+import Navigation03Icon from "@hugeicons-pro/core-stroke-rounded/Navigation03Icon";
 import PanelLeftIcon from "@hugeicons-pro/core-stroke-rounded/PanelLeftIcon";
 import Settings01Icon from "@hugeicons-pro/core-stroke-rounded/Settings01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -58,12 +59,13 @@ export function AppShell() {
             <Nav.Root aria-label="App" className="flex">
               <SectionLink to="/settings" label="Settings" icon={Settings01Icon} />
               <SectionLink to="/library" label="Library" icon={BookOpen01Icon} />
+              <SectionLink to="/agent" label="Agent" icon={Navigation03Icon} />
             </Nav.Root>
             <UpdateButton />
           </Shell.SidebarFooter>
         </Shell.Sidebar>
-        <Shell.Column>
-          <Shell.Panel className="relative mb-0">
+        <Shell.Column className="relative">
+          <Shell.Panel className="mb-0">
             <Shell.PanelHeader>
               <Tooltip.Root>
                 <Tooltip.Trigger
@@ -87,11 +89,11 @@ export function AppShell() {
             <Shell.PanelContent>
               <Outlet />
             </Shell.PanelContent>
-            <AgentPanel />
           </Shell.Panel>
           <Shell.Footer>
             <AgentButton />
           </Shell.Footer>
+          <AgentPanel />
         </Shell.Column>
       </Shell.Root>
       <CommandPalette />
