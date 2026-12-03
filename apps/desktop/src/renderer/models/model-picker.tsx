@@ -52,7 +52,7 @@ function SelectedModel({ option: { model, choice } }: { option: ModelOption }) {
     <>
       <BrandLogo brand={model.maker} />
       <span className="truncate">{model.name}</span>
-      {choice.effort && <span className="shrink-0">{effortLabels[choice.effort]}</span>}
+      {choice.effort && <span className="shrink-0 opacity-60">{effortLabels[choice.effort]}</span>}
     </>
   );
 }
