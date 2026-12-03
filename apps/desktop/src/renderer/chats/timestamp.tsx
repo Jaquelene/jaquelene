@@ -8,20 +8,23 @@ export const fullTime = new Intl.DateTimeFormat(undefined, {
   timeStyle: "short",
 });
 export const clockTime = new Intl.DateTimeFormat(undefined, { timeStyle: "medium" });
-const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
-const dayFormat = new Intl.DateTimeFormat(undefined, {
+const todayTime = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
+const thisYearTime = new Intl.DateTimeFormat(undefined, {
   month: "short",
   day: "numeric",
   hour: "numeric",
   minute: "2-digit",
 });
-const yearFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+const pastYearTime = new Intl.DateTimeFormat(undefined, {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
 
 export function useShortTime(at: number) {
   const now = new Date(useStore(minuteClock));
   const date = new Date(at);
-  if (date.toDateString() === now.toDateString()) return timeFormat.format(date);
-  return (date.getFullYear() === now.getFullYear() ? dayFormat : yearFormat).format(date);
+  if (date.toDateString() === now.toDateString()) return todayTime.format(date);
+  return (date.getFullYear() === now.getFullYear() ? thisYearTime : pastYearTime).format(date);
 }
 
 interface Props {
