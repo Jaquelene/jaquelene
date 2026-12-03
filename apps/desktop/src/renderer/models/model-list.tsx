@@ -106,7 +106,7 @@ export function ModelList({
         aria-expanded
         aria-controls={listId}
         aria-activedescendant={highlightedOption && getOptionId(highlightedIndex)}
-        className="h-10 shrink-0 appearance-none border-b border-edge bg-transparent px-3.5 outline-none placeholder:text-muted"
+        className="h-10 shrink-0 appearance-none border-b border-edge bg-transparent px-3.5 outline-none"
         placeholder={`Search ${name}…`}
         value={search}
         onChange={(event) => changeSearch(event.currentTarget.value)}

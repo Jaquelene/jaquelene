@@ -1,8 +1,8 @@
 import { EditorState, Prec, Text, Transaction, type TransactionSpec } from "@codemirror/state";
 import { type Command, EditorView, keymap } from "@codemirror/view";
+import { caretOf } from "#markdown/editor/caret.ts";
 import {
   caretBlock,
-  caretOf,
   embedAround,
   type EmbedLine,
   type EmbedsField,

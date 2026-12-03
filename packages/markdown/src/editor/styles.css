@@ -29,7 +29,11 @@
   }
 
   & .cm-editor .cm-placeholder {
-    color: var(--markdown-editor-placeholder, var(--color-muted));
+    @apply text-placeholder;
+  }
+
+  &[data-variant="document"] .cm-editor:not(.cm-focused) .cm-placeholder {
+    visibility: hidden;
   }
 
   & .md-link,
