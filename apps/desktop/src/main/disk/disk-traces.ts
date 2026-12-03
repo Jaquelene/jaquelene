@@ -26,7 +26,6 @@ const measureInterval = "10 seconds";
 const tableKinds: Record<string, DiskTraceKind | "chats"> = {
   agent_context: "agent",
   assets: "images",
-  asset_references: "images",
   chats: "chats",
   messages: "chats",
   events: "chats",

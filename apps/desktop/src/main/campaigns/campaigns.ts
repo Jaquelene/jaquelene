@@ -4,7 +4,6 @@ import { SqlClient } from "effect/sql";
 import type { CampaignDocumentRole, CampaignSetup, DocumentSlot } from "#bridge/campaigns.ts";
 import type { Chat } from "#bridge/chats.ts";
 import { createDocumentLinkReplacer } from "#bridge/documents.ts";
-import { Assets } from "#main/assets/assets.ts";
 import { type CampaignDocument, CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { Chats } from "#main/chats/chats.ts";
@@ -29,28 +28,18 @@ export class Campaigns extends Context.Service<
   Campaigns,
   {
     readonly start: (title: string, setup: CampaignSetup) => Effect.Effect<Chat>;
-    readonly setCover: (chatId: string, assetId: string | null) => Effect.Effect<void>;
     readonly addDocument: (chatId: string, documentId: string) => Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/Campaigns") {
   static readonly layer = Layer.effect(Campaigns)(
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
-      const assets = yield* Assets;
       const campaignStore = yield* CampaignStore;
       const chats = yield* Chats;
       const chatStore = yield* ChatStore;
       const documentStore = yield* DocumentStore;
 
       return Campaigns.of({
-        setCover: (chatId, assetId) =>
-          campaignStore
-            .setCover(chatId, assetId)
-            .pipe(
-              Effect.andThen(assets.setReferences(chatId, assetId === null ? [] : [assetId])),
-              sql.withTransaction,
-              runQuery,
-            ),
         addDocument: Effect.fnUntraced(function* (chatId, documentId) {
           const presentIds = (yield* campaignStore.documentSummaries(chatId)).map(({ id }) => id);
           const newDocuments = yield* documentStore.followLinks([documentId], presentIds);

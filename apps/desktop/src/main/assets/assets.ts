@@ -1,19 +1,20 @@
 import { createHash } from "node:crypto";
 import { rm, stat } from "node:fs/promises";
 import path from "node:path";
-import { normalizeImage } from "@jaquelene/imaging";
+import { createRenditionCache, normalizeImage } from "@jaquelene/imaging";
 import { Context, Duration, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { Asset, maxAssetBytes, UnsupportedAsset } from "#bridge/assets.ts";
 import { listFiles } from "#main/disk/files.ts";
 import { logFailure } from "#main/log.ts";
-import { dataPath, readDataFile, writeDataFile } from "#main/storage/data-file.ts";
+import { dataPath, readDataFile, removeDataFile, writeDataFile } from "#main/storage/data-file.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 import { nullIfMissing, tryStorage } from "#main/storage/storage-error.ts";
 import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 
 export const assetDirectory = "assets";
 const strayGrace = Duration.toMillis("1 day");
+const renditionCacheLimit = 1024 ** 3;
 
 function assetFile(assetId: string) {
   return path.join(assetDirectory, assetId);
@@ -42,10 +43,9 @@ export class Assets extends Context.Service<
     readonly changes: Stream.Stream<ReadonlyArray<Asset>>;
     readonly add: (bytes: Uint8Array, name: string) => Effect.Effect<string, UnsupportedAsset>;
     readonly read: (assetId: string) => Effect.Effect<StoredAsset | null>;
-    readonly setReferences: (
-      ownerId: string,
-      assetIds: ReadonlyArray<string>,
-    ) => Effect.Effect<void>;
+    readonly readRendition: (assetId: string, size: number) => Effect.Effect<Buffer | null>;
+    readonly rename: (assetId: string, name: string) => Effect.Effect<void>;
+    readonly delete: (assetIds: ReadonlyArray<string>) => Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/Assets") {
   static readonly layer = Layer.effect(Assets)(
@@ -59,6 +59,11 @@ export class Assets extends Context.Service<
       });
 
       const changeCount = yield* SubscriptionRef.make(0);
+      const announceChange = SubscriptionRef.update(changeCount, (count) => count + 1);
+      const renditions = createRenditionCache({
+        directory: dataPath("ImageCache"),
+        limitBytes: renditionCacheLimit,
+      });
 
       const findAssets = SqlSchema.findAll({
         Request: Schema.Void,
@@ -76,7 +81,20 @@ export class Assets extends Context.Service<
         Effect.catch((error) => logFailure("Couldn't remove leftover image files", error)),
       );
 
-      yield* Effect.forkScoped(removeStrayFiles);
+      const pruneRenditions = Effect.tryPromise(renditions.prune).pipe(
+        Effect.catch((error) => logFailure("Couldn't prune the image cache", error)),
+      );
+
+      yield* Effect.forkScoped(Effect.andThen(removeStrayFiles, pruneRenditions));
+
+      const read = Effect.fnUntraced(function* (assetId: string) {
+        const [stored] = yield* runQuery(findMime(assetId));
+        if (!stored) return null;
+        const data = yield* Effect.orElseSucceed(readDataFile(assetFile(assetId)), () => null);
+        return data && { mime: stored.mime, data };
+      });
+
+      const runPromise = Effect.runPromiseWith(yield* Effect.context());
 
       return Assets.of({
         changes: SubscriptionRef.changes(changeCount).pipe(
@@ -93,27 +111,38 @@ export class Assets extends Context.Service<
             INSERT INTO assets ${sql.insert({ id, name, mime, width, height, createdAt: Date.now() })}
             ON CONFLICT (id) DO UPDATE SET created_at = excluded.created_at
           `);
-          yield* SubscriptionRef.update(changeCount, (count) => count + 1);
+          yield* announceChange;
           return id;
         }),
-        read: Effect.fnUntraced(function* (assetId) {
-          const [stored] = yield* runQuery(findMime(assetId));
-          if (!stored) return null;
-          const data = yield* Effect.orElseSucceed(readDataFile(assetFile(assetId)), () => null);
-          return data && { mime: stored.mime, data };
+        read,
+        readRendition: (assetId, size) =>
+          Effect.promise(() =>
+            renditions
+              .resolve(assetId, size, () =>
+                runPromise(read(assetId)).then((asset) => asset?.data ?? null),
+              )
+              .catch(() => null),
+          ),
+        rename: (assetId, name) =>
+          sql`UPDATE assets SET name = ${name} WHERE id = ${assetId}`.pipe(
+            Effect.andThen(announceChange),
+            runQuery,
+          ),
+        delete: Effect.fnUntraced(function* (assetIds) {
+          yield* runQuery(sql`DELETE FROM assets WHERE ${sql.in("id", assetIds)}`);
+          yield* announceChange;
+          yield* Effect.forEach(
+            assetIds,
+            (assetId) =>
+              Effect.andThen(
+                removeDataFile(assetFile(assetId)).pipe(
+                  Effect.catch((error) => logFailure("Couldn't remove an image file", error)),
+                ),
+                Effect.promise(() => renditions.forget(assetId)),
+              ),
+            { discard: true },
+          );
         }),
-        setReferences: (ownerId, assetIds) =>
-          Effect.gen(function* () {
-            yield* sql`DELETE FROM asset_references WHERE owner_id = ${ownerId}`;
-            yield* Effect.forEach(
-              new Set(assetIds),
-              (assetId) => sql`
-                INSERT INTO asset_references (owner_id, asset_id)
-                SELECT ${ownerId}, id FROM assets WHERE id = ${assetId}
-              `,
-              { discard: true },
-            );
-          }).pipe(sql.withTransaction, runQuery),
       });
     }),
   );

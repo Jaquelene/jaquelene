@@ -43,6 +43,7 @@ export class CampaignStore extends Context.Service<
     readonly setNarrator: (chatId: string, narratorId: string | null) => Effect.Effect<void>;
     readonly covers: Stream.Stream<CampaignCovers>;
     readonly setCover: (chatId: string, assetId: string | null) => Effect.Effect<void>;
+    readonly removeCovers: (assetIds: ReadonlyArray<string>) => Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/CampaignStore") {
   static readonly layer = Layer.effect(CampaignStore)(
@@ -168,6 +169,11 @@ export class CampaignStore extends Context.Service<
                 ON CONFLICT (chat_id) DO UPDATE SET asset_id = excluded.asset_id
               `
           ).pipe(Effect.andThen(announce(coverCount)), runQuery),
+        removeCovers: (assetIds) =>
+          sql`DELETE FROM campaign_covers WHERE ${sql.in("asset_id", assetIds)}`.pipe(
+            Effect.andThen(announce(coverCount)),
+            runQuery,
+          ),
         setups: runQuery(findSetups(undefined)),
         documents: (chatId) => runQuery(findDocuments(chatId)),
         documentSummaries,

@@ -332,6 +332,10 @@ const migrations = Migrator.fromRecord({
     yield* sql`ALTER TABLE messages ADD COLUMN ended_at INTEGER`;
     yield* sql`ALTER TABLE messages ADD COLUMN waited_ms INTEGER NOT NULL DEFAULT 0`;
   }),
+  "0017_drop_asset_references": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`DROP TABLE asset_references`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

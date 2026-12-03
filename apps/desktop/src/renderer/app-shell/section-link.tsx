@@ -7,7 +7,7 @@ import { Link, useMatchRoute } from "@tanstack/react-router";
 import { back, ReturnLink } from "#renderer/app-shell/back-link.tsx";
 
 interface Props {
-  to: "/agent" | "/library" | "/settings";
+  to: "/agent" | "/images" | "/library" | "/settings";
   label: string;
   icon: IconSvgElement;
   shortcut?: Shortcut;

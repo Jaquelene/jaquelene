@@ -1,7 +1,7 @@
 import FolderOpenIcon from "@hugeicons-pro/core-stroke-rounded/FolderOpenIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { insertEmbeds, type Trigger } from "@jaquelene/markdown/editor";
-import { assets, assetUrl, importImages } from "#renderer/assets/assets.ts";
+import { assets, assetUrl, getImageName, importImages } from "#renderer/assets/assets.ts";
 import { toImageLink } from "#renderer/editor/image-embeds.tsx";
 import { type Choice, TriggerMenu } from "#renderer/editor/trigger-menu.tsx";
 import { search } from "#renderer/search.ts";
@@ -17,11 +17,11 @@ async function importEmbeds() {
 export function ImageMenu({ trigger }: { trigger: Trigger }) {
   const images = useStore(assets) ?? [];
   const matches = search(
-    images.map((image) => ({ ...image, label: image.name })),
+    images.map((image) => ({ ...image, label: getImageName(image) })),
     trigger.query.trim(),
   ).map((image): Choice => ({
     id: image.id,
-    label: image.name,
+    label: image.label,
     icon: (
       <img
         src={assetUrl(image.id, thumbnailSize)}
