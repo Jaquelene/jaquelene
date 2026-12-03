@@ -15,6 +15,7 @@ import { ItemPage } from "#renderer/app-shell/item-page.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
 import {
   campaignDraft,
+  documentSteps,
   emptyCampaignDraft,
   fillSetup,
 } from "#renderer/campaigns/campaign-draft.ts";
@@ -22,24 +23,6 @@ import { CampaignName } from "#renderer/campaigns/campaign-name.tsx";
 import { DocumentStep } from "#renderer/campaigns/document-step.tsx";
 import { documents, loadDocumentSummaries, saveDocuments } from "#renderer/documents/documents.ts";
 import { useStore } from "#renderer/store.ts";
-
-const documentSteps = [
-  {
-    key: "worldId",
-    label: "World",
-    description: "Its people, places and rules",
-  },
-  {
-    key: "instructionsId",
-    label: "System instructions",
-    description: "How the AI should tell the story",
-  },
-  {
-    key: "openingId",
-    label: "Opening",
-    description: "What you read first, or skip it to start yourself",
-  },
-] as const;
 
 const steps = [{ key: "name", label: "Name" } as const, ...documentSteps];
 

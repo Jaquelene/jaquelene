@@ -8,6 +8,7 @@ export const CampaignSetup = Schema.Struct({
   instructionsId: Schema.NullOr(Schema.String),
 });
 export type CampaignSetup = typeof CampaignSetup.Type;
+export type CampaignSlot = keyof CampaignSetup;
 
 export class CampaignRpcs extends RpcGroup.make(
   Rpc.make("GetCampaignSetups", { success: Schema.Array(CampaignSetup) }),
