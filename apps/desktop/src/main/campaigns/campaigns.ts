@@ -40,7 +40,6 @@ export class Campaigns extends Context.Service<
 
       return Campaigns.of({
         start: Effect.fnUntraced(function* (title, setup) {
-          const { openingId } = setup;
           const chosenIds = slots.flatMap((slot) => setup[slot] ?? []);
           const included = yield* documentStore.followLinks(chosenIds);
           const missingId = chosenIds.find(
@@ -49,7 +48,7 @@ export class Campaigns extends Context.Service<
           if (missingId)
             return yield* Effect.die(new Error(`Document ${missingId} does not exist`));
 
-          const openingDocument = included.find(({ id }) => id === openingId);
+          const openingDocument = included.find(({ id }) => id === setup.openingId);
           const openingText = createDocumentLinkReplacer(included)(
             openingDocument?.text ?? "",
           ).trim();
