@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-type StopStatus = "idle" | "stopping" | "failed";
+export type StopStatus = "idle" | "stopping" | "failed";
 
 export function useStop(onStop: (() => Promise<unknown>) | undefined) {
   const [status, setStatus] = useState<StopStatus>("idle");

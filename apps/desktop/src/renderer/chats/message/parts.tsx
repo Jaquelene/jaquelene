@@ -1,0 +1,55 @@
+import { Markdown } from "@jaquelene/markdown";
+import { createContext, type ReactNode, use } from "react";
+import type { ChatMessage } from "#bridge/chats.ts";
+import { ReplyContent } from "#renderer/chats/message/reply.tsx";
+import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
+
+const MessageContext = createContext<ChatMessage | null>(null);
+
+function useMessage() {
+  const message = use(MessageContext);
+  if (!message) throw new Error("Message parts must be rendered inside Message.Root");
+  return message;
+}
+
+interface RootProps {
+  message: ChatMessage;
+  children: ReactNode;
+}
+
+export function Root({ message, children }: RootProps) {
+  return (
+    <MessageContext value={message}>
+      <div className={message.role === "user" ? "pb-chat-prompt" : "pb-chat-turn"}>
+        <div className="group/message relative">{children}</div>
+      </div>
+    </MessageContext>
+  );
+}
+
+export function Prompt() {
+  const { text } = useMessage();
+
+  return (
+    <div className="ml-auto w-fit max-w-[80%] rounded-2xl bg-bubble px-3.5 py-2 chat-text">
+      <Markdown text={text} renderLink={renderDocumentLink} />
+    </div>
+  );
+}
+
+export function Reply() {
+  const message = useMessage();
+  return <ReplyContent key={message.id} message={message} />;
+}
+
+export function Actions({ children }: { children: ReactNode }) {
+  const { role } = useMessage();
+
+  return (
+    <div
+      className={`absolute top-full right-0 pt-2 ${role === "user" ? "left-0 flex justify-end" : "-left-1"}`}
+    >
+      {children}
+    </div>
+  );
+}

@@ -12,7 +12,7 @@ import { useRevealedText } from "#renderer/chats/use-revealed-text.ts";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
 import { useStore } from "#renderer/store.ts";
 
-export function Reply({ message }: { message: ChatMessage }) {
+export function ReplyContent({ message }: { message: ChatMessage }) {
   const { id, status, text, error } = message;
   const thinking = useStore(showThinking) ? message.thinking : "";
   const isStreaming = status === "streaming";
