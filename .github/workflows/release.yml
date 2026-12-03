@@ -34,6 +34,8 @@ jobs:
         env:
           HUGEICONS_LICENSE_KEY: ${{ secrets.HUGEICONS_LICENSE_KEY }}
 
+      - run: bun install --frozen-lockfile --ignore-scripts --os=darwin --cpu='*'
+
       - run: sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain apps/desktop/build/certificate.pem
 
       - run: bun run package --publish always -c.forceCodeSigning=true

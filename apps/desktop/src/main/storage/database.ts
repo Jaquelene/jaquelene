@@ -188,6 +188,11 @@ const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE documents ADD COLUMN folder TEXT`;
   }),
+  "0007_asset_dimensions": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE assets ADD COLUMN width INTEGER NOT NULL DEFAULT 0`;
+    yield* sql`ALTER TABLE assets ADD COLUMN height INTEGER NOT NULL DEFAULT 0`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

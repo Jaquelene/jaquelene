@@ -27,6 +27,11 @@ export default defineConfig({
       main: {
         entry: "src/main/main.ts",
         onstart: launch,
+        vite: {
+          build: {
+            rolldownOptions: { external: ["sharp"] },
+          },
+        },
       },
       preload: {
         input: "src/preload/preload.ts",

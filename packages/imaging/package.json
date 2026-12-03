@@ -1,0 +1,11 @@
+{
+  "name": "@jaquelene/imaging",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/imaging.ts"
+  },
+  "dependencies": {
+    "sharp": "0.35.6"
+  }
+}

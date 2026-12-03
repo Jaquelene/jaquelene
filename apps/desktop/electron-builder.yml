@@ -4,6 +4,9 @@ directories:
 files:
   - dist/**
   - dist-electron/**
+asarUnpack:
+  - node_modules/sharp/**
+  - node_modules/@img/**
 extraResources:
   - from: ../../packages/ui/licenses
     to: licenses
