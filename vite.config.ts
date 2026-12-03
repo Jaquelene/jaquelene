@@ -21,6 +21,9 @@ function forbidImports(
 }
 
 export default defineConfig({
+  staged: {
+    "*": "vp check --fix",
+  },
   fmt: {
     ignorePatterns: ["AGENTS.md", "CHANGELOG.md"],
     experimentalSortImports: { newlinesBetween: false },
