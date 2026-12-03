@@ -6,34 +6,31 @@ import {
 } from "@jaquelene/openrouter/chat";
 import { Effect, Stream } from "effect";
 import { HttpClient } from "effect/http";
-import type { FailureReason } from "#bridge/usage.ts";
-import { type ChatProvider, ReplyError, type ReplyEvent } from "#main/providers/chat-provider.ts";
+import {
+  type ChatProvider,
+  makeReplyError,
+  ReplyError,
+  type ReplyEvent,
+  type ReplyFailure,
+  sharedFailures,
+} from "#main/providers/chat-provider.ts";
 import { makeOpenRouterModels } from "#main/providers/openrouter/models.ts";
 import { OpenRouter } from "#main/providers/openrouter/openrouter.ts";
 
-const errors: Record<ChatErrorReason, { reason: FailureReason; message: string }> = {
+const failures: Record<ChatErrorReason, ReplyFailure> = {
   InvalidKey: {
     reason: "setup",
     message: "OpenRouter doesn’t accept your key. Replace it in Settings › Providers.",
   },
   NoCredits: { reason: "limit", message: "Your OpenRouter account or key is out of credits." },
-  RateLimited: {
-    reason: "limit",
-    message: "You’ve sent too many messages. Wait a moment, then try again.",
-  },
+  RateLimited: sharedFailures.rateLimited,
   NoProvider: {
     reason: "setup",
     message: "No provider for this model is available with your privacy settings.",
   },
-  Unavailable: {
-    reason: "unavailable",
-    message: "This model is unavailable right now. Try again or choose another one.",
-  },
-  TooLong: {
-    reason: "tooLong",
-    message: "This campaign is too long for this model. Choose one with a larger context size.",
-  },
-  Blocked: { reason: "blocked", message: "This message or reply was blocked." },
+  Unavailable: sharedFailures.unavailable,
+  TooLong: sharedFailures.tooLong,
+  Blocked: sharedFailures.blocked,
   ConnectionFailed: { reason: "unavailable", message: "The connection to OpenRouter failed." },
   Failed: { reason: "other", message: "OpenRouter couldn’t finish this reply." },
 };
@@ -45,12 +42,11 @@ const reasonsWithDetail: ReadonlySet<ChatErrorReason> = new Set([
 ]);
 
 function toReplyError({ reason, detail }: ChatError) {
-  const { message, ...error } = errors[reason];
-  return new ReplyError({
-    ...error,
-    message:
-      detail && reasonsWithDetail.has(reason) ? `${message} OpenRouter says: ${detail}` : message,
-  });
+  return makeReplyError(
+    failures[reason],
+    "OpenRouter",
+    reasonsWithDetail.has(reason) ? detail : undefined,
+  );
 }
 
 function toReplyEvents<E, R>(chunks: Stream.Stream<ChatChunk, E, R>) {

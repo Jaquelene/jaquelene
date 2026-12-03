@@ -53,10 +53,33 @@ export type ReplyEvent =
     }
   | { readonly _tag: "Usage"; readonly usage: Usage };
 
-export class ReplyError extends Data.TaggedError("ReplyError")<{
+export interface ReplyFailure {
   readonly reason: FailureReason;
   readonly message: string;
-}> {}
+}
+
+export class ReplyError extends Data.TaggedError("ReplyError")<ReplyFailure> {}
+
+export const sharedFailures = {
+  rateLimited: {
+    reason: "limit",
+    message: "You’ve sent too many messages. Wait a moment, then try again.",
+  },
+  tooLong: {
+    reason: "tooLong",
+    message: "This campaign is too long for this model. Choose one with a larger context size.",
+  },
+  unavailable: {
+    reason: "unavailable",
+    message: "This model is unavailable right now. Try again or choose another one.",
+  },
+  blocked: { reason: "blocked", message: "This message or reply was blocked." },
+} satisfies Record<string, ReplyFailure>;
+
+export function makeReplyError(failure: ReplyFailure, source: string, detail?: string) {
+  const message = detail ? `${failure.message} ${source} says: ${detail}` : failure.message;
+  return new ReplyError({ ...failure, message });
+}
 
 const unexpectedError = new ReplyError({ reason: "other", message: "Something went wrong." });
 
