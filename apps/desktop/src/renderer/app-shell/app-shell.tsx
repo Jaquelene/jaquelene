@@ -8,7 +8,8 @@ import { Nav } from "@jaquelene/ui/nav";
 import { Shell } from "@jaquelene/ui/shell";
 import { Toaster } from "@jaquelene/ui/toast";
 import { Tooltip } from "@jaquelene/ui/tooltip";
-import { Outlet, useMatches } from "@tanstack/react-router";
+import { Outlet, rootRouteId, useMatches } from "@tanstack/react-router";
+import { useReturnOnEscape } from "#renderer/app-shell/back-link.tsx";
 import { HistoryControls } from "#renderer/app-shell/history-controls.tsx";
 import { PageTitle } from "#renderer/app-shell/page-title.tsx";
 import { findSection } from "#renderer/app-shell/section.ts";
@@ -36,6 +37,7 @@ export function AppShell() {
   useSettingsShortcut();
   const sidebar = useSidebar();
   const section = useMatches({ select: findSection });
+  useReturnOnEscape(section?.routeId !== rootRouteId);
 
   return (
     <Tooltip.Provider>
