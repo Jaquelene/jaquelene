@@ -12,6 +12,7 @@ const completed = {
   status: "complete",
   steps: [],
   error: null,
+  createdAt: 0,
 } as const;
 
 const prompt: ChatMessage = {

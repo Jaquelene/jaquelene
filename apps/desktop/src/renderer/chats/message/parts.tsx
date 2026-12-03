@@ -1,7 +1,11 @@
+import Copy01Icon from "@hugeicons-pro/core-stroke-rounded/Copy01Icon";
+import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
 import { Markdown } from "@jaquelene/markdown";
-import { createContext, type ReactNode, use } from "react";
+import { createContext, type ReactNode, use, useEffect, useState } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
+import { ActionButton } from "#renderer/chats/message/action-button.tsx";
 import { ReplyContent } from "#renderer/chats/message/reply.tsx";
+import { fullTime, Timestamp, useShortTime } from "#renderer/chats/timestamp.tsx";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
 
 const MessageContext = createContext<ChatMessage | null>(null);
@@ -43,13 +47,59 @@ export function Reply() {
 }
 
 export function Actions({ children }: { children: ReactNode }) {
-  const { role } = useMessage();
+  const { role, status } = useMessage();
 
   return (
-    <div
-      className={`absolute top-full right-0 pt-2 ${role === "user" ? "left-0 flex justify-end" : "-left-1"}`}
+    status !== "streaming" && (
+      <div
+        className={`absolute top-full right-0 pt-2 ${role === "user" ? "left-0 flex justify-end" : "-left-1"}`}
+      >
+        <div className="flex items-center gap-1 text-muted opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100">
+          {children}
+        </div>
+      </div>
+    )
+  );
+}
+
+const copiedFor = 1500;
+
+export function Copy() {
+  const { text } = useMessage();
+  const [isCopied, setIsCopied] = useState(false);
+
+  useEffect(() => {
+    if (!isCopied) return;
+    const timer = setTimeout(() => setIsCopied(false), copiedFor);
+    return () => clearTimeout(timer);
+  }, [isCopied]);
+
+  async function copy() {
+    await navigator.clipboard.writeText(text);
+    setIsCopied(true);
+  }
+
+  return (
+    text !== "" && (
+      <ActionButton
+        label={isCopied ? "Copied" : "Copy"}
+        icon={isCopied ? Tick02Icon : Copy01Icon}
+        onClick={copy}
+      />
+    )
+  );
+}
+
+export function Time() {
+  const { createdAt } = useMessage();
+
+  return (
+    <Timestamp
+      at={createdAt}
+      tooltip={fullTime.format(createdAt)}
+      className="px-1 text-xs tabular-nums"
     >
-      {children}
-    </div>
+      {useShortTime(createdAt)}
+    </Timestamp>
   );
 }
