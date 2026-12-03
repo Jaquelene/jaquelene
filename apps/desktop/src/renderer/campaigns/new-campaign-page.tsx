@@ -21,27 +21,24 @@ import {
 } from "#renderer/campaigns/campaign-draft.ts";
 import { CampaignName } from "#renderer/campaigns/campaign-name.tsx";
 import { campaignLink } from "#renderer/campaigns/campaigns.ts";
-import { DocumentStep } from "#renderer/campaigns/document-step.tsx";
+import { DocumentPicker } from "#renderer/campaigns/document-picker.tsx";
 import { documents, loadDocumentSummaries, saveDocuments } from "#renderer/documents/documents.ts";
-import { NarratorPicker } from "#renderer/narrators/narrator-picker.tsx";
-import { narrators } from "#renderer/narrators/narrators.ts";
 import { useStore } from "#renderer/store.ts";
 
 const steps = [{ key: "name", label: "Name" } as const, ...setupSteps];
 
-function collectIds(...lists: readonly (readonly { id: string }[])[]) {
-  return new Set(lists.flat().map(({ id }) => id));
+function collectIds(summaries: readonly { id: string }[]) {
+  return new Set(summaries.map(({ id }) => id));
 }
 
 export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignSetup[] }) {
   const navigate = useNavigate();
   const draft = useStore(campaignDraft);
   const allDocuments = useStore(documents) ?? [];
-  const allNarrators = useStore(narrators) ?? [];
   const [isStarting, setIsStarting] = useState(false);
   const nextButton = useRef<HTMLButtonElement>(null);
 
-  const setup = fillSetup(draft, pastSetups, collectIds(allDocuments, allNarrators));
+  const setup = fillSetup(draft, pastSetups, collectIds(allDocuments));
   const chosenIds = Object.values(setup);
   const isNaming = draft.step === "name";
   const openSetupStep = setupSteps.find(({ key }) => key === draft.step);
@@ -76,11 +73,7 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
     try {
       await saveDocuments();
       const savedDocuments = await loadDocumentSummaries();
-      const savedSetup = fillSetup(
-        campaignDraft.get(),
-        pastSetups,
-        collectIds(savedDocuments, narrators.get() ?? []),
-      );
+      const savedSetup = fillSetup(campaignDraft.get(), pastSetups, collectIds(savedDocuments));
       const { id: campaignId } = await callBackend((backend) =>
         backend.StartCampaign({ ...savedSetup, title }),
       );
@@ -110,23 +103,14 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
                     <div>{setupStep.label}</div>
                     <Item.Description>{setupStep.description}</Item.Description>
                   </Item.Content>
-                  {setupStep.key === "narratorId" ? (
-                    <NarratorPicker
-                      key={setupStep.key}
-                      label={setupStep.label}
-                      selectedId={setup.narratorId}
-                      onSelect={(narratorId) => update({ narratorId })}
-                    />
-                  ) : (
-                    <DocumentStep
-                      key={setupStep.key}
-                      label={setupStep.label}
-                      selected={allDocuments.find(({ id }) => id === setup[setupStep.key])}
-                      documents={allDocuments.filter(({ id }) => !chosenIds.includes(id))}
-                      usedIds={new Set(pastSetups.map((past) => past[setupStep.key]))}
-                      onSelect={(documentId) => update({ [setupStep.key]: documentId })}
-                    />
-                  )}
+                  <DocumentPicker
+                    key={setupStep.key}
+                    label={setupStep.label}
+                    selected={allDocuments.find(({ id }) => id === setup[setupStep.key])}
+                    documents={allDocuments.filter(({ id }) => !chosenIds.includes(id))}
+                    usedIds={new Set(pastSetups.map((past) => past[setupStep.key]))}
+                    onSelect={(documentId) => update({ [setupStep.key]: documentId })}
+                  />
                 </Item.Root>
               </Item.Group>
             </div>

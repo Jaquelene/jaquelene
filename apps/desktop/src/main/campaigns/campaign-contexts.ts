@@ -16,7 +16,7 @@ export const makeCampaignContexts = Effect.gen(function* () {
     ]);
     const narrator = yield* campaignStore.narrator(chatId);
     return {
-      background: buildBackground(narrator?.instructions ?? "", campaignDocuments, replaceLinks),
+      background: buildBackground(narrator?.text ?? "", campaignDocuments, replaceLinks),
       replaceLinks,
     };
   });

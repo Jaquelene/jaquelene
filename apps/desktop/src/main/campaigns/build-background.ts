@@ -13,5 +13,7 @@ export function buildBackground(
     const body = text === "" ? [] : [formatDocument(name, text)];
     return document.role === "pc" ? [`The user plays ${name}.`, ...body] : body;
   });
-  return [instructions.trim(), ...knowledge].filter((part) => part !== "").join("\n\n");
+  return [replaceLinks(instructions).trim(), ...knowledge]
+    .filter((part) => part !== "")
+    .join("\n\n");
 }
