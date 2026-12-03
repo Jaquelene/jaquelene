@@ -1,6 +1,6 @@
 import type { ImageGenerator } from "@jaquelene/image-generation";
-import { Cause, Context, Data, Exit, type Stream } from "effect";
-import type { ModelChoice, ModelsState, ProviderId } from "#bridge/providers.ts";
+import { Cause, Context, Data, type Effect, Exit, type Stream } from "effect";
+import type { ModelChoice, ModelsState, ProviderId, ProviderKind } from "#bridge/providers.ts";
 import type { FailureReason } from "#bridge/usage.ts";
 import type { Usage } from "#main/usage/usage-store.ts";
 
@@ -40,6 +40,7 @@ export interface ReplyRequest extends Pick<ModelChoice, "model" | "effort"> {
   readonly messageId: string;
   readonly messages: ReadonlyArray<RequestMessage>;
   readonly tools: ToolSet | null;
+  readonly session: { readonly seed: Effect.Effect<ReadonlyArray<RequestMessage>> } | null;
 }
 
 export type ReplyEvent =
@@ -104,7 +105,7 @@ export function getReplyResult(exit: Exit.Exit<unknown, unknown>): ReplyResult {
 
 export interface ChatProvider {
   readonly name: string;
-  readonly kind: "stateless" | "session";
+  readonly kind: ProviderKind;
   readonly models: Stream.Stream<ModelsState>;
   readonly reply: (request: ReplyRequest) => Stream.Stream<ReplyEvent, ReplyError>;
   readonly images?: ImageGenerator;

@@ -13,7 +13,10 @@ export interface ChatMessage {
 }
 
 export interface ChatRequest {
-  readonly conversationId: string;
+  readonly conversation: {
+    readonly id: string;
+    readonly seed: Effect.Effect<Pick<ChatRequest, "instructions" | "messages">>;
+  } | null;
   readonly model: string;
   readonly effort: string | null;
   readonly instructions: string;
@@ -124,8 +127,8 @@ export function makeStreamChat(options: ClaudeOptions) {
 
   const open = (request: ChatRequest, history: ReadonlyArray<ChatMessage>) =>
     Effect.gen(function* () {
-      const known = take(request.conversationId);
-      const { instructions, toolServer } = request;
+      const { conversation, instructions, toolServer } = request;
+      const known = conversation && take(conversation.id);
       if (
         known?.instructions === instructions &&
         known.session.setup.toolServer?.url === toolServer?.url &&
@@ -134,8 +137,9 @@ export function makeStreamChat(options: ClaudeOptions) {
         return known;
       }
       if (known) yield* known.session.close;
+      const seed = conversation ? yield* conversation.seed : request;
       const session = openSession(options, yield* findExecutable(options), {
-        instructions: withHistory(instructions, history),
+        instructions: withHistory(seed.instructions, seed.messages.slice(0, -1)),
         toolServer,
       });
       const account = yield* session.account.pipe(Effect.onError(() => session.close));
@@ -169,8 +173,8 @@ export function makeStreamChat(options: ClaudeOptions) {
         let isComplete = false;
 
         yield* Effect.addFinalizer(() =>
-          isComplete
-            ? keep(request.conversationId, {
+          isComplete && request.conversation
+            ? keep(request.conversation.id, {
                 session,
                 instructions: request.instructions,
                 history: [...request.messages, { role: "assistant", text: reply }],

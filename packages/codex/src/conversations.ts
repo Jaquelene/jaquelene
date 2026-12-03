@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import type { ChatRequest } from "./chat.ts";
 import type { Connection } from "./connection.ts";
 import { closeThread, startThread } from "./threads.ts";
 import { type ChatUsage, noUsage } from "./usage.ts";
@@ -75,18 +76,11 @@ export function makeConversations() {
 
   const open = Effect.fnUntraced(function* (
     connection: Connection,
-    {
-      conversationId,
-      model,
-      instructions,
-      toolServer,
-    }: Pick<Conversation, "instructions" | "toolServer"> & {
-      conversationId: string;
-      model: string;
-    },
+    request: ChatRequest,
     history: ReadonlyArray<ChatMessage>,
   ) {
-    const known = take(conversationId);
+    const { conversation, model, instructions, toolServer } = request;
+    const known = conversation && take(conversation.id);
     if (
       known?.connection === connection &&
       known.instructions === instructions &&
@@ -96,14 +90,16 @@ export function makeConversations() {
       return { threadId: known.threadId, totals: known.totals };
     }
     if (known) yield* close(known);
+    const seed = conversation ? yield* conversation.seed : request;
+    const seeded = seed.messages.slice(0, -1);
     const threadId = yield* startThread(connection, {
       model,
-      instructions,
+      instructions: seed.instructions,
       config: toConfig(toolServer),
     });
-    if (history.length > 0) {
+    if (seeded.length > 0) {
       yield* connection
-        .request("thread/inject_items", { threadId, items: history.map(toItem) })
+        .request("thread/inject_items", { threadId, items: seeded.map(toItem) })
         .pipe(Effect.onError(() => closeThread(connection, threadId)));
     }
     return { threadId, totals: noUsage };

@@ -1,5 +1,4 @@
 import Analytics01Icon from "@hugeicons-pro/core-stroke-rounded/Analytics01Icon";
-import BookSearchIcon from "@hugeicons-pro/core-stroke-rounded/BookSearchIcon";
 import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
 import DashboardSpeed02Icon from "@hugeicons-pro/core-stroke-rounded/DashboardSpeed02Icon";
 import FoldVerticalIcon from "@hugeicons-pro/core-stroke-rounded/FoldVerticalIcon";
@@ -25,8 +24,7 @@ export const settingsSections = [
       { to: "/settings/providers", label: "Providers", icon: Plug01Icon },
       { to: "/settings/campaigns", label: "Campaigns", icon: CompassIcon },
       { to: "/settings/agent", label: "Agent", icon: Navigation03Icon },
-      { to: "/settings/compaction", label: "Compaction", icon: FoldVerticalIcon },
-      { to: "/settings/recall", label: "Recall", icon: BookSearchIcon },
+      { to: "/settings/context", label: "Context", icon: FoldVerticalIcon },
       { to: "/settings/usage", label: "Usage", icon: DashboardSpeed02Icon },
     ],
   },

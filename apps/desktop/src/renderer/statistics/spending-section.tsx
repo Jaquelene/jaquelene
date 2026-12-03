@@ -1,30 +1,42 @@
+import type { ReplyUsage } from "#bridge/usage.ts";
 import { type ChatUsage, formatUsageTotal } from "#renderer/chats/chat-usage.ts";
 import { StatisticRows } from "#renderer/statistics/statistics-page.tsx";
 import { useStore } from "#renderer/store.ts";
-import { formatCost, formatTokenCount } from "#renderer/usage/format-usage.ts";
+import { formatCost, formatCount, formatTokenCount } from "#renderer/usage/format-usage.ts";
 import { sum } from "#renderer/usage/sum.ts";
 
-export function SpendingSection({ usage }: { usage: ChatUsage }) {
-  const replies = useStore(usage) ?? [];
+function averageReplyCost(replies: readonly ReplyUsage[]) {
   const costs = new Map<string, number>();
-  for (const { kind, messageId, cost } of replies) {
-    if (kind === "reply" && cost !== null) costs.set(messageId, (costs.get(messageId) ?? 0) + cost);
+  for (const { messageId, cost } of replies) {
+    if (cost !== null) costs.set(messageId, (costs.get(messageId) ?? 0) + cost);
   }
-  const averageCost = costs.size === 0 ? "–" : formatCost(sum([...costs.values()]) / costs.size);
+  return costs.size === 0 ? "–" : formatCost(sum([...costs.values()]) / costs.size);
+}
+
+export function SpendingSection({ usage }: { usage: ChatUsage }) {
+  const records = useStore(usage) ?? [];
+  const replies = records.filter(({ kind }) => kind === "reply");
+  const images = records.filter(({ kind }) => kind === "image");
 
   return (
     <StatisticRows
       title="Spending"
       rows={[
-        { label: "Cost", value: formatUsageTotal(replies, "cost", formatCost) },
-        { label: "Average reply cost", value: averageCost },
+        { label: "Cost", value: formatUsageTotal(records, "cost", formatCost) },
+        { label: "Reply cost", value: formatUsageTotal(replies, "cost", formatCost) },
+        { label: "Average reply cost", value: averageReplyCost(replies) },
+        { label: "Image cost", value: formatUsageTotal(images, "cost", formatCost) },
+        {
+          label: "Images generated",
+          value: formatCount(images.filter(({ outcome }) => outcome === "complete").length),
+        },
         {
           label: "Input tokens",
-          value: formatUsageTotal(replies, "inputTokens", formatTokenCount),
+          value: formatUsageTotal(records, "inputTokens", formatTokenCount),
         },
         {
           label: "Output tokens",
-          value: formatUsageTotal(replies, "outputTokens", formatTokenCount),
+          value: formatUsageTotal(records, "outputTokens", formatTokenCount),
         },
       ]}
     />
