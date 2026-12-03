@@ -4,10 +4,12 @@
   "type": "module",
   "exports": {
     ".": "./src/image-generation.ts",
-    "./codex": "./src/codex.ts"
+    "./codex": "./src/codex.ts",
+    "./openrouter": "./src/openrouter.ts"
   },
   "dependencies": {
     "@jaquelene/codex": "workspace:*",
+    "@jaquelene/openrouter": "workspace:*",
     "effect": "catalog:"
   }
 }

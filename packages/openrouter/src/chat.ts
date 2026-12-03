@@ -1,62 +1,19 @@
-import { Data, Effect, Option, Schema, Stream } from "effect";
+import { Effect, Schema, Stream } from "effect";
 import { Sse } from "effect/encoding";
-import { HttpClientRequest, HttpClientResponse } from "effect/http";
-import type { Account } from "./account.ts";
+import { HttpClientRequest } from "effect/http";
+import { type Account, providerPreferences } from "./account.ts";
 import type { Effort } from "./effort.ts";
+import {
+  ApiError,
+  asRequestError,
+  failWithResponse,
+  RequestError,
+  type RequestErrorReason,
+  toRequestError,
+} from "./error.ts";
 import { optional } from "./optional.ts";
 import { send } from "./request.ts";
 import { ApiUsage, readUsage } from "./usage.ts";
-
-export type ChatErrorReason =
-  | "InvalidKey"
-  | "NoCredits"
-  | "RateLimited"
-  | "NoProvider"
-  | "Unavailable"
-  | "TooLong"
-  | "Blocked"
-  | "ConnectionFailed"
-  | "Failed";
-
-export class ChatError extends Data.TaggedError("ChatError")<{
-  readonly reason: ChatErrorReason;
-  readonly detail?: string;
-}> {}
-
-const reasonsByType: Partial<Record<string, ChatErrorReason>> = {
-  authentication: "InvalidKey",
-  payment_required: "NoCredits",
-  rate_limit_exceeded: "RateLimited",
-  not_found: "NoProvider",
-  provider_overloaded: "Unavailable",
-  provider_unavailable: "Unavailable",
-  timeout: "Unavailable",
-  context_length_exceeded: "TooLong",
-  payload_too_large: "TooLong",
-  permission_denied: "Blocked",
-  content_policy_violation: "Blocked",
-  refusal: "Blocked",
-};
-
-const reasonsByStatus: Partial<Record<string, ChatErrorReason>> = {
-  401: "InvalidKey",
-  402: "NoCredits",
-  403: "Blocked",
-  404: "NoProvider",
-  413: "TooLong",
-  429: "RateLimited",
-  502: "Unavailable",
-  503: "NoProvider",
-  504: "Unavailable",
-};
-
-const ApiError = Schema.Struct({
-  code: Schema.Union([Schema.Number, Schema.String]),
-  message: Schema.String,
-  metadata: optional(Schema.Struct({ error_type: optional(Schema.String) })),
-});
-
-const ErrorResponse = Schema.Struct({ error: ApiError });
 
 const ToolCallDelta = Schema.Struct({
   index: Schema.Number,
@@ -100,24 +57,7 @@ const Chunk = Schema.fromJsonString(
   }),
 );
 
-function toChatError({ code, message, metadata }: typeof ApiError.Type) {
-  return new ChatError({
-    reason: reasonsByType[metadata?.error_type ?? ""] ?? reasonsByStatus[code] ?? "Failed",
-    detail: message,
-  });
-}
-
-const failWithResponse = Effect.fnUntraced(function* (
-  response: HttpClientResponse.HttpClientResponse,
-) {
-  const body = yield* Effect.option(HttpClientResponse.schemaBodyJson(ErrorResponse)(response));
-  return yield* Option.match(body, {
-    onNone: () => new ChatError({ reason: reasonsByStatus[response.status] ?? "Failed" }),
-    onSome: ({ error }) => toChatError(error),
-  });
-});
-
-const reasonsByFinish: Partial<Record<string, ChatErrorReason>> = {
+const reasonsByFinish: Partial<Record<string, RequestErrorReason>> = {
   content_filter: "Blocked",
   error: "Failed",
 };
@@ -186,10 +126,7 @@ const openStream = Effect.fnUntraced(function* (request: ChatRequest) {
         ...(request.effort && { reasoning: { effort: request.effort } }),
         stream: true,
         plugins: [{ id: "context-compression", enabled: false }],
-        provider: {
-          data_collection: "deny",
-          ...(request.zeroDataRetention && { zdr: true }),
-        },
+        provider: providerPreferences(request),
       }),
     ),
     request.key,
@@ -199,7 +136,7 @@ const openStream = Effect.fnUntraced(function* (request: ChatRequest) {
 
 const readChunk = Effect.fnUntraced(function* (data: string) {
   const chunk = yield* Schema.decodeUnknownEffect(Chunk)(data);
-  if (chunk.error) return yield* toChatError(chunk.error);
+  if (chunk.error) return yield* toRequestError(chunk.error);
 
   const choice = chunk.choices?.[0];
   return {
@@ -236,7 +173,7 @@ export function streamChat(request: ChatRequest) {
     const toolCalls = new Map<number, ChatToolCall>();
     const checkFinish = Effect.suspend(() => {
       const reason = finishReason ? reasonsByFinish[finishReason] : "ConnectionFailed";
-      return reason ? new ChatError({ reason }) : Effect.void;
+      return reason ? new RequestError({ reason }) : Effect.void;
     });
     const finishToolCalls = Stream.suspend(() =>
       toolCalls.size > 0
@@ -263,12 +200,7 @@ export function streamChat(request: ChatRequest) {
       }),
       Stream.concat(finishToolCalls),
       Stream.concat(Stream.fromEffectDrain(checkFinish)),
-      Stream.mapError((error) => {
-        if (error._tag === "ChatError") return error;
-        return new ChatError({
-          reason: error._tag === "HttpClientError" ? "ConnectionFailed" : "Failed",
-        });
-      }),
+      Stream.mapError(asRequestError),
     );
   });
 }

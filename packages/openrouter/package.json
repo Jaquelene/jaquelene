@@ -5,6 +5,8 @@
   "exports": {
     "./account": "./src/account.ts",
     "./chat": "./src/chat.ts",
+    "./error": "./src/error.ts",
+    "./image": "./src/image.ts",
     "./key": "./src/key.ts",
     "./models": "./src/models.ts"
   },

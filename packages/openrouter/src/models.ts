@@ -2,9 +2,11 @@ import { Effect, Option, type Redacted, Schema } from "effect";
 import { HttpClientRequest, HttpClientResponse } from "effect/http";
 import type { Account } from "./account.ts";
 import { Effort } from "./effort.ts";
+import { asRequestError, failWithResponse } from "./error.ts";
 import { send } from "./request.ts";
 
 const chatEndpoint = "/api/v1/chat/completions";
+const imagesEndpoint = "/api/v1/images";
 const tokensPerPrice = 1_000_000;
 
 const makerIds: Partial<Record<string, string>> = {
@@ -43,10 +45,7 @@ const ApiModel = Schema.Struct({
   name: Schema.String,
   context_length: Schema.Number,
   endpoints: Schema.Array(Schema.String),
-  architecture: Schema.Struct({
-    input_modalities: Schema.Array(Schema.String),
-    output_modalities: Schema.Array(Schema.String),
-  }),
+  architecture: Schema.Struct({ input_modalities: Schema.Array(Schema.String) }),
   supported_parameters: Schema.Array(Schema.String),
   pricing: Schema.Struct({
     prompt: Schema.NumberFromString,
@@ -67,12 +66,12 @@ function choosesAnotherModel({ id, pricing }: typeof ApiModel.Type) {
   return id.startsWith("~") || id.startsWith("openrouter/") || pricing.prompt < 0;
 }
 
-function getCapabilities({ architecture, supported_parameters }: typeof ApiModel.Type) {
+function getCapabilities({ architecture, endpoints, supported_parameters }: typeof ApiModel.Type) {
   const supports: Record<Capability, boolean> = {
     vision: architecture.input_modalities.includes("image"),
     reasoning: supported_parameters.includes("reasoning"),
     tools: supported_parameters.includes("tools"),
-    imageGeneration: architecture.output_modalities.includes("image"),
+    imageGeneration: endpoints.includes(imagesEndpoint),
   };
   return capabilities.filter((capability) => supports[capability]);
 }
@@ -83,13 +82,12 @@ const fetchModels = Effect.fnUntraced(function* (
   key: Redacted.Redacted,
 ) {
   const response = yield* send(HttpClientRequest.get(path, { urlParams }), key);
-  const { data } = yield* HttpClientResponse.filterStatusOk(response).pipe(
-    Effect.flatMap(HttpClientResponse.schemaBodyJson(ModelsResponse)),
-  );
+  if (response.status !== 200) return yield* failWithResponse(response);
+  const { data } = yield* HttpClientResponse.schemaBodyJson(ModelsResponse)(response);
   return data.flatMap((model) => Option.toArray(decodeModel(model)));
 });
 
-export const listModels = Effect.fnUntraced(function* ({ key, zeroDataRetention }: Account) {
+const fetchAvailableModels = Effect.fnUntraced(function* ({ key, zeroDataRetention }: Account) {
   const [available, withoutRetention] = yield* Effect.all(
     [
       fetchModels("/models/user", { sort: "most-popular" }, key),
@@ -98,14 +96,15 @@ export const listModels = Effect.fnUntraced(function* ({ key, zeroDataRetention 
     { concurrency: "unbounded" },
   );
   const allowedIds = withoutRetention && new Set(withoutRetention.map(({ id }) => id));
+  return available.filter(
+    (model) => !choosesAnotherModel(model) && (!allowedIds || allowedIds.has(model.id)),
+  );
+}, Effect.timeout("30 seconds"));
 
+export const listModels = Effect.fnUntraced(function* (account: Account) {
+  const available = yield* fetchAvailableModels(account);
   return available
-    .filter(
-      (model) =>
-        model.endpoints.includes(chatEndpoint) &&
-        !choosesAnotherModel(model) &&
-        (!allowedIds || allowedIds.has(model.id)),
-    )
+    .filter(({ endpoints }) => endpoints.includes(chatEndpoint))
     .map((model): OpenRouterModel => ({
       id: model.id,
       ...splitName(model.id, model.name),
@@ -117,4 +116,9 @@ export const listModels = Effect.fnUntraced(function* ({ key, zeroDataRetention 
         model.reasoning?.supported_efforts?.includes(effort),
       ),
     }));
-}, Effect.timeout("30 seconds"));
+});
+
+export const canGenerateImages = Effect.fnUntraced(function* (account: Account, model: string) {
+  const available = yield* fetchAvailableModels(account);
+  return available.some(({ id, endpoints }) => id === model && endpoints.includes(imagesEndpoint));
+}, Effect.mapError(asRequestError));
