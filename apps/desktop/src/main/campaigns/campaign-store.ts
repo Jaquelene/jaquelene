@@ -7,7 +7,6 @@ import {
   CampaignSetup,
 } from "#bridge/campaigns.ts";
 import { Document } from "#bridge/documents.ts";
-import { Narrator } from "#bridge/narrators.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
 export const CampaignDocument = Schema.Struct({
@@ -38,7 +37,7 @@ export class CampaignStore extends Context.Service<
       setup: CampaignSetup,
       documents: ReadonlyArray<CampaignDocument>,
     ) => Effect.Effect<void>;
-    readonly narrator: (chatId: string) => Effect.Effect<Narrator | null>;
+    readonly narrator: (chatId: string) => Effect.Effect<Document | null>;
     readonly narratorChanges: (chatId: string) => Stream.Stream<string | null>;
     readonly setNarrator: (chatId: string, narratorId: string | null) => Effect.Effect<void>;
     readonly covers: Stream.Stream<CampaignCovers>;
@@ -92,10 +91,10 @@ export class CampaignStore extends Context.Service<
 
       const findNarrator = SqlSchema.findAll({
         Request: Schema.String,
-        Result: Narrator,
+        Result: Document,
         execute: (chatId) => sql`
-          SELECT narrators.id, narrators.name, narrators.instructions
-          FROM campaign_narrators JOIN narrators ON narrators.id = campaign_narrators.narrator_id
+          SELECT documents.id, documents.name, documents.text
+          FROM campaign_narrators JOIN documents ON documents.id = campaign_narrators.narrator_id
           WHERE campaign_narrators.chat_id = ${chatId}
         `,
       });

@@ -336,6 +336,46 @@ const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`DROP TABLE asset_references`;
   }),
+  "0018_narrator_documents": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const now = Date.now();
+    yield* sql`
+      UPDATE documents SET name = narrators.name, text = narrators.instructions, updated_at = ${now}
+      FROM narrators
+      WHERE narrators.id = documents.id
+        AND (documents.name <> narrators.name OR documents.text <> narrators.instructions)
+    `;
+    yield* sql`
+      INSERT INTO documents (id, name, text, updated_at)
+      SELECT id, name, instructions, ${now} FROM narrators
+      WHERE id NOT IN (SELECT id FROM documents)
+    `;
+    yield* sql`
+      CREATE TABLE new_campaign_narrators (
+        chat_id TEXT PRIMARY KEY REFERENCES chats (id) ON DELETE CASCADE,
+        narrator_id TEXT NOT NULL REFERENCES documents (id) ON DELETE CASCADE
+      )
+    `;
+    yield* sql`INSERT INTO new_campaign_narrators SELECT chat_id, narrator_id FROM campaign_narrators`;
+    yield* sql`DROP TABLE campaign_narrators`;
+    yield* sql`ALTER TABLE new_campaign_narrators RENAME TO campaign_narrators`;
+    yield* sql`
+      CREATE TABLE new_campaign_setups (
+        id INTEGER PRIMARY KEY,
+        world_id TEXT REFERENCES documents (id) ON DELETE SET NULL,
+        pc_id TEXT REFERENCES documents (id) ON DELETE SET NULL,
+        narrator_id TEXT REFERENCES documents (id) ON DELETE SET NULL,
+        opening_id TEXT REFERENCES documents (id) ON DELETE SET NULL
+      )
+    `;
+    yield* sql`
+      INSERT INTO new_campaign_setups (id, world_id, pc_id, narrator_id, opening_id)
+      SELECT id, world_id, pc_id, narrator_id, opening_id FROM campaign_setups
+    `;
+    yield* sql`DROP TABLE campaign_setups`;
+    yield* sql`ALTER TABLE new_campaign_setups RENAME TO campaign_setups`;
+    yield* sql`DROP TABLE narrators`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

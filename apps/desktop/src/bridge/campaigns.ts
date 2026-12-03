@@ -11,7 +11,6 @@ export const CampaignSetup = Schema.Struct({
 });
 export type CampaignSetup = typeof CampaignSetup.Type;
 export type CampaignSlot = keyof CampaignSetup;
-export type DocumentSlot = Exclude<CampaignSlot, "narratorId">;
 
 export const CampaignDocumentRole = Schema.Literals(["world", "pc", "linked"]);
 export type CampaignDocumentRole = typeof CampaignDocumentRole.Type;

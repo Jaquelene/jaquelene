@@ -4,42 +4,41 @@ import { Button } from "@jaquelene/ui/button";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { Item } from "@jaquelene/ui/item";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
-import { type ReactNode, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import type { FinalFocus } from "#renderer/final-focus.ts";
-
-interface Selected {
-  id: string;
-  name: string;
-}
+import {
+  type DocumentSummary,
+  getDocumentName,
+  type LibraryDocumentSummary,
+} from "#bridge/documents.ts";
+import { DocumentOptions } from "#renderer/campaigns/document-options.tsx";
+import { openDocumentDialog } from "#renderer/documents/document-dialog-state.ts";
+import { createDraftDocument, librarySource } from "#renderer/documents/documents.ts";
 
 interface Props {
   label: string;
-  selected: Selected | undefined;
-  hasOptions: boolean;
-  renderOptions: (choose: (id: string) => void) => ReactNode;
-  onEdit: (id: string, finalFocus: FinalFocus) => void;
-  onNew: (finalFocus: FinalFocus) => void;
-  onSelect: (id: string | null) => void;
+  selected: DocumentSummary | undefined;
+  documents: readonly LibraryDocumentSummary[];
+  usedIds?: ReadonlySet<string | null>;
+  onSelect: (documentId: string | null) => void;
 }
 
-export function SlotPicker({
+export function DocumentPicker({
   label,
   selected,
-  hasOptions,
-  renderOptions,
-  onEdit,
-  onNew,
+  documents,
+  usedIds = new Set(),
   onSelect,
 }: Props) {
   const [isChoosing, setIsChoosing] = useState(false);
   const mainControl = useRef<HTMLButtonElement>(null);
   const chooseButton = useRef<HTMLButtonElement>(null);
   const finalFocus = () => mainControl.current;
+  const selectedName = selected && getDocumentName(selected);
 
-  function choose(id: string) {
+  function choose(documentId: string) {
     setIsChoosing(false);
-    onSelect(id);
+    onSelect(documentId);
   }
 
   function clear() {
@@ -55,10 +54,10 @@ export function SlotPicker({
             ref={mainControl}
             variant="ghost"
             className="max-w-60 min-w-0"
-            aria-label={`Edit ${selected.name}`}
-            onClick={() => onEdit(selected.id, finalFocus)}
+            aria-label={`Edit ${selectedName}`}
+            onClick={() => void openDocumentDialog(librarySource, selected.id, finalFocus)}
           >
-            <span className="truncate">{selected.name}</span>
+            <span className="truncate">{selectedName}</span>
           </Button>
           <TooltipButton label="Clear" onClick={clear}>
             <HugeiconsIcon icon={Cancel01Icon} />
@@ -66,10 +65,15 @@ export function SlotPicker({
         </Item.Control>
       ) : (
         <Item.Control key="empty">
-          <Button ref={mainControl} onClick={() => onNew(finalFocus)}>
+          <Button
+            ref={mainControl}
+            onClick={() =>
+              void openDocumentDialog(librarySource, createDraftDocument(onSelect), finalFocus)
+            }
+          >
             New
           </Button>
-          {hasOptions && (
+          {documents.length > 0 && (
             <Button ref={chooseButton} onClick={() => setIsChoosing(true)}>
               Choose
             </Button>
@@ -82,7 +86,7 @@ export function SlotPicker({
           className="w-160"
           finalFocus={() => chooseButton.current ?? mainControl.current}
         >
-          {renderOptions(choose)}
+          <DocumentOptions documents={documents} usedIds={usedIds} onSelect={choose} />
         </Dialog.Content>
       </Dialog.Root>
     </>

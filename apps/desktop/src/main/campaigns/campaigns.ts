@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Context, Effect, Layer, Struct } from "effect";
 import { SqlClient } from "effect/sql";
-import type { CampaignDocumentRole, CampaignSetup, DocumentSlot } from "#bridge/campaigns.ts";
+import type { CampaignDocumentRole, CampaignSetup, CampaignSlot } from "#bridge/campaigns.ts";
 import type { Chat } from "#bridge/chats.ts";
 import { createDocumentLinkReplacer } from "#bridge/documents.ts";
 import { type CampaignDocument, CampaignStore } from "#main/campaigns/campaign-store.ts";
@@ -15,7 +15,7 @@ const slotRoles = {
   worldId: "world",
   pcId: "pc",
   openingId: null,
-} satisfies Record<DocumentSlot, CampaignDocumentRole | null>;
+} satisfies Record<Exclude<CampaignSlot, "narratorId">, CampaignDocumentRole | null>;
 
 const slots = Struct.keys(slotRoles);
 
