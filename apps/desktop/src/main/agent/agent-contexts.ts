@@ -1,49 +1,24 @@
 import { Effect } from "effect";
 import type { AgentContext } from "#bridge/agent.ts";
-import { createDocumentLinkReplacer, type Document, getDocumentName } from "#bridge/documents.ts";
+import { createDocumentLinkReplacer } from "#bridge/documents.ts";
 import { AgentStore } from "#main/agent/agent-store.ts";
-import { CampaignStore } from "#main/campaigns/campaign-store.ts";
-import { ChatStore } from "#main/chats/chat-store.ts";
+import { makeAgentTools } from "#main/agent/agent-tools.ts";
+import { makeDescribeCampaign } from "#main/campaigns/describe-campaign.ts";
+import type { ChatContext } from "#main/chats/chat-contexts.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
-import { formatDocument } from "#main/documents/format-document.ts";
+import { describeDocument } from "#main/documents/format-document.ts";
 
 const instructions = `You are the agent in Jaquelene, an app for roleplaying with AI. You help the user craft the documents their campaigns are built from, like worlds, characters, openings and instructions, and think through their campaigns.
 
-You can't change documents or campaigns yourself. When you suggest a change, write it out in full so the user can copy it.`;
+Use your tools to search and read the user's documents and campaigns whenever it helps. You can't change them yourself. When you suggest a change, write it out in full so the user can copy it.`;
 
 const sharedIntro = "The user shared these with you:";
 
-function describeDocument(document: Document, replaceLinks: (text: string) => string) {
-  return formatDocument(getDocumentName(document), replaceLinks(document.text).trim());
-}
-
 export const makeAgentContexts = Effect.gen(function* () {
   const agentStore = yield* AgentStore;
-  const campaignStore = yield* CampaignStore;
-  const chatStore = yield* ChatStore;
   const documentStore = yield* DocumentStore;
-
-  const describeCampaign = Effect.fnUntraced(function* (campaignId: string) {
-    const campaign = (yield* chatStore.list).find(({ id }) => id === campaignId);
-    if (campaign?.kind !== "campaign") return null;
-    const campaignDocuments = yield* campaignStore.documents(campaignId);
-    const replaceLinks = createDocumentLinkReplacer([
-      ...campaignDocuments,
-      ...(yield* documentStore.list),
-    ]);
-    const documents = campaignDocuments.map((document) => describeDocument(document, replaceLinks));
-    const messages = (yield* chatStore.messages(campaignId)).map(
-      ({ role, text }) => `<message role="${role}">\n${replaceLinks(text).trim()}\n</message>`,
-    );
-    return [
-      `<campaign name=${JSON.stringify(campaign.title)}>`,
-      ...documents,
-      "<transcript>",
-      ...messages,
-      "</transcript>",
-      "</campaign>",
-    ].join("\n");
-  });
+  const describeCampaign = yield* makeDescribeCampaign;
+  const tools = yield* makeAgentTools;
 
   const describe = (context: AgentContext, replaceLinks: (text: string) => string) =>
     context._tag === "Campaign"
@@ -60,6 +35,11 @@ export const makeAgentContexts = Effect.gen(function* () {
     );
     const described = shared.filter((text) => text !== null);
     const intro = described.length > 0 ? [sharedIntro] : [];
-    return { background: [instructions, ...intro, ...described].join("\n\n"), replaceLinks };
+    const context: ChatContext = {
+      background: [instructions, ...intro, ...described].join("\n\n"),
+      replaceLinks,
+      tools,
+    };
+    return context;
   });
 });

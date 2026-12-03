@@ -181,6 +181,10 @@ const migrations = Migrator.fromRecord({
       )
     `;
   }),
+  "0010_message_steps": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE messages ADD COLUMN steps TEXT NOT NULL DEFAULT '[]'`;
+  }),
 });
 
 const eraseOldDeletedData = Effect.gen(function* () {

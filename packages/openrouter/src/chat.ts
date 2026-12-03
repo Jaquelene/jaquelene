@@ -58,8 +58,17 @@ const ApiError = Schema.Struct({
 
 const ErrorResponse = Schema.Struct({ error: ApiError });
 
+const ToolCallDelta = Schema.Struct({
+  index: Schema.Number,
+  id: optional(Schema.String),
+  function: optional(
+    Schema.Struct({ name: optional(Schema.String), arguments: optional(Schema.String) }),
+  ),
+});
+
 const Delta = Schema.Struct({
   content: optional(Schema.String),
+  tool_calls: optional(Schema.Array(ToolCallDelta)),
   reasoning: optional(Schema.String),
   reasoning_details: optional(
     Schema.Array(
@@ -113,11 +122,53 @@ const reasonsByFinish: Partial<Record<string, ChatErrorReason>> = {
   error: "Failed",
 };
 
+export interface ChatToolCall {
+  readonly id: string;
+  readonly name: string;
+  readonly arguments: string;
+}
+
+export interface ChatTool {
+  readonly name: string;
+  readonly description: string;
+  readonly parameters: unknown;
+}
+
+export type ChatMessage =
+  | { readonly role: "system" | "user"; readonly content: string }
+  | {
+      readonly role: "assistant";
+      readonly content: string;
+      readonly toolCalls?: ReadonlyArray<ChatToolCall>;
+    }
+  | { readonly role: "tool"; readonly toolCallId: string; readonly content: string };
+
 export interface ChatRequest extends Account {
   readonly model: string;
-  readonly messages: ReadonlyArray<{ role: "system" | "user" | "assistant"; content: string }>;
+  readonly messages: ReadonlyArray<ChatMessage>;
+  readonly tools: ReadonlyArray<ChatTool>;
   readonly effort: Effort | null;
   readonly sessionId: string;
+}
+
+function toApiMessage(message: ChatMessage) {
+  if (message.role === "tool") {
+    return { role: "tool", tool_call_id: message.toolCallId, content: message.content };
+  }
+  if (message.role !== "assistant" || !message.toolCalls?.length) return message;
+  return {
+    role: "assistant",
+    content: message.content || null,
+    tool_calls: message.toolCalls.map(({ id, name, arguments: input }) => ({
+      id,
+      type: "function",
+      function: { name, arguments: input },
+    })),
+  };
+}
+
+function toApiTool({ name, description, parameters }: ChatTool) {
+  return { type: "function", function: { name, description, parameters } };
 }
 
 const openStream = Effect.fnUntraced(function* (request: ChatRequest) {
@@ -125,7 +176,8 @@ const openStream = Effect.fnUntraced(function* (request: ChatRequest) {
     HttpClientRequest.post("/chat/completions").pipe(
       HttpClientRequest.bodyJsonUnsafe({
         model: request.model,
-        messages: request.messages,
+        messages: request.messages.map(toApiMessage),
+        ...(request.tools.length > 0 && { tools: request.tools.map(toApiTool) }),
         session_id: request.sessionId,
         ...(request.effort && { reasoning: { effort: request.effort } }),
         stream: true,
@@ -147,6 +199,7 @@ const readChunk = Effect.fnUntraced(function* (data: string) {
 
   const choice = chunk.choices?.[0];
   return {
+    toolCallDeltas: choice?.delta?.tool_calls ?? [],
     text: choice?.delta?.content ?? "",
     thinking: choice?.delta ? readThinking(choice.delta) : "",
     finishReason: choice?.finish_reason ?? null,
@@ -156,26 +209,55 @@ const readChunk = Effect.fnUntraced(function* (data: string) {
   };
 });
 
-export type ChatChunk = Effect.Success<ReturnType<typeof readChunk>>;
+export interface ChatChunk extends Omit<
+  Effect.Success<ReturnType<typeof readChunk>>,
+  "toolCallDeltas"
+> {
+  readonly toolCalls: ReadonlyArray<ChatToolCall>;
+}
+
+const emptyChunk: ChatChunk = {
+  text: "",
+  thinking: "",
+  finishReason: null,
+  generationId: null,
+  upstreamProvider: null,
+  usage: null,
+  toolCalls: [],
+};
 
 export function streamChat(request: ChatRequest) {
   return Stream.suspend(() => {
     let finishReason: string | null = null;
+    const toolCalls = new Map<number, ChatToolCall>();
     const checkFinish = Effect.suspend(() => {
       const reason = finishReason ? reasonsByFinish[finishReason] : "ConnectionFailed";
       return reason ? new ChatError({ reason }) : Effect.void;
     });
+    const finishToolCalls = Stream.suspend(() =>
+      toolCalls.size > 0
+        ? Stream.succeed({ ...emptyChunk, toolCalls: [...toolCalls.values()] })
+        : Stream.empty,
+    );
 
     return Stream.unwrap(openStream(request)).pipe(
       Stream.decodeText,
       Stream.pipeThroughChannel(Sse.decode()),
       Stream.filter(({ data }) => data !== "[DONE]"),
       Stream.mapEffect(({ data }) => readChunk(data)),
-      Stream.tap((chunk) =>
-        Effect.sync(() => {
-          finishReason ||= chunk.finishReason;
-        }),
-      ),
+      Stream.map(({ toolCallDeltas, ...chunk }): ChatChunk => {
+        finishReason ||= chunk.finishReason;
+        for (const { index, id, function: call } of toolCallDeltas) {
+          const known = toolCalls.get(index) ?? { id: "", name: "", arguments: "" };
+          toolCalls.set(index, {
+            id: known.id || (id ?? ""),
+            name: known.name + (call?.name ?? ""),
+            arguments: known.arguments + (call?.arguments ?? ""),
+          });
+        }
+        return { ...chunk, toolCalls: [] };
+      }),
+      Stream.concat(finishToolCalls),
       Stream.concat(Stream.fromEffectDrain(checkFinish)),
       Stream.mapError((error) => {
         if (error._tag === "ChatError") return error;

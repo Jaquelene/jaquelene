@@ -6,6 +6,7 @@ import { type ReactNode, use } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 import { showThinking } from "#renderer/chats/show-thinking.ts";
+import { ToolSteps } from "#renderer/chats/tool-steps.tsx";
 import { useIsQuiet } from "#renderer/chats/use-is-quiet.ts";
 import { useRevealedText } from "#renderer/chats/use-revealed-text.ts";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
@@ -25,6 +26,7 @@ export function Reply({ message }: { message: ChatMessage }) {
           <RevealedText text={thinking} isUnfinished={isUnfinished} />
         </Thinking>
       )}
+      {message.steps.length > 0 && <ToolSteps steps={message.steps} />}
       {text && (
         <RevealedText
           text={text}

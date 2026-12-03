@@ -24,10 +24,18 @@ import { ChatContexts } from "#main/chats/chat-contexts.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { createMessage } from "#main/chats/create-message.ts";
 import { makePendingReplies } from "#main/chats/pending-replies.ts";
-import { ChatProviders, ReplyError, type ReplyEvent } from "#main/providers/chat-provider.ts";
+import {
+  ChatProviders,
+  ReplyError,
+  type ReplyEvent,
+  type RequestMessage,
+  type ToolCall,
+} from "#main/providers/chat-provider.ts";
 
 const updateInterval = "33 millis";
 const maxEventsPerUpdate = 256;
+const maxToolRounds = 10;
+const paragraphBreak = "\n\n";
 
 interface NewMessage {
   readonly text: string;
@@ -155,17 +163,48 @@ export class Chats extends Context.Service<
         messageId: string,
         { provider, model, effort }: ModelChoice,
       ) {
-        const context = yield* contexts[kind](chatId);
-        const messages = buildRequestMessages(context, yield* store.messages(chatId));
+        const { tools, ...context } = yield* contexts[kind](chatId);
+        let messages = buildRequestMessages(context, yield* store.messages(chatId));
 
-        yield* providers[provider].reply({ chatId, messageId, model, effort, messages }).pipe(
-          Stream.filter(isWriting),
-          Stream.groupedWithin(maxEventsPerUpdate, updateInterval),
-          Stream.runForEach((events) =>
-            changeReply(chatId, (reply) => events.reduce(addWriting, reply)),
-          ),
-        );
-        if (!replies.get(chatId)?.text) {
+        for (let round = 1; ; round++) {
+          const calls: ToolCall[] = [];
+          let text = "";
+          yield* providers[provider]
+            .reply({ chatId, messageId, model, effort, messages, tools: tools?.definitions ?? [] })
+            .pipe(
+              Stream.tap((event) =>
+                Effect.sync(() => {
+                  if (event._tag === "ToolCall") calls.push(event.call);
+                  if (event._tag === "Text") text += event.text;
+                }),
+              ),
+              Stream.filter(isWriting),
+              Stream.groupedWithin(maxEventsPerUpdate, updateInterval),
+              Stream.runForEach((events) =>
+                changeReply(chatId, (reply) => events.reduce(addWriting, reply)),
+              ),
+            );
+          if (!tools || calls.length === 0 || round === maxToolRounds) break;
+
+          const results = yield* Effect.forEach(calls, (call) =>
+            Effect.map(tools.run(call), (result) => ({ ...result, call })),
+          );
+          yield* changeReply(chatId, (reply) => ({
+            ...reply,
+            text: reply.text && reply.text + paragraphBreak,
+            steps: [...reply.steps, ...results.map(({ step }) => step)],
+          }));
+          messages = [
+            ...messages,
+            { role: "assistant", content: text, toolCalls: calls },
+            ...results.map(({ call, output }): RequestMessage => ({
+              role: "tool",
+              toolCallId: call.id,
+              content: output,
+            })),
+          ];
+        }
+        if (!replies.get(chatId)?.text.trim()) {
           return yield* new ReplyError({ message: "The model didn’t write a reply." });
         }
       });
