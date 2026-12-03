@@ -24,6 +24,7 @@ export class Approvals extends Context.Service<
       apply: Effect.Effect<Document, string>,
     ) => Effect.Effect<ApprovalOutcome>;
     readonly answer: (id: string, allow: boolean) => Effect.Effect<Document | null, ApprovalFailed>;
+    readonly cancel: (chatId: string) => Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/Approvals") {
   static readonly layer = Layer.effect(Approvals)(
@@ -34,6 +35,12 @@ export class Approvals extends Context.Service<
         SubscriptionRef.modify(pending, (list) => [
           list.find(({ approval }) => approval.id === id),
           list.filter(({ approval }) => approval.id !== id),
+        ]);
+
+      const takeForChat = (chatId: string) =>
+        SubscriptionRef.modify(pending, (list) => [
+          list.filter(({ approval }) => approval.chatId === chatId),
+          list.filter(({ approval }) => approval.chatId !== chatId),
         ]);
 
       return Approvals.of({
@@ -50,6 +57,12 @@ export class Approvals extends Context.Service<
             ]);
             return yield* Deferred.await(outcome).pipe(Effect.ensuring(take(approval.id)));
           }),
+        cancel: (chatId) =>
+          Effect.flatMap(takeForChat(chatId), (cancelled) =>
+            Effect.forEach(cancelled, ({ outcome }) => Deferred.interrupt(outcome), {
+              discard: true,
+            }),
+          ),
         answer: Effect.fnUntraced(function* (id, allow) {
           const found = yield* take(id);
           if (!found) return null;

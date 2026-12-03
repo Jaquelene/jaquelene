@@ -15,14 +15,14 @@ function describe(action: ApprovalAction) {
     const { name, before, after } = action;
     return {
       icon: PencilEdit02Icon,
-      title: `Edit ${getDocumentName({ id: action.documentId, name })}?`,
+      title: `Edit ${getDocumentName({ name })}?`,
       before,
       after,
     };
   }
   return {
     icon: FilePlusIcon,
-    title: `Create “${getDocumentName({ id: "", name: action.name })}”?`,
+    title: `Create “${getDocumentName(action)}”?`,
     before: "",
     after: action.text,
   };

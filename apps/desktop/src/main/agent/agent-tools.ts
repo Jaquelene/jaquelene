@@ -4,6 +4,7 @@ import { ToolStep } from "#bridge/tool-steps.ts";
 import { AgentToolServer } from "#main/agent/agent-tool-server.ts";
 import { AgentToolkit } from "#main/agent/agent-toolkit.ts";
 import type { ChatTools, ToolResult } from "#main/chats/chat-contexts.ts";
+import { Approvals } from "#main/tools/approvals.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
 
 type AgentToolName = keyof typeof AgentToolkit.tools;
@@ -30,6 +31,7 @@ function toOutput(encoded: unknown) {
 
 export const makeAgentTools = Effect.gen(function* () {
   const server = yield* AgentToolServer;
+  const approvals = yield* Approvals;
   const toolkit = yield* AgentToolkit;
 
   const tools: ChatTools = {
@@ -55,6 +57,7 @@ export const makeAgentTools = Effect.gen(function* () {
           Effect.succeed<ToolResult>({ output: failedOutput, step: toStep(name, null, true) }),
         ),
       ),
+    cancel: approvals.cancel,
     describe: ({ name, arguments: json }, failed) => {
       const input = Option.getOrNull(Option.liftThrowable(parseInput)(json));
       return toStep(name, input, failed);
