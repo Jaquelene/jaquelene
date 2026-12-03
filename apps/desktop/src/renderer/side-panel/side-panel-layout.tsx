@@ -13,7 +13,7 @@ import {
 import { flushSync } from "react-dom";
 import { useAgentHost } from "#renderer/agent/agent-host.ts";
 import { AgentPanel } from "#renderer/agent/agent-panel.tsx";
-import { contextKey, type SharedContext } from "#renderer/agent/shared-context.ts";
+import { type Attachment, attachmentKey } from "#renderer/agent/attachment.ts";
 import { agentShortcut } from "#renderer/agent/use-agent-shortcut.ts";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
 import type { Composer } from "#renderer/chats/composer/index.ts";
@@ -38,7 +38,7 @@ interface Props {
   openPreference: Store<boolean>;
   contentWidth: string;
   details: ReactNode;
-  shared: SharedContext;
+  attachment: Attachment;
   children: (inset: string) => ReactNode;
 }
 
@@ -47,7 +47,7 @@ export function SidePanelLayout({
   openPreference,
   contentWidth,
   details,
-  shared,
+  attachment,
   children,
 }: Props) {
   const detailsId = useId();
@@ -157,9 +157,9 @@ export function SidePanelLayout({
           >
             {hasOpenedAgent && (
               <AgentPanel
-                key={contextKey(shared.context)}
+                key={attachmentKey(attachment.target)}
                 composer={composer}
-                shared={shared}
+                attachment={attachment}
                 autoFocus={focusesAgent}
               />
             )}

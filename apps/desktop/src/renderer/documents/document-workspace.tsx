@@ -18,9 +18,9 @@ interface Props {
 
 export function DocumentWorkspace({ openDocument, autoFocus, scrollId }: Props) {
   const name = useStoreSelection(openDocument, getDocumentName);
-  const shared = useMemo(
+  const attachment = useMemo(
     () => ({
-      context: openDocument.source.agentContext(openDocument.get().id),
+      target: openDocument.source.attachmentOf(openDocument.get().id),
       name,
       persist: openDocument.persist,
     }),
@@ -33,7 +33,7 @@ export function DocumentWorkspace({ openDocument, autoFocus, scrollId }: Props) 
       openPreference={openPreference}
       contentWidth="w-document-page"
       details={<DocumentDetails openDocument={openDocument} />}
-      shared={shared}
+      attachment={attachment}
     >
       {(inset) => (
         <div className={`h-full ${inset}`}>

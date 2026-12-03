@@ -4,8 +4,8 @@ import type { ChatMessage } from "#bridge/chats.ts";
 import { useAgentDisplay } from "#renderer/agent/agent-display.ts";
 import { ApprovalCard } from "#renderer/agent/approval-card.tsx";
 import { approvals } from "#renderer/agent/approvals.ts";
-import { ContextChip } from "#renderer/agent/context-chip.tsx";
-import { contextKey, type SharedContext } from "#renderer/agent/shared-context.ts";
+import { AttachmentChip } from "#renderer/agent/attachment-chip.tsx";
+import { type Attachment, attachmentKey } from "#renderer/agent/attachment.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
 import { ChatScrollArea } from "#renderer/chats/chat-scroll-area.tsx";
@@ -47,7 +47,7 @@ interface Props {
   composer?: Ref<Composer.Handle>;
   chatId: string | null;
   conversation: OpenChat | undefined;
-  shared?: SharedContext;
+  attachment?: Attachment;
   autoFocus?: boolean;
   onStart: (chatId: string) => void;
 }
@@ -56,7 +56,7 @@ export function AgentConversation({
   composer,
   chatId,
   conversation,
-  shared,
+  attachment,
   autoFocus,
   onStart,
 }: Props) {
@@ -76,7 +76,7 @@ export function AgentConversation({
                 composer={composer}
                 chatId={chatId}
                 isReplying={isReplying}
-                shared={shared}
+                attachment={attachment}
                 autoFocus={autoFocus}
                 onStart={onStart}
               />
@@ -97,7 +97,7 @@ export function AgentConversation({
 
 interface ComposerProps extends Pick<
   Props,
-  "composer" | "chatId" | "shared" | "autoFocus" | "onStart"
+  "composer" | "chatId" | "attachment" | "autoFocus" | "onStart"
 > {
   isReplying: boolean;
 }
@@ -106,7 +106,7 @@ function AgentComposer({
   composer,
   chatId,
   isReplying,
-  shared,
+  attachment,
   autoFocus,
   onStart,
 }: ComposerProps) {
@@ -121,9 +121,9 @@ function AgentComposer({
       draft={draft}
       modelSelection={modelSelection}
       onSend={async (message) => {
-        await shared?.persist?.();
+        await attachment?.persist?.();
         const id = await callBackend((backend) =>
-          backend.SendAgentMessage({ ...message, chatId, context: shared?.context ?? null }),
+          backend.SendAgentMessage({ ...message, chatId, attachment: attachment?.target ?? null }),
         );
         if (id !== chatId) onStart(id);
       }}
@@ -137,8 +137,8 @@ function AgentComposer({
         {approval && <ApprovalCard approval={approval} others={waiting.length - 1} />}
       </Composer.Tray>
       <Composer.Shell
-        contentKey={shared ? contextKey(shared.context) : null}
-        header={shared && <ContextChip shared={shared} />}
+        contentKey={attachment ? attachmentKey(attachment.target) : null}
+        header={attachment && <AttachmentChip attachment={attachment} />}
       >
         <Composer.Form>
           <MessageComposer.Editor autoFocus={autoFocus} />

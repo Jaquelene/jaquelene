@@ -24,8 +24,8 @@ import {
   type ToolStep,
 } from "#bridge/steps.ts";
 import { assets } from "#renderer/assets/assets.ts";
-import { getCampaignDocuments } from "#renderer/campaigns/campaign-document-source.ts";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
+import { getCampaignKnowledge } from "#renderer/campaigns/knowledge-source.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
 import { documents } from "#renderer/documents/documents.ts";
@@ -184,16 +184,16 @@ function getImageName({ name }: { name: string }) {
   return `“${name}”`;
 }
 
-interface CampaignDocumentProps {
+interface KnowledgeDocumentProps {
   id: string;
   campaignId: string;
 }
 
-function CopyName({ id, campaignId }: CampaignDocumentProps) {
-  return nameAmong(useStore(getCampaignDocuments(campaignId)), id, getDocumentName, "document");
+function CopyName({ id, campaignId }: KnowledgeDocumentProps) {
+  return nameAmong(useStore(getCampaignKnowledge(campaignId)), id, getDocumentName, "document");
 }
 
-function CampaignDocumentName({ id, campaignId }: CampaignDocumentProps) {
+function KnowledgeDocumentName({ id, campaignId }: KnowledgeDocumentProps) {
   const campaignList = useStore(campaigns);
   const isCampaignGone = campaignList && !campaignList.some((known) => known.id === campaignId);
   return (
@@ -213,7 +213,7 @@ function useNames(): Names {
       campaignId === undefined ? (
         nameAmong(documentList, id, getDocumentName, "document")
       ) : (
-        <CampaignDocumentName id={id} campaignId={campaignId} />
+        <KnowledgeDocumentName id={id} campaignId={campaignId} />
       ),
     campaign: (id) => nameAmong(campaignList, id, getCampaignName, "campaign"),
     image: (id) => nameAmong(imageList, id, getImageName, "image", "an"),

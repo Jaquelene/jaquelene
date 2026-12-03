@@ -1,8 +1,8 @@
 import { Effect, Schema } from "effect";
-import { CampaignDocumentRole } from "#bridge/campaigns.ts";
+import { KnowledgeRole } from "#bridge/campaigns.ts";
 import { ChatMessage } from "#bridge/chats.ts";
 import { createDocumentLinkReplacer, type Document, getDocumentName } from "#bridge/documents.ts";
-import { CampaignDocument, CampaignStore } from "#main/campaigns/campaign-store.ts";
+import { CampaignStore, KnowledgeDocument } from "#main/campaigns/campaign-store.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
 import { cutText, maxMatches, snippetAround, toolTextLimit } from "#main/tools/tool-text.ts";
@@ -20,11 +20,11 @@ export const CampaignOverview = Schema.Struct({
     }),
   ),
   pc: Schema.NullOr(Schema.String),
-  documents: Schema.Array(
+  knowledge: Schema.Array(
     Schema.Struct({
       id: Schema.String,
       name: Schema.String,
-      role: CampaignDocumentRole,
+      role: KnowledgeRole,
       text: Schema.String,
       isCut: Schema.Boolean,
     }),
@@ -70,7 +70,7 @@ function pageBefore(transcript: readonly TranscriptMessage[], before?: number): 
 interface OpenCampaign {
   readonly title: string;
   readonly narrator: Document | null;
-  readonly documents: ReadonlyArray<CampaignDocument>;
+  readonly knowledge: ReadonlyArray<KnowledgeDocument>;
   readonly replaceLinks: (text: string) => string;
   readonly transcript: ReadonlyArray<TranscriptMessage>;
 }
@@ -78,11 +78,11 @@ interface OpenCampaign {
 function toOverview({
   title,
   narrator,
-  documents,
+  knowledge,
   replaceLinks,
   transcript,
 }: OpenCampaign): CampaignOverview {
-  const pc = documents.find(({ role }) => role === "pc");
+  const pc = knowledge.find(({ role }) => role === "pc");
   let room = toolTextLimit;
   function cut(text: string) {
     const result = cutText(text.trim(), room);
@@ -97,7 +97,7 @@ function toOverview({
       ...cut(replaceLinks(narrator.text)),
     },
     pc: pc ? getDocumentName(pc) : null,
-    documents: documents.map((document) => ({
+    knowledge: knowledge.map((document) => ({
       id: document.id,
       name: getDocumentName(document),
       role: document.role,
@@ -117,13 +117,13 @@ export const makeCampaignReader = Effect.gen(function* () {
   ): Effect.fn.Return<OpenCampaign | null> {
     const campaign = (yield* chatStore.list).find(({ id }) => id === campaignId);
     if (campaign?.kind !== "campaign") return null;
-    const documents = yield* campaignStore.documents(campaignId);
-    const replaceLinks = createDocumentLinkReplacer([...documents, ...(yield* documentStore.list)]);
+    const knowledge = yield* campaignStore.knowledge(campaignId);
+    const replaceLinks = createDocumentLinkReplacer([...knowledge, ...(yield* documentStore.list)]);
     const transcript = (yield* chatStore.messages(campaignId)).flatMap(({ role, text }, index) =>
       text === "" ? [] : [{ index, role, text: replaceLinks(text).trim(), isCut: false }],
     );
     const narrator = yield* campaignStore.narrator(campaignId);
-    return { title: campaign.title, narrator, documents, replaceLinks, transcript };
+    return { title: campaign.title, narrator, knowledge, replaceLinks, transcript };
   });
 
   return {

@@ -7,8 +7,8 @@ import { callBackend } from "#renderer/backend/client.ts";
 import { CampaignComposer } from "#renderer/campaigns/campaign-composer.tsx";
 import { CampaignDetails } from "#renderer/campaigns/campaign-details.tsx";
 import { useCampaignDisplay } from "#renderer/campaigns/campaign-display.ts";
-import { createCampaignDocumentSource } from "#renderer/campaigns/campaign-document-source.ts";
 import { deleteCampaignsPrompt } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
+import { createKnowledgeSource } from "#renderer/campaigns/knowledge-source.ts";
 import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
 import { ChatScrollArea } from "#renderer/chats/chat-scroll-area.tsx";
 import type { ChatUsage } from "#renderer/chats/chat-usage.ts";
@@ -40,10 +40,10 @@ interface Props {
 export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
   const chatId = loadedChat.chat.id;
   const [openChat] = useState(() => createOpenChat(chatId));
-  const [documentSource] = useState(() => createCampaignDocumentSource(chatId));
+  const [knowledgeSource] = useState(() => createKnowledgeSource(chatId));
   const { chat, messages } = useStore(openChat) ?? loadedChat;
-  const shared = useMemo(
-    () => ({ context: { _tag: "Campaign", id: chatId } as const, name: chat.title }),
+  const attachment = useMemo(
+    () => ({ target: { _tag: "Campaign", id: chatId } as const, name: chat.title }),
     [chatId, chat.title],
   );
   const modelSelection = useModelSelection("campaign", chat.choice);
@@ -148,17 +148,17 @@ export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
   );
 
   return (
-    <DocumentSourceContext value={documentSource}>
+    <DocumentSourceContext value={knowledgeSource}>
       <ChatDisplayScope display={display} className="h-full">
         <SidePanelLayout
           label="Campaign details"
           openPreference={panelPreference}
           contentWidth="w-chat-page"
-          shared={shared}
+          attachment={attachment}
           details={
             <CampaignDetails
               campaignId={chatId}
-              documentSource={documentSource}
+              knowledgeSource={knowledgeSource}
               messages={messages}
               usage={usage}
               statistics={statistics}

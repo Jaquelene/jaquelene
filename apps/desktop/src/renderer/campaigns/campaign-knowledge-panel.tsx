@@ -1,30 +1,30 @@
 import { Button } from "@jaquelene/ui/button";
-import type { CampaignDocumentRole } from "#bridge/campaigns.ts";
+import type { KnowledgeRole } from "#bridge/campaigns.ts";
 import { getDocumentName } from "#bridge/documents.ts";
-import type { CampaignDocumentSource } from "#renderer/campaigns/campaign-document-source.ts";
+import type { KnowledgeSource } from "#renderer/campaigns/knowledge-source.ts";
 import { openDocumentDialog } from "#renderer/documents/document-dialog-state.ts";
 import { useStore } from "#renderer/store.ts";
 import { formatCount } from "#renderer/usage/format-usage.ts";
 
-const roleLabels: Record<CampaignDocumentRole, string> = {
+const roleLabels: Record<KnowledgeRole, string> = {
   world: "World",
   pc: "Your character",
   linked: "Linked",
 };
 
 interface Props {
-  source: CampaignDocumentSource;
+  source: KnowledgeSource;
 }
 
-export function CampaignDocumentsSummary({ source }: Props) {
+export function CampaignKnowledgeSummary({ source }: Props) {
   const summaries = useStore(source.summaries);
   return summaries ? formatCount(summaries.length) : "–";
 }
 
-export function CampaignDocumentsDetails({ source }: Props) {
+export function CampaignKnowledgeDetails({ source }: Props) {
   const summaries = useStore(source.summaries) ?? [];
 
-  if (summaries.length === 0) return <p className="text-muted">This campaign has no documents</p>;
+  if (summaries.length === 0) return <p className="text-muted">This campaign has no knowledge</p>;
 
   return (
     <>

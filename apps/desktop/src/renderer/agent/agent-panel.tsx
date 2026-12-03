@@ -7,21 +7,21 @@ import { memo, type Ref, useState } from "react";
 import type { Chat } from "#bridge/chats.ts";
 import { agentChatLink } from "#renderer/agent/agent-chats.ts";
 import { AgentConversation, useAgentChat } from "#renderer/agent/agent-conversation.tsx";
-import type { SharedContext } from "#renderer/agent/shared-context.ts";
+import type { Attachment } from "#renderer/agent/attachment.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 import type { Composer } from "#renderer/chats/composer/index.ts";
 import { useStore } from "#renderer/store.ts";
 
 interface Props {
   composer: Ref<Composer.Handle>;
-  shared: SharedContext;
+  attachment: Attachment;
   autoFocus: boolean;
 }
 
-export const AgentPanel = memo(function AgentPanel({ composer, shared, autoFocus }: Props) {
+export const AgentPanel = memo(function AgentPanel({ composer, attachment, autoFocus }: Props) {
   const navigate = useNavigate();
   const [watchedThreads] = useState(() =>
-    createLiveValue((backend) => backend.WatchAgentThreads({ context: shared.context })),
+    createLiveValue((backend) => backend.WatchAgentThreads({ attachment: attachment.target })),
   );
   const threads = useStore(watchedThreads);
   const [picked, setPicked] = useState<string | null>();
@@ -55,7 +55,7 @@ export const AgentPanel = memo(function AgentPanel({ composer, shared, autoFocus
           composer={composer}
           chatId={chatId}
           conversation={conversation}
-          shared={shared}
+          attachment={attachment}
           autoFocus={autoFocus}
           onStart={setPicked}
         />

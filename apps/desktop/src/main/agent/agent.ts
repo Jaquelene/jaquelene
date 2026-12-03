@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Context, Effect, Layer, Stream } from "effect";
-import type { AgentContext } from "#bridge/agent.ts";
+import type { AgentAttachment } from "#bridge/agent.ts";
 import type { Chat, ChatBusy, ChatNotFound } from "#bridge/chats.ts";
 import { createDocumentLinkReplacer } from "#bridge/documents.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
@@ -12,7 +12,7 @@ import { DocumentStore } from "#main/documents/document-store.ts";
 interface AgentMessage {
   readonly text: string;
   readonly choice: ModelChoice;
-  readonly context: AgentContext | null;
+  readonly attachment: AgentAttachment | null;
 }
 
 export class Agent extends Context.Service<
@@ -22,7 +22,7 @@ export class Agent extends Context.Service<
       chatId: string | null,
       message: AgentMessage,
     ) => Effect.Effect<string, ChatNotFound | ChatBusy>;
-    readonly threads: (context: AgentContext) => Stream.Stream<ReadonlyArray<Chat>>;
+    readonly threads: (attachment: AgentAttachment) => Stream.Stream<ReadonlyArray<Chat>>;
   }
 >()("@jaquelene/desktop/Agent") {
   static readonly layer = Layer.effect(Agent)(
@@ -32,7 +32,7 @@ export class Agent extends Context.Service<
       const chatStore = yield* ChatStore;
       const documentStore = yield* DocumentStore;
 
-      const start = Effect.fnUntraced(function* (text: string, context: AgentContext | null) {
+      const start = Effect.fnUntraced(function* (text: string, attachment: AgentAttachment | null) {
         const replaceLinks = createDocumentLinkReplacer(yield* documentStore.list);
         const title = replaceLinks(text.trim().split("\n", 1)[0] ?? "");
         const chat: Chat = {
@@ -43,24 +43,24 @@ export class Agent extends Context.Service<
           updatedAt: Date.now(),
         };
         yield* chatStore.create(chat, []);
-        if (context) yield* agentStore.share(chat.id, context);
+        if (attachment) yield* agentStore.attach(chat.id, attachment);
         yield* chats.refresh;
         return chat.id;
       });
 
       return Agent.of({
-        send: Effect.fnUntraced(function* (chatId, { context, ...message }) {
-          const id = chatId ?? (yield* start(message.text, context));
-          if (chatId !== null && context) yield* agentStore.share(chatId, context);
+        send: Effect.fnUntraced(function* (chatId, { attachment, ...message }) {
+          const id = chatId ?? (yield* start(message.text, attachment));
+          if (chatId !== null && attachment) yield* agentStore.attach(chatId, attachment);
           yield* chats.send(id, message);
           return id;
         }),
-        threads: (context) =>
+        threads: (attachment) =>
           chats
             .changes("agent")
             .pipe(
               Stream.mapEffect((list) =>
-                Effect.map(agentStore.sharedWith(context), (ids) =>
+                Effect.map(agentStore.chatIdsWith(attachment), (ids) =>
                   list.filter(({ id }) => ids.has(id)),
                 ),
               ),
