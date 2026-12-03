@@ -29,7 +29,7 @@ function mergeByPath(traces: readonly DiskTrace[]) {
 }
 
 function LocationPath({ path }: { path: string }) {
-  const nameStart = path.lastIndexOf("/");
+  const nameStart = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
 
   return (
     <Tooltip.Root>
