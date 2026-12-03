@@ -46,23 +46,22 @@ export function fillSetup(
   documents: readonly DocumentSummary[],
 ): CampaignSetup {
   const setup: Record<CampaignSlot, string | null> = Struct.Record(slots, null);
-  const usedIds = new Set(slots.map((slot) => draft[slot]));
+  const chosenIds = new Set(slots.map((slot) => draft[slot]));
 
   function remember(slot: CampaignSlot, rememberPer: readonly CampaignSlot[]) {
     const past = pastSetups.find((pastSetup) =>
       rememberPer.every((key) => setup[key] !== null && pastSetup[key] === setup[key]),
     );
     const id = past?.[slot];
-    return id && !usedIds.has(id) ? id : null;
+    return id && !chosenIds.has(id) ? id : null;
   }
 
   for (const slot of slots) {
     const { rememberPer } = slotSteps[slot];
     const drafted = draft[slot];
     const id = drafted === undefined && rememberPer ? remember(slot, rememberPer) : drafted;
-    const filled = id && documents.some((document) => document.id === id) ? id : null;
-    setup[slot] = filled;
-    usedIds.add(filled);
+    setup[slot] = id && documents.some((document) => document.id === id) ? id : null;
+    chosenIds.add(setup[slot]);
   }
 
   return setup;
