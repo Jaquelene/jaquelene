@@ -244,7 +244,11 @@ const migrations = Migrator.fromRecord({
       )
     `;
   }),
-  "0013_message_search": Effect.gen(function* () {
+  "0013_usage_kinds": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE usage ADD COLUMN kind TEXT NOT NULL DEFAULT 'reply'`;
+  }),
+  "0014_message_search": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`
       CREATE VIRTUAL TABLE message_search USING fts5(
