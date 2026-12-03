@@ -4,6 +4,7 @@ import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Ico
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { Menu } from "@jaquelene/ui/menu";
+import { SmoothHeight } from "@jaquelene/ui/smooth-height";
 import { toasts } from "@jaquelene/ui/toast";
 import { useState } from "react";
 import type { Approval, ApprovalAction } from "#bridge/approvals.ts";
@@ -18,6 +19,7 @@ function describe(action: ApprovalAction) {
     const { name, before, after } = action;
     return {
       icon: PencilEdit02Icon,
+      tile: "bg-accent/12 text-accent",
       title: `Edit ${getDocumentName({ name })}?`,
       before,
       after,
@@ -25,16 +27,22 @@ function describe(action: ApprovalAction) {
   }
   return {
     icon: FilePlusIcon,
+    tile: "bg-success/12 text-success",
     title: `Create “${getDocumentName(action)}”?`,
     before: "",
     after: action.text,
   };
 }
 
-export function ApprovalCard({ approval }: { approval: Approval }) {
+interface Props {
+  approval: Approval;
+  others: number;
+}
+
+export function ApprovalCard({ approval, others }: Props) {
   const [showsChanges, setShowsChanges] = useState(false);
   const [isAnswering, setIsAnswering] = useState(false);
-  const { icon, title, before, after } = describe(approval.action);
+  const { icon, tile, title, before, after } = describe(approval.action);
 
   async function answer(allow: boolean) {
     setIsAnswering(true);
@@ -48,23 +56,33 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
   }
 
   return (
-    <section aria-label="Needs your OK" className="grid w-full gap-2 py-1">
-      <header className="flex min-w-0 items-center gap-2">
-        <HugeiconsIcon icon={icon} className="size-4 shrink-0 text-muted" />
-        <h3 className="truncate font-medium">{title}</h3>
+    <section aria-label="Needs your OK" className="grid w-full gap-3 py-1.5">
+      <header className="flex min-w-0 items-center gap-3">
+        <span className={`flex size-8 shrink-0 items-center justify-center rounded-md ${tile}`}>
+          <HugeiconsIcon icon={icon} className="size-4.5" />
+        </span>
+        <h3 className="min-w-0 flex-1 truncate font-medium">{title}</h3>
+        {others > 0 && <span className="shrink-0 text-muted">{others} more waiting</span>}
       </header>
-      {showsChanges && <DocumentChanges before={before} after={after} />}
+      <SmoothHeight trigger={showsChanges}>
+        {showsChanges && <DocumentChanges before={before} after={after} />}
+      </SmoothHeight>
       <footer className="flex items-center gap-1">
-        <Button variant="ghost" className="-ml-2.5" onClick={() => setShowsChanges(!showsChanges)}>
+        <Button aria-expanded={showsChanges} onClick={() => setShowsChanges(!showsChanges)}>
           {showsChanges ? "Hide changes" : "Show changes"}
         </Button>
-        <Button disabled={isAnswering} className="ml-auto" onClick={() => void answer(false)}>
+        <Button
+          variant="ghost"
+          disabled={isAnswering}
+          className="ml-auto"
+          onClick={() => void answer(false)}
+        >
           Don’t allow
         </Button>
         <div className="flex">
           <Button
             disabled={isAnswering}
-            className="rounded-r-none bg-accent text-on-accent"
+            className="relative rounded-r-none focus-visible:z-1"
             onClick={() => void answer(true)}
           >
             Allow
@@ -74,13 +92,14 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
               disabled={isAnswering}
               aria-label="More ways to allow"
               render={
-                <Button className="rounded-l-none border-l border-on-accent/20 bg-accent px-1.5 text-on-accent" />
+                <Button className="relative -ml-px rounded-l-none px-1.5 focus-visible:z-1" />
               }
             >
-              <HugeiconsIcon icon={ArrowDown01Icon} />
+              <HugeiconsIcon icon={ArrowDown01Icon} className="text-muted" />
             </Menu.Trigger>
             <Menu.Content align="end">
               <Menu.Item onClick={() => accessLevel.set("edit")}>
+                <HugeiconsIcon icon={PencilEdit02Icon} />
                 {accessLevelLabels.edit} in all chats
               </Menu.Item>
             </Menu.Content>
