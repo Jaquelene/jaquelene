@@ -67,13 +67,13 @@ function GeneratedImage({ step, image }: ShownImage) {
         aria-label={image ? `Open “${step.name}”` : `Making “${step.name}”`}
         disabled={!image}
         onClick={() => image && imageViewer.openWithPayload(image)}
-        className="group/loading relative max-w-full overflow-hidden rounded-md enabled:cursor-zoom-in"
+        className="group/frame relative max-w-full overflow-hidden rounded-md enabled:cursor-zoom-in"
         style={size}
       >
         {showsDots ? (
-          <BouncingDots className="absolute inset-0 size-full transition-opacity duration-900 group-has-data-loaded/loading:opacity-0" />
+          <BouncingDots className="absolute inset-0 size-full transition-opacity duration-900 group-has-data-loaded/frame:opacity-0" />
         ) : (
-          <div className="absolute inset-0 bg-fill group-has-data-loaded/loading:hidden" />
+          <div className="absolute inset-0 bg-fill group-has-data-loaded/frame:hidden" />
         )}
         {image && (
           <img
