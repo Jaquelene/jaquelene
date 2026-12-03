@@ -167,14 +167,24 @@ function getCampaignName({ title }: { title: string }) {
   return title;
 }
 
-function CampaignDocumentName({ id, campaignId }: { id: string; campaignId: string }) {
+interface CampaignDocumentProps {
+  id: string;
+  campaignId: string;
+}
+
+function CopyName({ id, campaignId }: CampaignDocumentProps) {
+  return nameAmong(useStore(getCampaignDocuments(campaignId)), id, getDocumentName, "document");
+}
+
+function CampaignDocumentName({ id, campaignId }: CampaignDocumentProps) {
   const campaignList = useStore(campaigns);
-  const copies = useStore(getCampaignDocuments(campaignId));
   const isCampaignGone = campaignList && !campaignList.some((known) => known.id === campaignId);
-  const document = isCampaignGone
-    ? "a document"
-    : nameAmong(copies, id, getDocumentName, "document");
-  return `${document} in ${nameAmong(campaignList, campaignId, getCampaignName, "campaign")}`;
+  return (
+    <>
+      {isCampaignGone ? "a document" : <CopyName id={id} campaignId={campaignId} />} in{" "}
+      {nameAmong(campaignList, campaignId, getCampaignName, "campaign")}
+    </>
+  );
 }
 
 function useNames(): Names {
