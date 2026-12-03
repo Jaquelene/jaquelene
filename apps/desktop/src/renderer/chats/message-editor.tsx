@@ -67,15 +67,10 @@ export function MessageEditor({ chatId, message, onClose }: Props) {
         ) : (
           <p className="mr-auto text-muted">{`Editing ${noun}`}</p>
         )}
-        <TooltipButton label="Cancel" shortcut={escapeShortcut.label} onClick={cancel}>
+        <TooltipButton label="Cancel" shortcut={escapeShortcut} onClick={cancel}>
           <HugeiconsIcon icon={Cancel01Icon} />
         </TooltipButton>
-        <TooltipButton
-          type="submit"
-          label="Save"
-          shortcut={enterShortcut.label}
-          disabled={!canSave}
-        >
+        <TooltipButton type="submit" label="Save" shortcut={enterShortcut} disabled={!canSave}>
           <HugeiconsIcon icon={Tick02Icon} />
         </TooltipButton>
       </ComposerBox>

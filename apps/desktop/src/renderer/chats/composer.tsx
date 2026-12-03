@@ -82,7 +82,7 @@ export function Composer({ ref, draft, modelSelection, autoFocus, onSend, onStop
         {onStop ? (
           <TooltipButton
             label={isStopping ? "Stopping…" : "Stop"}
-            shortcut={escapeShortcut.label}
+            shortcut={escapeShortcut}
             disabled={isStopping}
             className="bg-danger/15 text-danger engaged:text-danger"
             onClick={stopAndFocus}
@@ -90,12 +90,7 @@ export function Composer({ ref, draft, modelSelection, autoFocus, onSend, onStop
             <HugeiconsIcon icon={StopIcon} className="fill-current" />
           </TooltipButton>
         ) : (
-          <TooltipButton
-            type="submit"
-            label="Send"
-            shortcut={enterShortcut.label}
-            disabled={!canSend}
-          >
+          <TooltipButton type="submit" label="Send" shortcut={enterShortcut} disabled={!canSend}>
             <HugeiconsIcon icon={ArrowUp02Icon} />
           </TooltipButton>
         )}
