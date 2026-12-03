@@ -9,13 +9,16 @@ import { useSearch } from "@tanstack/react-router";
 import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 import type { Asset, NamedAsset } from "#bridge/assets.ts";
 import { assets, assetUsage, getImageName, searchImages } from "#renderer/assets/assets.ts";
-import { ImageGrid } from "#renderer/assets/image-grid.tsx";
+import { findTileButton, ImageGrid } from "#renderer/assets/image-grid.tsx";
 import { imageViewer } from "#renderer/assets/image-viewer.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
+import type { FinalFocus } from "#renderer/final-focus.ts";
 import { deleteImagesPrompt } from "#renderer/images/delete-images-dialog.tsx";
 import { filterImages, findImageFilter } from "#renderer/images/image-filters.ts";
 import { renameImageDialog } from "#renderer/images/rename-image-dialog.tsx";
 import { DeleteMenuItem } from "#renderer/items/delete-menu-item.tsx";
+import { findItemId } from "#renderer/items/selectable-row.tsx";
+import { useListFocus } from "#renderer/items/use-list-focus.ts";
 import { useSelection } from "#renderer/items/use-selection.ts";
 import { useStore, useStoreSelection } from "#renderer/store.ts";
 import { formatCount } from "#renderer/usage/format-usage.ts";
@@ -24,7 +27,13 @@ function toListItems(images: readonly Asset[]) {
   return images.map((image) => ({ id: image.id, name: getImageName(image) }));
 }
 
-function ImageActions({ images }: { images: readonly Asset[] }) {
+function ImageActions({
+  images,
+  finalFocus,
+}: {
+  images: readonly Asset[];
+  finalFocus: FinalFocus;
+}) {
   const [sole] = images;
   return (
     <>
@@ -34,20 +43,26 @@ function ImageActions({ images }: { images: readonly Asset[] }) {
           Rename…
         </Menu.Item>
       )}
-      <DeleteMenuItem deletePrompt={deleteImagesPrompt} items={toListItems(images)} />
+      <DeleteMenuItem
+        deletePrompt={deleteImagesPrompt}
+        items={toListItems(images)}
+        finalFocus={finalFocus}
+      />
     </>
   );
-}
-
-function promptDelete(images: readonly Asset[]) {
-  deleteImagesPrompt.open(toListItems(images));
 }
 
 function countImages(count: number) {
   return `${formatCount(count)} ${count === 1 ? "image" : "images"}`;
 }
 
-function ImagesFooter({ total, selected }: { total: number; selected: readonly Asset[] }) {
+interface FooterProps {
+  total: number;
+  selected: readonly Asset[];
+  onDelete: () => void;
+}
+
+function ImagesFooter({ total, selected, onDelete }: FooterProps) {
   const hasSelection = selected.length > 0;
   return (
     <footer className="flex h-9 shrink-0 items-center justify-between gap-4 border-t border-line pr-1 pl-3.5 text-muted tabular-nums">
@@ -55,7 +70,7 @@ function ImagesFooter({ total, selected }: { total: number; selected: readonly A
         ? `${formatCount(selected.length)} of ${countImages(total)} selected`
         : countImages(total)}
       {hasSelection && (
-        <Button variant="ghost" onClick={() => promptDelete(selected)}>
+        <Button variant="ghost" onClick={onDelete}>
           <HugeiconsIcon icon={Delete02Icon} />
           Delete
         </Button>
@@ -75,6 +90,8 @@ export function ImagesPage() {
   const selectedIds = useStoreSelection(selection, ({ ids }) => ids);
   const selected = shown.filter(({ id }) => selectedIds.has(id));
   const addedId = useRef<string>(undefined);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const { listRef, rowRef, createFinalFocus } = useListFocus(shown, searchInput, findTileButton);
 
   const { dropProps, overlay } = useImageDrop((added: readonly NamedAsset[]) => {
     setQuery("");
@@ -93,6 +110,15 @@ export function ImagesPage() {
     if (image) imageViewer.openWithPayload(image);
   }
 
+  function finalFocusOn(assetId: string): FinalFocus {
+    const fallback = createFinalFocus(assetId);
+    return () => (listRef.current && findTileButton(listRef.current, assetId)) ?? fallback();
+  }
+
+  function promptDelete(images: readonly Asset[], focusId = images[0]?.id) {
+    if (focusId !== undefined) deleteImagesPrompt.open(toListItems(images), finalFocusOn(focusId));
+  }
+
   function handleKeyDown(event: KeyboardEvent) {
     const isOwn = event.target instanceof Node && event.currentTarget.contains(event.target);
     if (!isOwn || event.target instanceof HTMLInputElement) return;
@@ -101,7 +127,7 @@ export function ImagesPage() {
     } else if (event.key === "Escape" && selected.length > 0) {
       selection.clear();
     } else if ((event.key === "Backspace" || event.key === "Delete") && selected.length > 0) {
-      promptDelete(selected);
+      promptDelete(selected, findItemId(event.target));
     } else {
       return;
     }
@@ -114,6 +140,7 @@ export function ImagesPage() {
         <label className="flex h-10 shrink-0 items-center gap-3 border-b border-line px-3.5">
           <HugeiconsIcon icon={Search01Icon} className="size-4.5 shrink-0 text-muted" />
           <input
+            ref={searchInput}
             type="search"
             aria-label="Search images"
             placeholder="Search images"
@@ -130,8 +157,13 @@ export function ImagesPage() {
           onSelect={(id, options) => selection.select(id, options)}
           onDeselect={selection.clear}
           onOpen={open}
+          listRef={listRef}
+          tileRef={rowRef}
           renderMenu={(image) => (
-            <ImageActions images={selectedIds.has(image.id) ? selected : [image]} />
+            <ImageActions
+              images={selectedIds.has(image.id) ? selected : [image]}
+              finalFocus={finalFocusOn(image.id)}
+            />
           )}
         />
       ) : (
@@ -141,7 +173,13 @@ export function ImagesPage() {
           </p>
         )
       )}
-      {shown.length > 0 && <ImagesFooter total={shown.length} selected={selected} />}
+      {shown.length > 0 && (
+        <ImagesFooter
+          total={shown.length}
+          selected={selected}
+          onDelete={() => promptDelete(selected)}
+        />
+      )}
       {overlay}
     </div>
   );
