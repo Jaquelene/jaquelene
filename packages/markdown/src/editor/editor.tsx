@@ -29,6 +29,7 @@ import { type FollowLink, type LinkChip, linkChips } from "#markdown/editor/link
 import { linkDecorations, unstyledLinkMarks } from "#markdown/editor/link-decorations.ts";
 import { linkOpening } from "#markdown/editor/link-opening.ts";
 import { pendingInserts } from "#markdown/editor/pending-inserts.ts";
+import { enterTop, exitTop } from "#markdown/editor/top-edge.ts";
 import { type Trigger, triggers } from "#markdown/editor/triggers.ts";
 import { type MarkdownLink, markdownSyntax } from "#markdown/syntax.ts";
 
@@ -75,55 +76,6 @@ function submitOnEnter(submit: () => void) {
   }
 
   return Prec.high(keymap.of([{ any: handleKey }]));
-}
-
-function hasAtomic(view: EditorView, from: number, to: number) {
-  return view.state.facet(EditorView.atomicRanges).some((rangesOf) => {
-    let found = false;
-    rangesOf(view).between(from, to, () => {
-      found = true;
-      return false;
-    });
-    return found;
-  });
-}
-
-function exitTop(exit: (carried: string) => void) {
-  function exitWhen(
-    atTop: (view: EditorView, head: number) => boolean,
-    carry: (view: EditorView) => string,
-  ) {
-    return (view: EditorView) => {
-      const { main } = view.state.selection;
-      if (!main.empty || !atTop(view, main.head)) return false;
-      exit(carry(view));
-      return true;
-    };
-  }
-
-  function onFirstVisualLine(view: EditorView, head: number) {
-    const here = view.coordsAtPos(head);
-    const start = view.coordsAtPos(0);
-    return Boolean(here && start && here.top < start.bottom);
-  }
-
-  function takeFirstLine(view: EditorView) {
-    const { doc } = view.state;
-    const first = doc.line(1);
-    if (hasAtomic(view, first.from, first.to)) return "";
-    view.dispatch({
-      changes: { from: 0, to: Math.min(first.to + 1, doc.length) },
-      userEvent: "delete",
-    });
-    return first.text;
-  }
-
-  return Prec.high(
-    keymap.of([
-      { key: "Backspace", run: exitWhen((_view, head) => head === 0, takeFirstLine) },
-      { key: "ArrowUp", run: exitWhen(onFirstVisualLine, () => "") },
-    ]),
-  );
 }
 
 function toDocument(text: string) {
@@ -259,24 +211,14 @@ export function MarkdownEditor({
     });
   }
 
-  function enterTop(carried?: string) {
-    const view = editor.current;
-    if (!view) return;
-    const opensLine = carried !== undefined && view.state.doc.length > 0;
-    view.dispatch({
-      changes: { from: 0, insert: opensLine ? `${carried}\n` : (carried ?? "") },
-      selection: { anchor: 0 },
-      scrollIntoView: true,
-    });
-    view.focus();
-  }
-
   useImperativeHandle(
     ref,
     () => ({
       getElement: () => editor.current?.contentDOM ?? null,
       focus: () => editor.current?.focus(),
-      enterTop,
+      enterTop: (carried) => {
+        if (editor.current) enterTop(editor.current, carried);
+      },
       setText,
     }),
     [],

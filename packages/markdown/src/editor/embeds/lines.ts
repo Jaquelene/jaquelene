@@ -1,6 +1,6 @@
 import { syntaxTree } from "@codemirror/language";
 import { type EditorState, StateField, type Text, type Transaction } from "@codemirror/state";
-import { EditorView } from "@codemirror/view";
+import { caretOf } from "#markdown/editor/caret.ts";
 import { getLinkParts, type MarkdownLink, readLink } from "#markdown/syntax.ts";
 
 export const embedOpener = "![";
@@ -125,12 +125,6 @@ export function embedsField(recognizes: (url: string) => boolean): EmbedsField {
 
 export function embedAround(embeds: readonly EmbedLine[], position: number) {
   return embeds.find(({ from, to }) => from <= position && position <= to);
-}
-
-export function caretOf(state: EditorState) {
-  const { ranges, main } = state.selection;
-  const isCaret = ranges.length === 1 && main.empty && state.facet(EditorView.editable);
-  return isCaret ? main.head : undefined;
 }
 
 export function caretBlock(state: EditorState, field: EmbedsField) {
