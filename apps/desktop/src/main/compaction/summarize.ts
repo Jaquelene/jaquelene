@@ -50,6 +50,7 @@ export function summarize(request: SummaryRequest): Effect.Effect<string, ReplyE
         { role: "user", content: buildPrompt(request) },
       ],
       tools: null,
+      session: null,
     })
     .pipe(
       Stream.runFold(
