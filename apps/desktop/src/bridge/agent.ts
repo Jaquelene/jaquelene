@@ -5,6 +5,7 @@ import { ChangeError, Chat, NewMessage } from "#bridge/chats.ts";
 export const AgentContext = Schema.Union([
   Schema.TaggedStruct("Document", { id: Schema.String }),
   Schema.TaggedStruct("Campaign", { id: Schema.String }),
+  Schema.TaggedStruct("CampaignDocument", { campaignId: Schema.String, id: Schema.String }),
 ]);
 export type AgentContext = typeof AgentContext.Type;
 
