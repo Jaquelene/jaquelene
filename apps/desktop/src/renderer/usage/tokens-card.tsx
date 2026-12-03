@@ -1,7 +1,7 @@
 import type { UsageSummary } from "#bridge/usage.ts";
 import { SeriesItem } from "#renderer/series-item.tsx";
-import { formatTokenCount } from "#renderer/usage/format-usage.ts";
-import { sum, sumKnown } from "#renderer/usage/sum.ts";
+import { formatRequests, formatTokenCount } from "#renderer/usage/format-usage.ts";
+import { sumKnown } from "#renderer/usage/sum.ts";
 import { UsageCard } from "#renderer/usage/usage-card.tsx";
 import { UsageChart, type UsageSeries } from "#renderer/usage/usage-chart.tsx";
 
@@ -31,7 +31,7 @@ export function TokensCard({ range, periods, models }: UsageSummary) {
     <UsageCard
       title="Tokens"
       description="Small pieces of text that models read and write"
-      unknownReplies={sum(models.map(({ unknownTokens }) => unknownTokens))}
+      unknownFor={formatRequests(models, ({ unknownTokens }) => unknownTokens)}
       value={formatTokenCount(tokens)}
       chart={
         <UsageChart

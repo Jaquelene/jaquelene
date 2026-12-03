@@ -1,12 +1,16 @@
 import { Item } from "@jaquelene/ui/item";
-import type { FailureReason, ModelUsage } from "#bridge/usage.ts";
+import { useId } from "react";
+import { type FailureReason, type ModelUsage, UsageKind } from "#bridge/usage.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
 import { findOption } from "#renderer/models/model-choice.ts";
 import { providers } from "#renderer/providers/providers.ts";
 import { useStore } from "#renderer/store.ts";
 import { formatCost, formatCount, formatTokenCount } from "#renderer/usage/format-usage.ts";
 
-const columns = ["Replies", "Input", "Output", "Cost"];
+const tables: Record<UsageKind, { title: string; count: string }> = {
+  reply: { title: "Models", count: "Replies" },
+  image: { title: "Image models", count: "Images" },
+};
 
 function getCells({ requests, inputTokens, outputTokens, cost }: ModelUsage) {
   return [
@@ -34,14 +38,24 @@ function describeOutcomes({ failures, stopped }: ModelUsage) {
   return outcomes.join(" · ");
 }
 
-export function ModelTable({ models }: { models: readonly ModelUsage[] }) {
+export function ModelTables({ models }: { models: readonly ModelUsage[] }) {
+  return UsageKind.literals.map((kind) => {
+    const ofKind = models.filter((model) => model.kind === kind);
+    return ofKind.length > 0 && <ModelTable key={kind} kind={kind} models={ofKind} />;
+  });
+}
+
+function ModelTable({ kind, models }: { kind: UsageKind; models: readonly ModelUsage[] }) {
   const list = useStore(providers) ?? [];
+  const titleId = useId();
+  const { title, count } = tables[kind];
+  const columns = [count, "Input", "Output", "Cost"];
 
   return (
     <Item.Section>
-      <Item.SectionTitle id="usage-models">Models</Item.SectionTitle>
+      <Item.SectionTitle id={titleId}>{title}</Item.SectionTitle>
       <Item.Group>
-        <table aria-labelledby="usage-models" className="w-full text-right tabular-nums">
+        <table aria-labelledby={titleId} className="w-full text-right tabular-nums">
           <thead className="text-muted">
             <tr className="border-b border-line">
               <th scope="col" className="w-full py-3 text-left">

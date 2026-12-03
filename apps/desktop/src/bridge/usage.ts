@@ -25,17 +25,22 @@ export type FailureReason = typeof FailureReason.Type;
 export const UsageKind = Schema.Literals(["reply", "image"]);
 export type UsageKind = typeof UsageKind.Type;
 
+export const UsageOutcome = Schema.Literals(["complete", "stopped", "failed"]);
+export type UsageOutcome = typeof UsageOutcome.Type;
+
 export const UsagePeriod = Schema.Struct({
   start: Schema.Number,
   inputTokens: Schema.NullOr(Schema.Number),
   outputTokens: Schema.NullOr(Schema.Number),
-  cost: Schema.NullOr(Schema.Number),
+  replyCost: Schema.NullOr(Schema.Number),
+  imageCost: Schema.NullOr(Schema.Number),
 });
 export type UsagePeriod = typeof UsagePeriod.Type;
 
 export const ModelUsage = Schema.Struct({
   provider: ModelChoice.fields.provider,
   model: ModelChoice.fields.model,
+  kind: UsageKind,
   requests: Schema.Number,
   stopped: Schema.Number,
   failures: Schema.Array(Schema.Struct({ reason: FailureReason, count: Schema.Number })),
@@ -59,6 +64,7 @@ export type UsageSummary = typeof UsageSummary.Type;
 export const ReplyUsage = Schema.Struct({
   messageId: Schema.String,
   kind: UsageKind,
+  outcome: Schema.NullOr(UsageOutcome),
   inputTokens: Schema.NullOr(Schema.Number),
   outputTokens: Schema.NullOr(Schema.Number),
   cost: Schema.NullOr(Schema.Number),
