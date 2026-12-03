@@ -18,11 +18,12 @@ export interface PanelPage {
 export function PanelStack({ pages }: { pages: readonly PanelPage[] }) {
   const [isOpen, setOpen] = useState(false);
   const [shownId, setShownId] = useState<string>();
-  const rows = useRef(new Map<string, HTMLButtonElement>());
+  const opener = useRef<HTMLButtonElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
   const shown = pages.find(({ id }) => id === shownId);
 
-  const open = (id: string) => {
+  const open = (id: string, button: HTMLButtonElement) => {
+    opener.current = button;
     flushSync(() => {
       setShownId(id);
       setOpen(true);
@@ -32,7 +33,7 @@ export function PanelStack({ pages }: { pages: readonly PanelPage[] }) {
 
   const close = () => {
     flushSync(() => setOpen(false));
-    if (shownId) rows.current.get(shownId)?.focus();
+    opener.current?.focus();
   };
 
   return (
@@ -54,13 +55,9 @@ export function PanelStack({ pages }: { pages: readonly PanelPage[] }) {
               {separated && <li role="separator" className="mx-2.5 my-1 h-px bg-line" />}
               <li>
                 <Button
-                  ref={(button) => {
-                    if (button) rows.current.set(id, button);
-                    else rows.current.delete(id);
-                  }}
                   variant="ghost"
                   className="w-full justify-between"
-                  onClick={() => open(id)}
+                  onClick={(event) => open(id, event.currentTarget)}
                 >
                   <span className="truncate">{label}</span>
                   <span className="flex shrink-0 items-center gap-1.5 text-muted tabular-nums">

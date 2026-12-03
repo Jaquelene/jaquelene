@@ -20,39 +20,36 @@ interface Props {
   limit: number | undefined;
 }
 
-function getShare({ tokens, limit }: Props) {
+function getContextUse({ tokens, limit }: Props) {
   const share = tokens !== undefined && limit ? tokens / limit : undefined;
   return {
     share,
+    fill: Math.min(share ?? 0, 1),
     used: share === undefined ? "–" : formatShare(share),
     color: share !== undefined && share >= almostFull ? "text-danger" : "",
   };
 }
 
 export function ContextSummary(props: Props) {
-  const { share, used, color } = getShare(props);
+  const { fill, used, color } = getContextUse(props);
 
   return (
     <span className={`flex items-center gap-1.5 ${color}`}>
-      <ProgressRing
-        aria-label="Context used"
-        value={Math.min(share ?? 0, 1)}
-        className="size-3.5!"
-      />
+      <ProgressRing aria-label="Context used" value={fill} />
       {used}
     </span>
   );
 }
 
 export function ContextDetails(props: Props) {
-  const { share, used, color } = getShare(props);
+  const { share, fill, used, color } = getContextUse(props);
 
   return (
     <>
       <Meter
         aria-label="Context used"
         max={1}
-        value={Math.min(share ?? 0, 1)}
+        value={fill}
         getAriaValueText={() => (share === undefined ? "Unknown" : used)}
         className={color}
       />

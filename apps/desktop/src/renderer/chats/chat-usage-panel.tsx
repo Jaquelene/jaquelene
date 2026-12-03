@@ -3,8 +3,15 @@ import { PanelRow } from "#renderer/side-panel/panel-card.tsx";
 import { formatCost, formatTokenCount } from "#renderer/usage/format-usage.ts";
 import { sumKnown } from "#renderer/usage/sum.ts";
 
-function formatTotal(values: readonly (number | null)[], format: (total: number | null) => string) {
-  if (values.length === 0) return "–";
+type Measure = "cost" | "inputTokens" | "outputTokens";
+
+function formatTotal(
+  replies: readonly ReplyUsage[],
+  measure: Measure,
+  format: (total: number | null) => string,
+) {
+  if (replies.length === 0) return "–";
+  const values = replies.map((reply) => reply[measure]);
   const total = sumKnown(values);
   const isPartial = total !== null && values.includes(null);
   return isPartial ? `${format(total)}+` : format(total);
@@ -15,10 +22,7 @@ interface Props {
 }
 
 export function ChatCostSummary({ replies }: Props) {
-  return formatTotal(
-    replies.map((reply) => reply.cost),
-    formatCost,
-  );
+  return formatTotal(replies, "cost", formatCost);
 }
 
 export function ChatUsageDetails({ replies }: Props) {
@@ -27,18 +31,8 @@ export function ChatUsageDetails({ replies }: Props) {
       <PanelRow label="Cost">
         <ChatCostSummary replies={replies} />
       </PanelRow>
-      <PanelRow label="Input">
-        {formatTotal(
-          replies.map((reply) => reply.inputTokens),
-          formatTokenCount,
-        )}
-      </PanelRow>
-      <PanelRow label="Output">
-        {formatTotal(
-          replies.map((reply) => reply.outputTokens),
-          formatTokenCount,
-        )}
-      </PanelRow>
+      <PanelRow label="Input">{formatTotal(replies, "inputTokens", formatTokenCount)}</PanelRow>
+      <PanelRow label="Output">{formatTotal(replies, "outputTokens", formatTokenCount)}</PanelRow>
     </dl>
   );
 }
