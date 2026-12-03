@@ -164,7 +164,7 @@ function ImageTile({ index, image, box, isSelected, onSelect, onOpen, menu }: Ti
         </span>
       </button>
       {menu && (
-        <div className="absolute top-1.5 right-1.5 rounded-full bg-overlay opacity-0 shadow-sm transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 group-data-popup-open:opacity-100 has-data-popup-open:opacity-100">
+        <div className="absolute top-1.5 right-1.5 rounded-full bg-overlay opacity-0 shadow-sm transition-opacity parent-engaged:opacity-100">
           <OptionsMenu
             label={`Options for ${name}`}
             align="end"
