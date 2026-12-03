@@ -6,27 +6,25 @@ import { byPlatform } from "#main/platform.ts";
 const marker = "__JAQUELENE_PATH__";
 const timeout = 5_000;
 
-const defaultShell = byPlatform<string | undefined>({
+const fallbackShell = byPlatform<string | undefined>({
   mac: "/bin/zsh",
   windows: undefined,
   linux: "/bin/sh",
 });
+const loginShell = fallbackShell && (process.env.SHELL || fallbackShell);
 
-function readLoginPath(shell: string) {
-  return Effect.tryPromise(async () => {
-    const { stdout } = await promisify(execFile)(
-      shell,
-      ["-ilc", `printf '${marker}%s${marker}' "$PATH"`],
-      { timeout },
-    );
-    return stdout.split(marker)[1];
-  });
-}
+const readLoginPath = Effect.tryPromise(async () => {
+  if (!loginShell) return undefined;
+  const { stdout } = await promisify(execFile)(
+    loginShell,
+    ["-ilc", `printf '${marker}%s${marker}' "$PATH"`],
+    { timeout },
+  );
+  return stdout.split(marker)[1];
+});
 
-export const loginShellEnv = defaultShell
-  ? readLoginPath(process.env.SHELL || defaultShell).pipe(
-      Effect.tapError((error) => Effect.logWarning("Couldn't read the login shell's PATH", error)),
-      Effect.orElseSucceed(() => undefined),
-      Effect.map((path) => ({ ...process.env, PATH: path || process.env.PATH })),
-    )
-  : Effect.succeed(process.env);
+export const loginShellEnv = readLoginPath.pipe(
+  Effect.tapError((error) => Effect.logWarning("Couldn't read the login shell's PATH", error)),
+  Effect.orElseSucceed(() => undefined),
+  Effect.map((path) => ({ ...process.env, PATH: path || process.env.PATH })),
+);
