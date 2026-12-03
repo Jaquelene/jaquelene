@@ -5,12 +5,13 @@ import { Link } from "@tanstack/react-router";
 import { BackLink } from "#renderer/app-shell/back-link.tsx";
 import { assets, assetUsage, importImages } from "#renderer/assets/assets.ts";
 import { filterImages, imageFilters } from "#renderer/images/image-filters.ts";
-import { revealImages } from "#renderer/images/image-reveal.ts";
+import { useRevealImages } from "#renderer/images/image-reveal.ts";
 import { useStore } from "#renderer/store.ts";
 
 export function ImagesSidebar() {
   const images = useStore(assets) ?? [];
   const usage = useStore(assetUsage);
+  const revealImages = useRevealImages();
 
   return (
     <Nav.Root aria-label="Images">

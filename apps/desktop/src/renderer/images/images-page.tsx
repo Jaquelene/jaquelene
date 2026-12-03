@@ -15,7 +15,7 @@ import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import type { FinalFocus } from "#renderer/final-focus.ts";
 import { deleteImagesPrompt } from "#renderer/images/delete-images-dialog.tsx";
 import { filterImages, findImageFilter } from "#renderer/images/image-filters.ts";
-import { revealImages, useImageReveal } from "#renderer/images/image-reveal.ts";
+import { useImageReveal, useRevealImages } from "#renderer/images/image-reveal.ts";
 import { renameImageDialog } from "#renderer/images/rename-image-dialog.tsx";
 import { DeleteMenuItem } from "#renderer/items/delete-menu-item.tsx";
 import { findItemId } from "#renderer/items/selectable-row.tsx";
@@ -94,6 +94,7 @@ export function ImagesPage() {
   const searchInput = useRef<HTMLInputElement>(null);
   const { listRef, rowRef, createFinalFocus } = useListFocus(shown, searchInput, findTileButton);
 
+  const revealImages = useRevealImages();
   const { dropProps, overlay } = useImageDrop(revealImages);
 
   function open(assetId: string) {
