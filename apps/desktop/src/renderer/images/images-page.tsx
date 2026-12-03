@@ -1,6 +1,8 @@
+import Delete02Icon from "@hugeicons-pro/core-stroke-rounded/Delete02Icon";
 import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
 import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { Button } from "@jaquelene/ui/button";
 import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
 import { useSearch } from "@tanstack/react-router";
@@ -16,6 +18,7 @@ import { renameImageDialog } from "#renderer/images/rename-image-dialog.tsx";
 import { DeleteMenuItem } from "#renderer/items/delete-menu-item.tsx";
 import { useSelection } from "#renderer/items/use-selection.ts";
 import { useStore, useStoreSelection } from "#renderer/store.ts";
+import { formatCount } from "#renderer/usage/format-usage.ts";
 
 function toListItems(images: readonly Asset[]) {
   return images.map((image) => ({ id: image.id, name: getImageName(image) }));
@@ -33,6 +36,30 @@ function ImageActions({ images }: { images: readonly Asset[] }) {
       )}
       <DeleteMenuItem deletePrompt={deleteImagesPrompt} items={toListItems(images)} />
     </>
+  );
+}
+
+function promptDelete(images: readonly Asset[]) {
+  deleteImagesPrompt.open(toListItems(images));
+}
+
+function countImages(count: number) {
+  return `${formatCount(count)} ${deleteImagesPrompt.getNoun(count)}`;
+}
+
+function ImagesFooter({ shown, selected }: { shown: number; selected: readonly Asset[] }) {
+  return (
+    <footer className="flex h-9 shrink-0 items-center justify-between gap-4 border-t border-line pr-1 pl-3.5 text-muted tabular-nums">
+      {selected.length > 0
+        ? `${formatCount(selected.length)} of ${countImages(shown)} selected`
+        : countImages(shown)}
+      {selected.length > 0 && (
+        <Button variant="ghost" onClick={() => promptDelete(selected)}>
+          <HugeiconsIcon icon={Delete02Icon} />
+          Delete
+        </Button>
+      )}
+    </footer>
   );
 }
 
@@ -73,7 +100,7 @@ export function ImagesPage() {
     } else if (event.key === "Escape" && selected.length > 0) {
       selection.clear();
     } else if ((event.key === "Backspace" || event.key === "Delete") && selected.length > 0) {
-      deleteImagesPrompt.open(toListItems(selected));
+      promptDelete(selected);
     } else {
       return;
     }
@@ -113,6 +140,7 @@ export function ImagesPage() {
           </p>
         )
       )}
+      {shown.length > 0 && <ImagesFooter shown={shown.length} selected={selected} />}
       {overlay}
     </div>
   );
