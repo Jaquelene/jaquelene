@@ -28,6 +28,7 @@
     "@hugeicons/react": "1.1.10",
     "@jaquelene/claude": "workspace:*",
     "@jaquelene/codex": "workspace:*",
+    "@jaquelene/harness": "workspace:*",
     "@jaquelene/imaging": "workspace:*",
     "@jaquelene/markdown": "workspace:*",
     "@jaquelene/openrouter": "workspace:*",

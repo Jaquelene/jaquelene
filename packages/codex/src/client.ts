@@ -1,13 +1,13 @@
+import type { ChatRequest } from "@jaquelene/harness";
 import { Effect, Exit, Scope, Semaphore, Stream } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
-import { type ChatEvent, type ChatRequest, makeStreamChat } from "./chat.ts";
+import { type ChatEvent, makeStreamChat } from "./chat.ts";
 import { connect, type Connection, type ServerOptions } from "./connection.ts";
 import type { CodexError } from "./error.ts";
 import { generateImage, type ImageEvent, type ImageRequest } from "./image.ts";
 import type { Result } from "./protocol.ts";
 
-export type { ChatEvent, ChatRequest } from "./chat.ts";
-export type { ChatMessage, ToolServer } from "./conversations.ts";
+export type { ChatEvent } from "./chat.ts";
 export type { ChatUsage } from "./usage.ts";
 export { CodexError, type CodexErrorReason } from "./error.ts";
 export type { ImageEvent, ImageRequest } from "./image.ts";

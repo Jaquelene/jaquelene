@@ -49,6 +49,7 @@ export class ChatRpcs extends RpcGroup.make(
     success: Schema.Array(Chat),
     stream: true,
   }),
+  Rpc.make("WatchReplyingChats", { success: Schema.Array(Schema.String), stream: true }),
   Rpc.make("WatchChat", {
     payload: ChatTarget,
     success: ChatEvent,

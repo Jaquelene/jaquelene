@@ -116,6 +116,7 @@ const layerHandlers = BackendRpcs.toLayer(
       SetCampaignNarrator: ({ chatId, narratorId }) =>
         campaignStore.setNarrator(chatId, narratorId),
       WatchChats: ({ kind }) => chats.changes(kind),
+      WatchReplyingChats: () => chats.replying,
       WatchChat: ({ chatId }) => chats.watch(chatId),
       SendMessage: ({ chatId, ...message }) => chats.send(chatId, message),
       EditMessage: ({ chatId, messageId, text }) => chats.edit(chatId, messageId, text),

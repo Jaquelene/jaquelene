@@ -1,28 +1,16 @@
 import type { SDKMessage, SDKResultMessage } from "@anthropic-ai/claude-agent-sdk";
+import {
+  type ChatMessage,
+  type ChatRequest,
+  makeConversations,
+  type Opening,
+} from "@jaquelene/harness";
 import { Effect, Stream } from "effect";
 import { ClaudeError, fromAssistantError } from "./error.ts";
-import { openSession, type Session, type ToolServer } from "./session.ts";
+import { openSession, type Session } from "./session.ts";
 import { type ClaudeOptions, findExecutable, hasPlan } from "./setup.ts";
 
-const maxConversations = 20;
 const toolNamePattern = /^mcp__(.+?)__(.+)$/;
-
-export interface ChatMessage {
-  readonly role: "user" | "assistant";
-  readonly text: string;
-}
-
-export interface ChatRequest {
-  readonly conversation: {
-    readonly id: string;
-    readonly seed: Effect.Effect<Pick<ChatRequest, "instructions" | "messages">>;
-  } | null;
-  readonly model: string;
-  readonly effort: string | null;
-  readonly instructions: string;
-  readonly toolServer: ToolServer | null;
-  readonly messages: ReadonlyArray<ChatMessage>;
-}
 
 export interface ChatUsage {
   readonly inputTokens: number;
@@ -54,17 +42,8 @@ export type ChatEvent =
 
 interface Conversation {
   readonly session: Session;
-  readonly instructions: string;
-  readonly history: ReadonlyArray<ChatMessage>;
   readonly isOnPlan: boolean;
   readonly cost: number;
-}
-
-function isSameHistory(a: ReadonlyArray<ChatMessage>, b: ReadonlyArray<ChatMessage>) {
-  return (
-    a.length === b.length &&
-    a.every((message, index) => message.role === b[index]?.role && message.text === b[index].text)
-  );
 }
 
 function withHistory(instructions: string, history: ReadonlyArray<ChatMessage>) {
@@ -109,79 +88,39 @@ function failureOf(result: SDKResultMessage) {
 }
 
 export function makeStreamChat(options: ClaudeOptions) {
-  const conversations = new Map<string, Conversation>();
+  const conversations = makeConversations<Conversation>(({ session }) => session.close);
 
-  const take = (id: string) => {
-    const conversation = conversations.get(id);
-    conversations.delete(id);
-    return conversation;
-  };
-
-  const keep = (id: string, conversation: Conversation) =>
-    Effect.suspend(() => {
-      conversations.set(id, conversation);
-      const [oldest] = conversations.keys();
-      const evicted = conversations.size > maxConversations && oldest ? take(oldest) : undefined;
-      return evicted ? evicted.session.close : Effect.void;
-    });
-
-  const open = (request: ChatRequest, history: ReadonlyArray<ChatMessage>) =>
+  const start = ({ toolServer }: ChatRequest, { instructions, history }: Opening) =>
     Effect.gen(function* () {
-      const { conversation, instructions, toolServer } = request;
-      const known = conversation && take(conversation.id);
-      if (
-        known?.instructions === instructions &&
-        known.session.setup.toolServer?.url === toolServer?.url &&
-        isSameHistory(known.history, history)
-      ) {
-        return known;
-      }
-      if (known) yield* known.session.close;
-      const seed = conversation ? yield* conversation.seed : request;
       const session = openSession(options, yield* findExecutable(options), {
-        instructions: withHistory(seed.instructions, seed.messages.slice(0, -1)),
+        instructions: withHistory(instructions, history),
         toolServer,
       });
       const account = yield* session.account.pipe(Effect.onError(() => session.close));
-      const opened: Conversation = {
-        session,
-        instructions,
-        history,
-        isOnPlan: hasPlan(account),
-        cost: 0,
-      };
+      const opened: Conversation = { session, isOnPlan: hasPlan(account), cost: 0 };
       return opened;
     });
-
-  const close = Effect.suspend(() => {
-    const kept = [...conversations.values()];
-    conversations.clear();
-    return Effect.forEach(kept, ({ session }) => session.close, { discard: true });
-  });
 
   const streamChat = (request: ChatRequest): Stream.Stream<ChatEvent, ClaudeError> => {
     const prompt = request.messages.at(-1);
     if (prompt?.role !== "user") return Stream.fail(new ClaudeError({ reason: "Failed" }));
-    const history = request.messages.slice(0, -1);
 
     return Stream.unwrap(
       Effect.gen(function* () {
-        const { session, isOnPlan, cost } = yield* open(request, history);
+        const { session, isOnPlan, cost } = yield* conversations.open(request, (opening) =>
+          start(request, opening),
+        );
         const started = new Map<string, { readonly call: ToolCall; readonly at: number }>();
         let reply = "";
         let total = cost;
         let isComplete = false;
 
         yield* Effect.addFinalizer(() =>
-          isComplete && request.conversation
-            ? keep(request.conversation.id, {
-                session,
-                instructions: request.instructions,
-                history: [...request.messages, { role: "assistant", text: reply }],
-                isOnPlan,
-                cost: total,
-              })
-            : session.close,
+          conversations.release(
+            request,
+            { session, isOnPlan, cost: total },
+            isComplete ? reply : null,
+          ),
         );
 
         const translate = (message: SDKMessage): Effect.Effect<ChatEvent[], ClaudeError> => {
@@ -250,5 +189,5 @@ export function makeStreamChat(options: ClaudeOptions) {
     );
   };
 
-  return { streamChat, close };
+  return { streamChat, close: conversations.closeAll };
 }

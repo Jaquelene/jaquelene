@@ -7,6 +7,7 @@ import { agentChatLink, agentChats, newChatTitle } from "#renderer/agent/agent-c
 import { deleteAgentChatsPrompt } from "#renderer/agent/delete-agent-chats-dialog.tsx";
 import { useOpenAgentChatId } from "#renderer/agent/use-open-agent-chat-id.ts";
 import { BackLink } from "#renderer/app-shell/back-link.tsx";
+import { replyingChatIds } from "#renderer/chats/chats.ts";
 import { formatAge } from "#renderer/format-time.ts";
 import { SelectableList } from "#renderer/items/selectable-list.tsx";
 import { minuteClock } from "#renderer/minute-clock.ts";
@@ -16,6 +17,7 @@ export function AgentSidebar() {
   const newChat = useRef<HTMLAnchorElement>(null);
   const list = useStore(agentChats) ?? [];
   const now = useStore(minuteClock);
+  const replying = useStore(replyingChatIds) ?? [];
 
   return (
     <Nav.Root aria-label="Agent">
@@ -29,7 +31,7 @@ export function AgentSidebar() {
         items={list.map(({ id, title, updatedAt }) => ({
           id,
           name: title,
-          detail: formatAge(now - updatedAt),
+          ...(!replying.includes(id) && { detail: formatAge(now - updatedAt) }),
         }))}
         openId={useOpenAgentChatId()}
         getLink={agentChatLink}

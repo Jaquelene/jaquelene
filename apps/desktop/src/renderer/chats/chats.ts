@@ -38,6 +38,8 @@ export function loadChat(chatId: string, signal: AbortSignal) {
   );
 }
 
+export const replyingChatIds = createLiveValue((backend) => backend.WatchReplyingChats());
+
 export function createOpenChat(chatId: string) {
   return createLiveValue((backend) => watchChat(backend, chatId));
 }

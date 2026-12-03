@@ -11,6 +11,7 @@ import {
   type RequestErrorReason,
   toRequestError,
 } from "./error.ts";
+import { toImagePart } from "./image.ts";
 import { optional } from "./optional.ts";
 import { send } from "./request.ts";
 import { ApiUsage, readUsage } from "./usage.ts";
@@ -81,7 +82,12 @@ export type ChatMessage =
       readonly content: string;
       readonly toolCalls?: ReadonlyArray<ChatToolCall>;
     }
-  | { readonly role: "tool"; readonly toolCallId: string; readonly content: string };
+  | {
+      readonly role: "tool";
+      readonly toolCallId: string;
+      readonly content: string;
+      readonly images?: ReadonlyArray<string>;
+    };
 
 export interface ChatRequest extends Account {
   readonly model: string;
@@ -90,6 +96,8 @@ export interface ChatRequest extends Account {
   readonly effort: Effort | null;
   readonly sessionId: string;
 }
+
+const toolImagesNote = "The images from the tool results above.";
 
 function toApiMessage(message: ChatMessage) {
   switch (message.role) {
@@ -111,6 +119,27 @@ function toApiMessage(message: ChatMessage) {
   }
 }
 
+function toImagesMessage(urls: ReadonlyArray<string>) {
+  return {
+    role: "user",
+    content: [{ type: "text", text: toolImagesNote }, ...urls.map(toImagePart)],
+  };
+}
+
+function toApiMessages(messages: ReadonlyArray<ChatMessage>) {
+  const api: object[] = [];
+  let images: string[] = [];
+  for (const [index, message] of messages.entries()) {
+    api.push(toApiMessage(message));
+    if (message.role === "tool") images.push(...(message.images ?? []));
+    if (images.length > 0 && messages[index + 1]?.role !== "tool") {
+      api.push(toImagesMessage(images));
+      images = [];
+    }
+  }
+  return api;
+}
+
 function toApiTool({ name, description, parameters }: ChatTool) {
   return { type: "function", function: { name, description, parameters } };
 }
@@ -120,7 +149,7 @@ const openStream = Effect.fnUntraced(function* (request: ChatRequest) {
     HttpClientRequest.post("/chat/completions").pipe(
       HttpClientRequest.bodyJsonUnsafe({
         model: request.model,
-        messages: request.messages.map(toApiMessage),
+        messages: toApiMessages(request.messages),
         ...(request.tools.length > 0 && { tools: request.tools.map(toApiTool) }),
         session_id: request.sessionId,
         ...(request.effort && { reasoning: { effort: request.effort } }),

@@ -1,4 +1,4 @@
-import { Effect, FiberMap, Schedule } from "effect";
+import { Effect, FiberMap, Option, Schedule, SubscriptionRef } from "effect";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { logFailure } from "#main/log.ts";
@@ -7,11 +7,19 @@ import { runQuery } from "#main/storage/run-query.ts";
 const saveInterval = "1 second";
 
 export const makePendingReplies = Effect.fnUntraced(function* (
-  onFinished: (chatId: string) => Effect.Effect<void>,
+  onFinished: (chatId: string, reply: ChatMessage) => Effect.Effect<void>,
 ) {
   const store = yield* ChatStore;
   const replies = new Map<string, ChatMessage>();
   const saved = new WeakSet<ChatMessage>();
+  const replying = yield* SubscriptionRef.make<ReadonlyArray<string>>([]);
+
+  const markReplying = (chatId: string, isReplying: boolean) =>
+    SubscriptionRef.updateSome(replying, (ids) =>
+      ids.includes(chatId) === isReplying
+        ? Option.none()
+        : Option.some(isReplying ? [...ids, chatId] : ids.filter((id) => id !== chatId)),
+    );
 
   const trySave = (chatId: string) =>
     Effect.suspend(() => {
@@ -21,7 +29,7 @@ export const makePendingReplies = Effect.fnUntraced(function* (
         saved.add(reply);
         if (reply.status === "streaming") return Effect.void;
         if (replies.get(chatId) === reply) replies.delete(chatId);
-        return isUpdated ? onFinished(chatId) : Effect.void;
+        return isUpdated ? onFinished(chatId, reply) : Effect.void;
       });
     });
 
@@ -59,10 +67,12 @@ export const makePendingReplies = Effect.fnUntraced(function* (
     set: (chatId: string, reply: ChatMessage) =>
       Effect.suspend(() => {
         replies.set(chatId, reply);
+        const isStreaming = reply.status === "streaming";
         return FiberMap.run(saving, chatId, keepSaving(chatId), {
-          onlyIfMissing: reply.status === "streaming",
-        });
+          onlyIfMissing: isStreaming,
+        }).pipe(Effect.andThen(markReplying(chatId, isStreaming)));
       }),
+    replying: SubscriptionRef.changes(replying),
     save,
   };
 });

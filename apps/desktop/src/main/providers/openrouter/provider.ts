@@ -2,7 +2,7 @@ import { ImageGenerationError } from "@jaquelene/image-generation";
 import { makeOpenRouterImageGenerator } from "@jaquelene/image-generation/openrouter";
 import { type ChatChunk, streamChat } from "@jaquelene/openrouter/chat";
 import type { RequestError, RequestErrorReason } from "@jaquelene/openrouter/error";
-import { Effect, Stream } from "effect";
+import { Effect, Option, Stream } from "effect";
 import { HttpClient } from "effect/http";
 import {
   type ChatProvider,
@@ -10,6 +10,7 @@ import {
   ReplyError,
   type ReplyEvent,
   type ReplyFailure,
+  type RequestMessage,
   sharedFailures,
 } from "#main/providers/chat-provider.ts";
 import { makeOpenRouterModels } from "#main/providers/openrouter/models.ts";
@@ -45,6 +46,10 @@ function toReplyError({ reason, detail }: RequestError) {
     "OpenRouter",
     reasonsWithDetail.has(reason) ? detail : undefined,
   );
+}
+
+function withoutImages(message: RequestMessage): RequestMessage {
+  return message.role === "tool" ? { ...message, images: [] } : message;
 }
 
 function toReplyEvents<E, R>(chunks: Stream.Stream<ChatChunk, E, R>) {
@@ -93,19 +98,33 @@ export const makeOpenRouterProvider = Effect.gen(function* () {
     ),
   );
 
+  const models = yield* makeOpenRouterModels;
+
+  const seesImages = (model: string) =>
+    Effect.map(
+      Stream.runHead(models),
+      Option.exists(
+        (state) =>
+          state._tag === "Ready" &&
+          state.models.some(
+            ({ id, capabilities }) => id === model && capabilities.includes("vision"),
+          ),
+      ),
+    );
+
   const provider: ChatProvider = {
     name: "OpenRouter",
     kind: "stateless",
-    models: yield* makeOpenRouterModels,
+    models,
     images,
     reply: ({ chatId, model, effort, messages, tools }) =>
-      Stream.fromEffect(requireAccount).pipe(
-        Stream.flatMap((account) =>
+      Stream.fromEffect(Effect.all([requireAccount, seesImages(model)])).pipe(
+        Stream.flatMap(([account, canSee]) =>
           streamChat({
             ...account,
             model,
             effort,
-            messages,
+            messages: canSee ? messages : messages.map(withoutImages),
             tools: tools?.definitions ?? [],
             sessionId: chatId,
           }).pipe(Stream.mapError(toReplyError), toReplyEvents),

@@ -8,6 +8,7 @@ import { closeThread, interruptTurn, startThread, startTurn, threadEvents } from
 export interface ImageRequest {
   readonly model: string;
   readonly prompt: string;
+  readonly references?: ReadonlyArray<string>;
 }
 
 export type ImageEvent =
@@ -15,7 +16,7 @@ export type ImageEvent =
   | { readonly _tag: "Generated"; readonly data: Uint8Array };
 
 const instructions =
-  "Make exactly one image with your image generation tool, following the user's request. Don't write a reply, ask questions or use any other tool.";
+  "Make exactly one image with your image generation tool, following the user's request and drawing on any images they attach. Don't write a reply, ask questions or use any other tool.";
 
 const config = { web_search: "disabled", "features.image_generation": true };
 
@@ -65,7 +66,7 @@ function toStep(event: ServerEvent): Effect.Effect<ImageEvent | null, CodexError
 
 export function generateImage(
   connection: Connection,
-  { model, prompt }: ImageRequest,
+  { model, prompt, references }: ImageRequest,
 ): Stream.Stream<ImageEvent, CodexError> {
   return Stream.unwrap(
     Effect.gen(function* () {
@@ -80,7 +81,11 @@ export function generateImage(
         ),
       );
 
-      turnId = yield* startTurn(connection, threadId, { model, text: prompt });
+      turnId = yield* startTurn(connection, threadId, {
+        model,
+        text: prompt,
+        images: references,
+      });
 
       return threadEvents(subscription, threadId).pipe(
         Stream.mapEffect(toStep),
