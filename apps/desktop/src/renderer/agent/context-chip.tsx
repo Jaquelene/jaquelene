@@ -3,22 +3,22 @@ import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Chip } from "@jaquelene/ui/chip";
 import type { AgentContext } from "#bridge/agent.ts";
-import { defaultDocumentName, getDocumentName } from "#bridge/documents.ts";
+import type { Chat } from "#bridge/chats.ts";
+import { defaultDocumentName, type DocumentSummary, getDocumentName } from "#bridge/documents.ts";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
 import { documents } from "#renderer/documents/documents.ts";
-import { useStoreSelection } from "#renderer/store.ts";
+import { type ReadableStore, useStoreSelection } from "#renderer/store.ts";
 
 const icons = { Document: FileTextIcon, Campaign: CompassIcon } as const;
 
 function useContextName({ _tag, id }: AgentContext) {
-  const document = useStoreSelection(documents, (summaries) =>
-    summaries?.find((summary) => summary.id === id),
-  );
-  const campaign = useStoreSelection(campaigns, (summaries) =>
-    summaries?.find((summary) => summary.id === id),
-  );
-  if (_tag === "Campaign") return campaign?.title ?? "";
-  return document ? getDocumentName(document) : defaultDocumentName;
+  const items: ReadableStore<readonly (Chat | DocumentSummary)[] | undefined> =
+    _tag === "Campaign" ? campaigns : documents;
+  const name = useStoreSelection(items, (list) => {
+    const item = list?.find((candidate) => candidate.id === id);
+    return item && ("title" in item ? item.title : getDocumentName(item));
+  });
+  return name ?? (_tag === "Campaign" ? "" : defaultDocumentName);
 }
 
 export function ContextChip({ context }: { context: AgentContext }) {

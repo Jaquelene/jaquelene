@@ -44,14 +44,10 @@ export class Agent extends Context.Service<
 
       return Agent.of({
         send: Effect.fnUntraced(function* (chatId, { context, ...message }) {
-          if (chatId === null) {
-            const id = yield* start(message.text, context);
-            yield* chats.send(id, message);
-            return id;
-          }
-          if (context) yield* agentStore.share(chatId, context);
-          yield* chats.send(chatId, message);
-          return chatId;
+          const id = chatId ?? (yield* start(message.text, context));
+          if (chatId !== null && context) yield* agentStore.share(chatId, context);
+          yield* chats.send(id, message);
+          return id;
         }),
         threads: (context) =>
           chats

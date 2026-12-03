@@ -11,7 +11,7 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
-import { useAgentHost } from "#renderer/agent/agent-panel-state.ts";
+import { useAgentHost } from "#renderer/agent/agent-host.ts";
 import { AgentPanel } from "#renderer/agent/agent-panel.tsx";
 import { contextKey, type SharedContext } from "#renderer/agent/shared-context.ts";
 import { agentShortcut } from "#renderer/agent/use-agent-shortcut.ts";
