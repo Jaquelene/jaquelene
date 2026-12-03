@@ -25,11 +25,10 @@ export function useThreadCompactions(
   compactions: LiveCompactions,
   messages: readonly ChatMessage[],
 ) {
-  const all = useStore(compactions) ?? [];
-  const positions = new Map(messages.map(({ id }, index) => [id, index]));
-  return all
-    .filter(({ throughId }) => positions.has(throughId))
-    .toSorted((a, b) => (positions.get(b.throughId) ?? 0) - (positions.get(a.throughId) ?? 0));
+  const byThroughId = new Map(
+    (useStore(compactions) ?? []).map((compaction) => [compaction.throughId, compaction]),
+  );
+  return messages.flatMap(({ id }) => byThroughId.get(id) ?? []).reverse();
 }
 
 function useModelName({ provider, model }: CompactionRecord) {
@@ -92,10 +91,11 @@ interface RowProps {
 }
 
 function CompactionRow({ compaction, isInUse, onOpen }: RowProps) {
+  const time = useShortTime(compaction.createdAt);
   return (
     <Button variant="ghost" className="h-auto w-full justify-between py-1.5" onClick={onOpen}>
       <span className="grid min-w-0 text-left">
-        <span className="truncate">{useShortTime(compaction.createdAt)}</span>
+        <span className="truncate">{time}</span>
         <span className="truncate text-muted">{isInUse ? "In use" : "Earlier"}</span>
       </span>
       <span className="shrink-0 text-muted tabular-nums">{formatChange(compaction)}</span>
@@ -113,6 +113,8 @@ interface DetailProps {
 function CompactionDetail({ chatId, compaction, isInUse, onBack }: DetailProps) {
   const { throughId, summary, trigger, covered } = compaction;
   const [draft, setDraft] = useState(summary);
+  const time = useShortTime(compaction.createdAt);
+  const model = useModelName(compaction);
   const edited = draft.trim();
 
   function save() {
@@ -132,13 +134,13 @@ function CompactionDetail({ chatId, compaction, isInUse, onBack }: DetailProps) 
     <>
       <Button variant="ghost" className="-mx-2.5 w-fit px-1.5" onClick={onBack}>
         <HugeiconsIcon icon={ArrowLeft01Icon} className="text-muted" />
-        {useShortTime(compaction.createdAt)}
+        {time}
       </Button>
       <dl className="grid gap-1.5">
         <PanelRow label="Tokens">{formatChange(compaction)}</PanelRow>
         <PanelRow label="Covers">{formatCount(covered)} messages</PanelRow>
         <PanelRow label="How">{triggerLabels[trigger]}</PanelRow>
-        <PanelRow label="Written by">{useModelName(compaction)}</PanelRow>
+        <PanelRow label="Written by">{model}</PanelRow>
       </dl>
       <textarea
         aria-label="Summary"
