@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-export const ProviderId = Schema.Literals(["openrouter", "codex"]);
+export const ProviderId = Schema.Literals(["openrouter", "codex", "claude"]);
 export type ProviderId = typeof ProviderId.Type;
 
 export const Effort = Schema.Literals(["none", "minimal", "low", "medium", "high", "xhigh", "max"]);
@@ -35,6 +35,7 @@ export const Pricing = Schema.Union([
     outputPerMillion: Schema.Number,
   }),
   Schema.TaggedStruct("Subscription", {}),
+  Schema.TaggedStruct("PayPerUse", {}),
 ]);
 export type Pricing = typeof Pricing.Type;
 
