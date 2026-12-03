@@ -2,7 +2,6 @@ import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 const Writing = Schema.Struct({ messages: Schema.Number, words: Schema.Number });
-export type Writing = typeof Writing.Type;
 
 export const ChatStatistics = Schema.Struct({
   user: Writing,

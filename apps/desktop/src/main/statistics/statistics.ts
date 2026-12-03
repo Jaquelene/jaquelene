@@ -1,7 +1,7 @@
 import { Context, Duration, Effect, Layer, PubSub, Schema, Stream, Struct } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { ChatMessage } from "#bridge/chats.ts";
-import { ChatStatistics, type Writing } from "#bridge/statistics.ts";
+import { ChatStatistics } from "#bridge/statistics.ts";
 import { withThread } from "#main/chats/chat-store.ts";
 import { type ChatActivity, Chats } from "#main/chats/chats.ts";
 import { logFailure } from "#main/log.ts";
@@ -17,17 +17,13 @@ type ThreadMessage = typeof ThreadMessage.Type;
 
 const EventStatistics = ChatStatistics.mapFields(Struct.omit(["user", "assistant"]));
 
-function summarizeWriting(messages: readonly ThreadMessage[], role: ThreadMessage["role"]) {
-  return messages.reduce<Writing>(
-    (writing, message) =>
-      message.role === role
-        ? {
-            messages: writing.messages + 1,
-            words: writing.words + (message.text.match(wordPattern)?.length ?? 0),
-          }
-        : writing,
-    { messages: 0, words: 0 },
-  );
+function summarizeWriting(thread: readonly ThreadMessage[]) {
+  const writing = { user: { messages: 0, words: 0 }, assistant: { messages: 0, words: 0 } };
+  for (const { role, text } of thread) {
+    writing[role].messages += 1;
+    writing[role].words += text.match(wordPattern)?.length ?? 0;
+  }
+  return writing;
 }
 
 export class Statistics extends Context.Service<
@@ -94,8 +90,7 @@ export class Statistics extends Context.Service<
       const loadChat = (chatId: string) =>
         Effect.all([findThread(chatId), findEventStatistics(chatId)]).pipe(
           Effect.map(([thread, events]): ChatStatistics => ({
-            user: summarizeWriting(thread, "user"),
-            assistant: summarizeWriting(thread, "assistant"),
+            ...summarizeWriting(thread),
             ...events,
           })),
           waitWhileBusy,

@@ -2,7 +2,7 @@ import { Duration } from "effect";
 import type { ChatStatistics } from "#bridge/statistics.ts";
 import { formatCount } from "#renderer/usage/format-usage.ts";
 
-export interface Statistic {
+interface Statistic {
   readonly label: string;
   readonly format: (statistics: ChatStatistics) => string;
 }

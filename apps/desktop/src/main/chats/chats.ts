@@ -121,10 +121,8 @@ export class Chats extends Context.Service<
       const events = yield* PubSub.unbounded<{ chatId: string; event: ChatEvent }>();
       const activity = yield* PubSub.unbounded<ChatActivity>();
       const publishActivity = (chatId: string, action: ChatActivity["action"]) =>
-        PubSub.publish(activity, { chatId, action });
-      const replies = yield* makePendingReplies((chatId) =>
-        Effect.asVoid(publishActivity(chatId, "finishReply")),
-      );
+        Effect.asVoid(PubSub.publish(activity, { chatId, action }));
+      const replies = yield* makePendingReplies((chatId) => publishActivity(chatId, "finishReply"));
       const running = yield* FiberMap.make<string>();
       const lock = yield* Semaphore.make(1);
       const runExclusively = <A, E>(effect: Effect.Effect<A, E>) =>
