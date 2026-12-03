@@ -7,12 +7,12 @@ import {
   ReplyUsage,
   type UsageFilter,
   UsageKind,
+  type UsageOutcome,
   UsagePeriod,
   UsageSource,
   type UsageSummary,
 } from "#bridge/usage.ts";
 import { logFailure } from "#main/log.ts";
-import type { ReplyResult } from "#main/providers/chat-provider.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 import { getPeriodStarts } from "#main/usage/period-starts.ts";
@@ -34,7 +34,7 @@ export interface UsageRecord extends Pick<ModelChoice, "provider" | "model"> {
   readonly chatId: string;
   readonly messageId: string;
   readonly usage: Usage | null;
-  readonly outcome: ReplyResult["status"] | null;
+  readonly outcome: UsageOutcome | null;
   readonly failureReason: FailureReason | null;
   readonly createdAt: number;
 }
@@ -145,7 +145,7 @@ export class UsageStore extends Context.Service<
         Request: Schema.String,
         Result: ReplyUsage,
         execute: (chatId) => sql`
-          SELECT message_id, kind, input_tokens, output_tokens, cost
+          SELECT message_id, kind, outcome, input_tokens, output_tokens, cost
           FROM usage
           WHERE chat_id = ${chatId} AND outcome IS NOT 'failed'
         `,

@@ -26,7 +26,10 @@ export function SpendingSection({ usage }: { usage: ChatUsage }) {
         { label: "Reply cost", value: formatUsageTotal(replies, "cost", formatCost) },
         { label: "Average reply cost", value: averageReplyCost(replies) },
         { label: "Image cost", value: formatUsageTotal(images, "cost", formatCost) },
-        { label: "Images generated", value: formatCount(images.length) },
+        {
+          label: "Images generated",
+          value: formatCount(images.filter(({ outcome }) => outcome === "complete").length),
+        },
         {
           label: "Input tokens",
           value: formatUsageTotal(records, "inputTokens", formatTokenCount),
