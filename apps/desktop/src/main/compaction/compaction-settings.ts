@@ -4,13 +4,16 @@ import { logFailure } from "#main/log.ts";
 import { readDataFile, writeDataFile } from "#main/storage/data-file.ts";
 
 const settingsFile = "compaction.json";
-const SavedSettings = Schema.fromJsonString(CompactionSettings);
+const SavedSettings = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown));
 
 const restoreSettings = Effect.gen(function* () {
   const file = yield* readDataFile(settingsFile);
-  return file
-    ? yield* Schema.decodeUnknownEffect(SavedSettings)(file.toString())
-    : defaultCompactionSettings;
+  if (!file) return defaultCompactionSettings;
+  const saved = yield* Schema.decodeUnknownEffect(SavedSettings)(file.toString());
+  return yield* Schema.decodeUnknownEffect(CompactionSettings)({
+    ...defaultCompactionSettings,
+    ...saved,
+  });
 }).pipe(
   Effect.catch((error) =>
     Effect.as(
