@@ -16,7 +16,7 @@ import {
 } from "#renderer/documents/document-dialog-state.ts";
 import { DocumentWorkspace } from "#renderer/documents/document-workspace.tsx";
 import { documentLink, type OpenDocument } from "#renderer/documents/documents.ts";
-import { useLibraryName } from "#renderer/documents/use-library-name.ts";
+import { useIsInLibrary } from "#renderer/documents/use-is-in-library.ts";
 import type { FinalFocus } from "#renderer/final-focus.ts";
 import { ItemTitle } from "#renderer/items/item-title.tsx";
 import { useStore, useStoreSelection } from "#renderer/store.ts";
@@ -52,7 +52,7 @@ function DocumentDialogContent({ openDocument, previous, finalFocus }: ContentPr
   const [actions, setActions] = useState<HTMLElement | null>(null);
   const { id, name: initialName } = openDocument.get();
   const name = useStoreSelection(openDocument, getDocumentName);
-  const isInLibrary = useLibraryName(openDocument) !== undefined;
+  const isInLibrary = useIsInLibrary(openDocument);
 
   return (
     <Dialog.Content

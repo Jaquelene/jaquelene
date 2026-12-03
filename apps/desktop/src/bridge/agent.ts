@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
-import { ChangeError, NewMessage } from "#bridge/chats.ts";
+import { ChangeError, Chat, NewMessage } from "#bridge/chats.ts";
 
 export const AgentContext = Schema.Union([
   Schema.TaggedStruct("Document", { id: Schema.String }),
@@ -17,5 +17,10 @@ export class AgentRpcs extends RpcGroup.make(
     },
     success: Schema.String,
     error: ChangeError,
+  }),
+  Rpc.make("WatchAgentThreads", {
+    payload: { context: AgentContext },
+    success: Schema.Array(Chat),
+    stream: true,
   }),
 ) {}

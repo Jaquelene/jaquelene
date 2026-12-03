@@ -7,7 +7,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { CommandGroup } from "@jaquelene/ui/command-list";
 import { useNavigate } from "@tanstack/react-router";
 import { agentChatLink, agentChats } from "#renderer/agent/agent-chats.ts";
-import { frontmostAgentHost, panelChatId } from "#renderer/agent/agent-panel-state.ts";
 import { campaignLink, campaigns } from "#renderer/campaigns/campaigns.ts";
 import type { CommandPaletteMode } from "#renderer/command-palette/command-palette-state.ts";
 import { toDocumentCommand } from "#renderer/documents/document-command.tsx";
@@ -59,15 +58,7 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
       id: "new-agent-chat",
       label: "New agent chat",
       icon: <HugeiconsIcon icon={PencilEdit02Icon} />,
-      run: () => {
-        const host = frontmostAgentHost();
-        if (host) {
-          panelChatId.set(null);
-          host.showAgent();
-        } else {
-          void navigate({ to: "/agent/new" });
-        }
-      },
+      run: () => void navigate({ to: "/agent/new" }),
     },
   ];
   const settings = settingsSections.flatMap(({ pages }) =>

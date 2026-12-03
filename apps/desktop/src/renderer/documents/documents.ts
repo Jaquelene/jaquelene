@@ -9,6 +9,7 @@ import type { DocumentSource } from "#renderer/documents/document-source.ts";
 
 export interface OpenDocument extends AutosavedStore<Document> {
   readonly source: DocumentSource;
+  readonly persist?: () => Promise<void>;
 }
 
 export const documents = createLiveValue((backend) => backend.WatchDocuments());
@@ -18,6 +19,7 @@ export const librarySource: DocumentSource = {
   summaries: documents,
   get: (id, signal) => callBackend((backend) => backend.GetDocument({ id }), signal),
   save: (document) => callBackend((backend) => backend.SaveDocument(document)),
+  agentContext: (id) => ({ _tag: "Document", id }),
 };
 
 export function documentLink(documentId: string) {
@@ -36,8 +38,13 @@ export function announceDocumentChange(document: Document) {
   for (const listener of changeListeners) listener(document);
 }
 
-function createOpenDocument(source: DocumentSource, document: Document, save = source.save) {
-  const openDocument = { ...createAutosavedStore(document, save), source };
+function createOpenDocument(
+  source: DocumentSource,
+  document: Document,
+  save = source.save,
+  persist?: () => Promise<void>,
+) {
+  const openDocument: OpenDocument = { ...createAutosavedStore(document, save), source, persist };
   openDocument.saveStatus.subscribe(() => {
     if (openDocument.saveStatus.get() === "saved") unsavedDocuments.delete(openDocument);
     else unsavedDocuments.add(openDocument);
@@ -82,15 +89,29 @@ export function createDocument(name: string) {
 
 export function createDraftDocument(onCreate?: (documentId: string) => void) {
   const id = crypto.randomUUID();
-  let isCreated = false;
+  let created: Promise<void> | undefined;
 
-  const draft = createOpenDocument(librarySource, { id, name: "", text: "" }, async (document) => {
-    if (isCreated) return librarySource.save(document);
-    if (document.name.trim() === "" && document.text.trim() === "") return;
-    await callBackend((backend) => backend.CreateDocument(document));
-    isCreated = true;
-    onCreate?.(id);
-  });
+  function create(document: Document) {
+    created ??= callBackend((backend) => backend.CreateDocument(document)).then(
+      () => onCreate?.(id),
+      (error: unknown) => {
+        created = undefined;
+        throw error;
+      },
+    );
+    return created;
+  }
+
+  const draft = createOpenDocument(
+    librarySource,
+    { id, name: "", text: "" },
+    async (document) => {
+      if (created) return created.then(() => librarySource.save(document));
+      if (document.name.trim() === "" && document.text.trim() === "") return;
+      await create(document);
+    },
+    () => create(draft.get()),
+  );
   unsavedDocuments.add(draft);
   return id;
 }

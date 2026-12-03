@@ -15,6 +15,7 @@ export function createCampaignDocumentSource(chatId: string): CampaignDocumentSo
       callBackend((backend) => backend.GetCampaignDocument({ chatId, id }), signal),
     save: (document) =>
       callBackend((backend) => backend.SaveCampaignDocument({ chatId, ...document })),
+    agentContext: () => ({ _tag: "Campaign", id: chatId }),
     addFromLibrary: (id) => callBackend((backend) => backend.AddCampaignDocument({ chatId, id })),
   };
 }

@@ -1,6 +1,7 @@
 import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { MarkdownLink } from "@jaquelene/markdown";
+import { Chip } from "@jaquelene/ui/chip";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type MouseEvent, useContext } from "react";
 import { findDocumentId, getDocumentName } from "#bridge/documents.ts";
@@ -14,7 +15,7 @@ import {
 import { documentLink, librarySource } from "#renderer/documents/documents.ts";
 import { useOpenDocumentId } from "#renderer/documents/use-open-document-id.ts";
 
-const chip = "inline-flex max-w-full items-center gap-1 rounded-md bg-fill px-1.5 indent-0";
+const documentIcon = <HugeiconsIcon icon={FileTextIcon} />;
 
 function useDocument(id: string) {
   return useLinkTarget(useContext(DocumentSourceContext), id);
@@ -46,31 +47,21 @@ export function renderDocumentChip({ url, label }: MarkdownLink) {
   return id && <DocumentChip id={id} label={label} />;
 }
 
-function ChipContent({ name }: { name: string }) {
-  return (
-    <>
-      <HugeiconsIcon icon={FileTextIcon} className="size-3.5 shrink-0 text-muted" />
-      <span className="truncate">{name}</span>
-    </>
-  );
-}
-
 function MissingDocumentChip({ label }: { label: string }) {
   return (
-    <span title="This document doesn’t exist" className={`${chip} text-muted line-through`}>
-      <ChipContent name={label} />
-    </span>
+    <Chip
+      icon={documentIcon}
+      label={label}
+      title="This document doesn’t exist"
+      className="text-muted line-through"
+    />
   );
 }
 
 function DocumentChip({ id, label }: { id: string; label: string }) {
   const target = useDocument(id);
   if (!target) return <MissingDocumentChip label={label} />;
-  return (
-    <span className={chip}>
-      <ChipContent name={getDocumentName(target.summary)} />
-    </span>
-  );
+  return <Chip icon={documentIcon} label={getDocumentName(target.summary)} />;
 }
 
 function DocumentLink({ id, link }: { id: string; link: MarkdownLink }) {
@@ -78,23 +69,23 @@ function DocumentLink({ id, link }: { id: string; link: MarkdownLink }) {
   const followDocumentLink = useFollowDocumentLink();
   if (!target) return <MissingDocumentChip label={link.label} />;
 
-  const content = <ChipContent name={getDocumentName(target.summary)} />;
-  const className = `${chip} interactive cursor-pointer text-inherit no-underline`;
   function follow(event: MouseEvent<HTMLElement>) {
     event.preventDefault();
     followDocumentLink(link, event.currentTarget);
   }
 
-  if (target.source !== librarySource) {
-    return (
-      <button type="button" onClick={follow} className={className}>
-        {content}
-      </button>
-    );
-  }
   return (
-    <Link {...documentLink(id)} draggable={false} onClick={follow} className={className}>
-      {content}
-    </Link>
+    <Chip
+      icon={documentIcon}
+      label={getDocumentName(target.summary)}
+      className="interactive cursor-pointer text-inherit no-underline"
+      render={
+        target.source === librarySource ? (
+          <Link {...documentLink(id)} draggable={false} onClick={follow} />
+        ) : (
+          <button type="button" onClick={follow} />
+        )
+      }
+    />
   );
 }

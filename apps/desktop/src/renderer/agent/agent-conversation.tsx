@@ -1,11 +1,11 @@
 import { Schema } from "effect";
-import { type Ref, Suspense, use, useMemo, useState } from "react";
+import { type Ref, Suspense, use, useMemo } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { useAgentDisplay } from "#renderer/agent/agent-display.ts";
 import { ApprovalCard } from "#renderer/agent/approval-card.tsx";
 import { approvals } from "#renderer/agent/approvals.ts";
 import { ContextChip } from "#renderer/agent/context-chip.tsx";
-import type { SharedContext } from "#renderer/agent/shared-context.ts";
+import { contextKey, type SharedContext } from "#renderer/agent/shared-context.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
 import { ChatScrollArea } from "#renderer/chats/chat-scroll-area.tsx";
@@ -100,14 +100,12 @@ function AgentComposer({
   composer,
   chatId,
   isReplying,
-  shared: offered,
+  shared,
   autoFocus,
   onStart,
 }: ComposerProps) {
   const draft = use(chatId ? loadDraft(chatId) : newChatDraft);
   const modelSelection = useModelSelection("agent");
-  const [dismissedKey, setDismissedKey] = useState<string>();
-  const shared = offered?.key === dismissedKey ? undefined : offered;
   const waiting = useStore(approvals)?.filter((pending) => pending.chatId === chatId) ?? [];
   const [approval] = waiting;
 
@@ -117,6 +115,7 @@ function AgentComposer({
       draft={draft}
       modelSelection={modelSelection}
       onSend={async (message) => {
+        await shared?.persist?.();
         const id = await callBackend((backend) =>
           backend.SendAgentMessage({ ...message, chatId, context: shared?.context ?? null }),
         );
@@ -128,26 +127,21 @@ function AgentComposer({
           : undefined
       }
     >
-      <Composer.Tray contentKey={approval?.id ?? shared?.key ?? null}>
-        {approval ? (
-          <ApprovalCard approval={approval} others={waiting.length - 1} />
-        ) : (
-          shared && (
-            <ContextChip
-              context={shared.context}
-              name={shared.name}
-              onRemove={() => setDismissedKey(shared.key)}
-            />
-          )
-        )}
+      <Composer.Tray contentKey={approval?.id ?? null}>
+        {approval && <ApprovalCard approval={approval} others={waiting.length - 1} />}
       </Composer.Tray>
-      <Composer.Form>
-        <MessageComposer.Editor autoFocus={autoFocus} />
-        <Composer.Actions>
-          <MessageComposer.ModelPicker />
-          <MessageComposer.Send />
-        </Composer.Actions>
-      </Composer.Form>
+      <Composer.Shell
+        contentKey={shared ? contextKey(shared.context) : null}
+        header={shared && <ContextChip context={shared.context} />}
+      >
+        <Composer.Form>
+          <MessageComposer.Editor autoFocus={autoFocus} />
+          <Composer.Actions>
+            <MessageComposer.ModelPicker />
+            <MessageComposer.Send />
+          </Composer.Actions>
+        </Composer.Form>
+      </Composer.Shell>
       <MessageComposer.Errors />
     </MessageComposer.Root>
   );

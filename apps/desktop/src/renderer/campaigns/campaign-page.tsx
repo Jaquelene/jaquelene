@@ -3,7 +3,6 @@ import { Schema } from "effect";
 import { Activity, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { ChatMessage } from "#bridge/chats.ts";
-import { shareCampaign } from "#renderer/agent/shared-context.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { CampaignComposer } from "#renderer/campaigns/campaign-composer.tsx";
 import { CampaignDetails } from "#renderer/campaigns/campaign-details.tsx";
@@ -41,6 +40,7 @@ export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
   const chatId = loadedChat.chat.id;
   const [openChat] = useState(() => createOpenChat(chatId));
   const [documentSource] = useState(() => createCampaignDocumentSource(chatId));
+  const [shared] = useState(() => ({ context: documentSource.agentContext(chatId) }));
   const { chat, messages } = useStore(openChat) ?? loadedChat;
   const modelSelection = useModelSelection("campaign", chat.choice);
   const display = useCampaignDisplay();
@@ -145,7 +145,7 @@ export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
           label="Campaign details"
           openPreference={panelPreference}
           contentWidth="w-chat-page"
-          shared={shareCampaign(chatId, chat.title)}
+          shared={shared}
           details={
             <CampaignDetails
               campaignId={chatId}
