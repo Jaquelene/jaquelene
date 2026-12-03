@@ -44,10 +44,13 @@ export class Campaigns extends Context.Service<
 
       return Campaigns.of({
         setCover: (chatId, assetId) =>
-          Effect.andThen(
-            campaignStore.setCover(chatId, assetId),
-            assets.setReferences(chatId, assetId === null ? [] : [assetId]),
-          ),
+          campaignStore
+            .setCover(chatId, assetId)
+            .pipe(
+              Effect.andThen(assets.setReferences(chatId, assetId === null ? [] : [assetId])),
+              sql.withTransaction,
+              runQuery,
+            ),
         start: Effect.fnUntraced(function* (title, setup) {
           const chosenIds = slots.flatMap((slot) => setup[slot] ?? []);
           const included = yield* documentStore.followLinks(chosenIds);
