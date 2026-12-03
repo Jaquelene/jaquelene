@@ -3,8 +3,6 @@ import type { Chat, ChatEvent, ChatMessage } from "#bridge/chats.ts";
 import { type BackendClient, callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 
-export const chats = createLiveValue((backend) => backend.WatchChats());
-
 export interface OpenChat {
   chat: Chat;
   messages: readonly ChatMessage[];

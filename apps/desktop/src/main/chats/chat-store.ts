@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Schema, Struct } from "effect";
 import { SqlClient, type SqlError, SqlSchema } from "effect/sql";
-import { Chat, ChatMessage } from "#bridge/chats.ts";
+import { Chat, type ChatKind, ChatMessage } from "#bridge/chats.ts";
 import { ModelChoice } from "#bridge/providers.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
@@ -16,6 +16,23 @@ const MessageRow = Schema.Struct({
 });
 
 const noChoice = { provider: null, model: null, effort: null };
+
+export interface ChatContentSize {
+  readonly kind: ChatKind;
+  readonly bytes: number;
+}
+
+export const measureChatContent = Effect.flatMap(
+  SqlClient.SqlClient,
+  (sql) => sql<ChatContentSize>`
+    SELECT
+      chats.kind,
+      total(octet_length(messages.text) + octet_length(messages.thinking)) AS bytes
+    FROM chats
+    LEFT JOIN messages ON messages.chat_id = chats.id
+    GROUP BY chats.kind
+  `,
+);
 
 export class ChatStore extends Context.Service<
   ChatStore,
@@ -55,7 +72,7 @@ export class ChatStore extends Context.Service<
         Result: ChatRow,
         execute: () => sql`
           SELECT
-            id, title,
+            id, kind, title,
             IIF(
               model IS NULL,
               NULL,
@@ -133,11 +150,18 @@ export class ChatStore extends Context.Service<
       return ChatStore.of({
         list: runQuery(findChats(undefined)),
         messages: (chatId) => findMessages(chatId).pipe(runQuery),
-        create: ({ id, title, choice }, messages) =>
+        create: ({ id, kind, title, choice }, messages) =>
           Effect.gen(function* () {
             const now = Date.now();
             const lastMessageId = messages.at(-1)?.id ?? null;
-            const row = { id, title, ...(choice ?? noChoice), lastMessageId, updatedAt: now };
+            const row = {
+              id,
+              kind,
+              title,
+              ...(choice ?? noChoice),
+              lastMessageId,
+              updatedAt: now,
+            };
             yield* sql`INSERT INTO chats ${sql.insert(row)}`;
             yield* insertMessages(id, null, messages, choice, now);
           }).pipe(sql.withTransaction, runQuery),

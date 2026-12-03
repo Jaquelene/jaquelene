@@ -30,7 +30,7 @@ export function ChatPage({ loadedChat, draft, usage, onDeleteAll }: Props) {
   const chatId = loadedChat.chat.id;
   const [openChat] = useState(() => createOpenChat(chatId));
   const { chat, messages } = useStore(openChat) ?? loadedChat;
-  const modelSelection = useModelSelection(chat.choice);
+  const modelSelection = useModelSelection("campaign", chat.choice);
   const composer = useRef<ComposerHandle>(null);
   const [deletePrompt] = useState(() => createDeletePrompt("message"));
   const [editingId, setEditingId] = useState<string>();

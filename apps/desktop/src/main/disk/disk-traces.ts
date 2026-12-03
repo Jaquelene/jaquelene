@@ -1,7 +1,9 @@
 import path from "node:path";
 import { Effect, Stream } from "effect";
 import { app, shell } from "electron";
+import type { ChatKind } from "#bridge/chats.ts";
 import type { DiskTrace, DiskTraceKind, DiskTracePlace } from "#bridge/disk.ts";
+import { type ChatContentSize, measureChatContent } from "#main/chats/chat-store.ts";
 import { findFiles, listFiles, measure } from "#main/disk/files.ts";
 import { logFailure } from "#main/log.ts";
 import { byPlatform } from "#main/platform.ts";
@@ -20,15 +22,23 @@ const updaterCacheName = "@jaquelenedesktop-updater";
 const crashReportPattern = /^Jaquelene( Helper.*)?[-_]/;
 const measureInterval = "10 seconds";
 
-const tableKinds: Record<string, DiskTraceKind> = {
-  chats: "campaigns",
-  messages: "campaigns",
+const tableKinds: Record<string, DiskTraceKind | "chats"> = {
+  agent_context: "agent",
+  chats: "chats",
+  messages: "chats",
   drafts: "campaigns",
   campaign_documents: "campaigns",
   campaign_setups: "campaigns",
   documents: "documents",
   effect_sql_migrations: "other",
 };
+
+const chatKinds: Record<ChatKind, DiskTraceKind> = { campaign: "campaigns", agent: "agent" };
+
+interface DatabaseSizes {
+  tables: readonly TableSize[];
+  chatContent: readonly ChatContentSize[];
+}
 
 interface Target {
   place: DiskTracePlace;
@@ -137,14 +147,26 @@ interface FileTraces {
   database?: { location: TraceLocation; bytes: number };
 }
 
+function splitChats(bytes: number, chatContent: readonly ChatContentSize[]) {
+  const contentBytes = chatContent.reduce((total, content) => total + content.bytes, 0);
+  if (contentBytes === 0) return [{ kind: chatKinds.campaign, bytes }];
+  return chatContent.map((content) => ({
+    kind: chatKinds[content.kind],
+    bytes: Math.round((bytes * content.bytes) / contentBytes),
+  }));
+}
+
 function splitDatabase(
   { traces, database }: FileTraces,
-  tables: readonly TableSize[],
+  { tables, chatContent }: DatabaseSizes,
 ): DiskTrace[] {
   if (!database) return traces;
   const { location, bytes } = database;
   const tableTraces = tables.flatMap(({ name, bytes }) => {
     const kind = tableKinds[name];
+    if (kind === "chats") {
+      return splitChats(bytes, chatContent).map((split) => ({ ...location, ...split }));
+    }
     return kind ? [{ kind, ...location, bytes }] : [];
   });
   const tableBytes = tableTraces.reduce((total, trace) => total + trace.bytes, 0);
@@ -202,10 +224,15 @@ const tableSizes = Stream.tick(measureInterval).pipe(
   ),
   Stream.changes,
   Stream.mapEffect(() =>
-    measureTables.pipe(
-      Effect.tap(warnUnsortedTables),
+    Effect.all({
+      tables: Effect.tap(measureTables, warnUnsortedTables),
+      chatContent: measureChatContent,
+    }).pipe(
       Effect.catch(({ cause }) =>
-        Effect.as(logFailure("Couldn't measure database tables", cause), []),
+        Effect.as(logFailure("Couldn't measure database tables", cause), {
+          tables: [],
+          chatContent: [],
+        }),
       ),
     ),
   ),
@@ -214,7 +241,7 @@ const tableSizes = Stream.tick(measureInterval).pipe(
 export const diskTraces = Stream.zipLatestWith(
   fileTraces,
   tableSizes,
-  (files, tables) => files && splitDatabase(files, tables).filter(({ bytes }) => bytes > 0),
+  (files, sizes) => files && splitDatabase(files, sizes).filter(({ bytes }) => bytes > 0),
 );
 
 export function showDiskTrace(tracePath: string) {

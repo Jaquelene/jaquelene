@@ -26,7 +26,8 @@ export function MessageEditor({ chatId, message, onClose }: Props) {
   const canSave = newText !== "" && !isSaving;
   const noun = message.role === "user" ? "message" : "reply";
 
-  useShortcut(escapeShortcut, cancel, { anywhere: true });
+  const escapeScope = useRef<HTMLDivElement>(null);
+  useShortcut(escapeShortcut, cancel, { scope: escapeScope });
 
   function cancel() {
     if (!isSaving) onClose();
@@ -52,7 +53,7 @@ export function MessageEditor({ chatId, message, onClose }: Props) {
   }
 
   return (
-    <div className="chat-column pb-6">
+    <div ref={escapeScope} className="chat-column pb-6">
       <ComposerBox
         editor={editor}
         draft={draft}

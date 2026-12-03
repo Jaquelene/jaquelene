@@ -1,9 +1,38 @@
-import type { CampaignSetup } from "#bridge/campaigns.ts";
+import { Struct } from "effect";
+import type { CampaignSetup, CampaignSlot } from "#bridge/campaigns.ts";
 import type { DocumentSummary } from "#bridge/documents.ts";
 import { createStore } from "#renderer/store.ts";
 
+interface SlotStep {
+  label: string;
+  description: string;
+  rememberPer: readonly CampaignSlot[] | null;
+}
+
+const slotSteps = {
+  worldId: {
+    label: "World",
+    description: "Its people, places and rules",
+    rememberPer: null,
+  },
+  instructionsId: {
+    label: "System instructions",
+    description: "How the AI should tell the story",
+    rememberPer: [],
+  },
+  openingId: {
+    label: "Opening",
+    description: "What you read first, or skip it to start yourself",
+    rememberPer: ["worldId"],
+  },
+} satisfies Record<CampaignSlot, SlotStep>;
+
+const slots = Struct.keys(slotSteps);
+
+export const documentSteps = slots.map((key) => ({ key, ...slotSteps[key] }));
+
 interface CampaignDraft extends Partial<CampaignSetup> {
-  step: keyof CampaignSetup | "name";
+  step: CampaignSlot | "name";
   title: string;
 }
 
@@ -16,24 +45,24 @@ export function fillSetup(
   pastSetups: readonly CampaignSetup[],
   documents: readonly DocumentSummary[],
 ): CampaignSetup {
-  function findUnused(documentId: string | null | undefined, ...usedIds: unknown[]) {
-    const isAvailable =
-      !usedIds.includes(documentId) && documents.some(({ id }) => id === documentId);
-    return documentId && isAvailable ? documentId : null;
+  const setup: Record<CampaignSlot, string | null> = Struct.Record(slots, null);
+  const chosenIds = new Set(slots.map((slot) => draft[slot]));
+
+  function remember(slot: CampaignSlot, rememberPer: readonly CampaignSlot[]) {
+    const past = pastSetups.find((pastSetup) =>
+      rememberPer.every((key) => setup[key] !== null && pastSetup[key] === setup[key]),
+    );
+    const id = past?.[slot];
+    return id && !chosenIds.has(id) ? id : null;
   }
 
-  const worldId = findUnused(draft.worldId);
-  const lastSetup = pastSetups.at(0);
-  const lastWorldSetup = pastSetups.find((past) => past.worldId === worldId);
+  for (const slot of slots) {
+    const { rememberPer } = slotSteps[slot];
+    const drafted = draft[slot];
+    const id = drafted === undefined && rememberPer ? remember(slot, rememberPer) : drafted;
+    setup[slot] = id && documents.some((document) => document.id === id) ? id : null;
+    chosenIds.add(setup[slot]);
+  }
 
-  const instructionsId =
-    draft.instructionsId === undefined
-      ? findUnused(lastSetup?.instructionsId, worldId, draft.openingId)
-      : findUnused(draft.instructionsId);
-  const openingId =
-    draft.openingId === undefined
-      ? findUnused(worldId && lastWorldSetup?.openingId, worldId, instructionsId)
-      : findUnused(draft.openingId);
-
-  return { worldId, instructionsId, openingId };
+  return setup;
 }

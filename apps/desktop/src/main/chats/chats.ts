@@ -14,6 +14,7 @@ import {
   type Chat,
   ChatBusy,
   type ChatEvent,
+  type ChatKind,
   type ChatMessage,
   ChatNotFound,
 } from "#bridge/chats.ts";
@@ -66,7 +67,7 @@ function getOutcome(exit: Exit.Exit<unknown, ReplyError>): Pick<ChatMessage, "st
 export class Chats extends Context.Service<
   Chats,
   {
-    readonly changes: Stream.Stream<ReadonlyArray<Chat>>;
+    readonly changes: (kind: ChatKind) => Stream.Stream<ReadonlyArray<Chat>>;
     readonly refresh: Effect.Effect<void>;
     readonly watch: (chatId: string) => Stream.Stream<ChatEvent, ChatNotFound>;
     readonly send: (
@@ -119,9 +120,10 @@ export class Chats extends Context.Service<
         });
 
       const prepareChange = Effect.fnUntraced(function* (chatId: string) {
-        yield* findChat(chatId);
+        const chat = yield* findChat(chatId);
         if (replies.get(chatId)?.status === "streaming") return yield* new ChatBusy();
         yield* replies.save(chatId);
+        return chat;
       });
 
       const openChat = Effect.fnUntraced(function* (chatId: string) {
@@ -149,11 +151,11 @@ export class Chats extends Context.Service<
         });
 
       const generate = Effect.fnUntraced(function* (
-        chatId: string,
+        { id: chatId, kind }: Chat,
         messageId: string,
         { provider, model, effort }: ModelChoice,
       ) {
-        const context = yield* contexts.get(chatId);
+        const context = yield* contexts[kind](chatId);
         const messages = buildRequestMessages(context, yield* store.messages(chatId));
 
         yield* providers[provider].reply({ chatId, messageId, model, effort, messages }).pipe(
@@ -168,15 +170,15 @@ export class Chats extends Context.Service<
         }
       });
 
-      const startReply = (chatId: string, reply: ChatMessage, choice: ModelChoice) =>
+      const startReply = (chat: Chat, reply: ChatMessage, choice: ModelChoice) =>
         Effect.andThen(
-          replies.set(chatId, reply),
+          replies.set(chat.id, reply),
           FiberMap.run(
             running,
-            chatId,
-            generate(chatId, reply.id, choice).pipe(
+            chat.id,
+            generate(chat, reply.id, choice).pipe(
               Effect.onExit((exit) =>
-                changeReply(chatId, (latest) => ({ ...latest, ...getOutcome(exit) })),
+                changeReply(chat.id, (latest) => ({ ...latest, ...getOutcome(exit) })),
               ),
               Effect.catchCause((cause) =>
                 Cause.hasDies(cause) ? Effect.logError("A reply crashed", cause) : Effect.void,
@@ -186,7 +188,10 @@ export class Chats extends Context.Service<
         );
 
       return Chats.of({
-        changes: SubscriptionRef.changes(chats),
+        changes: (kind) =>
+          SubscriptionRef.changes(chats).pipe(
+            Stream.map((list) => list.filter((chat) => chat.kind === kind)),
+          ),
         refresh: runExclusively(refreshChats),
         watch: (chatId) =>
           Stream.unwrap(
@@ -202,12 +207,12 @@ export class Chats extends Context.Service<
             }),
           ),
         send: Effect.fnUntraced(function* (chatId, { text, choice }) {
-          yield* prepareChange(chatId);
+          const chat = yield* prepareChange(chatId);
           const reply = createReply();
           yield* store.append(chatId, [createPrompt(text), reply], choice);
           yield* refreshChats;
           yield* reopenChat(chatId);
-          yield* startReply(chatId, reply, choice);
+          yield* startReply(chat, reply, choice);
         }, runExclusively),
         edit: Effect.fnUntraced(function* (chatId, messageId, text) {
           yield* prepareChange(chatId);
@@ -220,11 +225,11 @@ export class Chats extends Context.Service<
           yield* reopenChat(chatId);
         }, runExclusively),
         regenerate: Effect.fnUntraced(function* (chatId, choice) {
-          yield* prepareChange(chatId);
+          const chat = yield* prepareChange(chatId);
           const reply = yield* store.addReply(chatId, createReply(), choice);
           yield* refreshChats;
           yield* reopenChat(chatId);
-          yield* startReply(chatId, reply, choice);
+          yield* startReply(chat, reply, choice);
         }, runExclusively),
         selectVersion: Effect.fnUntraced(function* (chatId, messageId) {
           yield* prepareChange(chatId);
