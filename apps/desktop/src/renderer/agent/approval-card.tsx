@@ -8,7 +8,7 @@ import { toasts } from "@jaquelene/ui/toast";
 import { useState } from "react";
 import type { Approval, ApprovalAction } from "#bridge/approvals.ts";
 import { getDocumentName } from "#bridge/documents.ts";
-import { accessLevel } from "#renderer/agent/access-level.ts";
+import { accessLevel, accessLevelLabels } from "#renderer/agent/access-level.ts";
 import { DocumentChanges } from "#renderer/agent/document-changes.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
 import { saveDocuments } from "#renderer/documents/documents.ts";
@@ -80,13 +80,8 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
               <HugeiconsIcon icon={ArrowDown01Icon} />
             </Menu.Trigger>
             <Menu.Content align="end">
-              <Menu.Item
-                onClick={() => {
-                  accessLevel.set("edit");
-                  void answer(true);
-                }}
-              >
-                Always allow edits
+              <Menu.Item onClick={() => accessLevel.set("edit")}>
+                {accessLevelLabels.edit} in all chats
               </Menu.Item>
             </Menu.Content>
           </Menu.Root>

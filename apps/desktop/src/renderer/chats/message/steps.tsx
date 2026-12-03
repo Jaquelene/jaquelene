@@ -167,7 +167,12 @@ function lineCountsOf(steps: readonly ToolStep[]) {
   return { added, removed };
 }
 
-const outcomeLabels = { failed: "Failed", declined: "Declined", stopped: "Stopped" } as const;
+const outcomeLabels = {
+  failed: "Failed",
+  declined: "Declined",
+  blocked: "Blocked",
+  stopped: "Stopped",
+} as const;
 
 function StepLine({ step, isStopped }: { step: ToolStep; isStopped: boolean }) {
   const { icon, did } = lookOf(step, useNames());

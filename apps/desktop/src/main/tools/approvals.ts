@@ -24,13 +24,19 @@ import { readDataFile, writeDataFile } from "#main/storage/data-file.ts";
 
 const levelFile = "agent-access.json";
 const SavedLevel = Schema.fromJsonString(AccessLevel);
-const readOnlyMessage =
-  "Changes are turned off in Settings › Agent, so tell the user what you would change instead.";
 
 export type ApprovalOutcome =
   | { readonly _tag: "Applied"; readonly document: Document }
   | { readonly _tag: "Declined" }
+  | { readonly _tag: "Blocked" }
   | { readonly _tag: "Failed"; readonly message: string };
+
+type Decision = "allow" | "decline" | "block";
+
+function verdictOn(level: AccessLevel): Decision | "ask" {
+  if (level === "read") return "block";
+  return level === "edit" ? "allow" : "ask";
+}
 
 interface Pending {
   readonly approval: Approval;
@@ -92,6 +98,24 @@ export class Approvals extends Context.Service<
           return { _tag: "Applied", document: result.success } satisfies ApprovalOutcome;
         });
 
+      const outcomeOf = (decision: Decision, apply: Effect.Effect<Document, string>) => {
+        if (decision === "allow") return applyNow(apply);
+        return Effect.succeed<ApprovalOutcome>({
+          _tag: decision === "block" ? "Blocked" : "Declined",
+        });
+      };
+
+      const decide = ({ apply, outcome }: Pending, decision: Decision) =>
+        Effect.tap(outcomeOf(decision, apply), (decided) => Deferred.succeed(outcome, decided));
+
+      const reconsider = (newLevel: AccessLevel) => {
+        const verdict = verdictOn(newLevel);
+        if (verdict === "ask") return Effect.void;
+        return Effect.flatMap(SubscriptionRef.getAndSet(pending, []), (settled) =>
+          Effect.forEach(settled, (found) => decide(found, verdict), { discard: true }),
+        );
+      };
+
       const ask = (
         chatId: string,
         action: ApprovalAction,
@@ -112,6 +136,7 @@ export class Approvals extends Context.Service<
         levels: SubscriptionRef.changes(level),
         setLevel: (newLevel) =>
           SubscriptionRef.set(level, newLevel).pipe(
+            Effect.andThen(reconsider(newLevel)),
             Effect.andThen(
               writeDataFile(levelFile, JSON.stringify(newLevel)).pipe(Semaphore.withPermit(saving)),
             ),
@@ -120,10 +145,8 @@ export class Approvals extends Context.Service<
           ),
         request: (chatId, action, apply) =>
           Effect.flatMap(SubscriptionRef.get(level), (current) => {
-            if (current === "read") {
-              return Effect.succeed<ApprovalOutcome>({ _tag: "Failed", message: readOnlyMessage });
-            }
-            return current === "edit" ? applyNow(apply) : ask(chatId, action, apply);
+            const verdict = verdictOn(current);
+            return verdict === "ask" ? ask(chatId, action, apply) : outcomeOf(verdict, apply);
           }),
         cancel: (chatId) =>
           Effect.flatMap(takeForChat(chatId), (cancelled) =>
@@ -134,10 +157,7 @@ export class Approvals extends Context.Service<
         answer: Effect.fnUntraced(function* (id, allow) {
           const found = yield* take(id);
           if (!found) return;
-          const outcome: ApprovalOutcome = allow
-            ? yield* applyNow(found.apply)
-            : { _tag: "Declined" };
-          yield* Deferred.succeed(found.outcome, outcome);
+          const outcome = yield* decide(found, allow ? "allow" : "decline");
           if (outcome._tag === "Failed")
             return yield* new ApprovalFailed({ message: outcome.message });
         }),
