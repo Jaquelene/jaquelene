@@ -52,7 +52,7 @@ function createReply() {
 
 export interface ChatActivity {
   readonly chatId: string;
-  readonly action: "send" | "edit" | "delete" | "regenerate" | "selectVersion";
+  readonly action: "send" | "edit" | "delete" | "regenerate" | "selectVersion" | "finishReply";
 }
 
 type WritingEvent = Extract<ReplyEvent, { _tag: "Text" | "Thinking" }>;
@@ -120,11 +120,11 @@ export class Chats extends Context.Service<
       const chats = yield* SubscriptionRef.make(yield* store.list);
       const events = yield* PubSub.unbounded<{ chatId: string; event: ChatEvent }>();
       const activity = yield* PubSub.unbounded<ChatActivity>();
-      const replies = yield* makePendingReplies;
+      const publishActivity = (chatId: string, action: ChatActivity["action"]) =>
+        Effect.asVoid(PubSub.publish(activity, { chatId, action }));
+      const replies = yield* makePendingReplies((chatId) => publishActivity(chatId, "finishReply"));
       const running = yield* FiberMap.make<string>();
       const lock = yield* Semaphore.make(1);
-      const publishActivity = (chatId: string, action: ChatActivity["action"]) =>
-        PubSub.publish(activity, { chatId, action });
       const runExclusively = <A, E>(effect: Effect.Effect<A, E>) =>
         effect.pipe(Effect.uninterruptible, Semaphore.withPermit(lock));
 

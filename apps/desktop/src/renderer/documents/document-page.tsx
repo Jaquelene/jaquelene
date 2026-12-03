@@ -8,7 +8,7 @@ import { useKeepsFocus } from "#renderer/items/use-keeps-focus.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
 import { SidePanelLayout } from "#renderer/side-panel/side-panel-layout.tsx";
 
-const openPreference = createPreference("document.panel", Schema.Boolean, false);
+const openPreference = createPreference("document.panel", Schema.Boolean, true);
 
 export function DocumentPage({ loadedDocument }: { loadedDocument: OpenDocument }) {
   const [openDocument] = useState(loadedDocument);

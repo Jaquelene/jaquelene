@@ -6,7 +6,9 @@ import { runQuery } from "#main/storage/run-query.ts";
 
 const saveInterval = "1 second";
 
-export const makePendingReplies = Effect.gen(function* () {
+export const makePendingReplies = Effect.fnUntraced(function* (
+  onFinished: (chatId: string) => Effect.Effect<void>,
+) {
   const store = yield* ChatStore;
   const replies = new Map<string, ChatMessage>();
   const saved = new WeakSet<ChatMessage>();
@@ -15,9 +17,11 @@ export const makePendingReplies = Effect.gen(function* () {
     Effect.suspend(() => {
       const reply = replies.get(chatId);
       if (!reply || saved.has(reply)) return Effect.void;
-      return Effect.map(store.trySaveReply(reply), () => {
+      return Effect.flatMap(store.trySaveReply(reply), (isUpdated) => {
         saved.add(reply);
-        if (reply.status !== "streaming" && replies.get(chatId) === reply) replies.delete(chatId);
+        if (reply.status === "streaming") return Effect.void;
+        if (replies.get(chatId) === reply) replies.delete(chatId);
+        return isUpdated ? onFinished(chatId) : Effect.void;
       });
     });
 

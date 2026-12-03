@@ -1,21 +1,37 @@
-import { Context, Duration, Effect, Layer, PubSub, Schema, Stream } from "effect";
+import { Context, Duration, Effect, Layer, PubSub, Schema, Stream, Struct } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
-import { ChatStatistics, type LastPlayed } from "#bridge/statistics.ts";
+import { ChatMessage } from "#bridge/chats.ts";
+import { ChatStatistics, type LastPlayedByChat } from "#bridge/statistics.ts";
 import { withThread } from "#main/chats/chat-store.ts";
 import { type ChatActivity, Chats } from "#main/chats/chats.ts";
 import { logFailure } from "#main/log.ts";
 import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 
 const sessionTimeout = Duration.toMillis("30 minutes");
+const wordPattern = /\S+/g;
 
 type EventAction = ChatActivity["action"] | "open";
+
+const ThreadMessage = ChatMessage.mapFields(Struct.pick(["role", "text"]));
+type ThreadMessage = typeof ThreadMessage.Type;
+
+const EventStatistics = ChatStatistics.mapFields(Struct.omit(["user", "assistant"]));
+
+function summarizeWriting(thread: readonly ThreadMessage[]) {
+  const writing = { user: { messages: 0, words: 0 }, assistant: { messages: 0, words: 0 } };
+  for (const { role, text } of thread) {
+    writing[role].messages += 1;
+    writing[role].words += text.match(wordPattern)?.length ?? 0;
+  }
+  return writing;
+}
 
 export class Statistics extends Context.Service<
   Statistics,
   {
     readonly recordOpen: (chatId: string) => Effect.Effect<void>;
     readonly watchChat: (chatId: string) => Stream.Stream<ChatStatistics | null>;
-    readonly watchLastPlayed: Stream.Stream<LastPlayed>;
+    readonly watchLastPlayed: Stream.Stream<LastPlayedByChat>;
   }
 >()("@jaquelene/desktop/Statistics") {
   static readonly layer = Layer.effect(Statistics)(
@@ -24,31 +40,36 @@ export class Statistics extends Context.Service<
       const chats = yield* Chats;
       const changedChatIds = yield* PubSub.unbounded<string>();
 
-      const findChatStatistics = SqlSchema.findOne({
+      const findThread = SqlSchema.findAll({
         Request: Schema.String,
-        Result: ChatStatistics,
+        Result: ThreadMessage,
         execute: (chatId) => sql`
-          ${withThread(sql, chatId)},
-          chat_events AS (
-            SELECT action, created_at - LAG(created_at) OVER (ORDER BY created_at) AS gap
+          ${withThread(sql, chatId)}
+          SELECT messages.role, messages.text
+          FROM thread
+          JOIN messages ON messages.id = thread.id
+        `,
+      });
+
+      const findEventStatistics = SqlSchema.findOne({
+        Request: Schema.String,
+        Result: EventStatistics,
+        execute: (chatId) => sql`
+          WITH chat_events AS (
+            SELECT action, created_at, created_at - LAG(created_at) OVER (ORDER BY created_at) AS gap
             FROM events
             WHERE chat_id = ${chatId}
           )
-          SELECT *
-          FROM (
-            SELECT
-              COUNT(*) FILTER (WHERE messages.role = 'user') AS user_messages,
-              COUNT(*) FILTER (WHERE messages.role = 'assistant') AS assistant_messages
-            FROM thread
-            JOIN messages ON messages.id = thread.id
-          ), (
-            SELECT
-              COUNT(*) FILTER (WHERE action = 'edit') AS edits,
-              COUNT(*) FILTER (WHERE action = 'regenerate') AS regenerations,
-              COUNT(*) FILTER (WHERE gap IS NULL OR gap > ${sessionTimeout}) AS sessions,
-              TOTAL(gap) FILTER (WHERE gap <= ${sessionTimeout}) AS play_time
-            FROM chat_events
-          )
+          SELECT
+            COUNT(*) FILTER (WHERE action = 'edit') AS edits,
+            COUNT(*) FILTER (WHERE action = 'regenerate') AS regenerations,
+            COUNT(*) FILTER (WHERE action = 'delete') AS deletions,
+            COUNT(*) FILTER (WHERE gap IS NULL OR gap > ${sessionTimeout}) AS sessions,
+            TOTAL(gap) FILTER (WHERE gap <= ${sessionTimeout}) AS play_time,
+            COUNT(DISTINCT date(created_at / 1000, 'unixepoch', 'localtime')) AS days_played,
+            MIN(created_at) AS first_played,
+            MAX(created_at) AS last_played
+          FROM chat_events
         `,
       });
 
@@ -79,7 +100,11 @@ export class Statistics extends Context.Service<
       );
 
       const loadChat = (chatId: string) =>
-        findChatStatistics(chatId).pipe(
+        Effect.all([findThread(chatId), findEventStatistics(chatId)]).pipe(
+          Effect.map(([thread, events]): ChatStatistics => ({
+            ...summarizeWriting(thread),
+            ...events,
+          })),
           waitWhileBusy,
           Effect.catch((error) => Effect.as(logFailure("Couldn't load statistics", error), null)),
         );

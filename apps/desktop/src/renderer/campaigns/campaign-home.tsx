@@ -7,7 +7,7 @@ import { enterShortcut } from "@jaquelene/ui/keyboard";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useId } from "react";
 import type { Chat } from "#bridge/chats.ts";
-import type { LastPlayed } from "#bridge/statistics.ts";
+import type { LastPlayedByChat } from "#bridge/statistics.ts";
 import { campaignLink, campaigns } from "#renderer/campaigns/campaigns.ts";
 import { formatPlayedAt, lastPlayed } from "#renderer/statistics/last-played.ts";
 import { useStore } from "#renderer/store.ts";
@@ -77,7 +77,7 @@ function ContinueCard({ campaign, playedAt }: { campaign: Chat; playedAt: number
   );
 }
 
-function RecentCampaigns({ recent, playedAt }: { recent: Chat[]; playedAt: LastPlayed }) {
+function RecentCampaigns({ recent, playedAt }: { recent: Chat[]; playedAt: LastPlayedByChat }) {
   const labelId = useId();
 
   return (
