@@ -133,6 +133,10 @@ const migrations = Migrator.fromRecord({
       )
     `;
   }),
+  "0002_usage_outcome": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE usage ADD COLUMN outcome TEXT`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

@@ -1,7 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { Effect, Stream } from "effect";
 import type { ProviderId } from "#bridge/providers.ts";
-import type { ChatProvider, ReplyEvent } from "#main/providers/chat-provider.ts";
+import {
+  type ChatProvider,
+  getReplyOutcome,
+  type ReplyEvent,
+} from "#main/providers/chat-provider.ts";
 import type { UsageRecord, UsageStore } from "#main/usage/usage-store.ts";
 
 export function recordUsage(
@@ -23,10 +27,16 @@ export function recordUsage(
           chatId: request.chatId,
           messageId: request.messageId,
           usage: null,
+          outcome: null,
           createdAt: Date.now(),
         };
 
-        const save = (event: ReplyEvent) =>
+        const save = Effect.suspend(() => {
+          saved = true;
+          return Effect.ignoreCause(store.save(record), { log: true });
+        });
+
+        const update = (event: ReplyEvent) =>
           Effect.suspend(() => {
             if (event._tag === "Served") {
               const { upstreamProvider, generationId } = event;
@@ -36,11 +46,16 @@ export function recordUsage(
             } else if (saved) {
               return Effect.void;
             }
-            saved = true;
-            return Effect.ignoreCause(store.save(record), { log: true });
+            return save;
           });
 
-        return Stream.tap(chatProvider.reply(request), save);
+        return chatProvider.reply(request).pipe(
+          Stream.tap(update),
+          Stream.onExit((exit) => {
+            record = { ...record, outcome: getReplyOutcome(exit) };
+            return save;
+          }),
+        );
       }),
   };
 }
