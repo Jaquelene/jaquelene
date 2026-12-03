@@ -1,12 +1,11 @@
 import { Schema } from "effect";
-import { getDocumentName } from "#bridge/documents.ts";
 import { shareDocument } from "#renderer/agent/shared-context.ts";
 import { DocumentDetails } from "#renderer/documents/document-details.tsx";
 import { DocumentEditor } from "#renderer/documents/document-editor.tsx";
-import { documents, librarySource, type OpenDocument } from "#renderer/documents/documents.ts";
+import type { OpenDocument } from "#renderer/documents/documents.ts";
+import { useLibraryName } from "#renderer/documents/use-library-name.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
 import { SidePanelLayout } from "#renderer/side-panel/side-panel-layout.tsx";
-import { useStore } from "#renderer/store.ts";
 
 const openPreference = createPreference("document.panel", Schema.Boolean, true);
 
@@ -17,12 +16,9 @@ interface Props {
 }
 
 export function DocumentWorkspace({ openDocument, autoFocus, scrollId }: Props) {
-  const { id } = openDocument.get();
-  const saved = useStore(documents)?.find((summary) => summary.id === id);
+  const libraryName = useLibraryName(openDocument);
   const shared =
-    openDocument.source === librarySource && saved
-      ? shareDocument(id, getDocumentName(saved))
-      : undefined;
+    libraryName === undefined ? undefined : shareDocument(openDocument.get().id, libraryName);
 
   return (
     <SidePanelLayout

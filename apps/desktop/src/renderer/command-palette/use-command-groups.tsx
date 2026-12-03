@@ -61,9 +61,12 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
       icon: <HugeiconsIcon icon={PencilEdit02Icon} />,
       run: () => {
         const host = frontmostAgentHost();
-        if (!host) return void navigate({ to: "/agent/new" });
-        panelChatId.set(null);
-        host.showAgent();
+        if (host) {
+          panelChatId.set(null);
+          host.showAgent();
+        } else {
+          void navigate({ to: "/agent/new" });
+        }
       },
     },
   ];

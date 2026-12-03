@@ -5,7 +5,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { getDocumentName } from "#bridge/documents.ts";
 import { HeaderActionsTarget } from "#renderer/app-shell/header-actions.tsx";
 import { deleteDocumentsPrompt } from "#renderer/documents/delete-documents-dialog.tsx";
@@ -15,15 +15,11 @@ import {
   openDocumentDialog,
 } from "#renderer/documents/document-dialog-state.ts";
 import { DocumentWorkspace } from "#renderer/documents/document-workspace.tsx";
-import {
-  documentLink,
-  documents,
-  librarySource,
-  type OpenDocument,
-} from "#renderer/documents/documents.ts";
+import { documentLink, type OpenDocument } from "#renderer/documents/documents.ts";
+import { useLibraryName } from "#renderer/documents/use-library-name.ts";
 import type { FinalFocus } from "#renderer/final-focus.ts";
 import { ItemTitle } from "#renderer/items/item-title.tsx";
-import { useStore } from "#renderer/store.ts";
+import { useStore, useStoreSelection } from "#renderer/store.ts";
 
 export function DocumentDialog() {
   const router = useRouter();
@@ -55,12 +51,8 @@ function DocumentDialogContent({ openDocument, previous, finalFocus }: ContentPr
   const navigate = useNavigate();
   const [actions, setActions] = useState<HTMLElement | null>(null);
   const { id, name: initialName } = openDocument.get();
-  const name = getDocumentName({
-    name: useSyncExternalStore(openDocument.subscribe, () => openDocument.get().name),
-  });
-  const isInLibrary =
-    useStore(documents)?.some((summary) => summary.id === id) &&
-    openDocument.source === librarySource;
+  const name = useStoreSelection(openDocument, getDocumentName);
+  const isInLibrary = useLibraryName(openDocument) !== undefined;
 
   return (
     <Dialog.Content

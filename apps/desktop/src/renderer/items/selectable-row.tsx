@@ -4,8 +4,9 @@ import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
 import { Nav } from "@jaquelene/ui/nav";
 import { Link, type LinkProps } from "@tanstack/react-router";
-import { type ComponentProps, memo, type MouseEvent, type Ref, useSyncExternalStore } from "react";
+import { type ComponentProps, memo, type MouseEvent, type Ref } from "react";
 import type { Selection } from "#renderer/items/selection.ts";
+import { useStoreSelection } from "#renderer/store.ts";
 
 export function findItemId(element: EventTarget | undefined) {
   if (!(element instanceof Element)) return undefined;
@@ -37,8 +38,7 @@ export const SelectableRow = memo(function SelectableRow({
   menuOpen,
   getLink,
 }: Props) {
-  const selected = useSyncExternalStore(selection.subscribe, () => {
-    const { ids } = selection.get();
+  const selected = useStoreSelection(selection, ({ ids }) => {
     if (ids.has(id)) return true;
     return isOpen && ids.size > 0 ? false : undefined;
   });
