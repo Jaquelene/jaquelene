@@ -26,7 +26,7 @@ const levelFile = "agent-access.json";
 const SavedLevel = Schema.fromJsonString(AccessLevel);
 
 export type ApprovalOutcome =
-  | { readonly _tag: "Applied"; readonly change: AppliedChange }
+  | { readonly _tag: "Applied" }
   | { readonly _tag: "Declined" }
   | { readonly _tag: "Blocked" }
   | { readonly _tag: "Failed"; readonly message: string };
@@ -95,7 +95,7 @@ export class Approvals extends Context.Service<
             return { _tag: "Failed", message: result.failure } satisfies ApprovalOutcome;
           }
           yield* PubSub.publish(applied, result.success);
-          return { _tag: "Applied", change: result.success } satisfies ApprovalOutcome;
+          return { _tag: "Applied" } satisfies ApprovalOutcome;
         });
 
       const outcomeOf = (decision: Decision, apply: Effect.Effect<AppliedChange, string>) => {
