@@ -87,7 +87,7 @@ function DocumentLink({ id, link }: { id: string; link: MarkdownLink }) {
 
   if (target.source !== librarySource) {
     return (
-      <button type="button" onClick={follow} className={className}>
+      <button type="button" data-link onClick={follow} className={className}>
         {content}
       </button>
     );

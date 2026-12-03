@@ -47,6 +47,10 @@
       @apply text-link underline underline-offset-2;
     }
 
+    & :is(a, [data-link]) {
+      cursor: pointer;
+    }
+
     & :is(ul, ol) {
       padding-inline-start: 1.5em;
     }

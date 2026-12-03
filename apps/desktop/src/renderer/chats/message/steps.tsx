@@ -231,7 +231,7 @@ export function Steps({ id, steps, isStreaming }: Props) {
 
   if (active) {
     return (
-      <div className="font-sans text-sm text-muted">
+      <div className="cursor-default font-sans text-sm text-muted select-none">
         <ActiveStep step={active} />
       </div>
     );
@@ -240,7 +240,7 @@ export function Steps({ id, steps, isStreaming }: Props) {
   const [only] = steps;
   if (steps.length === 1 && only) {
     return (
-      <ol className="font-sans text-sm text-muted">
+      <ol className="cursor-default font-sans text-sm text-muted select-none">
         <StepLine step={only} isStopped={!isStreaming} />
       </ol>
     );
@@ -256,7 +256,7 @@ export function Steps({ id, steps, isStreaming }: Props) {
     <Collapsible.Root
       defaultOpen={openStepIds.has(id)}
       onOpenChange={changeOpen}
-      className="font-sans text-sm text-muted"
+      className="cursor-default font-sans text-sm text-muted select-none"
     >
       <Collapsible.Trigger className="-ml-1.5 text-muted">
         <span className="truncate">{summarize(steps, names)}</span>
