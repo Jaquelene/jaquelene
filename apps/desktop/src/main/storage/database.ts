@@ -76,8 +76,8 @@ const migrations = Migrator.fromRecord({
         model TEXT NOT NULL,
         upstream_provider TEXT,
         generation_id TEXT,
-        chat_id TEXT,
-        message_id TEXT,
+        chat_id TEXT NOT NULL,
+        message_id TEXT NOT NULL,
         input_tokens INTEGER,
         cached_input_tokens INTEGER,
         cache_write_tokens INTEGER,
@@ -136,12 +136,12 @@ const migrations = Migrator.fromRecord({
   }),
 });
 
-const layerSecureDelete = Layer.effectDiscard(
-  Effect.flatMap(SqlClient.SqlClient, (sql) => sql`PRAGMA secure_delete = ON`),
-);
-
-const layerNonBlocking = Layer.effectDiscard(
-  Effect.flatMap(SqlClient.SqlClient, (sql) => sql`PRAGMA busy_timeout = 0`),
+const layerPragmas = Layer.effectDiscard(
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`PRAGMA secure_delete = ON`;
+    yield* sql`PRAGMA busy_timeout = 0`;
+  }),
 );
 
 export const layerDatabase = Layer.unwrap(
@@ -152,9 +152,8 @@ export const layerDatabase = Layer.unwrap(
       transformResultNames: String.snakeToCamel,
     });
     return WriteAheadLog.layer.pipe(
-      Layer.provideMerge(layerNonBlocking),
+      Layer.provideMerge(layerPragmas),
       Layer.provideMerge(SqliteMigrator.layer({ loader: migrations })),
-      Layer.provideMerge(layerSecureDelete),
       Layer.provideMerge(client),
     );
   }),
