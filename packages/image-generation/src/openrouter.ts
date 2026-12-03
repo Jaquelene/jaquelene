@@ -31,25 +31,19 @@ export const makeOpenRouterImageGenerator = Effect.fnUntraced(function* (
   account: Effect.Effect<Account, ImageGenerationError>,
 ) {
   const http = yield* HttpClient.HttpClient;
-  const withAccount = <A>(
-    use: (account: Account) => Effect.Effect<A, RequestError, HttpClient.HttpClient>,
-  ) =>
-    Effect.flatMap(account, (current) =>
-      use(current).pipe(
-        Effect.mapError(toError),
-        Effect.provideService(HttpClient.HttpClient, http),
-      ),
-    );
+  const run = <A>(request: Effect.Effect<A, RequestError, HttpClient.HttpClient>) =>
+    request.pipe(Effect.mapError(toError), Effect.provideService(HttpClient.HttpClient, http));
 
   const generator: ImageGenerator = {
-    canGenerate: (model) => withAccount((current) => canGenerateImages(current, model)),
+    canGenerate: (model) =>
+      Effect.flatMap(account, (current) => run(canGenerateImages(current, model))),
     generate: (request) =>
       Stream.unwrap(
         Effect.map(account, (current) =>
           Stream.concat(
             Stream.succeed<ImageEvent>({ _tag: "Started" }),
             Stream.fromEffect(
-              withAccount(() => generateImage({ ...current, ...request })).pipe(
+              run(generateImage({ ...current, ...request })).pipe(
                 Effect.map((data): ImageEvent => ({ _tag: "Generated", data })),
               ),
             ),
