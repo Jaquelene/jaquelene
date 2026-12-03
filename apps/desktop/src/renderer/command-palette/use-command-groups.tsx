@@ -8,7 +8,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { CommandGroup } from "@jaquelene/ui/command-list";
 import { useMatch, useNavigate } from "@tanstack/react-router";
 import { getDocumentName } from "#bridge/documents.ts";
-import { agentChats } from "#renderer/agent/agent-chats.ts";
+import { agentChatLink, agentChats } from "#renderer/agent/agent-chats.ts";
 import { changeAgentPanel } from "#renderer/agent/agent-panel-state.ts";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
 import type { CommandPaletteMode } from "#renderer/command-palette/command-palette-state.ts";
@@ -46,7 +46,7 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
     id: chat.id,
     label: chat.title,
     icon: <HugeiconsIcon icon={Navigation03Icon} />,
-    run: () => void navigate({ to: "/agent/$chatId", params: { chatId: chat.id } }),
+    run: () => void navigate(agentChatLink(chat.id)),
   }));
   const actions = [
     {
