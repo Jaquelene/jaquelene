@@ -141,7 +141,32 @@ const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE usage ADD COLUMN failure_reason TEXT`;
   }),
-  "0004_assets": Effect.gen(function* () {
+  "0004_step_progress": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      UPDATE messages SET steps = (
+        SELECT json_group_array(IIF(
+          json_type(value, '$.failed') IS NULL,
+          json(value),
+          json(json_remove(
+            json_set(
+              value,
+              '$.callId', '',
+              '$.status', IIF(json_extract(value, '$.failed'), 'failed', 'done'),
+              '$.startedAt', 0,
+              '$.tookMs', json('null'),
+              '$.added', 0,
+              '$.removed', 0
+            ),
+            '$.failed'
+          ))
+        ))
+        FROM json_each(messages.steps)
+      )
+      WHERE steps <> '[]'
+    `;
+  }),
+  "0005_assets": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`
       CREATE TABLE assets (

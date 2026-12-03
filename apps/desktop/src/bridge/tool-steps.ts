@@ -13,17 +13,27 @@ export const toolInputs = {
   SearchCampaign: { id: Schema.String, query: Schema.String },
 } satisfies Record<string, Schema.Struct.Fields>;
 
-const failed = Schema.Boolean;
+export const StepStatus = Schema.Literals(["running", "done", "failed", "declined"]);
+export type StepStatus = typeof StepStatus.Type;
+
+const progress = {
+  callId: Schema.String,
+  status: StepStatus,
+  startedAt: Schema.Number,
+  tookMs: Schema.NullOr(Schema.Number),
+};
+
+const lineCounts = { added: Schema.Number, removed: Schema.Number };
 
 export const ToolStep = Schema.Union([
-  Schema.TaggedStruct("SearchDocuments", { ...toolInputs.SearchDocuments, failed }),
-  Schema.TaggedStruct("ReadDocument", { ...toolInputs.ReadDocument, failed }),
-  Schema.TaggedStruct("EditDocument", { id: toolInputs.EditDocument.id, failed }),
-  Schema.TaggedStruct("CreateDocument", { name: toolInputs.CreateDocument.name, failed }),
-  Schema.TaggedStruct("ListCampaigns", { failed }),
-  Schema.TaggedStruct("ReadCampaign", { ...toolInputs.ReadCampaign, failed }),
-  Schema.TaggedStruct("ReadCampaignMessages", { ...toolInputs.ReadCampaignMessages, failed }),
-  Schema.TaggedStruct("SearchCampaign", { ...toolInputs.SearchCampaign, failed }),
-  Schema.TaggedStruct("UnknownTool", { name: Schema.String, failed }),
+  Schema.TaggedStruct("SearchDocuments", { ...toolInputs.SearchDocuments, ...progress }),
+  Schema.TaggedStruct("ReadDocument", { ...toolInputs.ReadDocument, ...progress }),
+  Schema.TaggedStruct("EditDocument", { id: Schema.String, ...lineCounts, ...progress }),
+  Schema.TaggedStruct("CreateDocument", { name: Schema.String, ...lineCounts, ...progress }),
+  Schema.TaggedStruct("ListCampaigns", progress),
+  Schema.TaggedStruct("ReadCampaign", { ...toolInputs.ReadCampaign, ...progress }),
+  Schema.TaggedStruct("ReadCampaignMessages", { ...toolInputs.ReadCampaignMessages, ...progress }),
+  Schema.TaggedStruct("SearchCampaign", { ...toolInputs.SearchCampaign, ...progress }),
+  Schema.TaggedStruct("UnknownTool", { name: Schema.String, ...progress }),
 ]);
 export type ToolStep = typeof ToolStep.Type;

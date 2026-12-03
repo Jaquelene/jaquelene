@@ -45,7 +45,14 @@ export type ReplyEvent =
   | { readonly _tag: "Text"; readonly text: string }
   | { readonly _tag: "Thinking"; readonly text: string }
   | { readonly _tag: "ToolCall"; readonly call: ToolCall }
-  | { readonly _tag: "ToolUsed"; readonly call: ToolCall; readonly failed: boolean }
+  | { readonly _tag: "ToolStarted"; readonly call: ToolCall }
+  | {
+      readonly _tag: "ToolFinished";
+      readonly call: ToolCall;
+      readonly failed: boolean;
+      readonly result: unknown;
+      readonly tookMs: number | null;
+    }
   | {
       readonly _tag: "Served";
       readonly upstreamProvider: string | null;

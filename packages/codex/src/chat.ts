@@ -2,6 +2,7 @@ import { Effect, Stream } from "effect";
 import type { Connection, ServerEvent } from "./connection.ts";
 import { type ChatMessage, makeConversations, type ToolServer } from "./conversations.ts";
 import { CodexError, fromTurnError } from "./error.ts";
+import type { Notification } from "./protocol.ts";
 import { type ChatUsage, subtract } from "./usage.ts";
 
 export interface ChatRequest {
@@ -16,15 +17,41 @@ export interface ChatRequest {
 export type ChatEvent =
   | { readonly _tag: "Text"; readonly text: string }
   | { readonly _tag: "Thinking"; readonly text: string }
-  | {
-      readonly _tag: "ToolUsed";
-      readonly id: string;
-      readonly server: string;
-      readonly tool: string;
-      readonly arguments: string;
+  | ({ readonly _tag: "ToolStarted" } & ToolCall)
+  | ({
+      readonly _tag: "ToolFinished";
       readonly failed: boolean;
-    }
+      readonly result: unknown;
+      readonly tookMs: number | null;
+    } & ToolCall)
   | { readonly _tag: "Usage"; readonly usage: ChatUsage };
+
+export interface ToolCall {
+  readonly id: string;
+  readonly server: string;
+  readonly tool: string;
+  readonly arguments: string;
+}
+
+type ToolItem = Extract<Notification, { _tag: "item/started" }>["item"];
+type FinishedToolItem = Extract<Notification, { _tag: "item/completed" }>["item"];
+
+function toToolCall({ id, server, tool, arguments: input }: ToolItem): ToolCall {
+  return { id, server, tool, arguments: JSON.stringify(input ?? {}) };
+}
+
+function readResult(result: FinishedToolItem["result"]) {
+  if (!result) return null;
+  if (result.structuredContent !== undefined) return result.structuredContent;
+  const [first] = result.content;
+  const text = typeof first === "object" && first !== null && "text" in first ? first.text : null;
+  if (typeof text !== "string") return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
 
 function toStep(event: ServerEvent): Effect.Effect<ChatEvent | "Done" | null, CodexError> {
   switch (event._tag) {
@@ -32,15 +59,16 @@ function toStep(event: ServerEvent): Effect.Effect<ChatEvent | "Done" | null, Co
       return Effect.succeed({ _tag: "Text", text: event.delta });
     case "item/reasoning/summaryTextDelta":
       return Effect.succeed({ _tag: "Thinking", text: event.delta });
+    case "item/started":
+      return Effect.succeed({ _tag: "ToolStarted", ...toToolCall(event.item) });
     case "item/completed": {
-      const { id, server, tool, status } = event.item;
+      const { status, durationMs, result } = event.item;
       return Effect.succeed({
-        _tag: "ToolUsed",
-        id,
-        server,
-        tool,
-        arguments: JSON.stringify(event.item.arguments ?? {}),
+        _tag: "ToolFinished",
+        ...toToolCall(event.item),
         failed: status !== "completed",
+        result: readResult(result),
+        tookMs: durationMs ?? null,
       });
     }
     case "thread/tokenUsage/updated": {

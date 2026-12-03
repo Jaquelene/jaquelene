@@ -1,5 +1,50 @@
 # Changelog
 
+## [0.5.0](https://github.com/Jaquelene/jaquelene/compare/v0.4.0...v0.5.0) (2026-12-03)
+
+
+### Features
+
+* **agent:** add an agent panel that sees what you're looking at ([#89](https://github.com/Jaquelene/jaquelene/issues/89)) ([f3ee637](https://github.com/Jaquelene/jaquelene/commit/f3ee6376c79678c35afd36d1d3907484f4f7fb80))
+* **agent:** give Codex the agent's tools over MCP ([#109](https://github.com/Jaquelene/jaquelene/issues/109)) ([8856d85](https://github.com/Jaquelene/jaquelene/commit/8856d85883d5f1243d5c0afe9f48d476d9988aab))
+* **agent:** keep a draft for each agent chat and for a new one ([#117](https://github.com/Jaquelene/jaquelene/issues/117)) ([cd47752](https://github.com/Jaquelene/jaquelene/commit/cd477527dc7f9fbca26d3b616367dca81b9f24cd))
+* **agent:** let the agent propose document edits and new documents ([#113](https://github.com/Jaquelene/jaquelene/issues/113)) ([7f0d5a6](https://github.com/Jaquelene/jaquelene/commit/7f0d5a60816df680105c82ef9954da1430b8a8f1))
+* **agent:** let the agent search and read documents and campaigns ([#103](https://github.com/Jaquelene/jaquelene/issues/103)) ([aa09b61](https://github.com/Jaquelene/jaquelene/commit/aa09b61c793d1bd8e1d5bcda8bf384aadb9ec380))
+* **agent:** reopen agent on the last chat viewed ([#102](https://github.com/Jaquelene/jaquelene/issues/102)) ([82a9032](https://github.com/Jaquelene/jaquelene/commit/82a903243eb5f0ad331209f7979fc94c7cbdec89))
+* **campaigns:** choose the character you play ([#100](https://github.com/Jaquelene/jaquelene/issues/100)) ([8773f58](https://github.com/Jaquelene/jaquelene/commit/8773f58760698a37baaa1cfd43e99aa5f5c65e07))
+* **campaigns:** list and edit a campaign's documents from its panel ([#123](https://github.com/Jaquelene/jaquelene/issues/123)) ([efa913f](https://github.com/Jaquelene/jaquelene/commit/efa913f62833aa84aec9f9a9b3ce000373da6621))
+* **disk:** measure updater cache and name the file manager on Windows and Linux ([#90](https://github.com/Jaquelene/jaquelene/issues/90)) ([3f06537](https://github.com/Jaquelene/jaquelene/commit/3f065370c9e9d8326fb3bf58e0d5fdfa736a78c9))
+* **disk:** show agent chats apart from campaigns ([#99](https://github.com/Jaquelene/jaquelene/issues/99)) ([a78b728](https://github.com/Jaquelene/jaquelene/commit/a78b72838c3f4ffadf448b3e12c6eccca3b5fe8c))
+* **documents:** resolve and edit documents through the source that owns them ([#120](https://github.com/Jaquelene/jaquelene/issues/120)) ([b81ff57](https://github.com/Jaquelene/jaquelene/commit/b81ff57b47edfda752b244fa99b5f4b83345d89f))
+* **documents:** use file icons for documents ([#94](https://github.com/Jaquelene/jaquelene/issues/94)) ([24d4f0a](https://github.com/Jaquelene/jaquelene/commit/24d4f0a0f2f5453c8c35524ab7a6dd07757ef766))
+* **home:** keep played times current while home stays open ([#118](https://github.com/Jaquelene/jaquelene/issues/118)) ([636251a](https://github.com/Jaquelene/jaquelene/commit/636251a95e66598b5858775081d86fe23318a98f))
+* **home:** open on a home screen to continue or start a campaign ([#114](https://github.com/Jaquelene/jaquelene/issues/114)) ([95df61a](https://github.com/Jaquelene/jaquelene/commit/95df61a2988f60fbfed46ba7e74bbfbd0259fbc5))
+* **library:** reopen library on the last document viewed ([#101](https://github.com/Jaquelene/jaquelene/issues/101)) ([5d30a3e](https://github.com/Jaquelene/jaquelene/commit/5d30a3ea93a0ce86183ff790090a644e384d4f7b))
+* **models:** show which models use tools, make images or run their own agent ([#83](https://github.com/Jaquelene/jaquelene/issues/83)) ([6223660](https://github.com/Jaquelene/jaquelene/commit/6223660fd8b06b19b06f56d8bb9d9f96308cc01c))
+* **navigation:** leave library and settings with escape ([#93](https://github.com/Jaquelene/jaquelene/issues/93)) ([e838522](https://github.com/Jaquelene/jaquelene/commit/e8385226ab2914e19ab0d46d5a9efc6dd45c3670))
+* **navigation:** return to the last page from library and settings ([#81](https://github.com/Jaquelene/jaquelene/issues/81)) ([13f419c](https://github.com/Jaquelene/jaquelene/commit/13f419c67e368d35be7255c1f3de655e4b0877f2))
+* **navigation:** show the escape shortcut on the back button ([#95](https://github.com/Jaquelene/jaquelene/issues/95)) ([192d69f](https://github.com/Jaquelene/jaquelene/commit/192d69faabdae603b5695279bcc69dcb4c74a57a))
+* **settings:** give campaigns and the agent their own chat settings ([#108](https://github.com/Jaquelene/jaquelene/issues/108)) ([0192053](https://github.com/Jaquelene/jaquelene/commit/01920536f984c2db614c3d9d729bb68f9453392e))
+* **settings:** reopen settings on the last page viewed ([#92](https://github.com/Jaquelene/jaquelene/issues/92)) ([52b84e2](https://github.com/Jaquelene/jaquelene/commit/52b84e26a9e5069c293dcf987518de84eb67e394))
+* **statistics:** add a full statistics page for each campaign ([#112](https://github.com/Jaquelene/jaquelene/issues/112)) ([f9b94e0](https://github.com/Jaquelene/jaquelene/commit/f9b94e0393b72266ce94ffd005aa5c1f0e7a7e92))
+* **statistics:** delete a chat's events with the chat ([#116](https://github.com/Jaquelene/jaquelene/issues/116)) ([faf43f3](https://github.com/Jaquelene/jaquelene/commit/faf43f384a4564751dd0c8325c330afe734c9103))
+* **statistics:** log chat activity and show campaign statistics ([#106](https://github.com/Jaquelene/jaquelene/issues/106)) ([57f7e2e](https://github.com/Jaquelene/jaquelene/commit/57f7e2e0c7593ae744788941a226dbd24087e3ee))
+* **statistics:** show sessions and time played per campaign ([#110](https://github.com/Jaquelene/jaquelene/issues/110)) ([374f106](https://github.com/Jaquelene/jaquelene/commit/374f106607d46fe96f7ee12517a33ffaee63d66f))
+* **usage:** count stopped and failed replies per model ([#119](https://github.com/Jaquelene/jaquelene/issues/119)) ([4cbd350](https://github.com/Jaquelene/jaquelene/commit/4cbd35073fe14c0251e84a2ecb2d0c812a32f83b))
+* **usage:** show why replies failed for each model ([#121](https://github.com/Jaquelene/jaquelene/issues/121)) ([56e1248](https://github.com/Jaquelene/jaquelene/commit/56e12487f85af158297d375f583b8d9a25cfc429))
+
+
+### Bug Fixes
+
+* **codex:** skip the login shell PATH lookup on Windows ([#87](https://github.com/Jaquelene/jaquelene/issues/87)) ([79fd232](https://github.com/Jaquelene/jaquelene/commit/79fd2325bb5a462a53d01e2cce279bc1d9ea26e5))
+* **ui:** show notifications at the bottom right again ([#104](https://github.com/Jaquelene/jaquelene/issues/104)) ([2947ef0](https://github.com/Jaquelene/jaquelene/commit/2947ef028751b965af4be2e0e1f9611d6dec16fc))
+
+
+### Performance Improvements
+
+* **disk:** measure database tables apart from files ([#84](https://github.com/Jaquelene/jaquelene/issues/84)) ([6924864](https://github.com/Jaquelene/jaquelene/commit/6924864969e7ae7fd5b4acfcb419c5b0ddea7157))
+* **disk:** measure database tables only after changes ([#86](https://github.com/Jaquelene/jaquelene/issues/86)) ([aea0ba1](https://github.com/Jaquelene/jaquelene/commit/aea0ba18175039eee281e7ec4f44cc9c6746e00b))
+
 ## [0.4.0](https://github.com/Jaquelene/jaquelene/compare/v0.3.0...v0.4.0) (2026-12-03)
 
 
