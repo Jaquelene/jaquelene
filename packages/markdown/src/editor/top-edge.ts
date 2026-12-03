@@ -1,6 +1,54 @@
-import { Prec } from "@codemirror/state";
+import { invertedEffects, isolateHistory, redo, undo } from "@codemirror/commands";
+import { type EditorState, Prec, StateEffect, StateField, Transaction } from "@codemirror/state";
 import { type Command, EditorView, keymap } from "@codemirror/view";
 import { caretOf } from "#markdown/editor/caret.ts";
+
+const typingGroupDelay = 500;
+
+export interface Top {
+  defaultValue: string;
+  onChange: (value: string) => void;
+  onExit: (caret: number) => void;
+}
+
+export interface TopHandle {
+  set: (value: string) => void;
+  split: (from: number, to: number) => void;
+  enter: () => void;
+  undo: () => void;
+  redo: () => void;
+}
+
+interface TopState {
+  value: string;
+  typedAt: number;
+}
+
+const setTop = StateEffect.define<string>();
+
+function topSetIn(tr: Transaction) {
+  let value: string | undefined;
+  for (const effect of tr.effects) if (effect.is(setTop)) value = effect.value;
+  return value;
+}
+
+const topField = StateField.define<TopState>({
+  create: () => ({ value: "", typedAt: 0 }),
+  update(top, tr) {
+    const value = topSetIn(tr);
+    if (value === undefined) return tr.docChanged && top.typedAt ? { ...top, typedAt: 0 } : top;
+    const typedAt = tr.isUserEvent("input.type") ? (tr.annotation(Transaction.time) ?? 0) : 0;
+    return { value, typedAt };
+  },
+});
+
+const topHistory = invertedEffects.of((tr) =>
+  topSetIn(tr) === undefined ? [] : [setTop.of(tr.startState.field(topField).value)],
+);
+
+function topOf(state: EditorState) {
+  return state.field(topField).value;
+}
 
 function hasAtomic(view: EditorView, from: number, to: number) {
   return view.state.facet(EditorView.atomicRanges).some((rangesOf) => {
@@ -19,44 +67,102 @@ function onFirstVisualLine(view: EditorView, caret: number) {
   return Boolean(here && start && here.top < start.bottom);
 }
 
-function takeFirstLine(view: EditorView) {
-  const { doc } = view.state;
-  const first = doc.line(1);
-  if (hasAtomic(view, first.from, first.to)) return "";
-  view.dispatch({
-    changes: { from: 0, to: Math.min(first.to + 1, doc.length) },
-    userEvent: "delete",
-  });
-  return first.text;
-}
+function exitKeys(exit: (caret: number) => void) {
+  function joinFirstLine(view: EditorView) {
+    if (caretOf(view.state) !== 0) return false;
+    const { doc } = view.state;
+    const top = topOf(view.state);
+    const first = doc.line(1);
+    if (doc.length > 0 && !hasAtomic(view, first.from, first.to)) {
+      view.dispatch({
+        changes: { from: 0, to: Math.min(first.to + 1, doc.length) },
+        effects: first.text ? setTop.of(top + first.text) : [],
+        userEvent: "delete",
+        annotations: isolateHistory.of("full"),
+      });
+    }
+    exit(top.length);
+    return true;
+  }
 
-export function exitTop(exit: (carried: string) => void) {
-  function exitWhen(
-    atTop: (view: EditorView, caret: number) => boolean,
-    carry: (view: EditorView) => string,
-  ): Command {
-    return (view) => {
-      const caret = caretOf(view.state);
-      if (caret === undefined || !atTop(view, caret)) return false;
-      exit(carry(view));
-      return true;
-    };
+  function leaveFirstLine(view: EditorView) {
+    const caret = caretOf(view.state);
+    if (caret === undefined || !onFirstVisualLine(view, caret)) return false;
+    exit(topOf(view.state).length);
+    return true;
   }
 
   return Prec.high(
     keymap.of([
-      { key: "Backspace", run: exitWhen((_view, caret) => caret === 0, takeFirstLine) },
-      { key: "ArrowUp", run: exitWhen(onFirstVisualLine, () => "") },
+      { key: "Backspace", run: joinFirstLine },
+      { key: "ArrowUp", run: leaveFirstLine },
     ]),
   );
 }
 
-export function enterTop(view: EditorView, carried?: string) {
-  const opensLine = carried !== undefined && view.state.doc.length > 0;
+export function topEdge({ defaultValue, onChange, onExit }: Top) {
+  return [
+    topField.init(() => ({ value: defaultValue, typedAt: 0 })),
+    topHistory,
+    exitKeys(onExit),
+    EditorView.updateListener.of((update) => {
+      const value = topOf(update.state);
+      if (value !== topOf(update.startState)) onChange(value);
+    }),
+  ];
+}
+
+function setValue(view: EditorView, value: string) {
+  const { value: current, typedAt } = view.state.field(topField);
+  if (value === current) return;
+  const joinsTyping = Date.now() - typedAt < typingGroupDelay;
   view.dispatch({
-    changes: { from: 0, insert: opensLine ? `${carried}\n` : (carried ?? "") },
+    effects: setTop.of(value),
+    userEvent: "input.type",
+    annotations: joinsTyping ? Transaction.addToHistory.of(false) : [],
+  });
+}
+
+function split(view: EditorView, from: number, to: number) {
+  const top = topOf(view.state);
+  const head = top.slice(0, from);
+  const tail = top.slice(to);
+  view.dispatch({
+    changes: { from: 0, insert: view.state.doc.length > 0 ? `${tail}\n` : tail },
+    effects: head === top ? [] : setTop.of(head),
     selection: { anchor: 0 },
     scrollIntoView: true,
+    annotations: isolateHistory.of("full"),
   });
   view.focus();
+}
+
+function enter(view: EditorView) {
+  view.dispatch({ selection: { anchor: 0 }, scrollIntoView: true });
+  view.focus();
+}
+
+function keepingScroll(command: Command) {
+  return (view: EditorView) => {
+    const snapshot = view.scrollSnapshot();
+    command(view);
+    view.dispatch({ effects: snapshot });
+  };
+}
+
+export function topHandle(viewOf: () => EditorView | null): TopHandle {
+  function run<Args extends unknown[]>(action: (view: EditorView, ...args: Args) => void) {
+    return (...args: Args) => {
+      const view = viewOf();
+      if (view?.state.field(topField, false)) action(view, ...args);
+    };
+  }
+
+  return {
+    set: run(setValue),
+    split: run(split),
+    enter: run(enter),
+    undo: run(keepingScroll(undo)),
+    redo: run(keepingScroll(redo)),
+  };
 }
