@@ -3,6 +3,7 @@ import { Data, type Effect, type Stream } from "effect";
 export interface ImageRequest {
   readonly model: string;
   readonly prompt: string;
+  readonly references?: ReadonlyArray<string>;
 }
 
 export interface ImageUsage {

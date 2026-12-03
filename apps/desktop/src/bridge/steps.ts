@@ -12,7 +12,11 @@ export const toolInputs = {
   ReadCampaign: { id: Schema.String },
   ReadCampaignMessages: { id: Schema.String, before: Schema.optionalKey(Schema.Number) },
   SearchCampaign: { id: Schema.String, query: Schema.String },
-  GenerateImage: { name: Schema.String, prompt: Schema.String },
+  GenerateImage: {
+    name: Schema.String,
+    prompt: Schema.String,
+    references: Schema.optionalKey(Schema.Array(Schema.String)),
+  },
 } satisfies Record<string, Schema.Struct.Fields>;
 
 export const StepStatus = Schema.Literals(["running", "done", "failed", "declined", "blocked"]);

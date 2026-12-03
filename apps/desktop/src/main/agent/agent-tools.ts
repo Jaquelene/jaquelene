@@ -7,6 +7,7 @@ import { AgentToolkit } from "#main/agent/agent-toolkit.ts";
 import type { ChatTools, ToolResult } from "#main/chats/chat-contexts.ts";
 import type { ToolCall } from "#main/providers/chat-provider.ts";
 import { Approvals } from "#main/tools/approvals.ts";
+import { toToolOutput } from "#main/tools/model-output.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
 
 type AgentToolName = keyof typeof AgentToolkit.tools;
@@ -14,6 +15,7 @@ type AgentToolName = keyof typeof AgentToolkit.tools;
 const decodeStep = Schema.decodeUnknownOption(ToolStep);
 const failedResult: ToolResult = {
   output: JSON.stringify({ error: "Couldn’t run this tool. Check its name and input." }),
+  images: [],
   value: null,
   failed: true,
 };
@@ -103,8 +105,11 @@ export const makeAgentTools = Effect.gen(function* () {
         const results = yield* toolkit.handle(name as AgentToolName, input);
         const result = Option.getOrUndefined(yield* Stream.runLast(results));
         if (!result) return failedResult;
-        const { encodedResult, isFailure } = result;
-        return { output: toOutput(encodedResult), value: encodedResult, failed: isFailure };
+        const { encodedResult, isFailure, modelOutput } = result;
+        const output = modelOutput
+          ? toToolOutput(modelOutput)
+          : { output: toOutput(encodedResult), images: [] };
+        return { ...output, value: encodedResult, failed: isFailure };
       }).pipe(
         Effect.provideService(ToolCaller, { chatId }),
         Effect.catch(() => Effect.succeed(failedResult)),
