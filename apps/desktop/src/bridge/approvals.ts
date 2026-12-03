@@ -13,6 +13,11 @@ export const ApprovalAction = Schema.Union([
 ]);
 export type ApprovalAction = typeof ApprovalAction.Type;
 
+export const AccessLevel = Schema.Literals(["read", "ask", "edit"]);
+export type AccessLevel = typeof AccessLevel.Type;
+
+export const defaultAccessLevel: AccessLevel = "ask";
+
 export const Approval = Schema.Struct({
   id: Schema.String,
   chatId: Schema.String,
@@ -28,7 +33,9 @@ export class ApprovalRpcs extends RpcGroup.make(
   Rpc.make("WatchApprovals", { success: Schema.Array(Approval), stream: true }),
   Rpc.make("AnswerApproval", {
     payload: { id: Schema.String, allow: Schema.Boolean },
-    success: Schema.NullOr(Document),
     error: ApprovalFailed,
   }),
+  Rpc.make("WatchAppliedChanges", { success: Document, stream: true }),
+  Rpc.make("WatchAccessLevel", { success: AccessLevel, stream: true }),
+  Rpc.make("SetAccessLevel", { payload: { level: AccessLevel } }),
 ) {}

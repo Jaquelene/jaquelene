@@ -16,6 +16,7 @@ import { settingsShortcut } from "#bridge/shortcuts.ts";
 import { AgentButton } from "#renderer/agent/agent-button.tsx";
 import { AgentPanel } from "#renderer/agent/agent-panel.tsx";
 import { DeleteAgentChatsDialog } from "#renderer/agent/delete-agent-chats-dialog.tsx";
+import { useAppliedChanges } from "#renderer/agent/use-applied-changes.ts";
 import { HistoryControls } from "#renderer/app-shell/history-controls.tsx";
 import { PageTitle } from "#renderer/app-shell/page-title.tsx";
 import { SectionLink } from "#renderer/app-shell/section-link.tsx";
@@ -35,6 +36,7 @@ import { UpdateButton } from "#renderer/updater/update-button.tsx";
 
 export function AppShell() {
   useAnnounceReady();
+  useAppliedChanges();
   useConfineHeldPress();
   useApplyInterfaceSize();
   useApplyPointerCursors();

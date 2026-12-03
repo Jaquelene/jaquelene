@@ -1,7 +1,31 @@
 import { randomUUID } from "node:crypto";
-import { Context, Deferred, Effect, Layer, Result, Stream, SubscriptionRef } from "effect";
-import { type Approval, type ApprovalAction, ApprovalFailed } from "#bridge/approvals.ts";
+import {
+  Context,
+  Deferred,
+  Effect,
+  Layer,
+  PubSub,
+  Result,
+  Schema,
+  Semaphore,
+  Stream,
+  SubscriptionRef,
+} from "effect";
+import {
+  AccessLevel,
+  type Approval,
+  type ApprovalAction,
+  ApprovalFailed,
+  defaultAccessLevel,
+} from "#bridge/approvals.ts";
 import type { Document } from "#bridge/documents.ts";
+import { logFailure } from "#main/log.ts";
+import { readDataFile, writeDataFile } from "#main/storage/data-file.ts";
+
+const levelFile = "agent-access.json";
+const SavedLevel = Schema.fromJsonString(AccessLevel);
+const readOnlyMessage =
+  "Changes are turned off in Settings › Agent, so tell the user what you would change instead.";
 
 export type ApprovalOutcome =
   | { readonly _tag: "Applied"; readonly document: Document }
@@ -14,22 +38,37 @@ interface Pending {
   readonly outcome: Deferred.Deferred<ApprovalOutcome>;
 }
 
+const restoreLevel = Effect.gen(function* () {
+  const file = yield* readDataFile(levelFile);
+  return file ? yield* Schema.decodeUnknownEffect(SavedLevel)(file.toString()) : defaultAccessLevel;
+}).pipe(
+  Effect.catch((error) =>
+    Effect.as(logFailure("Couldn't restore the agent's access", error), defaultAccessLevel),
+  ),
+);
+
 export class Approvals extends Context.Service<
   Approvals,
   {
     readonly changes: Stream.Stream<ReadonlyArray<Approval>>;
+    readonly applied: Stream.Stream<Document>;
+    readonly levels: Stream.Stream<AccessLevel>;
+    readonly setLevel: (level: AccessLevel) => Effect.Effect<void>;
     readonly request: (
       chatId: string,
       action: ApprovalAction,
       apply: Effect.Effect<Document, string>,
     ) => Effect.Effect<ApprovalOutcome>;
-    readonly answer: (id: string, allow: boolean) => Effect.Effect<Document | null, ApprovalFailed>;
+    readonly answer: (id: string, allow: boolean) => Effect.Effect<void, ApprovalFailed>;
     readonly cancel: (chatId: string) => Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/Approvals") {
   static readonly layer = Layer.effect(Approvals)(
     Effect.gen(function* () {
       const pending = yield* SubscriptionRef.make<ReadonlyArray<Pending>>([]);
+      const level = yield* SubscriptionRef.make(yield* restoreLevel);
+      const applied = yield* PubSub.unbounded<Document>();
+      const saving = yield* Semaphore.make(1);
 
       const take = (id: string) =>
         SubscriptionRef.modify(pending, (list) => [
@@ -43,19 +82,48 @@ export class Approvals extends Context.Service<
           list.filter(({ approval }) => approval.chatId !== chatId),
         ]);
 
+      const applyNow = (apply: Effect.Effect<Document, string>) =>
+        Effect.gen(function* () {
+          const result = yield* Effect.result(apply);
+          if (Result.isFailure(result)) {
+            return { _tag: "Failed", message: result.failure } satisfies ApprovalOutcome;
+          }
+          yield* PubSub.publish(applied, result.success);
+          return { _tag: "Applied", document: result.success } satisfies ApprovalOutcome;
+        });
+
+      const ask = (
+        chatId: string,
+        action: ApprovalAction,
+        apply: Effect.Effect<Document, string>,
+      ) =>
+        Effect.gen(function* () {
+          const outcome = yield* Deferred.make<ApprovalOutcome>();
+          const approval: Approval = { id: randomUUID(), chatId, action };
+          yield* SubscriptionRef.update(pending, (list) => [...list, { approval, apply, outcome }]);
+          return yield* Deferred.await(outcome).pipe(Effect.ensuring(take(approval.id)));
+        });
+
       return Approvals.of({
         changes: SubscriptionRef.changes(pending).pipe(
           Stream.map((list) => list.map(({ approval }) => approval)),
         ),
+        applied: Stream.fromPubSub(applied),
+        levels: SubscriptionRef.changes(level),
+        setLevel: (newLevel) =>
+          SubscriptionRef.set(level, newLevel).pipe(
+            Effect.andThen(
+              writeDataFile(levelFile, JSON.stringify(newLevel)).pipe(Semaphore.withPermit(saving)),
+            ),
+            Effect.catch(({ cause }) => logFailure("Couldn't save the agent's access", cause)),
+            Effect.uninterruptible,
+          ),
         request: (chatId, action, apply) =>
-          Effect.gen(function* () {
-            const outcome = yield* Deferred.make<ApprovalOutcome>();
-            const approval: Approval = { id: randomUUID(), chatId, action };
-            yield* SubscriptionRef.update(pending, (list) => [
-              ...list,
-              { approval, apply, outcome },
-            ]);
-            return yield* Deferred.await(outcome).pipe(Effect.ensuring(take(approval.id)));
+          Effect.flatMap(SubscriptionRef.get(level), (current) => {
+            if (current === "read") {
+              return Effect.succeed<ApprovalOutcome>({ _tag: "Failed", message: readOnlyMessage });
+            }
+            return current === "edit" ? applyNow(apply) : ask(chatId, action, apply);
           }),
         cancel: (chatId) =>
           Effect.flatMap(takeForChat(chatId), (cancelled) =>
@@ -65,18 +133,13 @@ export class Approvals extends Context.Service<
           ),
         answer: Effect.fnUntraced(function* (id, allow) {
           const found = yield* take(id);
-          if (!found) return null;
-          if (!allow) {
-            yield* Deferred.succeed(found.outcome, { _tag: "Declined" });
-            return null;
-          }
-          const result = yield* Effect.result(found.apply);
-          if (Result.isFailure(result)) {
-            yield* Deferred.succeed(found.outcome, { _tag: "Failed", message: result.failure });
-            return yield* new ApprovalFailed({ message: result.failure });
-          }
-          yield* Deferred.succeed(found.outcome, { _tag: "Applied", document: result.success });
-          return result.success;
+          if (!found) return;
+          const outcome: ApprovalOutcome = allow
+            ? yield* applyNow(found.apply)
+            : { _tag: "Declined" };
+          yield* Deferred.succeed(found.outcome, outcome);
+          if (outcome._tag === "Failed")
+            return yield* new ApprovalFailed({ message: outcome.message });
         }),
       });
     }),

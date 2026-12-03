@@ -1,14 +1,17 @@
+import ArrowDown01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowDown01Icon";
 import FilePlusIcon from "@hugeicons-pro/core-stroke-rounded/FilePlusIcon";
 import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
+import { Menu } from "@jaquelene/ui/menu";
 import { toasts } from "@jaquelene/ui/toast";
 import { useState } from "react";
 import type { Approval, ApprovalAction } from "#bridge/approvals.ts";
 import { getDocumentName } from "#bridge/documents.ts";
+import { accessLevel } from "#renderer/agent/access-level.ts";
 import { DocumentChanges } from "#renderer/agent/document-changes.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
-import { announceDocumentChange, saveDocuments } from "#renderer/documents/documents.ts";
+import { saveDocuments } from "#renderer/documents/documents.ts";
 
 function describe(action: ApprovalAction) {
   if (action._tag === "EditDocument") {
@@ -37,10 +40,7 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
     setIsAnswering(true);
     try {
       if (allow) await saveDocuments();
-      const document = await callBackend((backend) =>
-        backend.AnswerApproval({ id: approval.id, allow }),
-      );
-      if (document) announceDocumentChange(document);
+      await callBackend((backend) => backend.AnswerApproval({ id: approval.id, allow }));
     } catch {
       setIsAnswering(false);
       toasts.add({ title: allow ? "Couldn’t make this change" : "Couldn’t answer" });
@@ -61,13 +61,36 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
         <Button disabled={isAnswering} className="ml-auto" onClick={() => void answer(false)}>
           Don’t allow
         </Button>
-        <Button
-          disabled={isAnswering}
-          className="bg-accent text-on-accent"
-          onClick={() => void answer(true)}
-        >
-          Allow
-        </Button>
+        <div className="flex">
+          <Button
+            disabled={isAnswering}
+            className="rounded-r-none bg-accent text-on-accent"
+            onClick={() => void answer(true)}
+          >
+            Allow
+          </Button>
+          <Menu.Root>
+            <Menu.Trigger
+              disabled={isAnswering}
+              aria-label="More ways to allow"
+              render={
+                <Button className="rounded-l-none border-l border-on-accent/20 bg-accent px-1.5 text-on-accent" />
+              }
+            >
+              <HugeiconsIcon icon={ArrowDown01Icon} />
+            </Menu.Trigger>
+            <Menu.Content align="end">
+              <Menu.Item
+                onClick={() => {
+                  accessLevel.set("edit");
+                  void answer(true);
+                }}
+              >
+                Always allow edits
+              </Menu.Item>
+            </Menu.Content>
+          </Menu.Root>
+        </div>
       </footer>
     </section>
   );
