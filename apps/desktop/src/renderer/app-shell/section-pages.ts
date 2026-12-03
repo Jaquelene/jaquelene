@@ -10,6 +10,12 @@ export const sectionPages = createPreference(
 
 export type SectionId = RouteIds<RegisteredRouter["routeTree"]>;
 
+const mainSectionId: SectionId = "/_main";
+
+export function getReturnHref(pages: Record<string, string>) {
+  return pages[mainSectionId] ?? "/";
+}
+
 export function findRememberedItem<Item>(
   sectionId: SectionId,
   items: readonly Item[],
