@@ -1,4 +1,4 @@
-import Note01Icon from "@hugeicons-pro/core-stroke-rounded/Note01Icon";
+import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CommandList } from "@jaquelene/ui/command-list";
 import { useState } from "react";
@@ -16,7 +16,7 @@ export function DocumentOptions({ documents, usedIds, onSelect }: Props) {
   const options = documents.map((document) => ({
     id: document.id,
     label: getDocumentName(document),
-    icon: <HugeiconsIcon icon={Note01Icon} />,
+    icon: <HugeiconsIcon icon={FileTextIcon} />,
     run: () => onSelect(document.id),
   }));
 

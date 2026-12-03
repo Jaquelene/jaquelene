@@ -1,3 +1,4 @@
+import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import Heading01Icon from "@hugeicons-pro/core-stroke-rounded/Heading01Icon";
 import Heading02Icon from "@hugeicons-pro/core-stroke-rounded/Heading02Icon";
 import Heading03Icon from "@hugeicons-pro/core-stroke-rounded/Heading03Icon";
@@ -5,7 +6,6 @@ import LeftToRightListBulletIcon from "@hugeicons-pro/core-stroke-rounded/LeftTo
 import LeftToRightListNumberIcon from "@hugeicons-pro/core-stroke-rounded/LeftToRightListNumberIcon";
 import Link01Icon from "@hugeicons-pro/core-stroke-rounded/Link01Icon";
 import MinusSignIcon from "@hugeicons-pro/core-stroke-rounded/MinusSignIcon";
-import Note01Icon from "@hugeicons-pro/core-stroke-rounded/Note01Icon";
 import QuoteDownIcon from "@hugeicons-pro/core-stroke-rounded/QuoteDownIcon";
 import SourceCodeIcon from "@hugeicons-pro/core-stroke-rounded/SourceCodeIcon";
 import Table01Icon from "@hugeicons-pro/core-stroke-rounded/Table01Icon";
@@ -82,7 +82,7 @@ const commandGroups: readonly { label: string; commands: readonly SlashCommand[]
         label: "Document",
         keywords: ["link", "mention"],
         detail: documentLinkOpener,
-        icon: Note01Icon,
+        icon: FileTextIcon,
         insertion: insertMarkup("inline", documentLinkOpener),
       },
       {

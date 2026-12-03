@@ -1,5 +1,5 @@
-import Note01Icon from "@hugeicons-pro/core-stroke-rounded/Note01Icon";
-import NoteAddIcon from "@hugeicons-pro/core-stroke-rounded/NoteAddIcon";
+import FilePlusIcon from "@hugeicons-pro/core-stroke-rounded/FilePlusIcon";
+import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { insertLink, type Trigger } from "@jaquelene/markdown/editor";
 import { useContext, useState } from "react";
@@ -21,7 +21,7 @@ export function DocumentLinkMenu({ trigger }: { trigger: Trigger }) {
     const create: Choice = {
       id: "create",
       label: `Create “${name}”`,
-      icon: <HugeiconsIcon icon={NoteAddIcon} />,
+      icon: <HugeiconsIcon icon={FilePlusIcon} />,
       choose: () => trigger.replace(insertLink(name, getDocumentUrl(createDocument(query)))),
     };
     return (
@@ -38,14 +38,14 @@ export function DocumentLinkMenu({ trigger }: { trigger: Trigger }) {
   const matches = search(linkable, query).map(({ id, label }) => ({
     id,
     label,
-    icon: <HugeiconsIcon icon={Note01Icon} />,
+    icon: <HugeiconsIcon icon={FileTextIcon} />,
     choose: () => trigger.replace(insertLink(label, getDocumentUrl(id))),
   }));
 
   const newDocument: Choice = {
     id: "new",
     label: "New document…",
-    icon: <HugeiconsIcon icon={NoteAddIcon} />,
+    icon: <HugeiconsIcon icon={FilePlusIcon} />,
     isFallback: true,
     choose: () => setIsNaming(true),
   };
