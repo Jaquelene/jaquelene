@@ -235,6 +235,11 @@
     @apply select-none;
   }
 
+  a,
+  img {
+    -webkit-user-drag: none;
+  }
+
   th {
     font-weight: inherit;
     text-align: inherit;
