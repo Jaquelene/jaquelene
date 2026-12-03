@@ -1,12 +1,12 @@
 import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
-import { CampaignSetup } from "#bridge/campaigns.ts";
-import { Document, DocumentSummary } from "#bridge/documents.ts";
+import { CampaignDocumentRole, CampaignDocumentSummary, CampaignSetup } from "#bridge/campaigns.ts";
+import { Document } from "#bridge/documents.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
 export const CampaignDocument = Schema.Struct({
   ...Document.fields,
-  role: Schema.Literals(["instructions", "world", "pc", "linked"]),
+  role: CampaignDocumentRole,
 });
 export type CampaignDocument = typeof CampaignDocument.Type;
 
@@ -15,7 +15,9 @@ export class CampaignStore extends Context.Service<
   {
     readonly setups: Effect.Effect<ReadonlyArray<CampaignSetup>>;
     readonly documents: (chatId: string) => Effect.Effect<ReadonlyArray<CampaignDocument>>;
-    readonly documentChanges: (chatId: string) => Stream.Stream<ReadonlyArray<DocumentSummary>>;
+    readonly documentChanges: (
+      chatId: string,
+    ) => Stream.Stream<ReadonlyArray<CampaignDocumentSummary>>;
     readonly getDocument: (chatId: string, id: string) => Effect.Effect<Document | null>;
     readonly saveDocument: (chatId: string, document: Document) => Effect.Effect<void>;
     readonly create: (
@@ -53,9 +55,9 @@ export class CampaignStore extends Context.Service<
 
       const findSummaries = SqlSchema.findAll({
         Request: Schema.String,
-        Result: DocumentSummary,
+        Result: CampaignDocumentSummary,
         execute: (chatId) => sql`
-          SELECT document_id AS id, name
+          SELECT document_id AS id, name, role
           FROM campaign_documents
           WHERE chat_id = ${chatId}
           ORDER BY position
