@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { agentChatLink } from "#renderer/agent/agent-chats.ts";
 import { AgentConversation, useAgentChat } from "#renderer/agent/agent-conversation.tsx";
 
 export function AgentPage({ chatId }: { chatId: string | null }) {
@@ -10,7 +11,7 @@ export function AgentPage({ chatId }: { chatId: string | null }) {
       <AgentConversation
         chatId={chatId}
         conversation={conversation}
-        onStart={(id) => void navigate({ to: "/agent/$chatId", params: { chatId: id } })}
+        onStart={(id) => void navigate(agentChatLink(id))}
       />
     </div>
   );
