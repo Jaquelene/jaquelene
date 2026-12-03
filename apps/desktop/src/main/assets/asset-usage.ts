@@ -5,6 +5,9 @@ import { getDocumentName } from "#bridge/documents.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
 const mayEmbedAsset = `%](${getAssetLink("")}%`;
+const imageStepTag = "GenerateImage";
+
+type Use = [place: keyof AssetUsage, assetId: string, name: string];
 
 export const findAssetUsage = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
@@ -24,27 +27,28 @@ export const findAssetUsage = Effect.gen(function* () {
         FROM messages
         JOIN chats ON chats.id = messages.chat_id
         JOIN json_each(messages.steps) AS step
-        WHERE messages.steps LIKE '%"GenerateImage"%'
-          AND step.value ->> '$._tag' = 'GenerateImage'
+        WHERE messages.steps LIKE ${`%"${imageStepTag}"%`}
+          AND step.value ->> '$._tag' = ${imageStepTag}
           AND step.value ->> '$.assetId' IS NOT NULL
       `,
     ]),
   );
 
-  const usage: Record<string, Record<keyof AssetUsage, Set<string>>> = {};
-  const usageOf = (assetId: string) =>
-    (usage[assetId] ??= { covers: new Set(), documents: new Set(), chats: new Set() });
-  for (const { assetId, title } of covers) usageOf(assetId).covers.add(title);
-  for (const { assetId, title } of chats) usageOf(assetId).chats.add(title);
-  for (const document of documents) {
-    for (const assetId of findEmbeddedAssetIds(document.text)) {
-      usageOf(assetId).documents.add(getDocumentName(document));
-    }
+  const uses: Use[] = [
+    ...covers.map(({ assetId, title }): Use => ["covers", assetId, title]),
+    ...documents.flatMap((document) =>
+      findEmbeddedAssetIds(document.text).map((assetId): Use => [
+        "documents",
+        assetId,
+        getDocumentName(document),
+      ]),
+    ),
+    ...chats.map(({ assetId, title }): Use => ["chats", assetId, title]),
+  ];
+  const usage: Record<string, { -readonly [Place in keyof AssetUsage]: string[] }> = {};
+  for (const [place, assetId, name] of uses) {
+    const names = (usage[assetId] ??= { covers: [], documents: [], chats: [] })[place];
+    if (!names.includes(name)) names.push(name);
   }
-  return Object.fromEntries(
-    Object.entries(usage).map(([assetId, sets]): [string, AssetUsage] => [
-      assetId,
-      { covers: [...sets.covers], documents: [...sets.documents], chats: [...sets.chats] },
-    ]),
-  );
+  return usage;
 });
