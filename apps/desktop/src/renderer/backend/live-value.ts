@@ -36,3 +36,11 @@ export function createLiveValue<Value, Failure>(
     },
   };
 }
+
+export async function loadLiveValue<Value, Failure>(
+  watch: (backend: BackendClient) => Stream.Stream<Value, Failure>,
+) {
+  const value = createLiveValue(watch);
+  await value.load();
+  return value;
+}
