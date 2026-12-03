@@ -7,6 +7,7 @@ import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import FoldVerticalIcon from "@hugeicons-pro/core-stroke-rounded/FoldVerticalIcon";
 import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
 import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
+import ViewIcon from "@hugeicons-pro/core-stroke-rounded/ViewIcon";
 import Wrench01Icon from "@hugeicons-pro/core-stroke-rounded/Wrench01Icon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { Markdown } from "@jaquelene/markdown";
@@ -22,6 +23,7 @@ import {
   type ThoughtStep,
   type ToolStep,
 } from "#bridge/steps.ts";
+import { assets } from "#renderer/assets/assets.ts";
 import { getCampaignDocuments } from "#renderer/campaigns/campaign-document-source.ts";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
@@ -43,6 +45,7 @@ type ActionStep = ToolStep | CompactionStep;
 interface Names {
   document: (id: string, campaignId?: string) => ReactNode;
   campaign: (id: string) => string;
+  image: (id: string) => string;
 }
 
 function countOf(count: number, noun: string) {
@@ -133,6 +136,15 @@ function lookOf(step: ActionStep, names: Names): Look {
         summarize: (count) => `searched campaigns${times(count)}`,
       };
     }
+    case "ViewImage": {
+      const name = names.image(step.assetId);
+      return {
+        icon: ViewIcon,
+        doing: `Looking at ${name}`,
+        did: `Looked at ${name}`,
+        summarize: (count) => `looked at ${countOf(count, "image")}`,
+      };
+    }
     case "GenerateImage": {
       const name = `“${step.name}”`;
       return {
@@ -158,13 +170,17 @@ function nameAmong<Item extends { id: string }>(
   nameOf: (item: Item) => string,
   noun: string,
 ) {
-  if (!list) return `a ${noun}`;
+  if (!list) return `${/^[aeiou]/.test(noun) ? "an" : "a"} ${noun}`;
   const item = list.find((known) => known.id === id);
   return item ? nameOf(item) : `a deleted ${noun}`;
 }
 
 function getCampaignName({ title }: { title: string }) {
   return title;
+}
+
+function getImageName({ name }: { name: string }) {
+  return `“${name}”`;
 }
 
 interface CampaignDocumentProps {
@@ -190,6 +206,7 @@ function CampaignDocumentName({ id, campaignId }: CampaignDocumentProps) {
 function useNames(): Names {
   const documentList = useStore(documents);
   const campaignList = useStore(campaigns);
+  const imageList = useStore(assets);
   return {
     document: (id, campaignId) =>
       campaignId === undefined ? (
@@ -198,6 +215,7 @@ function useNames(): Names {
         <CampaignDocumentName id={id} campaignId={campaignId} />
       ),
     campaign: (id) => nameAmong(campaignList, id, getCampaignName, "campaign"),
+    image: (id) => nameAmong(imageList, id, getImageName, "image"),
   };
 }
 

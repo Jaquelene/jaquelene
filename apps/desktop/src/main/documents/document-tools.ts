@@ -51,7 +51,7 @@ const SearchDocuments = Tool.make("SearchDocuments", {
 }).annotate(Tool.Readonly, true);
 
 const ReadDocument = Tool.make("ReadDocument", {
-  description: `Read a document's Markdown text. Links to other documents look like [Name](document:id) and images look like ![Name](asset:id), which you can't see but should keep in place. Very long text is cut, marked by isCut. ${campaignScope}`,
+  description: `Read a document's Markdown text. Links to other documents look like [Name](document:id) and images look like ![Name](asset:id), which you can look at with ViewImage; keep them in place. Very long text is cut, marked by isCut. ${campaignScope}`,
   parameters: Schema.Struct(toolInputs.ReadDocument),
   success: Schema.Struct({ ...Document.fields, isCut: Schema.Boolean }),
   failure: Schema.String,
