@@ -21,7 +21,7 @@ export function AgentSidebar() {
   return (
     <Nav.Root aria-label="Agent">
       <BackLink />
-      <Nav.Item render={<Link ref={newChat} to="/agent" />}>
+      <Nav.Item render={<Link ref={newChat} to="/agent/new" />}>
         <HugeiconsIcon icon={PencilEdit02Icon} />
         {newChatTitle}
       </Nav.Item>

@@ -67,7 +67,7 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
       icon: <HugeiconsIcon icon={PencilEdit02Icon} />,
       run: () =>
         isAgentOpen
-          ? void navigate({ to: "/agent" })
+          ? void navigate({ to: "/agent/new" })
           : changeAgentPanel({ isOpen: true, chatId: null }),
     },
   ];

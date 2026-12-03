@@ -1,8 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { newChatTitle } from "#renderer/agent/agent-chats.ts";
-import { AgentPage } from "#renderer/agent/agent-page.tsx";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { agentChats } from "#renderer/agent/agent-chats.ts";
+import { findRememberedItem } from "#renderer/app-shell/section-pages.ts";
 
 export const Route = createFileRoute("/agent/")({
-  staticData: { title: newChatTitle },
-  component: () => <AgentPage chatId={null} />,
+  beforeLoad: async () => {
+    await agentChats.load();
+    const chat = findRememberedItem("/agent", agentChats.get() ?? [], ({ id }) => `/agent/${id}`);
+    throw chat
+      ? redirect({ to: "/agent/$chatId", params: { chatId: chat.id }, replace: true })
+      : redirect({ to: "/agent/new", replace: true });
+  },
 });

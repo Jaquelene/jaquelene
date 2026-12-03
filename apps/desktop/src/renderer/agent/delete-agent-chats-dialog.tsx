@@ -13,7 +13,7 @@ export function DeleteAgentChatsDialog() {
 
   async function deleteAgentChats(chatIds: string[]) {
     if (openId !== undefined && chatIds.includes(openId)) {
-      await navigate({ to: "/agent", replace: true });
+      await navigate({ to: "/agent/new", replace: true });
     }
     const { chatId } = agentPanel.get();
     if (chatId !== null && chatIds.includes(chatId)) changeAgentPanel({ chatId: null });

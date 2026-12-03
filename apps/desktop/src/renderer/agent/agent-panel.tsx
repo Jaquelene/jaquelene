@@ -39,7 +39,7 @@ function FloatingAgent({ isOpen }: { isOpen: boolean }) {
 
   function openAsPage() {
     changeAgentPanel({ isOpen: false });
-    void navigate(chatId ? { to: "/agent/$chatId", params: { chatId } } : { to: "/agent" });
+    void navigate(chatId ? { to: "/agent/$chatId", params: { chatId } } : { to: "/agent/new" });
   }
 
   return (
