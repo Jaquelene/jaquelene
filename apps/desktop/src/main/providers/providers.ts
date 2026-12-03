@@ -30,6 +30,7 @@ export function watchProviders(
       Stream.map(chatProviders[id].models, (models) => ({
         id,
         name: chatProviders[id].name,
+        kind: chatProviders[id].kind,
         models,
       })),
     ),
