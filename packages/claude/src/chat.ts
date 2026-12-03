@@ -2,7 +2,7 @@ import type { SDKMessage, SDKResultMessage } from "@anthropic-ai/claude-agent-sd
 import { Effect, Stream } from "effect";
 import { ClaudeError, fromAssistantError } from "./error.ts";
 import { openSession, type Session, type ToolServer } from "./session.ts";
-import type { ClaudeOptions } from "./setup.ts";
+import { type ClaudeOptions, findExecutable } from "./setup.ts";
 
 const maxConversations = 20;
 const toolNamePattern = /^mcp__(.+?)__(.+)$/;
@@ -27,7 +27,7 @@ export interface ChatUsage {
   readonly cacheWriteTokens: number;
   readonly outputTokens: number;
   readonly reasoningTokens: number;
-  readonly cost: number;
+  readonly cost: number | null;
 }
 
 export interface ToolCall {
@@ -53,6 +53,7 @@ interface Conversation {
   readonly session: Session;
   readonly instructions: string;
   readonly history: ReadonlyArray<ChatMessage>;
+  readonly isOnPlan: boolean;
   readonly cost: number;
 }
 
@@ -85,7 +86,7 @@ function readResult(content: unknown) {
   }
 }
 
-function toUsage({ usage }: SDKResultMessage, cost: number): ChatUsage {
+function toUsage({ usage }: SDKResultMessage, cost: number | null): ChatUsage {
   const cachedInputTokens = usage.cache_read_input_tokens;
   const cacheWriteTokens = usage.cache_creation_input_tokens;
   return {
@@ -104,7 +105,7 @@ function failureOf(result: SDKResultMessage) {
   return new ClaudeError({ reason, detail });
 }
 
-export function makeStreamChat(options: ClaudeOptions, executable: string) {
+export function makeStreamChat(options: ClaudeOptions) {
   const conversations = new Map<string, Conversation>();
 
   const take = (id: string) => {
@@ -133,22 +134,35 @@ export function makeStreamChat(options: ClaudeOptions, executable: string) {
         return known;
       }
       if (known) yield* known.session.close;
-      const session = openSession(options, executable, {
+      const session = openSession(options, yield* findExecutable(options), {
         instructions: withHistory(instructions, history),
         toolServer,
       });
-      const opened: Conversation = { session, instructions, history, cost: 0 };
+      const { subscriptionType } = yield* session.account.pipe(Effect.onError(() => session.close));
+      const opened: Conversation = {
+        session,
+        instructions,
+        history,
+        isOnPlan: subscriptionType !== undefined,
+        cost: 0,
+      };
       return opened;
     });
 
-  return (request: ChatRequest): Stream.Stream<ChatEvent, ClaudeError> => {
+  const close = Effect.suspend(() => {
+    const kept = [...conversations.values()];
+    conversations.clear();
+    return Effect.forEach(kept, ({ session }) => session.close, { discard: true });
+  });
+
+  const streamChat = (request: ChatRequest): Stream.Stream<ChatEvent, ClaudeError> => {
     const prompt = request.messages.at(-1);
     if (prompt?.role !== "user") return Stream.fail(new ClaudeError({ reason: "Failed" }));
     const history = request.messages.slice(0, -1);
 
     return Stream.unwrap(
       Effect.gen(function* () {
-        const { session, cost } = yield* open(request, history);
+        const { session, isOnPlan, cost } = yield* open(request, history);
         const started = new Map<string, { readonly call: ToolCall; readonly at: number }>();
         let reply = "";
         let total = cost;
@@ -160,6 +174,7 @@ export function makeStreamChat(options: ClaudeOptions, executable: string) {
                 session,
                 instructions: request.instructions,
                 history: [...request.messages, { role: "assistant", text: reply }],
+                isOnPlan,
                 cost: total,
               })
             : session.close,
@@ -230,4 +245,6 @@ export function makeStreamChat(options: ClaudeOptions, executable: string) {
       }),
     );
   };
+
+  return { streamChat, close };
 }

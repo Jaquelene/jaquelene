@@ -1,16 +1,27 @@
+import { constants } from "node:fs";
+import { access } from "node:fs/promises";
+import { homedir } from "node:os";
+import { delimiter, join } from "node:path";
 import { Effect, Schema } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { ClaudeError } from "./error.ts";
 
 const minimumVersion = [2, 1, 329];
+const executableName = process.platform === "win32" ? "claude.exe" : "claude";
+const localInstall = join(homedir(), ".claude", "local", executableName);
 
 export interface ClaudeOptions {
-  readonly executable: string | null;
   readonly cwd: string;
-  readonly env: Record<string, string>;
+  readonly env: Readonly<Record<string, string | undefined>>;
 }
 
-const AuthStatus = Schema.fromJsonString(Schema.Struct({ loggedIn: Schema.Boolean }));
+export interface ClaudeAccount {
+  readonly isOnPlan: boolean;
+}
+
+const AuthStatus = Schema.fromJsonString(
+  Schema.Struct({ loggedIn: Schema.Boolean, subscriptionType: Schema.optional(Schema.String) }),
+);
 
 function isSupported(output: string) {
   const version = /(\d+)\.(\d+)\.(\d+)/.exec(output)?.slice(1).map(Number) ?? [];
@@ -18,13 +29,28 @@ function isSupported(output: string) {
   return (difference.find((part) => part !== 0) ?? 0) >= 0;
 }
 
-export const requireExecutable = ({ executable }: ClaudeOptions) =>
-  executable
-    ? Effect.succeed(executable)
-    : Effect.fail(new ClaudeError({ reason: "NotInstalled" }));
+function isExecutable(path: string) {
+  return access(path, constants.X_OK).then(
+    () => true,
+    () => false,
+  );
+}
 
-export const checkSignedIn = Effect.fnUntraced(function* (options: ClaudeOptions) {
-  const executable = yield* requireExecutable(options);
+export const findExecutable = ({ env }: ClaudeOptions) =>
+  Effect.flatMap(
+    Effect.promise(async () => {
+      const folders = env.PATH?.split(delimiter).filter(Boolean) ?? [];
+      for (const path of [...folders.map((folder) => join(folder, executableName)), localInstall]) {
+        if (await isExecutable(path)) return path;
+      }
+      return null;
+    }),
+    (path) =>
+      path ? Effect.succeed(path) : Effect.fail(new ClaudeError({ reason: "NotInstalled" })),
+  );
+
+export const readAccount = Effect.fnUntraced(function* (options: ClaudeOptions) {
+  const executable = yield* findExecutable(options);
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const run = (args: ReadonlyArray<string>) =>
     spawner
@@ -38,5 +64,8 @@ export const checkSignedIn = Effect.fnUntraced(function* (options: ClaudeOptions
     Effect.flatMap(Schema.decodeUnknownEffect(AuthStatus)),
     Effect.mapError(() => new ClaudeError({ reason: "Failed" })),
   );
-  return status.loggedIn;
+  const account: ClaudeAccount | null = status.loggedIn
+    ? { isOnPlan: status.subscriptionType !== undefined }
+    : null;
+  return account;
 });

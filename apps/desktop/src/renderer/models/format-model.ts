@@ -19,6 +19,7 @@ const priceFormat = new Intl.NumberFormat("en", {
 
 function formatPricing(pricing: Pricing) {
   if (pricing._tag === "Subscription") return "Included in your subscription";
+  if (pricing._tag === "PayPerUse") return "Charged per use";
   const { inputPerMillion, outputPerMillion } = pricing;
   if (inputPerMillion === 0 && outputPerMillion === 0) return "Free";
   return `${priceFormat.format(inputPerMillion)} in · ${priceFormat.format(outputPerMillion)} out`;

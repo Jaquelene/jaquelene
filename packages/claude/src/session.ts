@@ -1,4 +1,5 @@
 import {
+  type AccountInfo,
   type EffortLevel,
   type ModelInfo,
   query,
@@ -32,6 +33,7 @@ export interface SessionSetup {
 export interface Session {
   readonly setup: SessionSetup;
   readonly models: Effect.Effect<ReadonlyArray<ModelInfo>, ClaudeError>;
+  readonly account: Effect.Effect<AccountInfo, ClaudeError>;
   readonly turn: (
     prompt: string,
     model: string,
@@ -106,6 +108,7 @@ export function openSession(
   return {
     setup,
     models: control(() => session.supportedModels()),
+    account: control(() => session.accountInfo()),
     turn: (prompt, nextModel, nextEffort) =>
       Stream.unwrap(
         Effect.gen(function* () {

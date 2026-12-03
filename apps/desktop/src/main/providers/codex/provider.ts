@@ -1,26 +1,25 @@
 import { mkdir } from "node:fs/promises";
 import {
-  type ChatEvent,
-  type CodexError,
+  CodexError,
   type CodexErrorReason,
+  type CodexModel,
   makeCodexClient,
 } from "@jaquelene/codex/client";
 import { Effect, Scope, Stream } from "effect";
 import { ChildProcessSpawner } from "effect/process";
-import {
-  type ChatProvider,
-  makeReplyError,
-  type ReplyEvent,
-  type ReplyFailure,
-  sharedFailures,
-} from "#main/providers/chat-provider.ts";
-import { toConversation } from "#main/providers/codex/conversation.ts";
-import { makeCodexModels } from "#main/providers/codex/models.ts";
+import type { Capability } from "#bridge/providers.ts";
+import { type ReplyFailure, sharedFailures } from "#main/providers/chat-provider.ts";
+import { makeHarnessProvider, toHarnessModel } from "#main/providers/harness.ts";
 import { loginShellEnv } from "#main/shell-env.ts";
 import { dataPath } from "#main/storage/data-file.ts";
 
 const workingFolder = "codex";
-const toolServerName = "jaquelene";
+
+const modelActions: Partial<Record<CodexErrorReason, string>> = {
+  NotInstalled: "Install Codex to use your ChatGPT plan",
+  Outdated: "Update Codex to use its models",
+  SignedOut: "Sign in to Codex by running “codex login” in Terminal",
+};
 
 const failures: Record<CodexErrorReason, ReplyFailure> = {
   NotInstalled: {
@@ -44,31 +43,13 @@ const failures: Record<CodexErrorReason, ReplyFailure> = {
   Failed: { reason: "other", message: "Codex couldn’t finish this reply." },
 };
 
-const reasonsWithDetail: ReadonlySet<CodexErrorReason> = new Set(["Blocked", "Failed"]);
-
-function toReplyError({ reason, detail }: CodexError) {
-  return makeReplyError(
-    failures[reason],
-    "Codex",
-    reasonsWithDetail.has(reason) ? detail : undefined,
-  );
-}
-
-function toReplyEvents(event: ChatEvent): ReadonlyArray<ReplyEvent> {
-  switch (event._tag) {
-    case "Usage":
-      return [{ _tag: "Usage", usage: { ...event.usage, cost: null } }];
-    case "ToolStarted":
-    case "ToolFinished": {
-      if (event.server !== toolServerName) return [];
-      const call = { id: event.id, name: event.tool, arguments: event.arguments };
-      if (event._tag === "ToolStarted") return [{ _tag: "ToolStarted", call }];
-      const { failed, result, tookMs } = event;
-      return [{ _tag: "ToolFinished", call, failed, result, tookMs }];
-    }
-    default:
-      return [event];
-  }
+function toModel(model: CodexModel) {
+  const vision: ReadonlyArray<Capability> = model.acceptsImages ? ["vision"] : [];
+  return toHarnessModel(model, {
+    maker: { id: "openai", name: "OpenAI" },
+    pricing: { _tag: "Subscription" },
+    capabilities: [...vision, "imageGeneration"],
+  });
 }
 
 export const makeCodexProvider = Effect.gen(function* () {
@@ -86,28 +67,17 @@ export const makeCodexProvider = Effect.gen(function* () {
     ),
   );
 
-  const provider: ChatProvider = {
+  return yield* makeHarnessProvider({
     name: "Codex",
-    models: yield* makeCodexModels(client),
-    reply: ({ chatId, model, effort, messages, tools }) =>
-      Stream.unwrap(
-        Effect.map(client, ({ streamChat }) =>
-          streamChat({
-            conversationId: chatId,
-            model,
-            effort,
-            toolServer: tools && {
-              name: toolServerName,
-              url: tools.server.url,
-              headers: tools.server.headersFor(chatId),
-            },
-            ...toConversation(messages),
-          }),
-        ),
-      ).pipe(
-        Stream.mapError(toReplyError),
-        Stream.flatMap((event) => Stream.fromIterable(toReplyEvents(event))),
-      ),
-  };
-  return provider;
+    models: Effect.gen(function* () {
+      const { isSignedIn, listModels } = yield* client;
+      if (!(yield* isSignedIn)) return yield* new CodexError({ reason: "SignedOut" });
+      return (yield* listModels).map(toModel);
+    }),
+    modelActions,
+    failures,
+    detailedFailures: ["Blocked", "Failed"],
+    streamChat: (request) =>
+      Stream.unwrap(Effect.map(client, ({ streamChat }) => streamChat(request))),
+  });
 });

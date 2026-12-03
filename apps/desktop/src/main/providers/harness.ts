@@ -1,0 +1,183 @@
+import { Effect, FiberHandle, Schedule, Stream, SubscriptionRef } from "effect";
+import { type Capability, Effort, type Model, type ModelsState } from "#bridge/providers.ts";
+import {
+  type ChatProvider,
+  makeReplyError,
+  type ReplyEvent,
+  type ReplyFailure,
+  type RequestMessage,
+} from "#main/providers/chat-provider.ts";
+import type { Usage } from "#main/usage/usage-store.ts";
+
+const toolServerName = "jaquelene";
+const retryInterval = "10 seconds";
+
+interface HarnessModel {
+  readonly id: string;
+  readonly name: string;
+  readonly efforts: ReadonlyArray<string>;
+}
+
+interface HarnessMessage {
+  readonly role: "user" | "assistant";
+  readonly text: string;
+}
+
+export interface HarnessRequest {
+  readonly conversationId: string;
+  readonly model: string;
+  readonly effort: string | null;
+  readonly instructions: string;
+  readonly toolServer: {
+    readonly name: string;
+    readonly url: string;
+    readonly headers: Readonly<Record<string, string>>;
+  } | null;
+  readonly messages: ReadonlyArray<HarnessMessage>;
+}
+
+interface HarnessToolCall {
+  readonly id: string;
+  readonly server: string;
+  readonly tool: string;
+  readonly arguments: string;
+}
+
+type HarnessEvent =
+  | { readonly _tag: "Text" | "Thinking"; readonly text: string }
+  | ({ readonly _tag: "ToolStarted" } & HarnessToolCall)
+  | ({
+      readonly _tag: "ToolFinished";
+      readonly failed: boolean;
+      readonly result: unknown;
+      readonly tookMs: number | null;
+    } & HarnessToolCall)
+  | {
+      readonly _tag: "Usage";
+      readonly usage: Omit<Usage, "cost"> & { readonly cost?: number | null };
+    };
+
+interface HarnessError<Reason extends string> {
+  readonly reason: Reason;
+  readonly detail?: string;
+}
+
+export interface Harness<Reason extends string> {
+  readonly name: string;
+  readonly models: Effect.Effect<ReadonlyArray<Model>, HarnessError<Reason>>;
+  readonly modelActions: Partial<Record<Reason, string>>;
+  readonly failures: Record<Reason, ReplyFailure>;
+  readonly detailedFailures: ReadonlyArray<Reason>;
+  readonly streamChat: (
+    request: HarnessRequest,
+  ) => Stream.Stream<HarnessEvent, HarnessError<Reason>>;
+}
+
+export function toHarnessModel(
+  { id, name, efforts }: HarnessModel,
+  { maker, pricing, capabilities }: Pick<Model, "maker" | "pricing" | "capabilities">,
+): Model {
+  const supported = Effort.literals.filter((effort) => efforts.includes(effort));
+  const reasoning: ReadonlyArray<Capability> = supported.length > 0 ? ["reasoning"] : [];
+  return {
+    id,
+    maker,
+    name,
+    contextLength: null,
+    pricing,
+    capabilities: [...capabilities, ...reasoning, "tools", "agent"],
+    efforts: supported,
+  };
+}
+
+function isHarnessMessage(
+  message: RequestMessage,
+): message is Extract<RequestMessage, { readonly role: HarnessMessage["role"] }> {
+  return message.role === "user" || message.role === "assistant";
+}
+
+function toConversation(messages: ReadonlyArray<RequestMessage>) {
+  return {
+    instructions: messages
+      .flatMap((message) => (message.role === "system" ? [message.content] : []))
+      .join("\n\n"),
+    messages: messages
+      .filter(isHarnessMessage)
+      .map(({ role, content }) => ({ role, text: content })),
+  };
+}
+
+function toReplyEvents(event: HarnessEvent): ReadonlyArray<ReplyEvent> {
+  switch (event._tag) {
+    case "Usage":
+      return [{ _tag: "Usage", usage: { ...event.usage, cost: event.usage.cost ?? null } }];
+    case "ToolStarted":
+    case "ToolFinished": {
+      if (event.server !== toolServerName) return [];
+      const call = { id: event.id, name: event.tool, arguments: event.arguments };
+      if (event._tag === "ToolStarted") return [{ _tag: "ToolStarted", call }];
+      const { failed, result, tookMs } = event;
+      return [{ _tag: "ToolFinished", call, failed, result, tookMs }];
+    }
+    default:
+      return [event];
+  }
+}
+
+export const makeHarnessProvider = <Reason extends string>(harness: Harness<Reason>) =>
+  Effect.gen(function* () {
+    const updating = yield* FiberHandle.make();
+    const state = yield* SubscriptionRef.make<ModelsState>({ _tag: "Loading" });
+
+    const load = harness.models.pipe(
+      Effect.map((models): ModelsState => ({ _tag: "Ready", models })),
+      Effect.catch(({ reason }) => {
+        const message = harness.modelActions[reason];
+        return Effect.succeed<ModelsState>(
+          message ? { _tag: "ActionNeeded", message } : { _tag: "Failed" },
+        );
+      }),
+    );
+
+    const keepUpdated = load.pipe(
+      Effect.tap((loaded) => SubscriptionRef.set(state, loaded)),
+      Effect.repeat({
+        schedule: Schedule.spaced(retryInterval),
+        while: (loaded) => loaded._tag !== "Ready",
+      }),
+    );
+
+    const toReplyError = ({ reason, detail }: HarnessError<Reason>) =>
+      makeReplyError(
+        harness.failures[reason],
+        harness.name,
+        harness.detailedFailures.includes(reason) ? detail : undefined,
+      );
+
+    const provider: ChatProvider = {
+      name: harness.name,
+      models: Stream.unwrap(
+        FiberHandle.run(updating, keepUpdated, { onlyIfMissing: true }).pipe(
+          Effect.as(SubscriptionRef.changes(state)),
+        ),
+      ),
+      reply: ({ chatId, model, effort, messages, tools }) =>
+        harness
+          .streamChat({
+            conversationId: chatId,
+            model,
+            effort,
+            toolServer: tools && {
+              name: toolServerName,
+              url: tools.server.url,
+              headers: tools.server.headersFor(chatId),
+            },
+            ...toConversation(messages),
+          })
+          .pipe(
+            Stream.mapError(toReplyError),
+            Stream.flatMap((event) => Stream.fromIterable(toReplyEvents(event))),
+          ),
+    };
+    return provider;
+  });
