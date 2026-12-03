@@ -10,7 +10,7 @@ interface Props {
   contextLimit: number | undefined;
 }
 
-export function ChatDetails({ messages, usage, contextLimit }: Props) {
+export function CampaignDetails({ messages, usage, contextLimit }: Props) {
   const recorded = useStore(usage) ?? [];
   const streaming = messages.findLast(({ status }) => status === "streaming");
   const replies = recorded.filter(({ messageId }) => messageId !== streaming?.id);

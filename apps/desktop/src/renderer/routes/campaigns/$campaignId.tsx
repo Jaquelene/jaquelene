@@ -1,7 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { CampaignPage } from "#renderer/campaigns/campaign-page.tsx";
 import { CampaignTitle } from "#renderer/campaigns/campaign-title.tsx";
-import { deleteCampaignsPrompt } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
-import { ChatPage } from "#renderer/chats/chat-page.tsx";
 import { loadChatUsage } from "#renderer/chats/chat-usage.ts";
 import { loadChat } from "#renderer/chats/chats.ts";
 import { loadDraft } from "#renderer/chats/drafts.ts";
@@ -28,15 +27,7 @@ export const Route = createFileRoute("/campaigns/$campaignId")({
 
 function Campaign() {
   const { loadedChat, draft, usage } = Route.useLoaderData();
-  const { id, title } = loadedChat.chat;
-
   return (
-    <ChatPage
-      key={id}
-      loadedChat={loadedChat}
-      draft={draft}
-      usage={usage}
-      onDeleteAll={(finalFocus) => deleteCampaignsPrompt.open([{ id, name: title }], finalFocus)}
-    />
+    <CampaignPage key={loadedChat.chat.id} loadedChat={loadedChat} draft={draft} usage={usage} />
   );
 }

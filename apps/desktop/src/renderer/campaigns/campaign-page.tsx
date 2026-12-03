@@ -1,32 +1,36 @@
 import { toasts } from "@jaquelene/ui/toast";
+import { Schema } from "effect";
 import { Activity, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { callBackend } from "#renderer/backend/client.ts";
-import { ChatComposer } from "#renderer/chats/chat-composer.tsx";
-import { ChatDetails } from "#renderer/chats/chat-details.tsx";
-import { ChatLayout } from "#renderer/chats/chat-layout.tsx";
+import { CampaignComposer } from "#renderer/campaigns/campaign-composer.tsx";
+import { CampaignDetails } from "#renderer/campaigns/campaign-details.tsx";
+import { deleteCampaignsPrompt } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
+import { ChatScrollArea } from "#renderer/chats/chat-scroll-area.tsx";
 import type { ChatUsage } from "#renderer/chats/chat-usage.ts";
 import { createOpenChat, type OpenChat } from "#renderer/chats/chats.ts";
-import type { ComposerHandle } from "#renderer/chats/composer.tsx";
+import type { ComposerHandle } from "#renderer/chats/composer/index.ts";
 import { DeleteMessagesDialog } from "#renderer/chats/delete-messages-dialog.tsx";
 import { MessageActions } from "#renderer/chats/message-actions.tsx";
 import { MessageEditor } from "#renderer/chats/message-editor.tsx";
-import { Message } from "#renderer/chats/message.tsx";
+import { Message } from "#renderer/chats/message/index.ts";
 import { Transcript } from "#renderer/chats/transcript.tsx";
-import type { FinalFocus } from "#renderer/final-focus.ts";
 import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
+import { createPreference } from "#renderer/preferences/preference.ts";
+import { SidePanelLayout } from "#renderer/side-panel/side-panel-layout.tsx";
 import { type Store, useStore } from "#renderer/store.ts";
+
+const panelPreference = createPreference("campaign.panel", Schema.Boolean, false);
 
 interface Props {
   loadedChat: OpenChat;
   draft: Store<string>;
   usage: ChatUsage;
-  onDeleteAll: (finalFocus: FinalFocus) => void;
 }
 
-export function ChatPage({ loadedChat, draft, usage, onDeleteAll }: Props) {
+export function CampaignPage({ loadedChat, draft, usage }: Props) {
   const chatId = loadedChat.chat.id;
   const [openChat] = useState(() => createOpenChat(chatId));
   const { chat, messages } = useStore(openChat) ?? loadedChat;
@@ -34,6 +38,7 @@ export function ChatPage({ loadedChat, draft, usage, onDeleteAll }: Props) {
   const composer = useRef<ComposerHandle>(null);
   const [deletePrompt] = useState(() => createDeletePrompt("message"));
   const [editingId, setEditingId] = useState<string>();
+  const [scrollId] = useState(() => crypto.randomUUID());
   const editing = messages.find(({ id }) => id === editingId);
   const latest = messages.at(-1);
   const hasPrompt = messages.some(({ role }) => role === "user");
@@ -63,7 +68,7 @@ export function ChatPage({ loadedChat, draft, usage, onDeleteAll }: Props) {
     };
 
     if (index === 0) {
-      onDeleteAll(focusComposer);
+      deleteCampaignsPrompt.open([{ id: chatId, name: chat.title }], focusComposer);
     } else {
       const items = messages
         .slice(index)
@@ -82,11 +87,10 @@ export function ChatPage({ loadedChat, draft, usage, onDeleteAll }: Props) {
 
     return (
       <div inert={isDimmed} className={`transition-opacity ${isDimmed ? "opacity-30" : ""}`}>
-        <Message
-          message={message}
-          actions={
-            !isReplying &&
-            !editing && (
+        <Message.Root message={message}>
+          {message.role === "user" ? <Message.Prompt /> : <Message.Reply />}
+          <Message.Actions>
+            {!isReplying && !editing && (
               <MessageActions
                 message={message}
                 canRegenerate={message === latest && hasPrompt}
@@ -95,46 +99,57 @@ export function ChatPage({ loadedChat, draft, usage, onDeleteAll }: Props) {
                 onDelete={requestDelete}
                 onSelectVersion={selectVersion}
               />
-            )
-          }
-        />
+            )}
+          </Message.Actions>
+        </Message.Root>
       </div>
     );
   }
 
+  const footer = (
+    <>
+      <Activity mode={editing ? "hidden" : "visible"}>
+        <CampaignComposer
+          ref={composer}
+          draft={draft}
+          modelSelection={modelSelection}
+          onSend={(message) =>
+            callBackend((backend) => backend.SendMessage({ chatId, ...message }))
+          }
+          onStop={
+            isReplying ? () => callBackend((backend) => backend.StopReply({ chatId })) : undefined
+          }
+        />
+      </Activity>
+      {editing && <MessageEditor chatId={chatId} message={editing} onClose={closeEditor} />}
+    </>
+  );
+
   return (
     <>
-      <ChatLayout
-        footer={
-          <>
-            <Activity mode={editing ? "hidden" : "visible"}>
-              <ChatComposer
-                ref={composer}
-                draft={draft}
-                modelSelection={modelSelection}
-                onSend={(message) =>
-                  callBackend((backend) => backend.SendMessage({ chatId, ...message }))
-                }
-                onStop={
-                  isReplying
-                    ? () => callBackend((backend) => backend.StopReply({ chatId }))
-                    : undefined
-                }
-              />
-            </Activity>
-            {editing && <MessageEditor chatId={chatId} message={editing} onClose={closeEditor} />}
-          </>
-        }
+      <SidePanelLayout
+        label="Campaign details"
+        openPreference={panelPreference}
+        contentWidth="w-chat-page"
         details={
-          <ChatDetails
+          <CampaignDetails
             messages={messages}
             usage={usage}
             contextLimit={modelSelection.selected?.model.contextLength ?? undefined}
           />
         }
       >
-        <Transcript messages={messages} isReplying={isReplying} renderMessage={renderMessage} />
-      </ChatLayout>
+        {(inset) => (
+          <ChatScrollArea
+            data-scroll-restoration-id={scrollId}
+            className="h-full"
+            contentClassName={inset}
+            footer={<div className={inset}>{footer}</div>}
+          >
+            <Transcript messages={messages} isReplying={isReplying} renderMessage={renderMessage} />
+          </ChatScrollArea>
+        )}
+      </SidePanelLayout>
       <DeleteMessagesDialog chatId={chatId} deletePrompt={deletePrompt} />
     </>
   );

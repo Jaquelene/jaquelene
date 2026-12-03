@@ -1,0 +1,121 @@
+import { MarkdownEditor, type MarkdownEditorHandle } from "@jaquelene/markdown/editor";
+import { ScrollArea } from "@jaquelene/ui/scroll-area";
+import {
+  type ReactNode,
+  type Ref,
+  type SubmitEvent,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
+import { ComposerContext, useComposer } from "#renderer/chats/composer/context.ts";
+import { DocumentLinkMenu } from "#renderer/documents/document-link-menu.tsx";
+import { renderDocumentChip, useFollowDocumentLink } from "#renderer/documents/document-link.tsx";
+import { documentLinkOpener } from "#renderer/editor/openers.ts";
+import type { Store } from "#renderer/store.ts";
+import { useEscape } from "#renderer/use-escape.ts";
+
+const triggerMenus = { [documentLinkOpener]: DocumentLinkMenu };
+
+export interface ComposerHandle {
+  focus: () => void;
+}
+
+interface RootProps {
+  ref?: Ref<ComposerHandle>;
+  draft: Store<string>;
+  onSubmit: () => void;
+  onEscape?: () => void;
+  children: ReactNode;
+}
+
+export function Root({ ref, draft, onSubmit, onEscape, children }: RootProps) {
+  const editor = useRef<MarkdownEditorHandle>(null);
+
+  useImperativeHandle(ref, () => ({ focus: () => editor.current?.focus() }), []);
+
+  function keepTyping(action: () => void) {
+    editor.current?.focus();
+    action();
+  }
+
+  const escapeAnchor = useEscape<HTMLDivElement>(() => {
+    if (onEscape) keepTyping(onEscape);
+  });
+
+  return (
+    <ComposerContext value={{ editor, draft, submit: () => keepTyping(onSubmit) }}>
+      <div ref={escapeAnchor} className="grid">
+        {children}
+      </div>
+    </ComposerContext>
+  );
+}
+
+export function Tray({ children }: { children: ReactNode }) {
+  return (
+    <div className="mx-chat-gutter -mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-t-xl border border-b-0 border-line bg-fill/40 px-3 pt-1.5 pb-2">
+      {children}
+    </div>
+  );
+}
+
+export function Form({ children }: { children: ReactNode }) {
+  const { submit } = useComposer();
+
+  function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    submit();
+  }
+
+  return (
+    <form
+      className="surface-raised -mx-px grid gap-2 rounded-2xl p-chat-gutter"
+      onSubmit={handleSubmit}
+    >
+      {children}
+    </form>
+  );
+}
+
+interface EditorProps {
+  label: string;
+  placeholder?: string;
+  autoFocus?: boolean;
+}
+
+export function Editor({ label, placeholder, autoFocus }: EditorProps) {
+  const { editor, draft, submit } = useComposer();
+  const [initialText] = useState(draft.get);
+  const followDocumentLink = useFollowDocumentLink();
+
+  useEffect(() => {
+    const showDraft = () => editor.current?.setText(draft.get());
+    showDraft();
+    return draft.subscribe(showDraft);
+  }, [editor, draft]);
+
+  return (
+    <ScrollArea tabIndex={-1} className="-m-1 max-h-[35dvh]" contentClassName="p-1">
+      <MarkdownEditor
+        ref={editor}
+        autoFocus={autoFocus}
+        label={label}
+        variant="message"
+        className="min-h-12 chat-text"
+        placeholder={placeholder}
+        triggerMenus={triggerMenus}
+        renderLink={renderDocumentChip}
+        onFollowLink={followDocumentLink}
+        defaultValue={initialText}
+        onChange={draft.set}
+        onSubmit={submit}
+      />
+    </ScrollArea>
+  );
+}
+
+export function Actions({ children }: { children: ReactNode }) {
+  return <div className="flex items-center justify-end gap-1">{children}</div>;
+}

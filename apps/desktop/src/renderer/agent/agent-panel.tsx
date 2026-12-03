@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { agentChats, newChatTitle } from "#renderer/agent/agent-chats.ts";
 import { AgentConversation, useAgentChat } from "#renderer/agent/agent-conversation.tsx";
 import { agentPanel, changeAgentPanel } from "#renderer/agent/agent-panel-state.ts";
-import type { ComposerHandle } from "#renderer/chats/composer.tsx";
+import type { ComposerHandle } from "#renderer/chats/composer/index.ts";
 import { useStore } from "#renderer/store.ts";
 import { useEscape } from "#renderer/use-escape.ts";
 
