@@ -10,10 +10,9 @@ export function buildBackground(
     .flatMap((document) => {
       const name = getDocumentName(document);
       const text = replaceLinks(document.text).trim();
-      const pc = document.role === "pc" ? [`The user plays ${name}.`] : [];
-      if (text === "") return pc;
-      if (document.role === "instructions") return text;
-      return [...pc, formatDocument(name, text)];
+      const body =
+        text === "" ? [] : [document.role === "instructions" ? text : formatDocument(name, text)];
+      return document.role === "pc" ? [`The user plays ${name}.`, ...body] : body;
     })
     .join("\n\n");
 }
