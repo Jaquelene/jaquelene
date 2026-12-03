@@ -1,5 +1,44 @@
 # Changelog
 
+## [0.7.0](https://github.com/Jaquelene/jaquelene/compare/v0.6.0...v0.7.0) (2026-12-03)
+
+
+### Features
+
+* **agent:** hide a chat's age while it's replying ([#206](https://github.com/Jaquelene/jaquelene/issues/206)) ([43755d3](https://github.com/Jaquelene/jaquelene/commit/43755d3c07ad6733793bf18d475745961a585f33))
+* **agent:** let the agent look at the user's images ([#204](https://github.com/Jaquelene/jaquelene/issues/204)) ([9e234a1](https://github.com/Jaquelene/jaquelene/commit/9e234a18920cb97e1dab76bc09cb3e4552491f32))
+* **agent:** let the agent see the images it makes and edit from reference images ([#195](https://github.com/Jaquelene/jaquelene/issues/195)) ([af413e2](https://github.com/Jaquelene/jaquelene/commit/af413e2d7d192b4f5038e0b3364354653732194c))
+* **chats:** date a chat by when its last reply ended ([#200](https://github.com/Jaquelene/jaquelene/issues/200)) ([f9513c9](https://github.com/Jaquelene/jaquelene/commit/f9513c9093f1e850a32c2371232b0e1f6bc733fd))
+* **chats:** start new Claude and Codex sessions from a compacted chat ([#194](https://github.com/Jaquelene/jaquelene/issues/194)) ([5bf1a7a](https://github.com/Jaquelene/jaquelene/commit/5bf1a7a19dc06cfcd19db52b2cf8d36aca681546))
+* **documents:** name the campaigns a document narrates before deleting it ([#185](https://github.com/Jaquelene/jaquelene/issues/185)) ([bc832ba](https://github.com/Jaquelene/jaquelene/commit/bc832ba659c4230d89792163689b85bd8c43a40c))
+* **images:** count shown and selected images in a footer with Delete ([#184](https://github.com/Jaquelene/jaquelene/issues/184)) ([25d16b1](https://github.com/Jaquelene/jaquelene/commit/25d16b1717c00bf360600c1e3e46c0f75394c2ba))
+* **images:** open the picker scrolled to the current image ([#203](https://github.com/Jaquelene/jaquelene/issues/203)) ([4b6d0e1](https://github.com/Jaquelene/jaquelene/commit/4b6d0e1c10625f4b86df1569123815797958595c))
+* **images:** reveal images imported from the sidebar ([#198](https://github.com/Jaquelene/jaquelene/issues/198)) ([cfce16b](https://github.com/Jaquelene/jaquelene/commit/cfce16b898d8faf4f936626cb5d019286a95246e))
+* **images:** select several images at once ([#177](https://github.com/Jaquelene/jaquelene/issues/177)) ([0f913ca](https://github.com/Jaquelene/jaquelene/commit/0f913ca9b4ae3b379265ecf38804213e3364cc07))
+* **images:** select, focus and scroll to added images ([#192](https://github.com/Jaquelene/jaquelene/issues/192)) ([33f8c68](https://github.com/Jaquelene/jaquelene/commit/33f8c68ed8ec65e06c3b1e860dc3da4343592ce3))
+* **navigation:** name the campaign when Back returns to its statistics ([#187](https://github.com/Jaquelene/jaquelene/issues/187)) ([f5a8ac6](https://github.com/Jaquelene/jaquelene/commit/f5a8ac6ee50b2d0665c12e4dd058010226b57dd0))
+* **navigation:** name the page Back returns to ([#183](https://github.com/Jaquelene/jaquelene/issues/183)) ([8c6b05e](https://github.com/Jaquelene/jaquelene/commit/8c6b05e3df0b09fe03dfe1c691166904758cb361))
+* **settings:** leave settings with the settings shortcut ([#191](https://github.com/Jaquelene/jaquelene/issues/191)) ([b216d81](https://github.com/Jaquelene/jaquelene/commit/b216d81a0c7a6e61c812c9f6aa8d66ec1bf16ebc))
+* **settings:** merge Compaction and Recall into a Context page ([#199](https://github.com/Jaquelene/jaquelene/issues/199)) ([34e92d7](https://github.com/Jaquelene/jaquelene/commit/34e92d70a683412daa55b4bf2554e9dbb7534fcb))
+* **usage:** show image generation apart from replies in usage and campaign spending ([#197](https://github.com/Jaquelene/jaquelene/issues/197)) ([079065c](https://github.com/Jaquelene/jaquelene/commit/079065cee92bbe53e4d811b40a2b557c1fd5e43c))
+
+
+### Bug Fixes
+
+* **agent:** name a campaign's own copy in the agent's document steps ([#190](https://github.com/Jaquelene/jaquelene/issues/190)) ([faa6621](https://github.com/Jaquelene/jaquelene/commit/faa6621f789201649023c44c2d3e3dcd6aafc9b8))
+* **agent:** name documents and campaigns neutrally in steps while they load ([#196](https://github.com/Jaquelene/jaquelene/issues/196)) ([6e5ef54](https://github.com/Jaquelene/jaquelene/commit/6e5ef54d116158fc2a9abbec41a0efd472734572))
+* **agent:** open an agent chat by loading it directly ([#179](https://github.com/Jaquelene/jaquelene/issues/179)) ([e119a31](https://github.com/Jaquelene/jaquelene/commit/e119a31d64dd0638ad3e35fc7703d1b4fde02f3e))
+* **agent:** open chats started from a document instead of a new chat ([#171](https://github.com/Jaquelene/jaquelene/issues/171)) ([dd9f993](https://github.com/Jaquelene/jaquelene/commit/dd9f993ed21b87500d3287f39b7ea542e44b515e))
+* **agent:** show an agent chat's title as soon as it opens ([#181](https://github.com/Jaquelene/jaquelene/issues/181)) ([d7a8247](https://github.com/Jaquelene/jaquelene/commit/d7a8247242bbd9afc10bfde522012498e0ba734a))
+* **backend:** fail loading a live value when its stream fails or ends ([#174](https://github.com/Jaquelene/jaquelene/issues/174)) ([f78acc8](https://github.com/Jaquelene/jaquelene/commit/f78acc84ef6359e848c07592885f238f1ab6ba21))
+* **campaigns:** forget the return page of deleted campaigns ([#193](https://github.com/Jaquelene/jaquelene/issues/193)) ([03b40e2](https://github.com/Jaquelene/jaquelene/commit/03b40e29c3dcb3ae3040423e514abf6239f15aa1))
+* **chats:** let Claude and Codex manage their own context ([#186](https://github.com/Jaquelene/jaquelene/issues/186)) ([d1ff5ed](https://github.com/Jaquelene/jaquelene/commit/d1ff5ed307a07afef7f8404cbd0009468f99f0cf))
+* **images:** keep an image's options button visible while its context menu is open ([#182](https://github.com/Jaquelene/jaquelene/issues/182)) ([5a78fb9](https://github.com/Jaquelene/jaquelene/commit/5a78fb929e42fd3b6c9a98cd02f9cde849fbb26e))
+* **images:** keep focus on the nearest image after deleting ([#188](https://github.com/Jaquelene/jaquelene/issues/188)) ([6c3c02b](https://github.com/Jaquelene/jaquelene/commit/6c3c02b2cc3b807be6ace8ff5e22119d4f19da76))
+* **navigation:** keep footer section buttons fixed instead of turning them into Back ([#178](https://github.com/Jaquelene/jaquelene/issues/178)) ([76b0ae5](https://github.com/Jaquelene/jaquelene/commit/76b0ae591738a0473d469fe6ab5d886867fe27a3))
+* **ui:** keep row actions visible while their menu is open and stop native drag ghosts ([#172](https://github.com/Jaquelene/jaquelene/issues/172)) ([ad625c3](https://github.com/Jaquelene/jaquelene/commit/ad625c3d81b60b98ec7dbb059aea517a20121e89))
+* **usage:** count only finished requests in usage totals ([#202](https://github.com/Jaquelene/jaquelene/issues/202)) ([2949edb](https://github.com/Jaquelene/jaquelene/commit/2949edbb2c4af4b116620980e3ecb229da3f382a))
+
 ## [0.6.0](https://github.com/Jaquelene/jaquelene/compare/v0.5.0...v0.6.0) (2026-12-03)
 
 
