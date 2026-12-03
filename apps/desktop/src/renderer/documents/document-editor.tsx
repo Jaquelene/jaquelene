@@ -6,7 +6,7 @@ import {
 } from "@jaquelene/markdown/editor";
 import { matchesShortcut, type Shortcut } from "@jaquelene/ui/keyboard";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
-import { type KeyboardEvent, useEffect, useRef } from "react";
+import { type ClipboardEvent, type KeyboardEvent, useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import { defaultDocumentName } from "#bridge/documents.ts";
 import { DocumentLinkMenu } from "#renderer/documents/document-link-menu.tsx";
@@ -34,12 +34,15 @@ const triggerMenus = {
 const undoShortcut: Shortcut = { key: "z", command: true };
 const redoShortcut: Shortcut = { key: "y", command: true };
 
+function replaceSelection(top: TopHandle, input: HTMLInputElement, text: string) {
+  const { value, selectionStart, selectionEnd } = input;
+  top.replace(selectionStart ?? value.length, selectionEnd ?? value.length, text);
+}
+
 function nameKeyAction(event: KeyboardEvent<HTMLInputElement>, top: TopHandle) {
-  const { value, selectionStart, selectionEnd } = event.currentTarget;
+  const input = event.currentTarget;
   const modified = event.shiftKey || event.altKey || event.metaKey || event.ctrlKey;
-  if (event.key === "Enter") {
-    return () => top.split(selectionStart ?? value.length, selectionEnd ?? value.length);
-  }
+  if (event.key === "Enter") return () => replaceSelection(top, input, "\n");
   if (event.key === "ArrowDown" && !modified) return top.enter;
   if (matchesShortcut(event.nativeEvent, undoShortcut)) {
     return event.shiftKey ? top.redo : top.undo;
@@ -80,6 +83,14 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
     action();
   }
 
+  function handleNamePaste(event: ClipboardEvent<HTMLInputElement>) {
+    const top = editor.current?.top;
+    const text = event.clipboardData.getData("text/plain");
+    if (!top || !/[\r\n]/.test(text)) return;
+    event.preventDefault();
+    replaceSelection(top, event.currentTarget, text);
+  }
+
   function focusName(caret: number) {
     const input = nameInput.current;
     if (!input) return;
@@ -106,6 +117,7 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
               value={name}
               onChange={(event) => editor.current?.top.set(event.currentTarget.value)}
               onKeyDown={handleNameKeyDown}
+              onPaste={handleNamePaste}
             />
             <MarkdownEditor
               ref={editor}

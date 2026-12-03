@@ -14,7 +14,7 @@ export interface Top {
 
 export interface TopHandle {
   set: (value: string) => void;
-  split: (from: number, to: number) => void;
+  replace: (from: number, to: number, text: string) => void;
   enter: () => void;
   undo: () => void;
   redo: () => void;
@@ -125,14 +125,20 @@ function setValue(view: EditorView, value: string) {
   });
 }
 
-function split(view: EditorView, from: number, to: number) {
-  const top = topOf(view.state);
-  const head = top.slice(0, from);
+function replace(view: EditorView, from: number, to: number, text: string) {
+  const { state } = view;
+  const top = topOf(state);
+  const inserted = state.toText(text);
+  const first = inserted.line(1);
+  const head = top.slice(0, from) + first.text;
   const tail = top.slice(to);
+  if (inserted.lines === 1) return setValue(view, head + tail);
+  const flowed = inserted.sliceString(first.to + 1);
+  const carried = flowed + tail;
   view.dispatch({
-    changes: { from: 0, insert: view.state.doc.length > 0 ? `${tail}\n` : tail },
+    changes: { from: 0, insert: state.doc.length > 0 ? `${carried}\n` : carried },
     effects: head === top ? [] : setTop.of(head),
-    selection: { anchor: 0 },
+    selection: { anchor: flowed.length },
     scrollIntoView: true,
     annotations: isolateHistory.of("full"),
   });
@@ -162,7 +168,7 @@ export function topHandle(viewOf: () => EditorView | null): TopHandle {
 
   return {
     set: run(setValue),
-    split: run(split),
+    replace: run(replace),
     enter: run(enter),
     undo: run(keepingScroll(undo)),
     redo: run(keepingScroll(redo)),
