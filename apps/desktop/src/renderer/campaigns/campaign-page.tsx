@@ -19,7 +19,7 @@ import { MessageActions } from "#renderer/chats/message-actions.tsx";
 import { MessageEditor } from "#renderer/chats/message-editor.tsx";
 import { Message } from "#renderer/chats/message/index.ts";
 import { Transcript } from "#renderer/chats/transcript.tsx";
-import { CompactionOffer } from "#renderer/compaction/compaction-offer.tsx";
+import { CompactionBar } from "#renderer/compaction/compaction-bar.tsx";
 import { DocumentSourceContext } from "#renderer/documents/document-source.ts";
 import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
@@ -134,7 +134,7 @@ export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
           ref={composer}
           draft={draft}
           modelSelection={modelSelection}
-          tray={<CompactionOffer chatId={chatId} choice={choice} isReplying={isReplying} />}
+          tray={<CompactionBar chatId={chatId} choice={choice} isReplying={isReplying} />}
           onSend={(message) =>
             callBackend((backend) => backend.SendMessage({ chatId, ...message }))
           }

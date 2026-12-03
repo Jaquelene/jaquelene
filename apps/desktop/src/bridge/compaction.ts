@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { ChangeError, ChatKind, ChatNotFound } from "#bridge/chats.ts";
-import { ModelChoice } from "#bridge/providers.ts";
+import { ModelChoice, ProviderId } from "#bridge/providers.ts";
 
 export const CompactionThreshold = Schema.Literals(["early", "balanced", "late"]);
 export type CompactionThreshold = typeof CompactionThreshold.Type;
@@ -32,6 +32,29 @@ export const CompactionOutcome = Schema.Struct({
   after: Schema.Number,
 });
 export type CompactionOutcome = typeof CompactionOutcome.Type;
+
+export const CompactionTrigger = Schema.Literals(["auto", "manual"]);
+export type CompactionTrigger = typeof CompactionTrigger.Type;
+
+export const CompactionRecord = Schema.Struct({
+  throughId: Schema.String,
+  summary: Schema.String,
+  createdAt: Schema.Number,
+  trigger: CompactionTrigger,
+  covered: Schema.Number,
+  tokensBefore: Schema.Number,
+  tokensAfter: Schema.Number,
+  provider: ProviderId,
+  model: Schema.String,
+});
+export type CompactionRecord = typeof CompactionRecord.Type;
+
+export const CompactionActivity = Schema.Union([
+  Schema.TaggedStruct("Idle", {}),
+  Schema.TaggedStruct("Running", {}),
+  Schema.TaggedStruct("Finished", { outcome: CompactionOutcome }),
+]);
+export type CompactionActivity = typeof CompactionActivity.Type;
 
 export const defaultInstructions: Record<ChatKind, string> = {
   campaign: `You keep the memory of a roleplaying campaign. The user plays a character; the assistant narrates the world and plays everyone else. Your summary replaces the earlier transcript, so the narrator can continue the story without it and never contradict it.
@@ -75,4 +98,18 @@ export class CompactionRpcs extends RpcGroup.make(
     success: Schema.NullOr(CompactionOutcome),
     error: ChangeError,
   }),
+  Rpc.make("WatchCompactions", {
+    payload: { chatId: Schema.String },
+    success: Schema.Array(CompactionRecord),
+    stream: true,
+  }),
+  Rpc.make("WatchCompactionActivity", {
+    payload: { chatId: Schema.String },
+    success: CompactionActivity,
+    stream: true,
+  }),
+  Rpc.make("EditCompaction", {
+    payload: { chatId: Schema.String, throughId: Schema.String, summary: Schema.NonEmptyString },
+  }),
+  Rpc.make("UndoCompaction", { payload: { chatId: Schema.String, throughId: Schema.String } }),
 ) {}

@@ -1,6 +1,22 @@
-import { Context, Effect, FiberSet, Layer, Option, Result, Semaphore, Stream } from "effect";
+import {
+  Context,
+  Effect,
+  Exit,
+  FiberSet,
+  Layer,
+  Option,
+  PubSub,
+  Result,
+  Semaphore,
+  Stream,
+} from "effect";
 import type { ChatKind, ChatMessage } from "#bridge/chats.ts";
-import { type CompactionOutcome, defaultInstructions } from "#bridge/compaction.ts";
+import {
+  type CompactionActivity,
+  type CompactionOutcome,
+  type CompactionTrigger,
+  defaultInstructions,
+} from "#bridge/compaction.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
 import type { CompactionStep } from "#bridge/steps.ts";
 import type { ChatContext } from "#main/chats/chat-contexts.ts";
@@ -48,6 +64,9 @@ export class Compactor extends Context.Service<
     ) => Effect.Effect<CompactedHistory>;
     readonly compact: (request: CompactionRequest) => Effect.Effect<CompactionOutcome | null>;
     readonly offer: (request: CompactionRequest) => Effect.Effect<number | null>;
+    readonly activity: (chatId: string) => Stream.Stream<CompactionActivity>;
+    readonly edit: (chatId: string, throughId: string, summary: string) => Effect.Effect<void>;
+    readonly undo: (chatId: string, throughId: string) => Effect.Effect<void>;
     readonly forgetCovering: (chatId: string, messageId: string) => Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/Compactor") {
@@ -59,6 +78,13 @@ export class Compactor extends Context.Service<
       const usageStore = yield* UsageStore;
       const locks = new Map<string, Semaphore.Semaphore>();
       const forgetting = yield* FiberSet.make();
+      const running = new Set<string>();
+      const activities = yield* PubSub.unbounded<{
+        chatId: string;
+        activity: CompactionActivity;
+      }>();
+      const publish = (chatId: string, activity: CompactionActivity) =>
+        PubSub.publish(activities, { chatId, activity });
 
       const exclusively = <A>(chatId: string, effect: Effect.Effect<A>) =>
         Effect.suspend(() => {
@@ -111,15 +137,17 @@ export class Compactor extends Context.Service<
                 force,
               )
             : null;
-        return { settings, resumed, budget, backgroundTokens, plan };
+        const covered = written.length - resumed.history.length;
+        return { settings, resumed, budget, backgroundTokens, covered, plan };
       });
 
       type Loaded = Effect.Success<ReturnType<typeof load>>;
 
       const fold = Effect.fnUntraced(function* (
         { kind, chatId, choice, context }: CompactionRequest,
-        { settings, resumed, budget, backgroundTokens }: Loaded,
+        { settings, resumed, budget, backgroundTokens, covered }: Loaded,
         plan: Plan,
+        trigger: CompactionTrigger,
       ) {
         const summaryChoice = settings.model ?? choice;
         const summaryWindow = (yield* contextLengthOf(summaryChoice)) ?? budget.window;
@@ -131,6 +159,11 @@ export class Compactor extends Context.Service<
         let summary = resumed.summary;
         let folded = 0;
         let failed = false;
+        let savedThroughId: string | null = null;
+        const progress = () => ({
+          summary,
+          history: [...plan.fold.slice(folded), ...plan.keep],
+        });
         for (const chunk of splitForSummary(plan.fold, chunkTokens)) {
           const result = yield* Effect.result(
             summarize({
@@ -152,10 +185,22 @@ export class Compactor extends Context.Service<
           }
           summary = result.success;
           folded += chunk.length;
-          yield* store.save({ throughId: through.id, summary });
+          yield* store.save({
+            throughId: through.id,
+            summary,
+            createdAt: Date.now(),
+            trigger,
+            covered: covered + folded,
+            tokensBefore: plan.before,
+            tokensAfter: sizeOf(backgroundTokens, progress()),
+            provider: summaryChoice.provider,
+            model: summaryChoice.model,
+          });
+          if (savedThroughId) yield* store.remove(savedThroughId);
+          savedThroughId = through.id;
         }
 
-        const partial = { summary, history: [...plan.fold.slice(folded), ...plan.keep] };
+        const partial = progress();
         const compacted =
           sizeOf(backgroundTokens, partial) > budget.window
             ? { summary, history: plan.keep }
@@ -167,6 +212,27 @@ export class Compactor extends Context.Service<
         };
         return { compacted, outcome };
       });
+
+      const tracked = <A extends { readonly outcome: CompactionOutcome }>(
+        chatId: string,
+        effect: Effect.Effect<A>,
+      ) =>
+        Effect.sync(() => running.add(chatId)).pipe(
+          Effect.andThen(publish(chatId, { _tag: "Running" })),
+          Effect.andThen(effect),
+          Effect.onExit((exit) =>
+            Effect.sync(() => running.delete(chatId)).pipe(
+              Effect.andThen(
+                publish(
+                  chatId,
+                  Exit.isSuccess(exit)
+                    ? { _tag: "Finished", outcome: exit.value.outcome }
+                    : { _tag: "Idle" },
+                ),
+              ),
+            ),
+          ),
+        );
 
       const prepare = (
         request: CompactionRequest,
@@ -187,7 +253,10 @@ export class Compactor extends Context.Service<
               after: null,
             };
             yield* report(step);
-            const { compacted, outcome } = yield* fold(request, loaded, plan);
+            const { compacted, outcome } = yield* tracked(
+              request.chatId,
+              fold(request, loaded, plan, "auto"),
+            );
             yield* report({ ...step, ...outcome, tookMs: Date.now() - step.startedAt });
             return compacted;
           }),
@@ -199,7 +268,12 @@ export class Compactor extends Context.Service<
           Effect.gen(function* () {
             const loaded = yield* load(request);
             const plan = loaded.plan(true);
-            return plan ? (yield* fold(request, loaded, plan)).outcome : null;
+            if (!plan) return null;
+            const { outcome } = yield* tracked(
+              request.chatId,
+              fold(request, loaded, plan, "manual"),
+            );
+            return outcome;
           }),
         );
 
@@ -217,7 +291,31 @@ export class Compactor extends Context.Service<
           FiberSet.run(forgetting, exclusively(chatId, store.forgetCovering(messageId))),
         );
 
-      return Compactor.of({ prepare, compact, offer, forgetCovering });
+      const activity = (chatId: string) =>
+        Stream.unwrap(
+          Effect.gen(function* () {
+            const subscription = yield* PubSub.subscribe(activities);
+            const current: CompactionActivity = { _tag: running.has(chatId) ? "Running" : "Idle" };
+            return Stream.concat(
+              Stream.succeed(current),
+              Stream.fromSubscription(subscription).pipe(
+                Stream.filter((change) => change.chatId === chatId),
+                Stream.map((change) => change.activity),
+              ),
+            );
+          }),
+        );
+
+      return Compactor.of({
+        prepare,
+        compact,
+        offer,
+        activity,
+        edit: (chatId, throughId, summary) =>
+          exclusively(chatId, store.rewrite(throughId, summary)),
+        undo: (chatId, throughId) => exclusively(chatId, store.remove(throughId)),
+        forgetCovering,
+      });
     }),
   );
 }

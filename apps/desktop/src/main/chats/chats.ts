@@ -40,6 +40,7 @@ const updateInterval = "33 millis";
 const maxEventsPerUpdate = 256;
 const maxToolRounds = 10;
 const paragraphBreak = "\n\n";
+const showsCompactionInReply: Record<ChatKind, boolean> = { campaign: false, agent: true };
 
 interface NewMessage {
   readonly text: string;
@@ -246,7 +247,9 @@ export class Chats extends Context.Service<
         const request = yield* compactionRequest(chat, choice);
         const { tools } = request.context;
         const compacted = yield* compactor.prepare(request, (step) =>
-          changeReply(chatId, (reply) => withCompaction(reply, step)),
+          showsCompactionInReply[chat.kind]
+            ? changeReply(chatId, (reply) => withCompaction(reply, step))
+            : Effect.void,
         );
         let messages = buildRequestMessages(request.context, compacted);
 

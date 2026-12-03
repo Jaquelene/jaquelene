@@ -227,6 +227,23 @@ const migrations = Migrator.fromRecord({
       )
     `;
   }),
+  "0012_compaction_details": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`DROP TABLE compactions`;
+    yield* sql`
+      CREATE TABLE compactions (
+        through_id TEXT PRIMARY KEY REFERENCES messages (id) ON DELETE CASCADE,
+        summary TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        trigger TEXT NOT NULL,
+        covered INTEGER NOT NULL,
+        tokens_before INTEGER NOT NULL,
+        tokens_after INTEGER NOT NULL,
+        provider TEXT NOT NULL,
+        model TEXT NOT NULL
+      )
+    `;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(
