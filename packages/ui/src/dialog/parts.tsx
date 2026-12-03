@@ -75,10 +75,7 @@ export function Input({ className, ...props }: WithClassName<BaseField.Control.P
   return (
     <BaseField.Control
       {...props}
-      className={cn(
-        "h-14 w-full min-w-0 bg-transparent outline-none placeholder:text-muted",
-        className,
-      )}
+      className={cn("h-14 w-full min-w-0 bg-transparent outline-none", className)}
     />
   );
 }

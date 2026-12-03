@@ -77,12 +77,26 @@ function submitOnEnter(submit: () => void) {
   return Prec.high(keymap.of([{ any: handleKey }]));
 }
 
-function exitTop(exit: () => void) {
-  function exitWhen(atTop: (view: EditorView, head: number) => boolean) {
+function hasAtomic(view: EditorView, from: number, to: number) {
+  return view.state.facet(EditorView.atomicRanges).some((rangesOf) => {
+    let found = false;
+    rangesOf(view).between(from, to, () => {
+      found = true;
+      return false;
+    });
+    return found;
+  });
+}
+
+function exitTop(exit: (carried: string) => void) {
+  function exitWhen(
+    atTop: (view: EditorView, head: number) => boolean,
+    carry: (view: EditorView) => string,
+  ) {
     return (view: EditorView) => {
       const { main } = view.state.selection;
       if (!main.empty || !atTop(view, main.head)) return false;
-      exit();
+      exit(carry(view));
       return true;
     };
   }
@@ -93,10 +107,21 @@ function exitTop(exit: () => void) {
     return Boolean(here && start && here.top < start.bottom);
   }
 
+  function takeFirstLine(view: EditorView) {
+    const { doc } = view.state;
+    const first = doc.line(1);
+    if (hasAtomic(view, first.from, first.to)) return "";
+    view.dispatch({
+      changes: { from: 0, to: Math.min(first.to + 1, doc.length) },
+      userEvent: "delete",
+    });
+    return first.text;
+  }
+
   return Prec.high(
     keymap.of([
-      { key: "Backspace", run: exitWhen((_view, head) => head === 0) },
-      { key: "ArrowUp", run: exitWhen(onFirstVisualLine) },
+      { key: "Backspace", run: exitWhen((_view, head) => head === 0, takeFirstLine) },
+      { key: "ArrowUp", run: exitWhen(onFirstVisualLine, () => "") },
     ]),
   );
 }
@@ -108,6 +133,7 @@ function toDocument(text: string) {
 export interface MarkdownEditorHandle {
   getElement: () => HTMLElement | null;
   focus: () => void;
+  enterTop: (carried?: string) => void;
   setText: (text: string) => void;
 }
 
@@ -131,7 +157,7 @@ interface Props {
   embedRenderer?: EmbedRenderer;
   onChange: (text: string) => void;
   onSubmit?: () => void;
-  onExitTop?: () => void;
+  onExitTop?: (carried: string) => void;
 }
 
 export function MarkdownEditor({
@@ -159,7 +185,7 @@ export function MarkdownEditor({
   const TriggerMenu = trigger && triggerMenus[trigger.opener];
   const handleChange = useEffectEvent(onChange);
   const handleSubmit = useEffectEvent(() => onSubmit?.());
-  const handleExitTop = useEffectEvent(() => onExitTop?.());
+  const handleExitTop = useEffectEvent((carried: string) => onExitTop?.(carried));
   const isChip = useEffectEvent((link: MarkdownLink) => Boolean(renderLink?.(link)));
   const followLink = useEffectEvent<FollowLink>((link, element) => onFollowLink?.(link, element));
   const isEmbed = useEffectEvent((url: string) => Boolean(embedRenderer?.recognizes(url)));
@@ -193,7 +219,7 @@ export function MarkdownEditor({
               })
             : [],
           onSubmit ? submitOnEnter(() => handleSubmit()) : [],
-          onExitTop ? exitTop(() => handleExitTop()) : [],
+          onExitTop ? exitTop((carried) => handleExitTop(carried)) : [],
           variants[variant],
           writing,
           placeholder ? showPlaceholder(placeholder) : [],
@@ -233,11 +259,24 @@ export function MarkdownEditor({
     });
   }
 
+  function enterTop(carried?: string) {
+    const view = editor.current;
+    if (!view) return;
+    const opensLine = carried !== undefined && view.state.doc.length > 0;
+    view.dispatch({
+      changes: { from: 0, insert: opensLine ? `${carried}\n` : (carried ?? "") },
+      selection: { anchor: 0 },
+      scrollIntoView: true,
+    });
+    view.focus();
+  }
+
   useImperativeHandle(
     ref,
     () => ({
       getElement: () => editor.current?.contentDOM ?? null,
       focus: () => editor.current?.focus(),
+      enterTop,
       setText,
     }),
     [],
@@ -245,7 +284,7 @@ export function MarkdownEditor({
 
   return (
     <>
-      <div ref={host} className={cn("markdown-editor", className)} />
+      <div ref={host} className={cn("markdown-editor", className)} data-variant={variant} />
       {chips.map(({ key, link, element }) => createPortal(renderLink?.(link), element, key))}
       {embedHosts.map(({ key, embed, element }) =>
         createPortal(embedRenderer?.render(embed), element, key),
