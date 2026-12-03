@@ -1,9 +1,7 @@
-import Copy01Icon from "@hugeicons-pro/core-stroke-rounded/Copy01Icon";
-import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
 import { Markdown } from "@jaquelene/markdown";
-import { createContext, type ReactNode, use, useEffect, useState } from "react";
+import { createContext, type ReactNode, use } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
-import { ActionButton } from "#renderer/chats/message/action-button.tsx";
+import { CopyButton } from "#renderer/chats/message/action-button.tsx";
 import { ReplyContent } from "#renderer/chats/message/reply.tsx";
 import { fullTime, Timestamp, useShortTime } from "#renderer/chats/timestamp.tsx";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
@@ -62,29 +60,13 @@ export function Actions({ children }: { children: ReactNode }) {
   );
 }
 
-const copiedFor = 1500;
-
 export function Copy() {
   const { text } = useMessage();
-  const [isCopied, setIsCopied] = useState(false);
-
-  useEffect(() => {
-    if (!isCopied) return;
-    const timer = setTimeout(() => setIsCopied(false), copiedFor);
-    return () => clearTimeout(timer);
-  }, [isCopied]);
-
-  async function copy() {
-    await navigator.clipboard.writeText(text);
-    setIsCopied(true);
-  }
-
   return (
     text !== "" && (
-      <ActionButton
-        label={isCopied ? "Copied" : "Copy"}
-        icon={isCopied ? Tick02Icon : Copy01Icon}
-        onClick={copy}
+      <CopyButton
+        copy={() => navigator.clipboard.writeText(text)}
+        failure="Couldn’t copy the message"
       />
     )
   );

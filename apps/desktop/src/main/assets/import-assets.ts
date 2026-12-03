@@ -1,22 +1,17 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { imageExtensions } from "@jaquelene/imaging";
 import { Effect } from "effect";
-import { BrowserWindow, dialog } from "electron";
 import type { ImportedAssets, NamedAsset } from "#bridge/assets.ts";
 import { Assets } from "#main/assets/assets.ts";
+import { showOpenDialog } from "#main/dialogs.ts";
 import { tryStorage } from "#main/storage/storage-error.ts";
 
-const imageExtensions = ["png", "jpg", "jpeg", "webp", "gif"];
-
 const chooseFiles = Effect.promise(async () => {
-  const options: Electron.OpenDialogOptions = {
+  const { filePaths } = await showOpenDialog({
     properties: ["openFile", "multiSelections"],
     filters: [{ name: "Images", extensions: imageExtensions }],
-  };
-  const window = BrowserWindow.getFocusedWindow();
-  const { filePaths } = await (window
-    ? dialog.showOpenDialog(window, options)
-    : dialog.showOpenDialog(options));
+  });
   return filePaths;
 });
 

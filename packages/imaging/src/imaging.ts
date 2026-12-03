@@ -61,6 +61,23 @@ export async function normalizeImage(bytes: Uint8Array): Promise<Image | null> {
   return { data, mime, width: info.width, height: info.pageHeight ?? info.height };
 }
 
+const fileExtensions: Record<ImageMime, readonly string[]> = {
+  "image/png": ["png"],
+  "image/jpeg": ["jpg", "jpeg"],
+  "image/webp": ["webp"],
+  "image/gif": ["gif"],
+};
+
+export const imageExtensions = Object.values(fileExtensions).flat();
+
+export function extensionOf(mime: string) {
+  return Object.hasOwn(fileExtensions, mime) ? fileExtensions[mime as ImageMime][0] : undefined;
+}
+
+export function encodePng(bytes: Uint8Array) {
+  return sharp(bytes).png().toBuffer();
+}
+
 function fitRenditionSize(pixels: number) {
   return renditionSizes.find((size) => size >= pixels) ?? largestRendition;
 }

@@ -22,6 +22,7 @@ import { SectionLink } from "#renderer/app-shell/section-link.tsx";
 import { useAnnounceReady } from "#renderer/app-shell/use-announce-ready.ts";
 import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
 import { ImagePicker } from "#renderer/assets/image-picker.tsx";
+import { ImageViewer } from "#renderer/assets/image-viewer.tsx";
 import { DeleteCampaignsDialog } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
 import { CommandPalette } from "#renderer/command-palette/command-palette.tsx";
 import { PaletteButton } from "#renderer/command-palette/palette-button.tsx";
@@ -97,6 +98,7 @@ export function AppShell() {
       <CommandPalette />
       <DocumentDialog />
       <ImagePicker />
+      <ImageViewer />
       <DeleteAgentChatsDialog />
       <DeleteCampaignsDialog />
       <DeleteDocumentsDialog />
