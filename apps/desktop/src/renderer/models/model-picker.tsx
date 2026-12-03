@@ -11,7 +11,7 @@ import { ReasoningList } from "#renderer/models/reasoning-list.tsx";
 
 interface Props {
   modelSelection: ModelSelection;
-  getFinalFocus: () => HTMLElement | null;
+  getFinalFocus?: () => HTMLElement | null;
   emptyLabel?: string;
 }
 

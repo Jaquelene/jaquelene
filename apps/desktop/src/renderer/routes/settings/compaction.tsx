@@ -80,7 +80,6 @@ function ModelItem() {
             selected: model ? findOption(list, model) : undefined,
             choose: setModel,
           }}
-          getFinalFocus={() => null}
           emptyLabel="Chat’s own model"
         />
         {model && (
