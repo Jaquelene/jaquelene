@@ -23,6 +23,7 @@ function forbidImports(
 export default defineConfig({
   fmt: {
     ignorePatterns: ["AGENTS.md", "CHANGELOG.md"],
+    experimentalSortImports: { newlinesBetween: false },
   },
   lint: {
     ignorePatterns: ["**/routeTree.gen.ts"],
@@ -31,6 +32,7 @@ export default defineConfig({
     rules: {
       "no-restricted-imports": ["error", { patterns: restrictedImports }],
       "vite-plus/prefer-vite-plus-imports": "error",
+      "sort-imports": ["error", { ignoreCase: true, ignoreDeclarationSort: true }],
     },
     options: {
       typeAware: true,

@@ -4,8 +4,8 @@ import { Schema } from "effect";
 import { useEffect } from "react";
 import { createPreference } from "#renderer/preferences/preference.ts";
 import { useStore } from "#renderer/store.ts";
-import { updater } from "#renderer/updater/updater.ts";
 import { getReleaseNotes } from "#renderer/updater/release-notes.ts";
+import { updater } from "#renderer/updater/updater.ts";
 
 const currentVersion = createPreference("updater.currentVersion", Schema.String, "");
 export const previousVersion = createPreference("updater.previousVersion", Schema.String, "");

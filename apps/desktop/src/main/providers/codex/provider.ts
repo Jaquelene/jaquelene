@@ -8,8 +8,8 @@ import {
 import { Effect, Scope, Stream } from "effect";
 import { ChildProcessSpawner } from "effect/process";
 import { type ChatProvider, ReplyError, type ReplyEvent } from "#main/providers/chat-provider.ts";
-import { makeCodexModels } from "#main/providers/codex/models.ts";
 import { toConversation } from "#main/providers/codex/conversation.ts";
+import { makeCodexModels } from "#main/providers/codex/models.ts";
 import { loginShellEnv } from "#main/shell-env.ts";
 import { dataPath } from "#main/storage/data-file.ts";
 

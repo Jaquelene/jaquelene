@@ -1,7 +1,7 @@
 import path from "node:path";
 import { Effect, Stream } from "effect";
 import { app, shell } from "electron";
-import type { DiskTracePlace, DiskTrace, DiskTraceKind } from "#bridge/disk.ts";
+import type { DiskTrace, DiskTraceKind, DiskTracePlace } from "#bridge/disk.ts";
 import { findFiles, listFiles, measure } from "#main/disk/files.ts";
 import { logFailure } from "#main/log.ts";
 import { byPlatform } from "#main/platform.ts";

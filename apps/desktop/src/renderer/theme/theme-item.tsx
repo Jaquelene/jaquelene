@@ -1,7 +1,7 @@
 import { themes, ThemeSetting } from "#bridge/theme.ts";
 import { PreferenceSelectItem } from "#renderer/preferences/preference-select-item.tsx";
-import { themePreference } from "#renderer/theme/theme.ts";
 import { ThemePreview } from "#renderer/theme/theme-preview.tsx";
+import { themePreference } from "#renderer/theme/theme.ts";
 
 export function ThemeItem() {
   return (
