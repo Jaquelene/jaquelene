@@ -42,10 +42,13 @@ export const makeOpenRouterImageGenerator = Effect.fnUntraced(function* (
         Effect.map(account, (current) =>
           Stream.concat(
             Stream.succeed<ImageEvent>({ _tag: "Started" }),
-            Stream.fromEffect(
-              run(generateImage({ ...current, ...request })).pipe(
-                Effect.map((data): ImageEvent => ({ _tag: "Generated", data })),
-              ),
+            Stream.flatMap(
+              Stream.fromEffect(run(generateImage({ ...current, ...request }))),
+              ({ data, usage }) =>
+                Stream.fromIterable<ImageEvent>([
+                  ...(usage ? [{ _tag: "Usage", usage } as const] : []),
+                  { _tag: "Generated", data },
+                ]),
             ),
           ),
         ),

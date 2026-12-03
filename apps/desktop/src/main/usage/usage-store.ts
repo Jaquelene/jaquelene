@@ -5,6 +5,7 @@ import {
   FailureReason,
   ModelUsage,
   ReplyUsage,
+  type UsageKind,
   UsagePeriod,
   type UsageRange,
   type UsageSummary,
@@ -26,6 +27,7 @@ export interface Usage {
 
 export interface UsageRecord extends Pick<ModelChoice, "provider" | "model"> {
   readonly id: string;
+  readonly kind: UsageKind;
   readonly upstreamProvider: string | null;
   readonly generationId: string | null;
   readonly chatId: string;
@@ -124,7 +126,7 @@ export class UsageStore extends Context.Service<
         Request: Schema.String,
         Result: ReplyUsage,
         execute: (chatId) => sql`
-          SELECT message_id, input_tokens, output_tokens, cost
+          SELECT message_id, kind, input_tokens, output_tokens, cost
           FROM usage
           WHERE chat_id = ${chatId} AND outcome IS NOT 'failed'
         `,
