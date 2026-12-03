@@ -3,6 +3,7 @@ import { dirname } from "node:path";
 import { Effect, Stream } from "effect";
 import type { Connection, ServerEvent } from "./connection.ts";
 import { CodexError, fromTurnError } from "./error.ts";
+import { closeThread, interruptTurn, startThread, startTurn, threadEvents } from "./threads.ts";
 
 export interface ImageRequest {
   readonly model: string;
@@ -16,13 +17,15 @@ export type ImageEvent =
 const instructions =
   "Make exactly one image with your image generation tool, following the user's request. Don't write a reply, ask questions or use any other tool.";
 
-async function removeSavedFile(path: string) {
-  await rm(path, { force: true });
-  await rmdir(dirname(path));
-}
+const config = { web_search: "disabled", "features.image_generation": true };
 
 function removeSaved(path: string | undefined) {
-  return path ? Effect.promise(() => removeSavedFile(path).catch(() => {})) : Effect.void;
+  if (!path) return Effect.void;
+  return Effect.promise(() =>
+    rm(path, { force: true })
+      .then(() => rmdir(dirname(path)))
+      .catch(() => {}),
+  );
 }
 
 function toStep(event: ServerEvent): Effect.Effect<ImageEvent | null, CodexError> {
@@ -46,9 +49,12 @@ function toStep(event: ServerEvent): Effect.Effect<ImageEvent | null, CodexError
     case "error":
       return event.willRetry ? Effect.succeed(null) : Effect.fail(fromTurnError(event.error));
     case "turn/completed": {
-      const { status, error } = event.turn;
-      if (status !== "completed" && error) return Effect.fail(fromTurnError(error));
-      return Effect.fail(new CodexError({ reason: "Failed", detail: "Codex made no image." }));
+      const { error } = event.turn;
+      return Effect.fail(
+        error
+          ? fromTurnError(error)
+          : new CodexError({ reason: "Failed", detail: "Codex made no image." }),
+      );
     }
     case "Closed":
       return Effect.fail(new CodexError({ reason: "Stopped" }));
@@ -64,36 +70,19 @@ export function generateImage(
   return Stream.unwrap(
     Effect.gen(function* () {
       const subscription = yield* connection.subscribe;
-      const { thread } = yield* connection.request("thread/start", {
-        model,
-        cwd: connection.cwd,
-        sandbox: "read-only",
-        approvalPolicy: "never",
-        baseInstructions: instructions,
-        config: { web_search: "disabled", "features.image_generation": true },
-        ephemeral: true,
-      });
-      const threadId = thread.id;
+      const threadId = yield* startThread(connection, { model, instructions, config });
       let turnId: string | undefined;
 
       yield* Effect.addFinalizer(() =>
         Effect.andThen(
-          turnId
-            ? Effect.ignore(connection.request("turn/interrupt", { threadId, turnId }))
-            : Effect.void,
-          Effect.ignore(connection.request("thread/unsubscribe", { threadId })),
+          turnId ? interruptTurn(connection, threadId, turnId) : Effect.void,
+          closeThread(connection, threadId),
         ),
       );
 
-      const { turn } = yield* connection.request("turn/start", {
-        threadId,
-        input: [{ type: "text", text: prompt, text_elements: [] }],
-        model,
-      });
-      turnId = turn.id;
+      turnId = yield* startTurn(connection, threadId, { model, text: prompt });
 
-      return Stream.fromSubscription(subscription).pipe(
-        Stream.filter((event) => event._tag === "Closed" || event.threadId === threadId),
+      return threadEvents(subscription, threadId).pipe(
         Stream.mapEffect(toStep),
         Stream.filter((step) => step !== null),
         Stream.takeUntil((step) => step._tag === "Generated"),

@@ -2,7 +2,8 @@ import { Effect, Stream } from "effect";
 import type { Connection, ServerEvent } from "./connection.ts";
 import { type ChatMessage, makeConversations, type ToolServer } from "./conversations.ts";
 import { CodexError, fromTurnError } from "./error.ts";
-import type { Notification } from "./protocol.ts";
+import type { FinishedToolCall, StartedToolCall } from "./protocol.ts";
+import { interruptTurn, startTurn, threadEvents } from "./threads.ts";
 import { type ChatUsage, subtract } from "./usage.ts";
 
 export interface ChatRequest {
@@ -33,20 +34,11 @@ export interface ToolCall {
   readonly arguments: string;
 }
 
-type ToolItem = Extract<
-  Extract<Notification, { _tag: "item/started" }>["item"],
-  { type: "mcpToolCall" }
->;
-type FinishedToolItem = Extract<
-  Extract<Notification, { _tag: "item/completed" }>["item"],
-  { type: "mcpToolCall" }
->;
-
-function toToolCall({ id, server, tool, arguments: input }: ToolItem): ToolCall {
+function toToolCall({ id, server, tool, arguments: input }: StartedToolCall): ToolCall {
   return { id, server, tool, arguments: JSON.stringify(input ?? {}) };
 }
 
-function readResult(result: FinishedToolItem["result"]) {
+function readResult(result: FinishedToolCall["result"]) {
   if (!result) return null;
   if (result.structuredContent !== undefined) return result.structuredContent;
   const [first] = result.content;
@@ -125,8 +117,6 @@ export function makeStreamChat() {
           Effect.sync(() => {
             outcome = result;
           });
-        const interrupt = (id: string) =>
-          Effect.ignore(connection.request("turn/interrupt", { threadId, turnId: id }));
 
         yield* Effect.addFinalizer(() =>
           outcome === "Completed"
@@ -139,22 +129,21 @@ export function makeStreamChat() {
                 totals,
               })
             : Effect.andThen(
-                outcome === "Running" && turnId ? interrupt(turnId) : Effect.void,
+                outcome === "Running" && turnId
+                  ? interruptTurn(connection, threadId, turnId)
+                  : Effect.void,
                 conversations.close({ connection, threadId }),
               ),
         );
 
-        const { turn } = yield* connection.request("turn/start", {
-          threadId,
-          input: [{ type: "text", text: prompt.text, text_elements: [] }],
+        turnId = yield* startTurn(connection, threadId, {
           model: request.model,
+          text: prompt.text,
           effort: request.effort,
           summary: "auto",
         });
-        turnId = turn.id;
 
-        return Stream.fromSubscription(subscription).pipe(
-          Stream.filter((event) => event._tag === "Closed" || event.threadId === threadId),
+        return threadEvents(subscription, threadId).pipe(
           Stream.mapEffect((event) =>
             toStep(event).pipe(
               Effect.map((step) => {
