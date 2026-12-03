@@ -6,10 +6,12 @@ import { caretOf } from "#markdown/editor/caret.ts";
 
 const typingGroupDelay = 500;
 
+export type TopExit = { caret: number } | { x: number };
+
 export interface Top {
   defaultValue: string;
   onChange: (value: string) => void;
-  onExit: (caret: number) => void;
+  onExit: (at: TopExit) => void;
 }
 
 export interface TopHandle {
@@ -62,13 +64,7 @@ function hasAtomic(view: EditorView, from: number, to: number) {
   });
 }
 
-function onFirstVisualLine(view: EditorView, caret: number) {
-  const here = view.coordsAtPos(caret);
-  const start = view.coordsAtPos(0);
-  return Boolean(here && start && here.top < start.bottom);
-}
-
-function exitKeys(exit: (caret: number) => void) {
+function exitKeys(exit: (at: TopExit) => void) {
   function joinFirstLine(view: EditorView) {
     if (caretOf(view.state) !== 0) return false;
     const { doc } = view.state;
@@ -83,14 +79,17 @@ function exitKeys(exit: (caret: number) => void) {
         annotations: isolateHistory.of("full"),
       });
     }
-    exit(top.length);
+    exit({ caret: top.length });
     return true;
   }
 
   function leaveFirstLine(view: EditorView) {
     const caret = caretOf(view.state);
-    if (caret === undefined || !onFirstVisualLine(view, caret)) return false;
-    exit(topOf(view.state).length);
+    if (caret === undefined) return false;
+    const here = view.coordsAtPos(caret);
+    const start = view.coordsAtPos(0);
+    if (!here || !start || here.top >= start.bottom) return false;
+    exit({ x: here.left });
     return true;
   }
 

@@ -4,6 +4,7 @@ import {
   type CodexModel,
   makeCodexClient,
 } from "@jaquelene/codex/client";
+import { makeCodexImageGenerator } from "@jaquelene/image-generation/codex";
 import { Effect } from "effect";
 import type { Capability } from "#bridge/providers.ts";
 import { type ReplyFailure, sharedFailures } from "#main/providers/chat-provider.ts";
@@ -37,12 +38,14 @@ const failures: Record<CodexErrorReason, ReplyFailure> = {
   Failed: { reason: "other", message: "Codex couldn’t finish this reply." },
 };
 
-function toModel(model: CodexModel) {
-  const vision: ReadonlyArray<Capability> = model.acceptsImages ? ["vision"] : [];
+function toModel(model: CodexModel, makesImages: boolean) {
+  const capabilities: Capability[] = [];
+  if (model.acceptsImages) capabilities.push("vision");
+  if (makesImages) capabilities.push("imageGeneration");
   return toHarnessModel(model, {
     maker: { id: "openai", name: "OpenAI" },
     pricing: { _tag: "Subscription" },
-    capabilities: [...vision, "imageGeneration"],
+    capabilities,
   });
 }
 
@@ -50,12 +53,14 @@ export const makeCodexProvider = makeHarnessProvider({
   name: "Codex",
   folder: "codex",
   connect: ({ cwd, env }) => makeCodexClient({ command: "codex", cwd, env }),
-  models: ({ isSignedIn, listModels }) =>
+  models: ({ isSignedIn, listModels, canGenerateImages }) =>
     Effect.gen(function* () {
       if (!(yield* isSignedIn)) return yield* new CodexError({ reason: "SignedOut" });
-      return (yield* listModels).map(toModel);
+      const [models, makesImages] = yield* Effect.all([listModels, canGenerateImages]);
+      return models.map((model) => toModel(model, makesImages));
     }),
   modelActions,
   failures,
   detailedFailures: ["Blocked", "Failed"],
+  images: makeCodexImageGenerator,
 });

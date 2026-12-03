@@ -1,4 +1,5 @@
 import { mkdir } from "node:fs/promises";
+import type { ImageGenerator } from "@jaquelene/image-generation";
 import { Effect, FiberHandle, Schedule, Scope, Stream, SubscriptionRef } from "effect";
 import { ChildProcessSpawner } from "effect/process";
 import { type Capability, Effort, type Model, type ModelsState } from "#bridge/providers.ts";
@@ -87,6 +88,7 @@ export interface Harness<Client extends HarnessClient<Reason>, Reason extends st
   readonly modelActions: Partial<Record<NoInfer<Reason>, string>>;
   readonly failures: Record<NoInfer<Reason>, ReplyFailure>;
   readonly detailedFailures: ReadonlyArray<NoInfer<Reason>>;
+  readonly images?: (client: Client) => ImageGenerator;
 }
 
 export function toHarnessModel(
@@ -185,6 +187,7 @@ export const makeHarnessProvider = <Client extends HarnessClient<Reason>, Reason
         harness.detailedFailures.includes(reason) ? detail : undefined,
       );
 
+    const generator = harness.images && Effect.map(client, harness.images);
     const provider: ChatProvider = {
       name: harness.name,
       models: Stream.unwrap(
@@ -211,6 +214,11 @@ export const makeHarnessProvider = <Client extends HarnessClient<Reason>, Reason
           Stream.mapError(toReplyError),
           Stream.flatMap((event) => Stream.fromIterable(toReplyEvents(event))),
         ),
+      images: generator && {
+        canGenerate: (model) => Effect.flatMap(generator, (images) => images.canGenerate(model)),
+        generate: (request) =>
+          Stream.unwrap(Effect.map(generator, (images) => images.generate(request))),
+      },
     };
     return provider;
   });

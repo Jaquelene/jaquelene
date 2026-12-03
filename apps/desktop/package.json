@@ -17,6 +17,7 @@
     "generate": "tsr generate"
   },
   "dependencies": {
+    "@jaquelene/image-generation": "workspace:*",
     "sharp": "0.35.6"
   },
   "devDependencies": {

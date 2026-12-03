@@ -1,10 +1,10 @@
 import { diffLines } from "diff";
 import { Effect, Option, Schema, Stream } from "effect";
 import { Tool } from "effect/ai";
-import { toolInputs, ToolStep } from "#bridge/steps.ts";
+import { type StepStatus, toolInputs, ToolStep } from "#bridge/steps.ts";
 import { AgentToolServer } from "#main/agent/agent-tool-server.ts";
 import { AgentToolkit } from "#main/agent/agent-toolkit.ts";
-import type { ChatTools, FinishedStatus, ToolResult } from "#main/chats/chat-contexts.ts";
+import type { ChatTools, ToolResult } from "#main/chats/chat-contexts.ts";
 import type { ToolCall } from "#main/providers/chat-provider.ts";
 import { Approvals } from "#main/tools/approvals.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
@@ -12,7 +12,11 @@ import { ToolCaller } from "#main/tools/tool-caller.ts";
 type AgentToolName = keyof typeof AgentToolkit.tools;
 
 const decodeStep = Schema.decodeUnknownOption(ToolStep);
-const failedOutput = JSON.stringify({ error: "Couldn’t run this tool. Check its name and input." });
+const failedResult: ToolResult = {
+  output: JSON.stringify({ error: "Couldn’t run this tool. Check its name and input." }),
+  value: null,
+  failed: true,
+};
 
 function parseInput(json: string): Schema.Json {
   return JSON.parse(json.trim() || "{}");
@@ -65,11 +69,16 @@ function describe({ id, name, arguments: json }: ToolCall, startedAt: number): T
   );
 }
 
-function statusOf(result: unknown, failed: boolean): FinishedStatus {
+function statusOf(value: unknown, failed: boolean): StepStatus {
   if (failed) return "failed";
   const outcome =
-    typeof result === "object" && result !== null && "outcome" in result && result.outcome;
+    typeof value === "object" && value !== null && "outcome" in value && value.outcome;
   return outcome === "declined" || outcome === "blocked" ? outcome : "done";
+}
+
+function settle(step: ToolStep, value: unknown, failed: boolean): ToolStep {
+  const settled = { ...step, status: statusOf(value, failed) };
+  return Option.getOrElse(decodeStep({ ...fieldsOf(value), ...settled }), () => settled);
 }
 
 function toOutput(encoded: unknown) {
@@ -93,19 +102,15 @@ export const makeAgentTools = Effect.gen(function* () {
         const input = yield* Effect.try(() => parseInput(json));
         const results = yield* toolkit.handle(name as AgentToolName, input);
         const result = Option.getOrUndefined(yield* Stream.runLast(results));
-        const toolResult: ToolResult = result
-          ? {
-              output: toOutput(result.encodedResult),
-              status: statusOf(result.encodedResult, result.isFailure),
-            }
-          : { output: failedOutput, status: "failed" };
-        return toolResult;
+        if (!result) return failedResult;
+        const { encodedResult, isFailure } = result;
+        return { output: toOutput(encodedResult), value: encodedResult, failed: isFailure };
       }).pipe(
         Effect.provideService(ToolCaller, { chatId }),
-        Effect.catch(() => Effect.succeed<ToolResult>({ output: failedOutput, status: "failed" })),
+        Effect.catch(() => Effect.succeed(failedResult)),
       ),
     describe,
-    statusOf,
+    settle,
     cancel: approvals.cancel,
   };
   return tools;
