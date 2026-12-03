@@ -1,10 +1,14 @@
-import { commandShortcut, isCommandKey } from "@jaquelene/ui/keyboard";
+import { type Shortcut, shortcutLabel } from "@jaquelene/ui/keyboard";
 import type { ModelChoice, Provider } from "#bridge/providers.ts";
 import { useFavoriteModels } from "#renderer/models/favorite-models.ts";
 import { findOption, isSameModel, type ModelSelection } from "#renderer/models/model-choice.ts";
-import { useWindowKeyDown } from "#renderer/use-window-key-down.ts";
+import { useShortcuts } from "#renderer/use-shortcut.ts";
 
 const shortcutCount = 9;
+
+function favoriteShortcut(index: number): Shortcut {
+  return { key: String(index + 1), command: true };
+}
 
 function useChoicesWithShortcuts(providers: readonly Provider[]) {
   const { favorites } = useFavoriteModels();
@@ -16,13 +20,13 @@ function useChoicesWithShortcuts(providers: readonly Provider[]) {
 export function useFavoriteShortcuts({ providers, choose }: ModelSelection) {
   const choices = useChoicesWithShortcuts(providers);
 
-  useWindowKeyDown((event) => {
-    if (!isCommandKey(event) || event.altKey || event.shiftKey) return;
-    const choice = choices[Number(event.key) - 1];
-    if (!choice) return;
-    event.preventDefault();
-    choose(choice);
-  });
+  useShortcuts(
+    choices.map((_, index) => favoriteShortcut(index)),
+    (index) => {
+      const choice = choices[index];
+      if (choice) choose(choice);
+    },
+  );
 }
 
 export function useFavoriteShortcutLabels(providers: readonly Provider[]) {
@@ -30,6 +34,6 @@ export function useFavoriteShortcutLabels(providers: readonly Provider[]) {
 
   return (choice: ModelChoice) => {
     const index = choices.findIndex((other) => isSameModel(other, choice));
-    return index === -1 ? undefined : commandShortcut(String(index + 1)).label;
+    return index === -1 ? undefined : shortcutLabel(favoriteShortcut(index));
   };
 }

@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import { IconButton, type IconButtonProps } from "#ui/icon-button/icon-button.tsx";
-import type { Shortcut } from "#ui/keyboard/index.ts";
+import { type Shortcut, shortcutAria } from "#ui/keyboard/index.ts";
 import * as Tooltip from "#ui/tooltip/parts.tsx";
 
 interface Props
@@ -15,13 +15,19 @@ export function TooltipButton({ label, shortcut, side, children, ...props }: Pro
   return (
     <Tooltip.Root>
       <Tooltip.Trigger
-        render={<IconButton {...props} aria-label={label} aria-keyshortcuts={shortcut?.aria} />}
+        render={
+          <IconButton
+            {...props}
+            aria-label={label}
+            aria-keyshortcuts={shortcut && shortcutAria(shortcut)}
+          />
+        }
       >
         {children}
       </Tooltip.Trigger>
       <Tooltip.Content side={side}>
         {label}
-        {shortcut && <Tooltip.Shortcut>{shortcut.label}</Tooltip.Shortcut>}
+        {shortcut && <Tooltip.Shortcut shortcut={shortcut} />}
       </Tooltip.Content>
     </Tooltip.Root>
   );

@@ -12,7 +12,7 @@ import { useStop } from "#renderer/chats/use-stop.ts";
 import type { ModelSelection } from "#renderer/models/model-choice.ts";
 import { ModelPicker } from "#renderer/models/model-picker.tsx";
 import { type Store, useStore } from "#renderer/store.ts";
-import { useEscape } from "#renderer/use-escape.ts";
+import { useScopedShortcut } from "#renderer/use-shortcut.ts";
 
 export interface ComposerHandle {
   focus: () => void;
@@ -70,12 +70,12 @@ export function Composer({
     void stop();
   }
 
-  const escapeAnchor = useEscape<HTMLDivElement>(() => {
+  const escapeScope = useScopedShortcut<HTMLDivElement>(escapeShortcut, () => {
     if (onStop) stopAndFocus();
   });
 
   return (
-    <div ref={escapeAnchor} className="grid gap-2">
+    <div ref={escapeScope} className="grid gap-2">
       <ComposerBox
         editor={editor}
         draft={draft}
