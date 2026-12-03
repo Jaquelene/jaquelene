@@ -7,11 +7,18 @@ import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "e
 import { app } from "electron";
 import { AgentToolkit } from "#main/agent/agent-toolkit.ts";
 import type { ToolServer } from "#main/providers/chat-provider.ts";
+import { toMcpContent } from "#main/tools/model-output.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
 
 const path = "/mcp";
 const tokenBytes = 32;
 const chatHeader = "x-jaquelene-chat";
+
+const content = Object.fromEntries(
+  Object.values(AgentToolkit.tools).flatMap(({ name, toModelOutput }) =>
+    toModelOutput ? [[name, (success: unknown) => toMcpContent(toModelOutput(success))]] : [],
+  ),
+);
 
 const IdentifyCaller = McpServer.middleware<{ provides: ToolCaller }>()((effect, { headers }) => {
   const chatId = headers[chatHeader];
@@ -32,7 +39,9 @@ export class AgentToolServer extends Context.Service<AgentToolServer, ToolServer
         version: app.getVersion(),
         path,
         protocols: [McpProtocol.v2025_11_25, McpProtocol.v2025_06_18, McpProtocol.v2025_03_26],
-        registrations: McpServer.toolkit(AgentToolkit).pipe(Layer.provide(IdentifyCaller.layer)),
+        registrations: McpServer.toolkit(AgentToolkit, { content }).pipe(
+          Layer.provide(IdentifyCaller.layer),
+        ),
       });
 
       const serve = HttpRouter.serve(endpoint, {

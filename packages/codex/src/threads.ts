@@ -10,6 +10,7 @@ export interface ThreadSetup {
 export interface TurnSetup {
   readonly model: string;
   readonly text: string;
+  readonly images?: ReadonlyArray<string>;
   readonly effort?: string | null;
   readonly summary?: "auto";
 }
@@ -33,11 +34,18 @@ export function closeThread(connection: Connection, threadId: string) {
   return Effect.ignore(connection.request("thread/unsubscribe", { threadId }));
 }
 
-export function startTurn(connection: Connection, threadId: string, { text, ...setup }: TurnSetup) {
+export function startTurn(
+  connection: Connection,
+  threadId: string,
+  { text, images = [], ...setup }: TurnSetup,
+) {
   return Effect.map(
     connection.request("turn/start", {
       threadId,
-      input: [{ type: "text", text, text_elements: [] }],
+      input: [
+        { type: "text", text, text_elements: [] },
+        ...images.map((url) => ({ type: "image", url })),
+      ],
       ...setup,
     }),
     ({ turn }) => turn.id,

@@ -74,6 +74,10 @@ export function extensionOf(mime: string) {
   return Object.hasOwn(fileExtensions, mime) ? fileExtensions[mime as ImageMime][0] : undefined;
 }
 
+export function dataUrl(mime: string, data: Uint8Array) {
+  return `data:${mime};base64,${Buffer.from(data).toString("base64")}`;
+}
+
 export function encodePng(bytes: Uint8Array) {
   return sharp(bytes).png().toBuffer();
 }

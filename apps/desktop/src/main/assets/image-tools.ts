@@ -1,6 +1,7 @@
 import type { ImageGenerationErrorReason } from "@jaquelene/image-generation";
+import { dataUrl, renditionMime } from "@jaquelene/imaging";
 import { Effect, Option, Schema, Stream } from "effect";
-import { Tool, Toolkit } from "effect/ai";
+import { Prompt, Tool, Toolkit } from "effect/ai";
 import { toolInputs } from "#bridge/steps.ts";
 import { Assets } from "#main/assets/assets.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
@@ -8,6 +9,9 @@ import { ChatProviders } from "#main/providers/chat-provider.ts";
 import { recordImageUsage } from "#main/providers/record-usage.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
 import { UsageStore } from "#main/usage/usage-store.ts";
+
+const seenSize = 1024;
+const referenceSize = 2048;
 
 const cannotMakeImages =
   "This chat's model can't make images. Tell the user to choose a model that can.";
@@ -23,9 +27,16 @@ const failures: Record<ImageGenerationErrorReason, string> = {
 
 const GenerateImage = Tool.make("GenerateImage", {
   description:
-    "Make one image from a detailed description with the chat's model, and save it to the user's images under name. The user sees it in the chat. Returns assetId; embed the image in documents as ![name](asset:assetId).",
+    "Make one image from a detailed description with the chat's model, and save it to the user's images under name. To edit images or draw on them, pass their asset ids as references. You and the user see the result. Returns assetId; embed the image in documents as ![name](asset:assetId).",
   parameters: Schema.Struct(toolInputs.GenerateImage),
-  success: Schema.Struct({ assetId: Schema.String }),
+  success: Schema.Struct({
+    assetId: Schema.String,
+    image: Schema.optionalKey(Schema.Uint8ArrayFromBase64),
+  }),
+  toModelOutput: ({ assetId, image }) => [
+    Prompt.textPart({ text: JSON.stringify({ assetId }) }),
+    ...(image ? [Prompt.filePart({ mediaType: renditionMime, data: image })] : []),
+  ],
   failure: Schema.String,
   failureMode: "return",
   dependencies: [ToolCaller],
@@ -40,7 +51,7 @@ export const makeImageToolHandlers = Effect.gen(function* () {
   const usageStore = yield* UsageStore;
 
   return ImageToolkit.of({
-    GenerateImage: ({ name, prompt }) =>
+    GenerateImage: ({ name, prompt, references = [] }) =>
       Effect.gen(function* () {
         const { chatId } = yield* ToolCaller;
         const head = yield* chatStore.findHead(chatId);
@@ -52,18 +63,26 @@ export const makeImageToolHandlers = Effect.gen(function* () {
         const { provider, model } = choice;
         if (!(yield* images.canGenerate(model))) return yield* Effect.fail(cannotMakeImages);
 
+        const urls = yield* Effect.forEach(references, (assetId) =>
+          Effect.flatMap(assets.readRendition(assetId, referenceSize), (data) =>
+            data
+              ? Effect.succeed(dataUrl(renditionMime, data))
+              : Effect.fail(`No image has the asset id ${assetId}.`),
+          ),
+        );
         const target = { provider, model, chatId, messageId: head.lastMessageId };
         const image = yield* recordImageUsage(
           usageStore,
           target,
-          images.generate({ model, prompt }),
+          images.generate({ model, prompt, references: urls }),
         ).pipe(
           Stream.filter((event) => event._tag === "Generated"),
           Stream.runLast,
         );
         if (Option.isNone(image)) return yield* Effect.fail(failures.Failed);
         const assetId = yield* assets.add(image.value.data, name);
-        return { assetId };
+        const seen = yield* assets.readRendition(assetId, seenSize);
+        return seen ? { assetId, image: seen } : { assetId };
       }).pipe(
         Effect.catchTags({
           ImageGenerationError: ({ reason, detail }) =>

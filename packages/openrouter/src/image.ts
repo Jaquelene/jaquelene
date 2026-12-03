@@ -9,6 +9,7 @@ import { ApiUsage, readUsage } from "./usage.ts";
 export interface ImageRequest extends Account {
   readonly model: string;
   readonly prompt: string;
+  readonly references?: ReadonlyArray<string>;
 }
 
 const ImageResponse = Schema.Struct({
@@ -22,6 +23,12 @@ export const generateImage = Effect.fnUntraced(function* (request: ImageRequest)
       HttpClientRequest.bodyJsonUnsafe({
         model: request.model,
         prompt: request.prompt,
+        ...(request.references?.length && {
+          input_references: request.references.map((url) => ({
+            type: "image_url",
+            image_url: { url },
+          })),
+        }),
         n: 1,
         response_format: "b64_json",
         provider: providerPreferences(request),

@@ -33,7 +33,12 @@ export type RequestMessage =
       readonly content: string;
       readonly toolCalls?: ReadonlyArray<ToolCall>;
     }
-  | { readonly role: "tool"; readonly toolCallId: string; readonly content: string };
+  | {
+      readonly role: "tool";
+      readonly toolCallId: string;
+      readonly content: string;
+      readonly images?: ReadonlyArray<string>;
+    };
 
 export interface ReplyRequest extends Pick<ModelChoice, "model" | "effort"> {
   readonly chatId: string;

@@ -329,10 +329,11 @@ export class Chats extends Context.Service<
             messages = [
               ...messages,
               { role: "assistant", content: text, toolCalls: calls },
-              ...results.map(({ call, output }): RequestMessage => ({
+              ...results.map(({ call, output, images }): RequestMessage => ({
                 role: "tool",
                 toolCallId: call.id,
                 content: output,
+                images,
               })),
             ];
           }

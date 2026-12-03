@@ -5,6 +5,7 @@ import type { ToolCall, ToolSet } from "#main/providers/chat-provider.ts";
 
 export interface ToolResult {
   readonly output: string;
+  readonly images: ReadonlyArray<string>;
   readonly value: unknown;
   readonly failed: boolean;
 }
