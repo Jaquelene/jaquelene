@@ -6,7 +6,7 @@ import { Item } from "@jaquelene/ui/item";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { getDocumentName, type DocumentSummary } from "#bridge/documents.ts";
+import { type DocumentSummary, getDocumentName } from "#bridge/documents.ts";
 import { DocumentOptions } from "#renderer/campaigns/document-options.tsx";
 import { openDocumentDialog } from "#renderer/documents/document-dialog-state.ts";
 import { createDraftDocument } from "#renderer/documents/documents.ts";

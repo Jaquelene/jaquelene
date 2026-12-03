@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { NoDocuments } from "#renderer/documents/no-documents.tsx";
 import { loadDocumentSummaries } from "#renderer/documents/documents.ts";
+import { NoDocuments } from "#renderer/documents/no-documents.tsx";
 
 export const Route = createFileRoute("/library/")({
   staticData: { title: "Library" },

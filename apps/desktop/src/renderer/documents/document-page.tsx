@@ -1,10 +1,10 @@
 import { Schema } from "effect";
 import { useState } from "react";
 import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
-import { useKeepsFocus } from "#renderer/items/use-keeps-focus.ts";
 import { DocumentDetails } from "#renderer/documents/document-details.tsx";
 import { DocumentEditor } from "#renderer/documents/document-editor.tsx";
 import type { OpenDocument } from "#renderer/documents/documents.ts";
+import { useKeepsFocus } from "#renderer/items/use-keeps-focus.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
 import { SidePanelLayout } from "#renderer/side-panel/side-panel-layout.tsx";
 

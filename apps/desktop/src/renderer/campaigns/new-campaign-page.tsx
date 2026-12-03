@@ -20,7 +20,7 @@ import {
 } from "#renderer/campaigns/campaign-draft.ts";
 import { CampaignName } from "#renderer/campaigns/campaign-name.tsx";
 import { DocumentStep } from "#renderer/campaigns/document-step.tsx";
-import { loadDocumentSummaries, documents, saveDocuments } from "#renderer/documents/documents.ts";
+import { documents, loadDocumentSummaries, saveDocuments } from "#renderer/documents/documents.ts";
 import { useStore } from "#renderer/store.ts";
 
 const documentSteps = [

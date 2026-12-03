@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { createDocumentLinkReplacer } from "#bridge/documents.ts";
-import { formatTokens } from "#renderer/format-tokens.ts";
 import { documents, type OpenDocument } from "#renderer/documents/documents.ts";
+import { formatTokens } from "#renderer/format-tokens.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
 import { PanelCard, PanelRow } from "#renderer/side-panel/panel-card.tsx";
 import { useSettledStore, useStore } from "#renderer/store.ts";
