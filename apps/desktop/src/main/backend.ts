@@ -13,6 +13,7 @@ import { layerAgentToolHandlers } from "#main/agent/agent-toolkit.ts";
 import { Agent } from "#main/agent/agent.ts";
 import { layerAssetProtocol } from "#main/assets/asset-protocol.ts";
 import { Assets } from "#main/assets/assets.ts";
+import { importAssets } from "#main/assets/import-assets.ts";
 import { makeCampaignContexts } from "#main/campaigns/campaign-contexts.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { Campaigns } from "#main/campaigns/campaigns.ts";
@@ -80,7 +81,9 @@ const layerHandlers = BackendRpcs.toLayer(
       WatchAppliedChanges: () => approvals.applied,
       WatchAccessLevel: () => approvals.levels,
       SetAccessLevel: ({ level }) => approvals.setLevel(level),
-      AddAsset: ({ bytes }) => assets.add(bytes),
+      WatchAssets: () => assets.changes,
+      AddAsset: ({ bytes, name }) => assets.add(bytes, name),
+      ImportAssets: () => Effect.provideService(importAssets, Assets, assets),
       StartCampaign: ({ title, ...setup }) => campaigns.start(title, setup),
       WatchCampaignDocuments: ({ chatId }) => campaignStore.documentChanges(chatId),
       GetCampaignDocument: ({ chatId, id }) => campaignStore.getDocument(chatId, id),

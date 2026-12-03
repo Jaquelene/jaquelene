@@ -204,6 +204,10 @@ const migrations = Migrator.fromRecord({
     `;
     yield* sql`ALTER TABLE messages DROP COLUMN thinking`;
   }),
+  "0009_asset_names": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE assets ADD COLUMN name TEXT NOT NULL DEFAULT ''`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(
