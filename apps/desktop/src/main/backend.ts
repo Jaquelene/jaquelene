@@ -11,6 +11,8 @@ import { AgentStore } from "#main/agent/agent-store.ts";
 import { AgentToolServer } from "#main/agent/agent-tool-server.ts";
 import { layerAgentToolHandlers } from "#main/agent/agent-toolkit.ts";
 import { Agent } from "#main/agent/agent.ts";
+import { layerAssetProtocol } from "#main/assets/asset-protocol.ts";
+import { Assets } from "#main/assets/assets.ts";
 import { makeCampaignContexts } from "#main/campaigns/campaign-contexts.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { Campaigns } from "#main/campaigns/campaigns.ts";
@@ -51,6 +53,7 @@ const layerHandlers = BackendRpcs.toLayer(
   Effect.gen(function* () {
     const agent = yield* Agent;
     const approvals = yield* Approvals;
+    const assets = yield* Assets;
     const campaigns = yield* Campaigns;
     const campaignStore = yield* CampaignStore;
     const changelog = yield* Changelog;
@@ -77,6 +80,7 @@ const layerHandlers = BackendRpcs.toLayer(
       WatchAppliedChanges: () => approvals.applied,
       WatchAccessLevel: () => approvals.levels,
       SetAccessLevel: ({ level }) => approvals.setLevel(level),
+      AddAsset: ({ bytes }) => assets.add(bytes),
       StartCampaign: ({ title, ...setup }) => campaigns.start(title, setup),
       WatchCampaignDocuments: ({ chatId }) => campaignStore.documentChanges(chatId),
       GetCampaignDocument: ({ chatId, id }) => campaignStore.getDocument(chatId, id),
@@ -100,6 +104,7 @@ const layerHandlers = BackendRpcs.toLayer(
       SaveDocument: (document) => documentStore.save(document),
       CountLinkingDocuments: ({ documentIds }) => documentStore.countLinkingDocuments(documentIds),
       DeleteDocuments: ({ documentIds }) => documentStore.delete(documentIds),
+      MoveDocuments: ({ documentIds, folder }) => documentStore.move(documentIds, folder),
       WatchDiskTraces: () => diskTraces,
       ShowDiskTrace: ({ path }) => showDiskTrace(path),
       GetReleaseNotes: ({ from, to }) => changelog.getReleaseNotes(from, to),
@@ -118,6 +123,7 @@ const layerHandlers = BackendRpcs.toLayer(
 );
 
 export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: true }).pipe(
+  Layer.merge(layerAssetProtocol),
   Layer.provide(layerHandlers),
   Layer.provide([
     Agent.layer,
@@ -133,7 +139,13 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
   Layer.provide(AgentToolServer.layer),
   Layer.provide(layerAgentToolHandlers),
   Layer.provide(Approvals.layer),
-  Layer.provide([AgentStore.layer, CampaignStore.layer, ChatStore.layer, DocumentStore.layer]),
+  Layer.provide([
+    AgentStore.layer,
+    Assets.layer,
+    CampaignStore.layer,
+    ChatStore.layer,
+    DocumentStore.layer,
+  ]),
   Layer.provide([OpenRouter.layer, UsageStore.layer]),
   Layer.provide(layerDatabase),
   Layer.provide([FetchHttpClient.layer, layerChildProcesses]),

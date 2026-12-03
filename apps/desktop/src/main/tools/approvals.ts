@@ -125,6 +125,11 @@ export class Approvals extends Context.Service<
           const outcome = yield* Deferred.make<ApprovalOutcome>();
           const approval: Approval = { id: randomUUID(), chatId, action };
           yield* SubscriptionRef.update(pending, (list) => [...list, { approval, apply, outcome }]);
+          const verdict = verdictOn(yield* SubscriptionRef.get(level));
+          if (verdict !== "ask") {
+            const changed = yield* take(approval.id);
+            if (changed) yield* decide(changed, verdict);
+          }
           return yield* Deferred.await(outcome).pipe(Effect.ensuring(take(approval.id)));
         });
 

@@ -8,6 +8,7 @@ const kindDetails: Record<DiskTraceKind, { label: string; description: string; c
   campaigns: { label: "Campaigns", description: "Chats and drafts", color: "bg-series-1" },
   agent: { label: "Agent", description: "Agent chats", color: "bg-series-4" },
   documents: { label: "Documents", description: "Your library", color: "bg-series-2" },
+  images: { label: "Images", description: "Pictures you added or generated", color: "bg-series-5" },
   caches: { label: "Caches", description: "Faster loading", color: "bg-series-3" },
   other: { label: "Other", description: "Settings, logs and updates", color: "bg-series-other" },
 };

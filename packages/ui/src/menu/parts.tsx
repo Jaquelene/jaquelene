@@ -22,3 +22,14 @@ export function Content({ side, align = "start", className, ...props }: ContentP
 export function Item({ className, ...props }: WithClassName<Menu.Item.Props>) {
   return <Menu.Item {...props} className={cn(popupItem, className)} />;
 }
+
+export const SubmenuRoot = Menu.SubmenuRoot;
+
+export function SubmenuTrigger({ className, ...props }: WithClassName<Menu.SubmenuTrigger.Props>) {
+  return (
+    <Menu.SubmenuTrigger
+      {...props}
+      className={cn(popupItem, "data-popup-open:wash data-popup-open:text-foreground", className)}
+    />
+  );
+}
