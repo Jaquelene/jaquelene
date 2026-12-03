@@ -166,6 +166,24 @@ const migrations = Migrator.fromRecord({
       WHERE steps <> '[]'
     `;
   }),
+  "0005_assets": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE assets (
+        id TEXT PRIMARY KEY,
+        mime TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    `;
+    yield* sql`
+      CREATE TABLE asset_references (
+        owner_id TEXT NOT NULL,
+        asset_id TEXT NOT NULL REFERENCES assets (id),
+        PRIMARY KEY (owner_id, asset_id)
+      )
+    `;
+    yield* sql`CREATE INDEX asset_references_asset_id ON asset_references (asset_id)`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(
