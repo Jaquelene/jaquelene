@@ -17,3 +17,16 @@ export function leadingBlockMarks(state: EditorState, line: Line) {
   }
   return { end, isHeading };
 }
+
+function trimmedEnd(line: Line, to: number) {
+  return line.from + line.text.slice(0, to - line.from).trimEnd().length;
+}
+
+export function unmarkedText(state: EditorState, line: Line) {
+  const from = leadingBlockMarks(state, line).end;
+  const end = trimmedEnd(line, line.to);
+  const closing = syntaxTree(state).resolveInner(end, -1);
+  const isClosing = closing.name === "HeaderMark" && closing.to === end && closing.from >= from;
+  const to = isClosing ? trimmedEnd(line, closing.from) : end;
+  return state.doc.sliceString(from, Math.max(from, to));
+}
