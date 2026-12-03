@@ -1,4 +1,5 @@
 import { Option, Schema } from "effect";
+import { useState } from "react";
 import { createStore, type Store, useStore } from "#renderer/store.ts";
 
 export function createPreference<Value>(
@@ -21,4 +22,15 @@ export function createPreference<Value>(
 
 export function usePreference<Value>(preference: Store<Value>) {
   return [useStore(preference), preference.set] as const;
+}
+
+export function useLocalPreference<Value>(preference: Store<Value>) {
+  const [value, setValue] = useState(preference.get);
+
+  function set(next: Value) {
+    setValue(next);
+    preference.set(next);
+  }
+
+  return [value, set] as const;
 }

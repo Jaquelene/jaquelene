@@ -2,10 +2,12 @@ import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon"
 import { HugeiconsIcon } from "@hugeicons/react";
 import { escapeShortcut, shortcutAria } from "@jaquelene/ui/keyboard";
 import { Nav } from "@jaquelene/ui/nav";
-import { Link, type LinkComponentProps, rootRouteId, useNavigate } from "@tanstack/react-router";
-import { sectionPages } from "#renderer/app-shell/section-pages.ts";
+import { Link, type LinkComponentProps, useNavigate } from "@tanstack/react-router";
+import { type SectionId, sectionPages } from "#renderer/app-shell/section-pages.ts";
 import { useStore } from "#renderer/store.ts";
 import { useShortcut } from "#renderer/use-shortcut.ts";
+
+const mainSectionId: SectionId = "/_main";
 
 export const back = {
   label: "Back",
@@ -14,7 +16,7 @@ export const back = {
 } as const;
 
 function getReturnHref(pages: Record<string, string>) {
-  return pages[rootRouteId] ?? "/";
+  return pages[mainSectionId] ?? "/";
 }
 
 export function ReturnLink(props: Omit<LinkComponentProps, "to" | "href">) {

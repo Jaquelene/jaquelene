@@ -11,16 +11,14 @@ import { Nav } from "@jaquelene/ui/nav";
 import { Shell } from "@jaquelene/ui/shell";
 import { Toaster } from "@jaquelene/ui/toast";
 import { Tooltip } from "@jaquelene/ui/tooltip";
-import { Outlet, useMatches } from "@tanstack/react-router";
+import { Outlet } from "@tanstack/react-router";
 import { settingsShortcut } from "#bridge/shortcuts.ts";
-import { AgentButton } from "#renderer/agent/agent-button.tsx";
-import { AgentPanel } from "#renderer/agent/agent-panel.tsx";
 import { DeleteAgentChatsDialog } from "#renderer/agent/delete-agent-chats-dialog.tsx";
+import { useAgentShortcut } from "#renderer/agent/use-agent-shortcut.ts";
 import { useAppliedChanges } from "#renderer/agent/use-applied-changes.ts";
 import { HistoryControls } from "#renderer/app-shell/history-controls.tsx";
 import { PageTitle } from "#renderer/app-shell/page-title.tsx";
 import { SectionLink } from "#renderer/app-shell/section-link.tsx";
-import { findSection } from "#renderer/app-shell/section.ts";
 import { useAnnounceReady } from "#renderer/app-shell/use-announce-ready.ts";
 import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
 import { ImagePicker } from "#renderer/assets/image-picker.tsx";
@@ -37,13 +35,13 @@ import { UpdateButton } from "#renderer/updater/update-button.tsx";
 
 export function AppShell() {
   useAnnounceReady();
+  useAgentShortcut();
   useAppliedChanges();
   useConfineHeldPress();
   useApplyInterfaceSize();
   useApplyPointerCursors();
   useSettingsCommand();
   const sidebar = useSidebar();
-  const section = useMatches({ select: findSection });
 
   return (
     <Tooltip.Provider>
@@ -53,12 +51,7 @@ export function AppShell() {
             <PaletteButton mode="create" />
             <PaletteButton mode="search" />
           </Shell.SidebarHeader>
-          <Shell.SidebarContent
-            key={section?.routeId}
-            data-scroll-restoration-id={section?.routeId}
-          >
-            {section?.staticData.sidebar}
-          </Shell.SidebarContent>
+          <Shell.SidebarContentSlot />
           <Shell.SidebarFooter>
             <Nav.Root aria-label="App" className="flex">
               <SectionLink
@@ -73,8 +66,8 @@ export function AppShell() {
             <UpdateButton />
           </Shell.SidebarFooter>
         </Shell.Sidebar>
-        <Shell.Column className="relative">
-          <Shell.Panel className="mb-0">
+        <Shell.Column>
+          <Shell.Panel>
             <Shell.PanelHeader>
               <Tooltip.Root>
                 <Tooltip.Trigger
@@ -99,10 +92,6 @@ export function AppShell() {
               <Outlet />
             </Shell.PanelContent>
           </Shell.Panel>
-          <Shell.Footer>
-            <AgentButton />
-          </Shell.Footer>
-          <AgentPanel />
         </Shell.Column>
       </Shell.Root>
       <CommandPalette />

@@ -16,8 +16,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { type Asset, assetUrl } from "#bridge/assets.ts";
-import { addImageFiles, assets, importImages } from "#renderer/assets/assets.ts";
+import type { Asset, NamedAsset } from "#bridge/assets.ts";
+import { addImageFiles, assets, assetUrl, importImages } from "#renderer/assets/assets.ts";
 import { type Box, justify } from "#renderer/assets/justify.ts";
 import { search } from "#renderer/search.ts";
 import { useStore } from "#renderer/store.ts";
@@ -26,7 +26,8 @@ import { useElementWidth } from "#renderer/use-element-width.ts";
 export interface ImagePickRequest {
   title: string;
   action: string;
-  onPick: (assetId: string) => void;
+  selectedId?: string | undefined;
+  onPick: (asset: NamedAsset) => void;
 }
 
 export const imagePicker = Dialog.createHandle<ImagePickRequest>();
@@ -59,10 +60,10 @@ export function ImagePicker() {
   );
 }
 
-function ImagePickerForm({ action, onPick }: ImagePickRequest) {
+function ImagePickerForm({ action, selectedId: initialId, onPick }: ImagePickRequest) {
   const images = useStore(assets) ?? [];
   const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState<string>();
+  const [selectedId, setSelectedId] = useState(initialId);
   const [isDragging, setIsDragging] = useState(false);
   const dragDepth = useRef(0);
   const shown = query
@@ -73,14 +74,16 @@ function ImagePickerForm({ action, onPick }: ImagePickRequest) {
     : images;
 
   function pick(assetId: string) {
-    onPick(assetId);
+    const asset = images.find(({ id }) => id === assetId);
+    if (asset) onPick(asset);
     imagePicker.close();
   }
 
-  function select(assetId: string | undefined) {
-    if (assetId === undefined) return;
+  function select(added: readonly NamedAsset[]) {
+    const last = added.at(-1);
+    if (!last) return;
     setQuery("");
-    setSelectedId(assetId);
+    setSelectedId(last.id);
   }
 
   const pasteImages = useEffectEvent((event: ClipboardEvent) => {
@@ -211,7 +214,6 @@ interface ImageTileProps {
 
 function ImageTile({ image, box, isSelected, onSelect, onPick }: ImageTileProps) {
   const name = image.name || "Untitled image";
-  const pixels = Math.max(box.width, box.height) * window.devicePixelRatio;
 
   return (
     <button
@@ -228,7 +230,7 @@ function ImageTile({ image, box, isSelected, onSelect, onPick }: ImageTileProps)
         style={{ height: box.height }}
       >
         <img
-          src={assetUrl(image.id, pixels)}
+          src={assetUrl(image.id, Math.max(box.width, box.height))}
           alt=""
           loading="lazy"
           decoding="async"

@@ -26,6 +26,7 @@ export class DocumentStore extends Context.Service<
     readonly search: (query: string) => Effect.Effect<ReadonlyArray<DocumentMatch>>;
     readonly followLinks: (
       startIds: ReadonlyArray<string>,
+      skipIds?: ReadonlyArray<string>,
     ) => Effect.Effect<ReadonlyArray<Document>>;
     readonly create: (document: Document) => Effect.Effect<void>;
     readonly save: (document: Document) => Effect.Effect<void>;
@@ -110,10 +111,12 @@ export class DocumentStore extends Context.Service<
         ),
         get,
         search: (query) => runQuery(findMatches(query)),
-        followLinks: Effect.fnUntraced(function* (startIds) {
+        followLinks: Effect.fnUntraced(function* (startIds, skipIds = []) {
           const ids = new Set(startIds);
+          const skipped = new Set(skipIds);
           const followed: Document[] = [];
           for (const id of ids) {
+            if (skipped.has(id)) continue;
             const document = yield* get(id);
             if (!document) continue;
             followed.push(document);

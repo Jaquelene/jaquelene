@@ -8,7 +8,7 @@ import { documents } from "#renderer/documents/documents.ts";
 import { providers } from "#renderer/providers/providers.ts";
 import { loadChatStatistics } from "#renderer/statistics/chat-statistics.ts";
 
-export const Route = createFileRoute("/campaigns/$campaignId")({
+export const Route = createFileRoute("/_main/campaigns/$campaignId")({
   staticData: { title: <CampaignTitle /> },
   preload: false,
   gcTime: 0,

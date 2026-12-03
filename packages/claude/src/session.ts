@@ -1,0 +1,141 @@
+import {
+  type AccountInfo,
+  type EffortLevel,
+  type ModelInfo,
+  query,
+  type SDKMessage,
+  type SDKUserMessage,
+} from "@anthropic-ai/claude-agent-sdk";
+import { Effect, Stream } from "effect";
+import { ClaudeError } from "./error.ts";
+import type { ClaudeOptions } from "./setup.ts";
+
+const toolTimeoutMs = 60 * 60 * 1000;
+const efforts: ReadonlySet<string> = new Set<EffortLevel>([
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max",
+]);
+
+export interface ToolServer {
+  readonly name: string;
+  readonly url: string;
+  readonly headers: Readonly<Record<string, string>>;
+}
+
+export interface SessionSetup {
+  readonly instructions: string;
+  readonly toolServer: ToolServer | null;
+}
+
+export interface Session {
+  readonly setup: SessionSetup;
+  readonly models: Effect.Effect<ReadonlyArray<ModelInfo>, ClaudeError>;
+  readonly account: Effect.Effect<AccountInfo, ClaudeError>;
+  readonly turn: (
+    prompt: string,
+    model: string,
+    effort: string | null,
+  ) => Stream.Stream<SDKMessage, ClaudeError>;
+  readonly close: Effect.Effect<void>;
+}
+
+function isEffort(effort: string | null): effort is EffortLevel {
+  return effort !== null && efforts.has(effort);
+}
+
+function control<A>(run: () => Promise<A>) {
+  return Effect.tryPromise({
+    try: run,
+    catch: (cause) => new ClaudeError({ reason: "Stopped", detail: String(cause) }),
+  });
+}
+
+function toolOptions(toolServer: ToolServer | null) {
+  if (!toolServer) return {};
+  const { name, url, headers } = toolServer;
+  return {
+    mcpServers: { [name]: { type: "http" as const, url, headers, timeout: toolTimeoutMs } },
+    allowedTools: [`mcp__${name}`],
+  };
+}
+
+export function openSession(
+  { cwd, env }: ClaudeOptions,
+  executable: string,
+  setup: SessionSetup,
+): Session {
+  const pending: SDKUserMessage[] = [];
+  let wake = () => {};
+  let isEnded = false;
+  const input = (async function* () {
+    for (;;) {
+      const message = pending.shift();
+      if (message) yield message;
+      else if (isEnded) return;
+      else await new Promise<void>((resolve) => (wake = resolve));
+    }
+  })();
+
+  const session = query({
+    prompt: input,
+    options: {
+      pathToClaudeCodeExecutable: executable,
+      cwd,
+      env,
+      tools: [],
+      systemPrompt: setup.instructions,
+      settingSources: [],
+      strictMcpConfig: true,
+      persistSession: false,
+      includePartialMessages: true,
+      thinking: { type: "adaptive", display: "summarized" },
+      ...toolOptions(setup.toolServer),
+    },
+  });
+
+  let model: string | undefined;
+  let effort: EffortLevel | null | undefined;
+
+  const next = Effect.flatMap(
+    control(() => session.next()),
+    ({ value, done }) =>
+      done ? Effect.fail(new ClaudeError({ reason: "Stopped" })) : Effect.succeed(value),
+  );
+
+  return {
+    setup,
+    models: control(() => session.supportedModels()),
+    account: control(() => session.accountInfo()),
+    turn: (prompt, nextModel, nextEffort) =>
+      Stream.unwrap(
+        Effect.gen(function* () {
+          if (nextModel !== model) {
+            yield* control(() => session.setModel(nextModel));
+            model = nextModel;
+          }
+          const level = isEffort(nextEffort) ? nextEffort : null;
+          if (level !== effort) {
+            yield* control(() => session.applyFlagSettings({ effortLevel: level }));
+            effort = level;
+          }
+          pending.push({
+            type: "user",
+            message: { role: "user", content: prompt },
+            parent_tool_use_id: null,
+          });
+          wake();
+          return Stream.fromEffectRepeat(next).pipe(
+            Stream.takeUntil(({ type }) => type === "result"),
+          );
+        }),
+      ),
+    close: Effect.sync(() => {
+      isEnded = true;
+      wake();
+      session.close();
+    }),
+  };
+}

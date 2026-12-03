@@ -208,7 +208,16 @@ const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE assets ADD COLUMN name TEXT NOT NULL DEFAULT ''`;
   }),
-  "0010_compactions": Effect.gen(function* () {
+  "0010_campaign_covers": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE campaign_covers (
+        chat_id TEXT PRIMARY KEY REFERENCES chats (id) ON DELETE CASCADE,
+        asset_id TEXT NOT NULL REFERENCES assets (id) ON DELETE CASCADE
+      )
+    `;
+  }),
+  "0011_compactions": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`
       CREATE TABLE compactions (

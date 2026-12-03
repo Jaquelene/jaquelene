@@ -1,4 +1,4 @@
-import { MarkdownEditor, type MarkdownEditorHandle } from "@jaquelene/markdown/editor";
+import { embedOpener, MarkdownEditor, type MarkdownEditorHandle } from "@jaquelene/markdown/editor";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { type KeyboardEvent, useEffect, useRef } from "react";
 import { defaultDocumentName } from "#bridge/documents.ts";
@@ -11,12 +11,18 @@ import {
   type OpenDocument,
 } from "#renderer/documents/documents.ts";
 import { EditingDocumentId } from "#renderer/documents/editing-document-id.ts";
+import { imageEmbeds } from "#renderer/editor/image-embeds.tsx";
+import { ImageMenu } from "#renderer/editor/image-menu.tsx";
 import { documentLinkOpener, slashOpener } from "#renderer/editor/openers.ts";
 import { SlashMenu } from "#renderer/editor/slash-menu.tsx";
 import { SaveError } from "#renderer/save-error.tsx";
 import { useStore } from "#renderer/store.ts";
 
-const triggerMenus = { [documentLinkOpener]: DocumentLinkMenu, [slashOpener]: SlashMenu };
+const triggerMenus = {
+  [documentLinkOpener]: DocumentLinkMenu,
+  [slashOpener]: SlashMenu,
+  [embedOpener]: ImageMenu,
+};
 
 interface Props {
   openDocument: OpenDocument;
@@ -76,6 +82,7 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
               triggerMenus={triggerMenus}
               renderLink={renderDocumentChip}
               onFollowLink={followDocumentLink}
+              embedRenderer={imageEmbeds}
               defaultValue={text}
               onChange={(newText) => openDocument.set({ ...openDocument.get(), text: newText })}
             />

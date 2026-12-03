@@ -4,7 +4,7 @@ import { campaigns } from "#renderer/campaigns/campaigns.ts";
 import { loadChatStatistics } from "#renderer/statistics/chat-statistics.ts";
 import { StatisticsPage } from "#renderer/statistics/statistics-page.tsx";
 
-export const Route = createFileRoute("/campaigns/$campaignId_/statistics")({
+export const Route = createFileRoute("/_main/campaigns/$campaignId_/statistics")({
   staticData: { title: "Statistics" },
   preload: false,
   gcTime: 0,

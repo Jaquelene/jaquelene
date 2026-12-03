@@ -89,10 +89,13 @@ const layerHandlers = BackendRpcs.toLayer(
       AddAsset: ({ bytes, name }) => assets.add(bytes, name),
       ImportAssets: () => Effect.provideService(importAssets, Assets, assets),
       StartCampaign: ({ title, ...setup }) => campaigns.start(title, setup),
+      WatchCampaignCovers: () => campaignStore.covers,
+      SetCampaignCover: ({ chatId, assetId }) => campaigns.setCover(chatId, assetId),
       WatchCampaignDocuments: ({ chatId }) => campaignStore.documentChanges(chatId),
       GetCampaignDocument: ({ chatId, id }) => campaignStore.getDocument(chatId, id),
       SaveCampaignDocument: ({ chatId, ...document }) =>
         campaignStore.saveDocument(chatId, document),
+      AddCampaignDocument: ({ chatId, id }) => campaigns.addDocument(chatId, id),
       WatchChats: ({ kind }) => chats.changes(kind),
       WatchChat: ({ chatId }) => chats.watch(chatId),
       SendMessage: ({ chatId, ...message }) => chats.send(chatId, message),
@@ -104,7 +107,11 @@ const layerHandlers = BackendRpcs.toLayer(
       GetDraft: ({ chatId }) => draftStore.get(chatId),
       SaveDraft: ({ chatId, text }) => draftStore.save(chatId, text),
       StopReply: ({ chatId }) => chats.stop(chatId),
-      DeleteChats: ({ chatIds }) => chats.delete(chatIds),
+      DeleteChats: ({ chatIds }) =>
+        Effect.andThen(
+          chats.delete(chatIds),
+          Effect.forEach(chatIds, (chatId) => assets.setReferences(chatId, []), { discard: true }),
+        ),
       WatchCompactionSettings: () => compactionSettings.changes,
       SetCompactionSettings: ({ settings }) => compactionSettings.set(settings),
       WatchDocuments: () => documentStore.changes,

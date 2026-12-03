@@ -26,6 +26,7 @@ export function Root({ sidebar, className, ...props }: RootProps) {
   const sidebarId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const [headerActions, setHeaderActions] = useState<HTMLElement | null>(null);
+  const [sidebarContent, setSidebarContent] = useState<HTMLElement | null>(null);
   const width = clampSidebarWidth(sidebar.width);
   const style: CSSProperties & Record<typeof sidebarWidthProperty, string> = {
     [sidebarWidthProperty]: `${width}px`,
@@ -33,7 +34,16 @@ export function Root({ sidebar, className, ...props }: RootProps) {
 
   return (
     <ShellContext
-      value={{ ...sidebar, width, sidebarId, rootRef, headerActions, setHeaderActions }}
+      value={{
+        ...sidebar,
+        width,
+        sidebarId,
+        rootRef,
+        headerActions,
+        setHeaderActions,
+        sidebarContent,
+        setSidebarContent,
+      }}
     >
       <div
         {...props}
@@ -85,10 +95,22 @@ export function SidebarHeader({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
+export function SidebarContentSlot() {
+  const { setSidebarContent } = useShell();
+  return <div ref={setSidebarContent} className="flex min-h-0 flex-1 flex-col" />;
+}
+
 export function SidebarContent(
   props: Omit<ComponentProps<typeof ScrollArea>, "className" | "contentClassName">,
 ) {
-  return <ScrollArea {...props} className="flex-1" contentClassName="px-2 pb-2" />;
+  const { sidebarContent } = useShell();
+  return (
+    sidebarContent &&
+    createPortal(
+      <ScrollArea {...props} className="flex-1" contentClassName="px-2 pb-2" />,
+      sidebarContent,
+    )
+  );
 }
 
 export function SidebarFooter({ className, ...props }: ComponentProps<"div">) {
@@ -117,18 +139,6 @@ export function SidebarToggle({ onClick, ...props }: SidebarToggleProps) {
 
 export function Column({ className, ...props }: ComponentProps<"div">) {
   return <div {...props} className={cn("flex min-w-0 flex-1 flex-col", className)} />;
-}
-
-export function Footer({ className, ...props }: ComponentProps<"footer">) {
-  return (
-    <footer
-      {...props}
-      className={cn(
-        "window-drag flex h-11 shrink-0 items-center justify-end gap-1 px-2",
-        className,
-      )}
-    />
-  );
 }
 
 export function Panel({ className, ...props }: ComponentProps<"main">) {
