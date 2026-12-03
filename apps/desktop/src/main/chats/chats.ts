@@ -26,7 +26,7 @@ import { ChatContexts, type ChatTools } from "#main/chats/chat-contexts.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { createMessage } from "#main/chats/create-message.ts";
 import { makePendingReplies } from "#main/chats/pending-replies.ts";
-import { type CompactionRequest, Compactor, uncompacted } from "#main/compaction/compactor.ts";
+import { type CompactionRequest, Compactor } from "#main/compaction/compactor.ts";
 import {
   ChatProviders,
   getReplyResult,
@@ -207,8 +207,6 @@ export class Chats extends Context.Service<
       const prepareChange = (chatId: string) =>
         Effect.tap(findIdleChat(chatId), () => replies.save(chatId));
 
-      const keepsOwnContext = ({ provider }: ModelChoice) => providers[provider].kind === "session";
-
       const compactionRequest = Effect.fnUntraced(function* (
         { id: chatId, kind }: Chat,
         choice: ModelChoice,
@@ -267,15 +265,12 @@ export class Chats extends Context.Service<
         const { provider, model, effort } = choice;
         const request = yield* compactionRequest(chat, choice);
         const { tools } = request.context;
-        const managesContext = !keepsOwnContext(choice);
-        const compacted = managesContext
-          ? yield* compactor.prepare(request, (step) =>
-              showsCompactionInReply[chat.kind]
-                ? changeReply(chatId, (reply) => withCompaction(reply, step))
-                : Effect.void,
-            )
-          : uncompacted(request.history);
-        const recalled = managesContext ? yield* recaller.recall({ ...request, compacted }) : null;
+        const compacted = yield* compactor.prepare(request, (step) =>
+          showsCompactionInReply[chat.kind]
+            ? changeReply(chatId, (reply) => withCompaction(reply, step))
+            : Effect.void,
+        );
+        const recalled = yield* recaller.recall({ ...request, compacted });
         let messages = buildRequestMessages(request.context, compacted, recalled);
 
         const runTool = (chatTools: ChatTools, call: ToolCall) =>
@@ -435,19 +430,15 @@ export class Chats extends Context.Service<
           yield* publishActivity(chatId, "selectVersion");
         }, runExclusively),
         offerCompaction: (chatId, choice) =>
-          keepsOwnContext(choice)
-            ? Effect.succeed(null)
-            : findChat(chatId).pipe(
-                Effect.flatMap((chat) => compactionRequest(chat, choice)),
-                Effect.flatMap(compactor.offer),
-              ),
+          findChat(chatId).pipe(
+            Effect.flatMap((chat) => compactionRequest(chat, choice)),
+            Effect.flatMap(compactor.offer),
+          ),
         compact: (chatId, choice) =>
-          keepsOwnContext(choice)
-            ? Effect.succeed(null)
-            : findIdleChat(chatId).pipe(
-                Effect.flatMap((chat) => compactionRequest(chat, choice)),
-                Effect.flatMap(compactor.compact),
-              ),
+          findIdleChat(chatId).pipe(
+            Effect.flatMap((chat) => compactionRequest(chat, choice)),
+            Effect.flatMap(compactor.compact),
+          ),
         stop: (chatId) => FiberMap.remove(running, chatId).pipe(Semaphore.withPermit(lock)),
         delete: Effect.fnUntraced(function* (chatIds) {
           yield* Effect.forEach(chatIds, (chatId) => FiberMap.remove(running, chatId), {

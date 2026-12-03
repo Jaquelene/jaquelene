@@ -51,10 +51,6 @@ export interface CompactedHistory {
   readonly history: ReadonlyArray<ChatMessage>;
 }
 
-export function uncompacted(history: ReadonlyArray<ChatMessage>): CompactedHistory {
-  return { summary: null, history: history.filter(({ text }) => text !== "") };
-}
-
 function sizeOf(backgroundTokens: number, { summary, history }: CompactedHistory) {
   return backgroundTokens + countTokens(summary ?? "", ...history.map(({ text }) => text));
 }
@@ -106,7 +102,7 @@ export class Compactor extends Context.Service<
 
       const resume = Effect.fnUntraced(function* (
         chatId: string,
-        written: ReadonlyArray<ChatMessage>,
+        written: ChatMessage[],
       ): Effect.fn.Return<CompactedHistory> {
         const latest = yield* store.latest(chatId);
         const index = written.findIndex(({ id }) => id === latest?.throughId);
@@ -122,8 +118,11 @@ export class Compactor extends Context.Service<
         history,
       }: CompactionRequest) {
         const settings = yield* settingsStore.get;
-        const written = uncompacted(history);
-        const resumed = settings.enabled ? yield* resume(chatId, written.history) : written;
+        const enabled = settings.enabled && providers[choice.provider].kind === "stateless";
+        const written = history.filter(({ text }) => text !== "");
+        const resumed = enabled
+          ? yield* resume(chatId, written)
+          : { summary: null, history: written };
         const budget = makeBudget(
           yield* contextLengthOf(choice),
           settings.threshold,
@@ -131,7 +130,7 @@ export class Compactor extends Context.Service<
         );
         const backgroundTokens = countTokens(context.background);
         const plan = (force: boolean) =>
-          settings.enabled
+          enabled
             ? planCompaction(
                 budget,
                 backgroundTokens + countTokens(resumed.summary ?? ""),
@@ -139,7 +138,7 @@ export class Compactor extends Context.Service<
                 force,
               )
             : null;
-        const covered = written.history.length - resumed.history.length;
+        const covered = written.length - resumed.history.length;
         return { settings, resumed, budget, backgroundTokens, covered, plan };
       });
 
