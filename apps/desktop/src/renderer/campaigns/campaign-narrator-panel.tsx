@@ -13,17 +13,17 @@ interface Props {
 
 function useNarrator(narratorId: LiveValue<string | null>) {
   const selectedId = useStore(narratorId);
-  return useStore(documents)?.find(({ id }) => id === selectedId);
+  const allDocuments = useStore(documents) ?? [];
+  return { allDocuments, narrator: allDocuments.find(({ id }) => id === selectedId) };
 }
 
 export function CampaignNarratorSummary({ narratorId }: Props) {
-  const narrator = useNarrator(narratorId);
+  const { narrator } = useNarrator(narratorId);
   return narrator ? getDocumentName(narrator) : "None";
 }
 
 export function CampaignNarratorDetails({ campaignId, narratorId }: Props) {
-  const narrator = useNarrator(narratorId);
-  const allDocuments = useStore(documents) ?? [];
+  const { allDocuments, narrator } = useNarrator(narratorId);
 
   function select(newNarratorId: string | null) {
     callBackend((backend) =>

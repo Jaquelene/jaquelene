@@ -368,7 +368,10 @@ const migrations = Migrator.fromRecord({
         opening_id TEXT REFERENCES documents (id) ON DELETE SET NULL
       )
     `;
-    yield* sql`INSERT INTO new_campaign_setups SELECT * FROM campaign_setups`;
+    yield* sql`
+      INSERT INTO new_campaign_setups (id, world_id, pc_id, narrator_id, opening_id)
+      SELECT id, world_id, pc_id, narrator_id, opening_id FROM campaign_setups
+    `;
     yield* sql`DROP TABLE campaign_setups`;
     yield* sql`ALTER TABLE new_campaign_setups RENAME TO campaign_setups`;
     yield* sql`DROP TABLE narrators`;
