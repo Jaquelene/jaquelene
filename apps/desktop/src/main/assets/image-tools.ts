@@ -5,7 +5,9 @@ import { toolInputs } from "#bridge/steps.ts";
 import { Assets } from "#main/assets/assets.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { ChatProviders } from "#main/providers/chat-provider.ts";
+import { recordImageUsage } from "#main/providers/record-usage.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
+import { UsageStore } from "#main/usage/usage-store.ts";
 
 const cannotMakeImages =
   "This chat's model can't make images. Tell the user to choose a model that can.";
@@ -35,20 +37,29 @@ export const makeImageToolHandlers = Effect.gen(function* () {
   const assets = yield* Assets;
   const chatStore = yield* ChatStore;
   const providers = yield* ChatProviders;
+  const usageStore = yield* UsageStore;
 
   return ImageToolkit.of({
     GenerateImage: ({ name, prompt }) =>
       Effect.gen(function* () {
         const { chatId } = yield* ToolCaller;
-        const chat = (yield* chatStore.list).find(({ id }) => id === chatId);
-        const images = chat?.choice && providers[chat.choice.provider].images;
-        if (!chat?.choice || !images) return yield* Effect.fail(cannotMakeImages);
-        const { model } = chat.choice;
+        const head = yield* chatStore.findHead(chatId);
+        const choice = head?.choice;
+        const images = choice && providers[choice.provider].images;
+        if (!head?.lastMessageId || !choice || !images) {
+          return yield* Effect.fail(cannotMakeImages);
+        }
+        const { provider, model } = choice;
         if (!(yield* images.canGenerate(model))) return yield* Effect.fail(cannotMakeImages);
 
-        const image = yield* images.generate({ model, prompt }).pipe(
+        const target = { provider, model, chatId, messageId: head.lastMessageId };
+        const image = yield* recordImageUsage(
+          usageStore,
+          target,
+          images.generate({ model, prompt }),
+        ).pipe(
           Stream.filter((event) => event._tag === "Generated"),
-          Stream.runHead,
+          Stream.runLast,
         );
         if (Option.isNone(image)) return yield* Effect.fail(failures.Failed);
         const assetId = yield* assets.add(image.value.data, name);

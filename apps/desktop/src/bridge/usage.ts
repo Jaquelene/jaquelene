@@ -22,6 +22,9 @@ export const FailureReason = Schema.Literals([
 ]);
 export type FailureReason = typeof FailureReason.Type;
 
+export const UsageKind = Schema.Literals(["reply", "image"]);
+export type UsageKind = typeof UsageKind.Type;
+
 export const UsagePeriod = Schema.Struct({
   start: Schema.Number,
   inputTokens: Schema.NullOr(Schema.Number),
@@ -55,6 +58,7 @@ export type UsageSummary = typeof UsageSummary.Type;
 
 export const ReplyUsage = Schema.Struct({
   messageId: Schema.String,
+  kind: UsageKind,
   inputTokens: Schema.NullOr(Schema.Number),
   outputTokens: Schema.NullOr(Schema.Number),
   cost: Schema.NullOr(Schema.Number),

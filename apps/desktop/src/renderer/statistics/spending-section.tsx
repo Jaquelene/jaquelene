@@ -6,7 +6,9 @@ import { sum } from "#renderer/usage/sum.ts";
 
 export function SpendingSection({ usage }: { usage: ChatUsage }) {
   const replies = useStore(usage) ?? [];
-  const costs = replies.flatMap(({ cost }) => (cost === null ? [] : [cost]));
+  const costs = replies.flatMap(({ kind, cost }) =>
+    kind === "reply" && cost !== null ? [cost] : [],
+  );
   const averageCost = costs.length === 0 ? "–" : formatCost(sum(costs) / costs.length);
 
   return (
