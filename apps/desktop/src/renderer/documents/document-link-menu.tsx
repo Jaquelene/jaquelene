@@ -4,9 +4,9 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { insertLink, type Trigger } from "@jaquelene/markdown/editor";
 import { useContext, useState } from "react";
 import { defaultDocumentName, getDocumentName, getDocumentUrl } from "#bridge/documents.ts";
-import { type Choice, TriggerMenu } from "#renderer/editor/trigger-menu.tsx";
-import { EditingDocumentId } from "#renderer/documents/editing-document-id.ts";
 import { createDocument, documents } from "#renderer/documents/documents.ts";
+import { EditingDocumentId } from "#renderer/documents/editing-document-id.ts";
+import { type Choice, TriggerMenu } from "#renderer/editor/trigger-menu.tsx";
 import { search } from "#renderer/search.ts";
 import { useStore } from "#renderer/store.ts";
 

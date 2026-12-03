@@ -2,12 +2,12 @@ import { MarkdownEditor, type MarkdownEditorHandle } from "@jaquelene/markdown/e
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { type KeyboardEvent, useRef } from "react";
 import { defaultDocumentName } from "#bridge/documents.ts";
+import { DocumentLinkMenu } from "#renderer/documents/document-link-menu.tsx";
+import { renderDocumentChip, useFollowDocumentLink } from "#renderer/documents/document-link.tsx";
+import type { OpenDocument } from "#renderer/documents/documents.ts";
+import { EditingDocumentId } from "#renderer/documents/editing-document-id.ts";
 import { documentLinkOpener, slashOpener } from "#renderer/editor/openers.ts";
 import { SlashMenu } from "#renderer/editor/slash-menu.tsx";
-import { EditingDocumentId } from "#renderer/documents/editing-document-id.ts";
-import { renderDocumentChip, useFollowDocumentLink } from "#renderer/documents/document-link.tsx";
-import { DocumentLinkMenu } from "#renderer/documents/document-link-menu.tsx";
-import type { OpenDocument } from "#renderer/documents/documents.ts";
 import { SaveError } from "#renderer/save-error.tsx";
 import { useStore } from "#renderer/store.ts";
 

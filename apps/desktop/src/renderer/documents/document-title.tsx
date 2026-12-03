@@ -1,8 +1,8 @@
-import { ItemTitle } from "#renderer/items/item-title.tsx";
-import { deleteDocumentsPrompt } from "#renderer/documents/delete-documents-dialog.tsx";
 import { defaultDocumentName, getDocumentName } from "#bridge/documents.ts";
+import { deleteDocumentsPrompt } from "#renderer/documents/delete-documents-dialog.tsx";
 import { documents } from "#renderer/documents/documents.ts";
 import { useOpenDocumentId } from "#renderer/documents/use-open-document-id.ts";
+import { ItemTitle } from "#renderer/items/item-title.tsx";
 import { useStore } from "#renderer/store.ts";
 
 export function DocumentTitle() {

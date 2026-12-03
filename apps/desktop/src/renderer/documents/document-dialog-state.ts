@@ -1,6 +1,6 @@
 import { toasts } from "@jaquelene/ui/toast";
-import type { FinalFocus } from "#renderer/final-focus.ts";
 import { loadDocument, type OpenDocument } from "#renderer/documents/documents.ts";
+import type { FinalFocus } from "#renderer/final-focus.ts";
 import { createStore } from "#renderer/store.ts";
 
 interface DocumentDialogState {

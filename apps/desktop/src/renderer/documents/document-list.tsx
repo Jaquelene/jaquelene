@@ -1,10 +1,10 @@
 import { linkOptions } from "@tanstack/react-router";
 import type { RefObject } from "react";
-import { SelectableList } from "#renderer/items/selectable-list.tsx";
-import { deleteDocumentsPrompt } from "#renderer/documents/delete-documents-dialog.tsx";
 import { getDocumentName } from "#bridge/documents.ts";
+import { deleteDocumentsPrompt } from "#renderer/documents/delete-documents-dialog.tsx";
 import { documents } from "#renderer/documents/documents.ts";
 import { useOpenDocumentId } from "#renderer/documents/use-open-document-id.ts";
+import { SelectableList } from "#renderer/items/selectable-list.tsx";
 import { useStore } from "#renderer/store.ts";
 
 const { compare } = new Intl.Collator(undefined, { numeric: true });

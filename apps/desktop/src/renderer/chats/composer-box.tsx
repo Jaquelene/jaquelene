@@ -1,9 +1,9 @@
 import { MarkdownEditor, type MarkdownEditorHandle } from "@jaquelene/markdown/editor";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { type ReactNode, type RefObject, type SubmitEvent, useEffect, useState } from "react";
-import { documentLinkOpener } from "#renderer/editor/openers.ts";
 import { DocumentLinkMenu } from "#renderer/documents/document-link-menu.tsx";
 import { renderDocumentChip, useFollowDocumentLink } from "#renderer/documents/document-link.tsx";
+import { documentLinkOpener } from "#renderer/editor/openers.ts";
 import type { Store } from "#renderer/store.ts";
 
 const triggerMenus = { [documentLinkOpener]: DocumentLinkMenu };

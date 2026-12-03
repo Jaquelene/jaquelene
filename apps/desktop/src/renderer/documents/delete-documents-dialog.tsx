@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
-import { LinkingDocumentsWarning } from "#renderer/documents/linking-documents-warning.tsx";
 import { closeDocumentDialog } from "#renderer/documents/document-dialog-state.ts";
 import { deleteDocuments } from "#renderer/documents/documents.ts";
+import { LinkingDocumentsWarning } from "#renderer/documents/linking-documents-warning.tsx";
 import { useOpenDocumentId } from "#renderer/documents/use-open-document-id.ts";
 import { DeleteDialog } from "#renderer/items/delete-dialog.tsx";
 import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";

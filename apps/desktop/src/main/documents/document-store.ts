@@ -1,10 +1,10 @@
 import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { SqlClient, type SqlError, SqlSchema } from "effect/sql";
 import {
-  findLinkedDocumentIds,
   Document,
   documentUrlPrefix,
   DocumentSummary,
+  findLinkedDocumentIds,
 } from "#bridge/documents.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";

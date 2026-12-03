@@ -2,7 +2,7 @@ import Note01Icon from "@hugeicons-pro/core-stroke-rounded/Note01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CommandList } from "@jaquelene/ui/command-list";
 import { useState } from "react";
-import { getDocumentName, type DocumentSummary } from "#bridge/documents.ts";
+import { type DocumentSummary, getDocumentName } from "#bridge/documents.ts";
 import { search } from "#renderer/search.ts";
 
 interface Props {

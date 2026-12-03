@@ -7,17 +7,17 @@ import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { getDocumentName } from "#bridge/documents.ts";
-import type { FinalFocus } from "#renderer/final-focus.ts";
-import { ItemTitle } from "#renderer/items/item-title.tsx";
 import { deleteDocumentsPrompt } from "#renderer/documents/delete-documents-dialog.tsx";
+import { DocumentDetails } from "#renderer/documents/document-details.tsx";
 import {
   closeDocumentDialog,
   documentDialog,
   openDocumentDialog,
 } from "#renderer/documents/document-dialog-state.ts";
-import { DocumentDetails } from "#renderer/documents/document-details.tsx";
 import { DocumentEditor } from "#renderer/documents/document-editor.tsx";
 import { documents, type OpenDocument } from "#renderer/documents/documents.ts";
+import type { FinalFocus } from "#renderer/final-focus.ts";
+import { ItemTitle } from "#renderer/items/item-title.tsx";
 import { SidePanelPopover } from "#renderer/side-panel/side-panel-popover.tsx";
 import { useStore } from "#renderer/store.ts";
 
