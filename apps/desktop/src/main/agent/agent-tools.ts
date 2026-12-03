@@ -67,8 +67,9 @@ function describe({ id, name, arguments: json }: ToolCall, startedAt: number): T
 
 function statusOf(result: unknown, failed: boolean): FinishedStatus {
   if (failed) return "failed";
-  const declined = typeof result === "object" && result !== null && "applied" in result;
-  return declined && result.applied === false ? "declined" : "done";
+  const outcome =
+    typeof result === "object" && result !== null && "outcome" in result && result.outcome;
+  return outcome === "declined" || outcome === "blocked" ? outcome : "done";
 }
 
 function toOutput(encoded: unknown) {

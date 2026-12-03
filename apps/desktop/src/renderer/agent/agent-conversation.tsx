@@ -88,7 +88,8 @@ function AgentComposer({ composer, chatId, isReplying, onStart }: ComposerProps)
   const viewed = useViewedContext();
   const [dismissedKey, setDismissedKey] = useState<string>();
   const shared = viewed?.key === dismissedKey ? undefined : viewed;
-  const approval = useStore(approvals)?.find((pending) => pending.chatId === chatId);
+  const waiting = useStore(approvals)?.filter((pending) => pending.chatId === chatId) ?? [];
+  const [approval] = waiting;
 
   return (
     <MessageComposer.Root
@@ -107,21 +108,19 @@ function AgentComposer({ composer, chatId, isReplying, onStart }: ComposerProps)
           : undefined
       }
     >
-      {approval ? (
-        <Composer.Tray>
-          <ApprovalCard key={approval.id} approval={approval} />
-        </Composer.Tray>
-      ) : (
-        shared && (
-          <Composer.Tray>
+      <Composer.Tray contentKey={approval?.id ?? shared?.key ?? null}>
+        {approval ? (
+          <ApprovalCard approval={approval} others={waiting.length - 1} />
+        ) : (
+          shared && (
             <ContextChip
               context={shared.context}
               name={shared.name}
               onRemove={() => setDismissedKey(shared.key)}
             />
-          </Composer.Tray>
-        )
-      )}
+          )
+        )}
+      </Composer.Tray>
       <Composer.Form>
         <MessageComposer.Editor autoFocus />
         <Composer.Actions>

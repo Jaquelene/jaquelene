@@ -13,7 +13,7 @@ export const toolInputs = {
   SearchCampaign: { id: Schema.String, query: Schema.String },
 } satisfies Record<string, Schema.Struct.Fields>;
 
-export const StepStatus = Schema.Literals(["running", "done", "failed", "declined"]);
+export const StepStatus = Schema.Literals(["running", "done", "failed", "declined", "blocked"]);
 export type StepStatus = typeof StepStatus.Type;
 
 const progress = {

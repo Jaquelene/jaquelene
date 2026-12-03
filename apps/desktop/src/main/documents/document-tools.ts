@@ -11,11 +11,13 @@ import { cutText } from "#main/tools/tool-text.ts";
 
 const notFound = "No document has this id.";
 
+const ChangeOutcome = Schema.Literals(["applied", "declined", "blocked"]);
+
 const EditDocument = Tool.make("EditDocument", {
   description:
-    "Propose an edit to a document as exact find-and-replace pairs. Each find must match the current text exactly once, so include enough surrounding text. The user reviews the change and allows it or not; applied tells which.",
+    "Propose an edit to a document as exact find-and-replace pairs. Each find must match the current text exactly once, so include enough surrounding text. outcome tells whether it was applied, declined by the user, or blocked because changes are turned off; when blocked, tell the user what you would change instead.",
   parameters: Schema.Struct(toolInputs.EditDocument),
-  success: Schema.Struct({ applied: Schema.Boolean }),
+  success: Schema.Struct({ outcome: ChangeOutcome }),
   failure: Schema.String,
   failureMode: "return",
   dependencies: [ToolCaller],
@@ -23,16 +25,20 @@ const EditDocument = Tool.make("EditDocument", {
 
 const CreateDocument = Tool.make("CreateDocument", {
   description:
-    "Propose a new document with a name and Markdown text. The user reviews it and allows it or not; applied tells which, and id is the new document's id when it was created.",
+    "Propose a new document with a name and Markdown text. outcome tells whether it was applied, declined by the user, or blocked because changes are turned off; id is the new document's id when it was applied.",
   parameters: Schema.Struct(toolInputs.CreateDocument),
-  success: Schema.Struct({ applied: Schema.Boolean, id: Schema.NullOr(Schema.String) }),
+  success: Schema.Struct({ outcome: ChangeOutcome, id: Schema.NullOr(Schema.String) }),
   failure: Schema.String,
   failureMode: "return",
   dependencies: [ToolCaller],
 });
 
+const outcomeNames = { Applied: "applied", Declined: "declined", Blocked: "blocked" } as const;
+
 function settle(outcome: ApprovalOutcome) {
-  return outcome._tag === "Failed" ? Effect.fail(outcome.message) : Effect.succeed(outcome);
+  return outcome._tag === "Failed"
+    ? Effect.fail(outcome.message)
+    : Effect.succeed(outcomeNames[outcome._tag]);
 }
 
 const SearchDocuments = Tool.make("SearchDocuments", {
@@ -103,7 +109,7 @@ export const makeDocumentToolHandlers = Effect.gen(function* () {
           },
           editLatest(id, edits),
         );
-        return { applied: (yield* settle(outcome))._tag === "Applied" };
+        return { outcome: yield* settle(outcome) };
       }),
     CreateDocument: ({ name, text }) =>
       Effect.gen(function* () {
@@ -114,8 +120,8 @@ export const makeDocumentToolHandlers = Effect.gen(function* () {
           { _tag: "CreateDocument", name, text },
           Effect.as(store.create(document), document),
         );
-        const applied = (yield* settle(outcome))._tag === "Applied";
-        return { applied, id: applied ? document.id : null };
+        const settled = yield* settle(outcome);
+        return { outcome: settled, id: settled === "applied" ? document.id : null };
       }),
   });
 });
