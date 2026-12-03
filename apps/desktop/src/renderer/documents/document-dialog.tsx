@@ -15,7 +15,7 @@ import {
   openDocumentDialog,
 } from "#renderer/documents/document-dialog-state.ts";
 import { DocumentEditor } from "#renderer/documents/document-editor.tsx";
-import { documents, type OpenDocument } from "#renderer/documents/documents.ts";
+import { documentLink, documents, type OpenDocument } from "#renderer/documents/documents.ts";
 import type { FinalFocus } from "#renderer/final-focus.ts";
 import { ItemTitle } from "#renderer/items/item-title.tsx";
 import { SidePanelPopover } from "#renderer/side-panel/side-panel-popover.tsx";
@@ -79,12 +79,7 @@ function DocumentDialogContent({ openDocument, previousId, finalFocus }: Content
         {isCreated && (
           <TooltipButton
             label="Open in Library"
-            onClick={() =>
-              void navigate({
-                to: "/library/documents/$documentId",
-                params: { documentId: document.id },
-              })
-            }
+            onClick={() => void navigate(documentLink(document.id))}
           >
             <HugeiconsIcon icon={BookOpen01Icon} />
           </TooltipButton>

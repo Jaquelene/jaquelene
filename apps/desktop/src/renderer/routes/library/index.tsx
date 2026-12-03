@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { findRememberedItem } from "#renderer/app-shell/section-pages.ts";
-import { loadDocumentSummaries } from "#renderer/documents/documents.ts";
+import { documentLink, loadDocumentSummaries } from "#renderer/documents/documents.ts";
 import { NoDocuments } from "#renderer/documents/no-documents.tsx";
 
 export const Route = createFileRoute("/library/")({
@@ -13,11 +13,7 @@ export const Route = createFileRoute("/library/")({
       findRememberedItem("/library", summaries, ({ id }) => `/library/documents/${id}`) ??
       summaries[0];
     if (!document) return;
-    throw redirect({
-      to: "/library/documents/$documentId",
-      params: { documentId: document.id },
-      replace: true,
-    });
+    throw redirect({ ...documentLink(document.id), replace: true });
   },
   component: NoDocuments,
 });
