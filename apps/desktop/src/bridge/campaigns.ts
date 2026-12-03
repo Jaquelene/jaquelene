@@ -12,14 +12,14 @@ export const CampaignSetup = Schema.Struct({
 export type CampaignSetup = typeof CampaignSetup.Type;
 export type CampaignSlot = keyof CampaignSetup;
 
-export const CampaignDocumentRole = Schema.Literals(["world", "pc", "linked"]);
-export type CampaignDocumentRole = typeof CampaignDocumentRole.Type;
+export const KnowledgeRole = Schema.Literals(["world", "pc", "linked"]);
+export type KnowledgeRole = typeof KnowledgeRole.Type;
 
-export const CampaignDocumentSummary = Schema.Struct({
+export const KnowledgeDocumentSummary = Schema.Struct({
   ...DocumentSummary.fields,
-  role: CampaignDocumentRole,
+  role: KnowledgeRole,
 });
-export type CampaignDocumentSummary = typeof CampaignDocumentSummary.Type;
+export type KnowledgeDocumentSummary = typeof KnowledgeDocumentSummary.Type;
 
 export const CampaignCovers = Schema.Record(Schema.String, Schema.String);
 export type CampaignCovers = typeof CampaignCovers.Type;
@@ -34,17 +34,17 @@ export class CampaignRpcs extends RpcGroup.make(
     payload: { ...CampaignSetup.fields, title: Schema.NonEmptyString },
     success: Chat,
   }),
-  Rpc.make("WatchCampaignDocuments", {
+  Rpc.make("WatchCampaignKnowledge", {
     payload: { chatId: Schema.String },
-    success: Schema.Array(CampaignDocumentSummary),
+    success: Schema.Array(KnowledgeDocumentSummary),
     stream: true,
   }),
-  Rpc.make("GetCampaignDocument", {
+  Rpc.make("GetKnowledgeDocument", {
     payload: { chatId: Schema.String, id: Schema.String },
     success: Schema.NullOr(Document),
   }),
-  Rpc.make("SaveCampaignDocument", { payload: { chatId: Schema.String, ...Document.fields } }),
-  Rpc.make("AddCampaignDocument", { payload: { chatId: Schema.String, id: Schema.String } }),
+  Rpc.make("SaveKnowledgeDocument", { payload: { chatId: Schema.String, ...Document.fields } }),
+  Rpc.make("AddKnowledgeDocument", { payload: { chatId: Schema.String, id: Schema.String } }),
   Rpc.make("WatchCampaignNarrator", {
     payload: { chatId: Schema.String },
     success: Schema.NullOr(Schema.String),

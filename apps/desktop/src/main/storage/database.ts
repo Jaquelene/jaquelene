@@ -376,6 +376,16 @@ const migrations = Migrator.fromRecord({
     yield* sql`ALTER TABLE new_campaign_setups RENAME TO campaign_setups`;
     yield* sql`DROP TABLE narrators`;
   }),
+  "0019_knowledge_and_attachments": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE campaign_documents RENAME TO campaign_knowledge`;
+    yield* sql`ALTER TABLE agent_context RENAME TO agent_attachments`;
+    yield* sql`ALTER TABLE agent_attachments RENAME COLUMN context TO attachment`;
+    yield* sql`
+      UPDATE agent_attachments SET attachment = json_set(attachment, '$._tag', 'KnowledgeDocument')
+      WHERE json_extract(attachment, '$._tag') = 'CampaignDocument'
+    `;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

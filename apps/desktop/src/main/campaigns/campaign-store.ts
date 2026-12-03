@@ -2,40 +2,40 @@ import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect"
 import { SqlClient, SqlSchema } from "effect/sql";
 import {
   CampaignCovers,
-  CampaignDocumentRole,
-  CampaignDocumentSummary,
   CampaignSetup,
+  KnowledgeDocumentSummary,
+  KnowledgeRole,
 } from "#bridge/campaigns.ts";
 import { Document } from "#bridge/documents.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
-export const CampaignDocument = Schema.Struct({
+export const KnowledgeDocument = Schema.Struct({
   ...Document.fields,
-  role: CampaignDocumentRole,
+  role: KnowledgeRole,
 });
-export type CampaignDocument = typeof CampaignDocument.Type;
+export type KnowledgeDocument = typeof KnowledgeDocument.Type;
 
 export class CampaignStore extends Context.Service<
   CampaignStore,
   {
     readonly setups: Effect.Effect<ReadonlyArray<CampaignSetup>>;
-    readonly documents: (chatId: string) => Effect.Effect<ReadonlyArray<CampaignDocument>>;
-    readonly documentChanges: (
+    readonly knowledge: (chatId: string) => Effect.Effect<ReadonlyArray<KnowledgeDocument>>;
+    readonly knowledgeChanges: (
       chatId: string,
-    ) => Stream.Stream<ReadonlyArray<CampaignDocumentSummary>>;
-    readonly documentSummaries: (
+    ) => Stream.Stream<ReadonlyArray<KnowledgeDocumentSummary>>;
+    readonly knowledgeSummaries: (
       chatId: string,
-    ) => Effect.Effect<ReadonlyArray<CampaignDocumentSummary>>;
-    readonly getDocument: (chatId: string, id: string) => Effect.Effect<Document | null>;
-    readonly addDocuments: (
+    ) => Effect.Effect<ReadonlyArray<KnowledgeDocumentSummary>>;
+    readonly getKnowledgeDocument: (chatId: string, id: string) => Effect.Effect<Document | null>;
+    readonly addKnowledge: (
       chatId: string,
-      documents: ReadonlyArray<CampaignDocument>,
+      documents: ReadonlyArray<KnowledgeDocument>,
     ) => Effect.Effect<void>;
-    readonly saveDocument: (chatId: string, document: Document) => Effect.Effect<void>;
+    readonly saveKnowledgeDocument: (chatId: string, document: Document) => Effect.Effect<void>;
     readonly create: (
       chatId: string,
       setup: CampaignSetup,
-      documents: ReadonlyArray<CampaignDocument>,
+      documents: ReadonlyArray<KnowledgeDocument>,
     ) => Effect.Effect<void>;
     readonly narrator: (chatId: string) => Effect.Effect<Document | null>;
     readonly narratorChanges: (chatId: string) => Stream.Stream<string | null>;
@@ -51,7 +51,7 @@ export class CampaignStore extends Context.Service<
   static readonly layer = Layer.effect(CampaignStore)(
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
-      const documentCount = yield* SubscriptionRef.make(0);
+      const knowledgeCount = yield* SubscriptionRef.make(0);
       const coverCount = yield* SubscriptionRef.make(0);
       const narratorCount = yield* SubscriptionRef.make(0);
 
@@ -71,23 +71,23 @@ export class CampaignStore extends Context.Service<
         `,
       });
 
-      const findDocuments = SqlSchema.findAll({
+      const findKnowledge = SqlSchema.findAll({
         Request: Schema.String,
-        Result: CampaignDocument,
+        Result: KnowledgeDocument,
         execute: (chatId) => sql`
           SELECT document_id AS id, name, text, role
-          FROM campaign_documents
+          FROM campaign_knowledge
           WHERE chat_id = ${chatId}
           ORDER BY position
         `,
       });
 
-      const findDocument = SqlSchema.findAll({
+      const findKnowledgeDocument = SqlSchema.findAll({
         Request: Schema.Struct({ chatId: Schema.String, id: Schema.String }),
         Result: Document,
         execute: ({ chatId, id }) => sql`
           SELECT document_id AS id, name, text
-          FROM campaign_documents
+          FROM campaign_knowledge
           WHERE chat_id = ${chatId} AND document_id = ${id}
         `,
       });
@@ -120,12 +120,12 @@ export class CampaignStore extends Context.Service<
         `,
       });
 
-      const findSummaries = SqlSchema.findAll({
+      const findKnowledgeSummaries = SqlSchema.findAll({
         Request: Schema.String,
-        Result: CampaignDocumentSummary,
+        Result: KnowledgeDocumentSummary,
         execute: (chatId) => sql`
           SELECT document_id AS id, name, role
-          FROM campaign_documents
+          FROM campaign_knowledge
           WHERE chat_id = ${chatId}
           ORDER BY position
         `,
@@ -133,7 +133,7 @@ export class CampaignStore extends Context.Service<
 
       const announce = (counter: SubscriptionRef.SubscriptionRef<number>) =>
         SubscriptionRef.update(counter, (count) => count + 1);
-      const documentSummaries = (chatId: string) => runQuery(findSummaries(chatId));
+      const knowledgeSummaries = (chatId: string) => runQuery(findKnowledgeSummaries(chatId));
 
       const writeNarrator = (chatId: string, narratorId: string | null) =>
         narratorId === null
@@ -143,13 +143,13 @@ export class CampaignStore extends Context.Service<
               ON CONFLICT (chat_id) DO UPDATE SET narrator_id = excluded.narrator_id
             `;
 
-      const appendDocuments = (chatId: string, documents: ReadonlyArray<CampaignDocument>) =>
+      const appendKnowledge = (chatId: string, documents: ReadonlyArray<KnowledgeDocument>) =>
         Effect.forEach(
           documents,
           ({ id, name, text, role }) => sql`
-            INSERT INTO campaign_documents (chat_id, document_id, position, role, name, text)
+            INSERT INTO campaign_knowledge (chat_id, document_id, position, role, name, text)
             SELECT ${chatId}, ${id}, COALESCE(MAX(position) + 1, 0), ${role}, ${name}, ${text}
-            FROM campaign_documents
+            FROM campaign_knowledge
             WHERE chat_id = ${chatId}
             ON CONFLICT DO NOTHING
           `,
@@ -193,31 +193,31 @@ export class CampaignStore extends Context.Service<
             runQuery,
           ),
         setups: runQuery(findSetups(undefined)),
-        documents: (chatId) => runQuery(findDocuments(chatId)),
-        documentSummaries,
-        documentChanges: (chatId) =>
-          SubscriptionRef.changes(documentCount).pipe(
-            Stream.mapEffect(() => documentSummaries(chatId)),
+        knowledge: (chatId) => runQuery(findKnowledge(chatId)),
+        knowledgeSummaries,
+        knowledgeChanges: (chatId) =>
+          SubscriptionRef.changes(knowledgeCount).pipe(
+            Stream.mapEffect(() => knowledgeSummaries(chatId)),
             Stream.changes,
           ),
-        getDocument: (chatId, id) =>
-          findDocument({ chatId, id }).pipe(
+        getKnowledgeDocument: (chatId, id) =>
+          findKnowledgeDocument({ chatId, id }).pipe(
             Effect.map(([document]) => document ?? null),
             runQuery,
           ),
-        saveDocument: (chatId, { id, name, text }) =>
+        saveKnowledgeDocument: (chatId, { id, name, text }) =>
           sql`
-            UPDATE campaign_documents SET name = ${name}, text = ${text}
+            UPDATE campaign_knowledge SET name = ${name}, text = ${text}
             WHERE chat_id = ${chatId} AND document_id = ${id}
-          `.pipe(Effect.andThen(announce(documentCount)), runQuery),
-        addDocuments: (chatId, documents) =>
-          appendDocuments(chatId, documents).pipe(
-            Effect.andThen(announce(documentCount)),
+          `.pipe(Effect.andThen(announce(knowledgeCount)), runQuery),
+        addKnowledge: (chatId, documents) =>
+          appendKnowledge(chatId, documents).pipe(
+            Effect.andThen(announce(knowledgeCount)),
             sql.withTransaction,
             runQuery,
           ),
         create: (chatId, setup, documents) =>
-          appendDocuments(chatId, documents).pipe(
+          appendKnowledge(chatId, documents).pipe(
             Effect.andThen(sql`INSERT INTO campaign_setups ${sql.insert(setup)}`),
             Effect.andThen(writeNarrator(chatId, setup.narratorId)),
             sql.withTransaction,

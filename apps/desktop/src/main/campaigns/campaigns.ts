@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { Context, Effect, Layer, Struct } from "effect";
 import { SqlClient } from "effect/sql";
-import type { CampaignDocumentRole, CampaignSetup, CampaignSlot } from "#bridge/campaigns.ts";
+import type { CampaignSetup, CampaignSlot, KnowledgeRole } from "#bridge/campaigns.ts";
 import type { Chat } from "#bridge/chats.ts";
 import { createDocumentLinkReplacer } from "#bridge/documents.ts";
-import { type CampaignDocument, CampaignStore } from "#main/campaigns/campaign-store.ts";
+import { CampaignStore, type KnowledgeDocument } from "#main/campaigns/campaign-store.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { Chats } from "#main/chats/chats.ts";
 import { createMessage } from "#main/chats/create-message.ts";
@@ -15,11 +15,11 @@ const slotRoles = {
   worldId: "world",
   pcId: "pc",
   openingId: null,
-} satisfies Record<Exclude<CampaignSlot, "narratorId">, CampaignDocumentRole | null>;
+} satisfies Record<Exclude<CampaignSlot, "narratorId">, KnowledgeRole | null>;
 
 const slots = Struct.keys(slotRoles);
 
-function getRole(id: string, setup: CampaignSetup): CampaignDocumentRole {
+function getRole(id: string, setup: CampaignSetup): KnowledgeRole {
   const slot = slots.find((key) => setup[key] === id);
   return (slot && slotRoles[slot]) ?? "linked";
 }
@@ -41,10 +41,10 @@ export class Campaigns extends Context.Service<
 
       return Campaigns.of({
         addDocument: Effect.fnUntraced(function* (chatId, documentId) {
-          const presentIds = (yield* campaignStore.documentSummaries(chatId)).map(({ id }) => id);
+          const presentIds = (yield* campaignStore.knowledgeSummaries(chatId)).map(({ id }) => id);
           const newDocuments = yield* documentStore.followLinks([documentId], presentIds);
           if (newDocuments.length === 0) return;
-          yield* campaignStore.addDocuments(
+          yield* campaignStore.addKnowledge(
             chatId,
             newDocuments.map((document) => ({ ...document, role: "linked" })),
           );
@@ -64,7 +64,7 @@ export class Campaigns extends Context.Service<
           ).trim();
           const documents = included
             .filter((document) => document !== openingDocument)
-            .map((document): CampaignDocument => ({
+            .map((document): KnowledgeDocument => ({
               ...document,
               role: getRole(document.id, setup),
             }));

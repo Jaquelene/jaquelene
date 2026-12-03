@@ -22,8 +22,8 @@ import {
   type ThoughtStep,
   type ToolStep,
 } from "#bridge/steps.ts";
-import { getCampaignDocuments } from "#renderer/campaigns/campaign-document-source.ts";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
+import { getCampaignKnowledge } from "#renderer/campaigns/knowledge-source.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
 import { documents } from "#renderer/documents/documents.ts";
@@ -152,8 +152,8 @@ function lookOf(step: ActionStep, names: Names): Look {
   }
 }
 
-function CampaignDocumentName({ id, campaignId }: { id: string; campaignId: string }) {
-  const copies = useStore(getCampaignDocuments(campaignId));
+function KnowledgeDocumentName({ id, campaignId }: { id: string; campaignId: string }) {
+  const copies = useStore(getCampaignKnowledge(campaignId));
   const campaign = useStore(campaigns)?.find((known) => known.id === campaignId);
   if (!campaign) return "a document in a deleted campaign";
   const copy = copies?.find((known) => known.id === id);
@@ -166,7 +166,8 @@ function useNames(): Names {
   const campaignList = useStore(campaigns);
   return {
     document: (id, campaignId) => {
-      if (campaignId !== undefined) return <CampaignDocumentName id={id} campaignId={campaignId} />;
+      if (campaignId !== undefined)
+        return <KnowledgeDocumentName id={id} campaignId={campaignId} />;
       const document = documentList?.find((known) => known.id === id);
       return document ? getDocumentName(document) : "a deleted document";
     },

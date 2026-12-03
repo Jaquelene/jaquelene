@@ -12,7 +12,7 @@ import { cutText } from "#main/tools/tool-text.ts";
 
 const notFound = "No document has this id.";
 const campaignScope =
-  "Pass campaignId to work on that campaign's own copy of a document instead of the library's; ReadCampaign lists a campaign's documents.";
+  "Pass campaignId to work on that campaign's knowledge, its own copy of a document, instead of the library's; ReadCampaign lists a campaign's knowledge.";
 
 const ChangeOutcome = Schema.Literals(["applied", "declined", "blocked"]);
 
@@ -81,8 +81,8 @@ export const makeDocumentToolHandlers = Effect.gen(function* () {
       ? { campaignId: null, get: store.get, save: store.save }
       : {
           campaignId,
-          get: (id) => campaignStore.getDocument(campaignId, id),
-          save: (document) => campaignStore.saveDocument(campaignId, document),
+          get: (id) => campaignStore.getKnowledgeDocument(campaignId, id),
+          save: (document) => campaignStore.saveKnowledgeDocument(campaignId, document),
         };
 
   const editLatest = (

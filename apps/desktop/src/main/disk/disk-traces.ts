@@ -24,7 +24,7 @@ const crashReportPattern = /^Jaquelene( Helper.*)?[-_]/;
 const measureInterval = "10 seconds";
 
 const tableKinds: Record<string, DiskTraceKind | "chats"> = {
-  agent_context: "agent",
+  agent_attachments: "agent",
   assets: "images",
   chats: "chats",
   messages: "chats",
@@ -37,7 +37,7 @@ const tableKinds: Record<string, DiskTraceKind | "chats"> = {
   message_search_docsize: "chats",
   message_search_idx: "chats",
   drafts: "campaigns",
-  campaign_documents: "campaigns",
+  campaign_knowledge: "campaigns",
   campaign_setups: "campaigns",
   campaign_covers: "campaigns",
   campaign_narrators: "campaigns",

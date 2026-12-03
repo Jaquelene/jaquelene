@@ -89,7 +89,7 @@ const layerHandlers = BackendRpcs.toLayer(
       WatchProviders: () => watchProviders(chatProviders),
       GetCampaignSetups: () => campaignStore.setups,
       SendAgentMessage: ({ chatId, ...message }) => agent.send(chatId, message),
-      WatchAgentThreads: ({ context }) => agent.threads(context),
+      WatchAgentThreads: ({ attachment }) => agent.threads(attachment),
       WatchApprovals: () => approvals.changes,
       AnswerApproval: ({ id, allow }) => approvals.answer(id, allow),
       WatchAppliedChanges: () => approvals.applied,
@@ -107,11 +107,11 @@ const layerHandlers = BackendRpcs.toLayer(
       StartCampaign: ({ title, ...setup }) => campaigns.start(title, setup),
       WatchCampaignCovers: () => campaignStore.covers,
       SetCampaignCover: ({ chatId, assetId }) => campaignStore.setCover(chatId, assetId),
-      WatchCampaignDocuments: ({ chatId }) => campaignStore.documentChanges(chatId),
-      GetCampaignDocument: ({ chatId, id }) => campaignStore.getDocument(chatId, id),
-      SaveCampaignDocument: ({ chatId, ...document }) =>
-        campaignStore.saveDocument(chatId, document),
-      AddCampaignDocument: ({ chatId, id }) => campaigns.addDocument(chatId, id),
+      WatchCampaignKnowledge: ({ chatId }) => campaignStore.knowledgeChanges(chatId),
+      GetKnowledgeDocument: ({ chatId, id }) => campaignStore.getKnowledgeDocument(chatId, id),
+      SaveKnowledgeDocument: ({ chatId, ...document }) =>
+        campaignStore.saveKnowledgeDocument(chatId, document),
+      AddKnowledgeDocument: ({ chatId, id }) => campaigns.addDocument(chatId, id),
       WatchCampaignNarrator: ({ chatId }) => campaignStore.narratorChanges(chatId),
       SetCampaignNarrator: ({ chatId, narratorId }) =>
         campaignStore.setNarrator(chatId, narratorId),
