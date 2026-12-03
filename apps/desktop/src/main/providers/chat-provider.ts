@@ -102,11 +102,9 @@ export function getReplyResult(exit: Exit.Exit<unknown, unknown>): ReplyResult {
   return { status: "failed", error: error instanceof ReplyError ? error : unexpectedError };
 }
 
-export type ProviderKind = "stateless" | "session";
-
 export interface ChatProvider {
   readonly name: string;
-  readonly kind: ProviderKind;
+  readonly kind: "stateless" | "session";
   readonly models: Stream.Stream<ModelsState>;
   readonly reply: (request: ReplyRequest) => Stream.Stream<ReplyEvent, ReplyError>;
   readonly images?: ImageGenerator;
