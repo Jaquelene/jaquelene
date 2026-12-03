@@ -14,7 +14,7 @@ const units = [
   ["minute", Duration.toMillis("1 minute")],
 ] as const;
 
-export function formatPlayedAt(playedAt: number, now = Date.now()) {
+export function formatPlayedAt(playedAt: number, now: number) {
   const elapsed = now - playedAt;
   const match = units.find(([, size]) => elapsed >= size);
   if (!match) return "just now";
