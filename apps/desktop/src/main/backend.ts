@@ -3,6 +3,7 @@ import { layerServerProtocol, type ServerPort } from "@jaquelene/port-rpc/server
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { RpcServer } from "effect/rpc";
+import { SqlClient } from "effect/sql";
 import { ipcMain, type IpcMainEvent } from "electron";
 import { connectChannel } from "#bridge/channel.ts";
 import { BackendRpcs } from "#bridge/rpc.ts";
@@ -12,6 +13,7 @@ import { AgentToolServer } from "#main/agent/agent-tool-server.ts";
 import { layerAgentToolHandlers } from "#main/agent/agent-toolkit.ts";
 import { Agent } from "#main/agent/agent.ts";
 import { layerAssetProtocol } from "#main/assets/asset-protocol.ts";
+import { findAssetUsage } from "#main/assets/asset-usage.ts";
 import { Assets } from "#main/assets/assets.ts";
 import { copyAsset, saveAsset } from "#main/assets/export-assets.ts";
 import { importAssets } from "#main/assets/import-assets.ts";
@@ -62,6 +64,7 @@ const layerHandlers = BackendRpcs.toLayer(
     const agent = yield* Agent;
     const approvals = yield* Approvals;
     const assets = yield* Assets;
+    const sql = yield* SqlClient.SqlClient;
     const campaigns = yield* Campaigns;
     const campaignStore = yield* CampaignStore;
     const changelog = yield* Changelog;
@@ -99,6 +102,10 @@ const layerHandlers = BackendRpcs.toLayer(
       ImportAssets: () => Effect.provideService(importAssets, Assets, assets),
       SaveAsset: (asset) => Effect.provideService(saveAsset(asset), Assets, assets),
       CopyAsset: ({ id }) => Effect.provideService(copyAsset(id), Assets, assets),
+      GetAssetUsage: () => Effect.provideService(findAssetUsage, SqlClient.SqlClient, sql),
+      RenameAsset: ({ assetId, name }) => assets.rename(assetId, name),
+      DeleteAssets: ({ assetIds }) =>
+        Effect.andThen(campaignStore.removeCovers(assetIds), assets.delete(assetIds)),
       StartCampaign: ({ title, ...setup }) => campaigns.start(title, setup),
       WatchCampaignCovers: () => campaignStore.covers,
       SetCampaignCover: ({ chatId, assetId }) => campaigns.setCover(chatId, assetId),
@@ -124,11 +131,7 @@ const layerHandlers = BackendRpcs.toLayer(
       GetDraft: ({ chatId }) => draftStore.get(chatId),
       SaveDraft: ({ chatId, text }) => draftStore.save(chatId, text),
       StopReply: ({ chatId }) => chats.stop(chatId),
-      DeleteChats: ({ chatIds }) =>
-        Effect.andThen(
-          chats.delete(chatIds),
-          Effect.forEach(chatIds, (chatId) => assets.setReferences(chatId, []), { discard: true }),
-        ),
+      DeleteChats: ({ chatIds }) => chats.delete(chatIds),
       WatchCompactionSettings: () => compactionSettings.changes,
       SetCompactionSettings: ({ settings }) => compactionSettings.set(settings),
       GetCompactionOffer: ({ chatId, choice }) => chats.offerCompaction(chatId, choice),

@@ -1,5 +1,6 @@
 import BookOpen01Icon from "@hugeicons-pro/core-stroke-rounded/BookOpen01Icon";
 import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
+import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
 import Navigation03Icon from "@hugeicons-pro/core-stroke-rounded/Navigation03Icon";
 import PanelLeftIcon from "@hugeicons-pro/core-stroke-rounded/PanelLeftIcon";
 import Settings01Icon from "@hugeicons-pro/core-stroke-rounded/Settings01Icon";
@@ -28,6 +29,8 @@ import { CommandPalette } from "#renderer/command-palette/command-palette.tsx";
 import { PaletteButton } from "#renderer/command-palette/palette-button.tsx";
 import { DeleteDocumentsDialog } from "#renderer/documents/delete-documents-dialog.tsx";
 import { DocumentDialog } from "#renderer/documents/document-dialog.tsx";
+import { DeleteImagesDialog } from "#renderer/images/delete-images-dialog.tsx";
+import { RenameImageDialog } from "#renderer/images/rename-image-dialog.tsx";
 import { useApplyInterfaceSize } from "#renderer/preferences/interface-size.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
 import { useSettingsCommand } from "#renderer/settings/use-settings-command.ts";
@@ -62,6 +65,7 @@ export function AppShell() {
                 shortcut={settingsShortcut}
               />
               <SectionLink to="/library" label="Library" icon={BookOpen01Icon} />
+              <SectionLink to="/images" label="Images" icon={Image01Icon} />
               <SectionLink to="/agent" label="Agent" icon={Navigation03Icon} />
             </Nav.Root>
             <UpdateButton />
@@ -102,6 +106,8 @@ export function AppShell() {
       <DeleteAgentChatsDialog />
       <DeleteCampaignsDialog />
       <DeleteDocumentsDialog />
+      <DeleteImagesDialog />
+      <RenameImageDialog />
       <UpdateAnnouncement />
       <Toaster closeIcon={<HugeiconsIcon icon={Cancel01Icon} />} />
     </Tooltip.Provider>

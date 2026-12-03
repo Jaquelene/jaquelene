@@ -1,0 +1,59 @@
+import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
+import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
+import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
+import Unlink02Icon from "@hugeicons-pro/core-stroke-rounded/Unlink02Icon";
+import type { IconSvgElement } from "@hugeicons/react";
+import type { AssetUsage } from "#bridge/assets.ts";
+
+interface ImageFilter {
+  show: "covers" | "documents" | "unused" | undefined;
+  label: string;
+  emptyLabel: string;
+  icon: IconSvgElement;
+  matches: (usage: AssetUsage) => boolean;
+}
+
+export type ImageFilterId = ImageFilter["show"];
+
+const noUsage: AssetUsage = { covers: [], documents: [] };
+
+const allImages: ImageFilter = {
+  show: undefined,
+  label: "All",
+  emptyLabel: "No images yet",
+  icon: Image01Icon,
+  matches: () => true,
+};
+
+export const imageFilters: readonly ImageFilter[] = [
+  allImages,
+  {
+    show: "covers",
+    label: "Covers",
+    emptyLabel: "No campaign covers",
+    icon: CompassIcon,
+    matches: ({ covers }) => covers.length > 0,
+  },
+  {
+    show: "documents",
+    label: "In documents",
+    emptyLabel: "No images in documents",
+    icon: FileTextIcon,
+    matches: ({ documents }) => documents.length > 0,
+  },
+  {
+    show: "unused",
+    label: "Unused",
+    emptyLabel: "No unused images",
+    icon: Unlink02Icon,
+    matches: ({ covers, documents }) => covers.length === 0 && documents.length === 0,
+  },
+];
+
+export function findImageFilter(show: unknown) {
+  return imageFilters.find((filter) => filter.show === show) ?? allImages;
+}
+
+export function usageOf(usage: Readonly<Record<string, AssetUsage>>, assetId: string) {
+  return usage[assetId] ?? noUsage;
+}
