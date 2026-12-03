@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import type { Connection } from "./connection.ts";
+import { closeThread, startThread } from "./threads.ts";
 import { type ChatUsage, noUsage } from "./usage.ts";
 
 export interface ChatMessage {
@@ -54,7 +55,7 @@ export function makeConversations() {
   const conversations = new Map<string, Conversation>();
 
   const close = ({ connection, threadId }: Pick<Conversation, "connection" | "threadId">) =>
-    Effect.ignore(connection.request("thread/unsubscribe", { threadId }));
+    closeThread(connection, threadId);
 
   const take = (id: string) => {
     const conversation = conversations.get(id);
@@ -93,21 +94,17 @@ export function makeConversations() {
       return { threadId: known.threadId, totals: known.totals };
     }
     if (known) yield* close(known);
-    const { thread } = yield* connection.request("thread/start", {
+    const threadId = yield* startThread(connection, {
       model,
-      cwd: connection.cwd,
-      sandbox: "read-only",
-      approvalPolicy: "never",
-      baseInstructions: instructions,
+      instructions,
       config: toConfig(toolServer),
-      ephemeral: true,
     });
     if (history.length > 0) {
       yield* connection
-        .request("thread/inject_items", { threadId: thread.id, items: history.map(toItem) })
-        .pipe(Effect.onError(() => close({ connection, threadId: thread.id })));
+        .request("thread/inject_items", { threadId, items: history.map(toItem) })
+        .pipe(Effect.onError(() => closeThread(connection, threadId)));
     }
-    return { threadId: thread.id, totals: noUsage };
+    return { threadId, totals: noUsage };
   });
 
   return { open, keep, close };

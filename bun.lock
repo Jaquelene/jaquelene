@@ -65,6 +65,13 @@
         "effect": "catalog:",
       },
     },
+    "packages/image-generation": {
+      "name": "@jaquelene/image-generation",
+      "dependencies": {
+        "@jaquelene/codex": "workspace:*",
+        "effect": "catalog:",
+      },
+    },
     "packages/imaging": {
       "name": "@jaquelene/imaging",
       "dependencies": {
@@ -328,6 +335,8 @@
     "@jaquelene/codex": ["@jaquelene/codex@workspace:packages/codex"],
 
     "@jaquelene/desktop": ["@jaquelene/desktop@workspace:apps/desktop"],
+
+    "@jaquelene/image-generation": ["@jaquelene/image-generation@workspace:packages/image-generation"],
 
     "@jaquelene/imaging": ["@jaquelene/imaging@workspace:packages/imaging"],
 
