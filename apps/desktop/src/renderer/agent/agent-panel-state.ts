@@ -1,12 +1,28 @@
+import { useEffect, useEffectEvent } from "react";
 import { createStore } from "#renderer/store.ts";
 
-export interface AgentPanelState {
-  readonly isOpen: boolean;
-  readonly chatId: string | null;
+interface AgentHost {
+  readonly showAgent: () => void;
+  readonly toggleAgent: () => void;
 }
 
-export const agentPanel = createStore<AgentPanelState>({ isOpen: false, chatId: null });
+export const panelChatId = createStore<string | null>(null);
 
-export function changeAgentPanel(change: Partial<AgentPanelState>) {
-  agentPanel.set({ ...agentPanel.get(), ...change });
+const hosts: AgentHost[] = [];
+
+export function frontmostAgentHost(): AgentHost | undefined {
+  return hosts.at(-1);
+}
+
+export function useAgentHost({ showAgent, toggleAgent }: AgentHost) {
+  const show = useEffectEvent(showAgent);
+  const toggle = useEffectEvent(toggleAgent);
+
+  useEffect(() => {
+    const host: AgentHost = { showAgent: () => show(), toggleAgent: () => toggle() };
+    hosts.push(host);
+    return () => {
+      hosts.splice(hosts.indexOf(host), 1);
+    };
+  }, []);
 }
