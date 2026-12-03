@@ -17,6 +17,7 @@ import { Message } from "#renderer/chats/message/index.ts";
 import { Transcript } from "#renderer/chats/transcript.tsx";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
+import { useRecordOpen } from "#renderer/statistics/chat-statistics.ts";
 import { createStore, type ReadableStore, useStore } from "#renderer/store.ts";
 
 const newChatDraft = Promise.resolve(createPreference("agent.newChatDraft", Schema.String, ""));
@@ -58,6 +59,7 @@ export function AgentConversation({
   const messages = conversation?.messages ?? [];
   const isReplying = messages.at(-1)?.status === "streaming";
   const display = useAgentDisplay();
+  useRecordOpen(chatId);
 
   return (
     <ChatDisplayScope display={display} className="flex min-h-0 flex-1 flex-col">
