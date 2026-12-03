@@ -2,11 +2,13 @@ import { Autocomplete } from "@base-ui/react/autocomplete";
 import { cn } from "cn";
 import type { ReactNode } from "react";
 import { dialogRow, dialogRows } from "#ui/dialog-row.ts";
+import { itemDetail } from "#ui/popup.ts";
 import { ScrollArea } from "#ui/scroll-area/scroll-area.tsx";
 
 export interface Command {
   id: string;
   label: string;
+  detail?: string;
   icon: ReactNode;
   run: () => void;
 }
@@ -74,6 +76,7 @@ export function CommandList({
                   >
                     {command.icon}
                     <span className="truncate">{command.label}</span>
+                    {command.detail && <span className={itemDetail}>{command.detail}</span>}
                   </Autocomplete.Item>
                 )}
               </Autocomplete.Collection>
