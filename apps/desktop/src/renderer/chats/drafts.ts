@@ -2,19 +2,19 @@ import { createAutosavedStore } from "#renderer/autosave.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import type { Store } from "#renderer/store.ts";
 
-const drafts = new Map<string, Store<string>>();
+const drafts = new Map<string, Promise<Store<string>>>();
 
-export async function loadDraft(chatId: string, signal: AbortSignal) {
+export function loadDraft(chatId: string) {
   const known = drafts.get(chatId);
   if (known) return known;
 
-  const text = await callBackend((backend) => backend.GetDraft({ chatId }), signal);
-  const draft =
-    drafts.get(chatId) ??
+  const draft = callBackend((backend) => backend.GetDraft({ chatId })).then((text) =>
     createAutosavedStore(text, (latest) =>
       callBackend((backend) => backend.SaveDraft({ chatId, text: latest })),
-    );
+    ),
+  );
   drafts.set(chatId, draft);
+  draft.catch(() => drafts.delete(chatId));
   return draft;
 }
 
