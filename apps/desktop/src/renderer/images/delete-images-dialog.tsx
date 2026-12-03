@@ -1,7 +1,7 @@
 import type { AssetUsage } from "#bridge/assets.ts";
 import { assetUsage, deleteImages } from "#renderer/assets/assets.ts";
 import { usageOf } from "#renderer/images/image-filters.ts";
-import { DeleteDialog } from "#renderer/items/delete-dialog.tsx";
+import { DeleteDialog, quoteNames } from "#renderer/items/delete-dialog.tsx";
 import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
 import type { ListItem } from "#renderer/items/list-item.ts";
 import { useStore } from "#renderer/store.ts";
@@ -21,7 +21,7 @@ function UsageWarning({ items }: { items: readonly ListItem[] }) {
   return placePhrases.map(([place, phrase]) => {
     const names = new Set(used.flatMap((use) => use[place]));
     if (names.size === 0) return null;
-    return ` ${phrase} ${[...names].map((name) => `“${name}”`).join(", ")}.`;
+    return ` ${phrase} ${quoteNames(names)}.`;
   });
 }
 

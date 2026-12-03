@@ -24,6 +24,10 @@ export function DeleteDialog({ deletePrompt, ...content }: Props) {
   );
 }
 
+export function quoteNames(names: Iterable<string>) {
+  return Array.from(names, (name) => `“${name}”`).join(", ");
+}
+
 type ContentProps = Props & DeleteRequest;
 
 function DeleteDialogContent({

@@ -1,7 +1,15 @@
 import { useEffect, useState } from "react";
 import type { DocumentUses } from "#bridge/documents.ts";
 import { callBackend } from "#renderer/backend/client.ts";
+import { quoteNames } from "#renderer/items/delete-dialog.tsx";
 import type { ListItem } from "#renderer/items/list-item.ts";
+
+function describeLinks(count: number, target: string) {
+  if (count === 0) return "";
+  return count === 1
+    ? ` 1 other document links to ${target}.`
+    : ` ${count} other documents link to ${target}.`;
+}
 
 export function DocumentUsesWarning({ items }: { items: readonly ListItem[] }) {
   const [uses, setUses] = useState<DocumentUses>();
@@ -17,15 +25,10 @@ export function DocumentUsesWarning({ items }: { items: readonly ListItem[] }) {
   }, [items]);
 
   if (!uses) return null;
-  const { linkingDocumentCount: count, narratedCampaignTitles: titles } = uses;
-  const target = items.length === 1 ? "it" : "them";
-  const linking =
-    count === 0
-      ? ""
-      : count === 1
-        ? ` 1 other document links to ${target}.`
-        : ` ${count} other documents link to ${target}.`;
+  const { linkingDocumentCount, narratedCampaignTitles } = uses;
   const narrating =
-    titles.length === 0 ? "" : ` Narrator of ${titles.map((title) => `“${title}”`).join(", ")}.`;
-  return linking + narrating;
+    narratedCampaignTitles.length === 0
+      ? ""
+      : ` Narrator of ${quoteNames(narratedCampaignTitles)}.`;
+  return describeLinks(linkingDocumentCount, items.length === 1 ? "it" : "them") + narrating;
 }
