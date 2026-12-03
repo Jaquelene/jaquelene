@@ -1,6 +1,8 @@
 import { type Ref, useMemo, useState } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { useAgentDisplay } from "#renderer/agent/agent-display.ts";
+import { ApprovalCard } from "#renderer/agent/approval-card.tsx";
+import { approvals } from "#renderer/agent/approvals.ts";
 import { ContextChip } from "#renderer/agent/context-chip.tsx";
 import { useViewedContext } from "#renderer/agent/use-viewed-context.ts";
 import { callBackend } from "#renderer/backend/client.ts";
@@ -48,6 +50,7 @@ export function AgentConversation({ composer, chatId, conversation, onStart }: P
   const viewed = useViewedContext();
   const [dismissedKey, setDismissedKey] = useState<string>();
   const shared = viewed?.key === dismissedKey ? undefined : viewed;
+  const approval = useStore(approvals)?.find((pending) => pending.chatId === chatId);
 
   return (
     <ChatDisplayScope display={display} className="flex min-h-0 flex-1 flex-col">
@@ -75,14 +78,20 @@ export function AgentConversation({ composer, chatId, conversation, onStart }: P
                   : undefined
               }
             >
-              {shared && (
+              {approval ? (
                 <Composer.Tray>
-                  <ContextChip
-                    context={shared.context}
-                    name={shared.name}
-                    onRemove={() => setDismissedKey(shared.key)}
-                  />
+                  <ApprovalCard key={approval.id} approval={approval} />
                 </Composer.Tray>
+              ) : (
+                shared && (
+                  <Composer.Tray>
+                    <ContextChip
+                      context={shared.context}
+                      name={shared.name}
+                      onRemove={() => setDismissedKey(shared.key)}
+                    />
+                  </Composer.Tray>
+                )
               )}
               <Composer.Form>
                 <MessageComposer.Editor autoFocus />

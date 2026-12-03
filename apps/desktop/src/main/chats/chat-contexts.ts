@@ -9,7 +9,7 @@ export interface ToolResult {
 }
 
 export interface ChatTools extends ToolSet {
-  readonly run: (call: ToolCall) => Effect.Effect<ToolResult>;
+  readonly run: (call: ToolCall, chatId: string) => Effect.Effect<ToolResult>;
   readonly describe: (call: ToolCall, failed: boolean) => ToolStep;
 }
 

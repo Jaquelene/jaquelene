@@ -15,6 +15,16 @@ export function documentLink(documentId: string) {
 }
 
 const unsavedDocuments = new Map<string, OpenDocument>();
+const changeListeners = new Set<(document: Document) => void>();
+
+export function onDocumentChange(listener: (document: Document) => void) {
+  changeListeners.add(listener);
+  return () => void changeListeners.delete(listener);
+}
+
+export function announceDocumentChange(document: Document) {
+  for (const listener of changeListeners) listener(document);
+}
 
 function saveDocument(document: Document) {
   return callBackend((backend) => backend.SaveDocument(document));

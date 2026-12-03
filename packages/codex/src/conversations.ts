@@ -23,6 +23,7 @@ export interface Conversation {
 }
 
 const maxConversations = 20;
+const toolTimeoutSeconds = 60 * 60;
 
 function isSameHistory(a: ReadonlyArray<ChatMessage>, b: ReadonlyArray<ChatMessage>) {
   return (
@@ -34,7 +35,14 @@ function isSameHistory(a: ReadonlyArray<ChatMessage>, b: ReadonlyArray<ChatMessa
 function toConfig(toolServer: ToolServer | null) {
   if (!toolServer) return null;
   const { name, url, headers } = toolServer;
-  return { [`mcp_servers.${name}`]: { url, http_headers: headers } };
+  return {
+    [`mcp_servers.${name}`]: {
+      url,
+      http_headers: headers,
+      tool_timeout_sec: toolTimeoutSeconds,
+      default_tools_approval_mode: "approve",
+    },
+  };
 }
 
 function toItem({ role, text }: ChatMessage) {

@@ -203,7 +203,7 @@ export class Chats extends Context.Service<
           if (!tools || calls.length === 0 || round === maxToolRounds) break;
 
           const results = yield* Effect.forEach(calls, (call) =>
-            Effect.map(tools.run(call), (result) => ({ ...result, call })),
+            Effect.map(tools.run(call, chatId), (result) => ({ ...result, call })),
           );
           yield* changeReply(chatId, (reply) => ({
             ...reply,

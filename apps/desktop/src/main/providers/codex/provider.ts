@@ -77,7 +77,11 @@ export const makeCodexProvider = Effect.gen(function* () {
             conversationId: chatId,
             model,
             effort,
-            toolServer: tools && { name: toolServerName, ...tools.server },
+            toolServer: tools && {
+              name: toolServerName,
+              url: tools.server.url,
+              headers: tools.server.headersFor(chatId),
+            },
             ...toConversation(messages),
           }),
         ),
