@@ -2,12 +2,18 @@ import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon"
 import { HugeiconsIcon } from "@hugeicons/react";
 import { escapeShortcut, shortcutAria } from "@jaquelene/ui/keyboard";
 import { Nav } from "@jaquelene/ui/nav";
-import { Link, type LinkComponentProps, useNavigate } from "@tanstack/react-router";
+import {
+  Link,
+  type LinkComponentProps,
+  type RegisteredRouter,
+  type RouteIds,
+  useNavigate,
+} from "@tanstack/react-router";
 import { sectionPages } from "#renderer/app-shell/section-pages.ts";
 import { useStore } from "#renderer/store.ts";
 import { useShortcut } from "#renderer/use-shortcut.ts";
 
-const mainSectionId = "/_main";
+const mainSectionId: RouteIds<RegisteredRouter["routeTree"]> = "/_main";
 
 export const back = {
   label: "Back",
