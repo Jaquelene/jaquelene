@@ -154,7 +154,7 @@ export function topHandle(viewOf: () => EditorView | null): TopHandle {
   function run<Args extends unknown[]>(action: (view: EditorView, ...args: Args) => void) {
     return (...args: Args) => {
       const view = viewOf();
-      if (view) action(view, ...args);
+      if (view?.state.field(topField, false)) action(view, ...args);
     };
   }
 

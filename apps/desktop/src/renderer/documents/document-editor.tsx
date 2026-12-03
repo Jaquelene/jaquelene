@@ -34,6 +34,19 @@ const triggerMenus = {
 const undoShortcut: Shortcut = { key: "z", command: true };
 const redoShortcut: Shortcut = { key: "y", command: true };
 
+function nameKeyAction(event: KeyboardEvent<HTMLInputElement>, top: TopHandle) {
+  const { value, selectionStart, selectionEnd } = event.currentTarget;
+  const modified = event.shiftKey || event.altKey || event.metaKey || event.ctrlKey;
+  if (event.key === "Enter") {
+    return () => top.split(selectionStart ?? value.length, selectionEnd ?? value.length);
+  }
+  if (event.key === "ArrowDown" && !modified) return top.enter;
+  if (matchesShortcut(event.nativeEvent, undoShortcut)) {
+    return event.shiftKey ? top.redo : top.undo;
+  }
+  if (matchesShortcut(event.nativeEvent, redoShortcut)) return top.redo;
+}
+
 interface Props {
   openDocument: OpenDocument;
   autoFocus?: "name" | "text" | undefined;
@@ -56,18 +69,6 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
       }),
     [openDocument],
   );
-
-  function nameKeyAction(event: KeyboardEvent<HTMLInputElement>, top: TopHandle) {
-    const { value, selectionStart, selectionEnd } = event.currentTarget;
-    const modified = event.shiftKey || event.altKey || event.metaKey || event.ctrlKey;
-    if (event.key === "Enter") {
-      return () => top.split(selectionStart ?? value.length, selectionEnd ?? value.length);
-    }
-    if (event.key === "ArrowDown" && !modified) return top.enter;
-    if (matchesShortcut(event.nativeEvent, undoShortcut))
-      return event.shiftKey ? top.redo : top.undo;
-    if (matchesShortcut(event.nativeEvent, redoShortcut)) return top.redo;
-  }
 
   function handleNameKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     const top = editor.current?.top;
