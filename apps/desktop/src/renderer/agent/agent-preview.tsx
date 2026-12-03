@@ -10,7 +10,6 @@ import { createStore } from "#renderer/store.ts";
 const completed = {
   versionIds: [],
   status: "complete",
-  thinking: "",
   steps: [],
   error: null,
 } as const;

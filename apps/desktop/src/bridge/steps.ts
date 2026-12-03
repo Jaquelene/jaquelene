@@ -37,3 +37,17 @@ export const ToolStep = Schema.Union([
   Schema.TaggedStruct("UnknownTool", { name: Schema.String, ...progress }),
 ]);
 export type ToolStep = typeof ToolStep.Type;
+
+export const ThoughtStep = Schema.TaggedStruct("Thought", {
+  text: Schema.String,
+  startedAt: Schema.Number,
+  tookMs: Schema.NullOr(Schema.Number),
+});
+export type ThoughtStep = typeof ThoughtStep.Type;
+
+export const ReplyStep = Schema.Union([ThoughtStep, ToolStep]);
+export type ReplyStep = typeof ReplyStep.Type;
+
+export function isToolStep(step: ReplyStep): step is ToolStep {
+  return step._tag !== "Thought";
+}

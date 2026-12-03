@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { ModelChoice } from "#bridge/providers.ts";
-import { ToolStep } from "#bridge/tool-steps.ts";
+import { ReplyStep } from "#bridge/steps.ts";
 
 export const ChatKind = Schema.Literals(["campaign", "agent"]);
 export type ChatKind = typeof ChatKind.Type;
@@ -19,8 +19,7 @@ export const ChatMessage = Schema.Struct({
   versionIds: Schema.Array(Schema.String),
   role: Schema.Literals(["user", "assistant"]),
   status: Schema.Literals(["streaming", "complete", "stopped", "failed"]),
-  thinking: Schema.String,
-  steps: Schema.Array(ToolStep),
+  steps: Schema.Array(ReplyStep),
   text: Schema.String,
   error: Schema.NullOr(Schema.String),
 });

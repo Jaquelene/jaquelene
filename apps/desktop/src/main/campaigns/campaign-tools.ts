@@ -1,6 +1,6 @@
 import { Effect, Schema } from "effect";
 import { Tool, Toolkit } from "effect/ai";
-import { toolInputs } from "#bridge/tool-steps.ts";
+import { toolInputs } from "#bridge/steps.ts";
 import {
   CampaignOverview,
   makeCampaignReader,
