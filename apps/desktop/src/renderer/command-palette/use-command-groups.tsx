@@ -10,9 +10,9 @@ import { useMatch, useNavigate } from "@tanstack/react-router";
 import { getDocumentName } from "#bridge/documents.ts";
 import { agentChatLink, agentChats } from "#renderer/agent/agent-chats.ts";
 import { changeAgentPanel } from "#renderer/agent/agent-panel-state.ts";
-import { campaigns } from "#renderer/campaigns/campaigns.ts";
+import { campaignLink, campaigns } from "#renderer/campaigns/campaigns.ts";
 import type { CommandPaletteMode } from "#renderer/command-palette/command-palette-state.ts";
-import { documents } from "#renderer/documents/documents.ts";
+import { documentLink, documents } from "#renderer/documents/documents.ts";
 import { useOpenNewDocument } from "#renderer/documents/use-open-new-document.ts";
 import { search } from "#renderer/search.ts";
 import { settingsSections } from "#renderer/settings/settings-sections.ts";
@@ -33,14 +33,13 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
     id: document.id,
     label: getDocumentName(document),
     icon: <HugeiconsIcon icon={FileTextIcon} />,
-    run: () =>
-      void navigate({ to: "/library/documents/$documentId", params: { documentId: document.id } }),
+    run: () => void navigate(documentLink(document.id)),
   }));
   const campaignCommands = (useStore(campaigns) ?? []).map((campaign) => ({
     id: campaign.id,
     label: campaign.title,
     icon: <HugeiconsIcon icon={CompassIcon} />,
-    run: () => void navigate({ to: "/campaigns/$campaignId", params: { campaignId: campaign.id } }),
+    run: () => void navigate(campaignLink(campaign.id)),
   }));
   const agentChatCommands = (useStore(agentChats) ?? []).map((chat) => ({
     id: chat.id,

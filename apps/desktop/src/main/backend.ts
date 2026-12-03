@@ -25,6 +25,7 @@ import { layerLog } from "#main/log.ts";
 import { ChatProviders } from "#main/providers/chat-provider.ts";
 import { OpenRouter } from "#main/providers/openrouter/openrouter.ts";
 import { layerChatProviders, watchProviders } from "#main/providers/providers.ts";
+import { Statistics } from "#main/statistics/statistics.ts";
 import { layerDatabase } from "#main/storage/database.ts";
 import { Theme } from "#main/theme.ts";
 import { Updater } from "#main/updater.ts";
@@ -55,6 +56,7 @@ const layerHandlers = BackendRpcs.toLayer(
     const openRouter = yield* OpenRouter;
     const chatProviders = yield* ChatProviders;
     const chats = yield* Chats;
+    const statistics = yield* Statistics;
     const theme = yield* Theme;
     const updater = yield* Updater;
     const usageStore = yield* UsageStore;
@@ -89,6 +91,7 @@ const layerHandlers = BackendRpcs.toLayer(
       WatchDiskTraces: () => diskTraces,
       ShowDiskTrace: ({ path }) => showDiskTrace(path),
       GetReleaseNotes: ({ from, to }) => changelog.getReleaseNotes(from, to),
+      WatchChatStatistics: ({ chatId }) => statistics.watchChat(chatId),
       SetTheme: ({ setting }) => theme.set(setting),
       WatchUpdater: () => updater.state,
       CheckForUpdates: () => updater.check,
@@ -107,6 +110,7 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
     Campaigns.layer,
     Changelog.layer,
     DraftStore.layer,
+    Statistics.layer,
     Theme.layer,
     Updater.layer,
   ]),
