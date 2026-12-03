@@ -9,16 +9,12 @@ import { useShortcut } from "#renderer/use-shortcut.ts";
 
 const mainSectionId: SectionId = "/_main";
 
-function getReturnHref(pages: Record<string, string>) {
-  return pages[mainSectionId] ?? "/";
-}
-
 export function BackLink() {
   const navigate = useNavigate();
-  const href = getReturnHref(useStore(sectionPages));
+  const href = useStore(sectionPages)[mainSectionId] ?? "/";
 
   useShortcut(escapeShortcut, () => {
-    void navigate({ to: ".", href: getReturnHref(sectionPages.get()) });
+    void navigate({ to: ".", href });
   });
 
   return (
