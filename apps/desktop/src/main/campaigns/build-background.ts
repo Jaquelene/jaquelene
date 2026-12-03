@@ -8,10 +8,12 @@ export function buildBackground(
 ) {
   return campaignDocuments
     .flatMap((document) => {
+      const name = getDocumentName(document);
       const text = replaceLinks(document.text).trim();
-      if (text === "") return [];
+      const pc = document.role === "pc" ? [`The user plays ${name}.`] : [];
+      if (text === "") return pc;
       if (document.role === "instructions") return text;
-      return formatDocument(getDocumentName(document), text);
+      return [...pc, formatDocument(name, text)];
     })
     .join("\n\n");
 }

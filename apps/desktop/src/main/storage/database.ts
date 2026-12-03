@@ -181,6 +181,10 @@ const migrations = Migrator.fromRecord({
       )
     `;
   }),
+  "0010_campaign_pc": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE campaign_setups ADD COLUMN pc_id TEXT REFERENCES documents (id) ON DELETE SET NULL`;
+  }),
 });
 
 const eraseOldDeletedData = Effect.gen(function* () {
