@@ -1,10 +1,9 @@
 import { toasts } from "@jaquelene/ui/toast";
 import { linkOptions } from "@tanstack/react-router";
-import { Option, Stream } from "effect";
 import type { AppliedChange } from "#bridge/approvals.ts";
 import type { Document } from "#bridge/documents.ts";
 import { type AutosavedStore, createAutosavedStore } from "#renderer/autosave.ts";
-import { callBackend } from "#renderer/backend/client.ts";
+import { callBackend, readBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 import type { DocumentSource } from "#renderer/documents/document-source.ts";
 
@@ -79,9 +78,8 @@ export async function saveDocuments() {
   }
 }
 
-export async function loadDocumentSummaries(signal?: AbortSignal) {
-  const list = await callBackend((backend) => Stream.runHead(backend.WatchDocuments()), signal);
-  return Option.getOrElse(list, () => []);
+export function loadDocumentSummaries(signal?: AbortSignal) {
+  return readBackend((backend) => backend.WatchDocuments(), signal);
 }
 
 export function createDocument(name: string) {

@@ -1,5 +1,5 @@
 import type { Stream } from "effect";
-import { type BackendClient, watchBackend } from "#renderer/backend/client.ts";
+import { type BackendClient, readBackend, watchBackend } from "#renderer/backend/client.ts";
 import { createStore, type ReadableStore } from "#renderer/store.ts";
 
 export interface LiveValue<Value> extends ReadableStore<Value | undefined> {
@@ -35,12 +35,8 @@ export function createLiveValue<Value, Failure>(
     subscribe,
     async load() {
       if (isCurrent) return;
-      await new Promise<void>((resolve) => {
-        const unsubscribe = subscribe(() => {
-          unsubscribe();
-          resolve();
-        });
-      });
+      const value = await readBackend(watch);
+      if (!isCurrent) store.set(value);
     },
   };
 }
