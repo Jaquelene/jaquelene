@@ -14,6 +14,7 @@ import { runQuery } from "#main/storage/run-query.ts";
 const slotRoles = {
   instructionsId: "instructions",
   worldId: "world",
+  pcId: "pc",
   openingId: null,
 } satisfies Record<CampaignSlot, CampaignDocument["role"] | null>;
 

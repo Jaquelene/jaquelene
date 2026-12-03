@@ -15,6 +15,11 @@ const slotSteps = {
     description: "Its people, places and rules",
     rememberPer: null,
   },
+  pcId: {
+    label: "Your character",
+    description: "Who you play in the story",
+    rememberPer: ["worldId"],
+  },
   instructionsId: {
     label: "System instructions",
     description: "How the AI should tell the story",
