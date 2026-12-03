@@ -1,4 +1,5 @@
 import { toasts } from "@jaquelene/ui/toast";
+import { linkOptions } from "@tanstack/react-router";
 import { Option, Stream } from "effect";
 import type { Document } from "#bridge/documents.ts";
 import { type AutosavedStore, createAutosavedStore } from "#renderer/autosave.ts";
@@ -8,6 +9,10 @@ import { createLiveValue } from "#renderer/backend/live-value.ts";
 export type OpenDocument = AutosavedStore<Document>;
 
 export const documents = createLiveValue((backend) => backend.WatchDocuments());
+
+export function documentLink(documentId: string) {
+  return linkOptions({ to: "/library/documents/$documentId", params: { documentId } });
+}
 
 const unsavedDocuments = new Map<string, OpenDocument>();
 

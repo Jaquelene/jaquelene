@@ -1,18 +1,14 @@
 import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { MarkdownLink } from "@jaquelene/markdown";
-import { Link, linkOptions, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { findDocumentId, getDocumentName } from "#bridge/documents.ts";
 import { openDocumentDialog } from "#renderer/documents/document-dialog-state.ts";
-import { documents } from "#renderer/documents/documents.ts";
+import { documentLink, documents } from "#renderer/documents/documents.ts";
 import { useOpenDocumentId } from "#renderer/documents/use-open-document-id.ts";
 import { useStore } from "#renderer/store.ts";
 
 const chip = "inline-flex max-w-full items-center gap-1 rounded-md bg-fill px-1.5 indent-0";
-
-function getDocumentRoute(documentId: string) {
-  return linkOptions({ to: "/library/documents/$documentId", params: { documentId } });
-}
 
 function useDocument(id: string) {
   return useStore(documents)?.find((document) => document.id === id);
@@ -25,7 +21,7 @@ export function useFollowDocumentLink() {
   return ({ url }: MarkdownLink, finalFocus: HTMLElement) => {
     const id = findDocumentId(url);
     if (!id || !documents.get()?.some((document) => document.id === id)) return;
-    if (isInLibrary) void navigate(getDocumentRoute(id));
+    if (isInLibrary) void navigate(documentLink(id));
     else void openDocumentDialog(id, () => finalFocus);
   };
 }
@@ -74,7 +70,7 @@ function DocumentLink({ id, link }: { id: string; link: MarkdownLink }) {
 
   return (
     <Link
-      {...getDocumentRoute(id)}
+      {...documentLink(id)}
       draggable={false}
       onClick={(event) => {
         event.preventDefault();
