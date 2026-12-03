@@ -14,7 +14,7 @@ export function BackLink() {
   const href = useStore(sectionPages)[mainSectionId] ?? "/";
 
   useShortcut(escapeShortcut, () => {
-    void navigate({ to: ".", href });
+    void navigate({ href });
   });
 
   return (
