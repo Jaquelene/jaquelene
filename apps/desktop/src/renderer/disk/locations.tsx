@@ -2,10 +2,17 @@ import FolderOpenIcon from "@hugeicons-pro/core-stroke-rounded/FolderOpenIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { IconButton } from "@jaquelene/ui/icon-button";
 import { Item } from "@jaquelene/ui/item";
+import { byPlatform } from "@jaquelene/ui/platform";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import type { DiskTracePlace, DiskTrace } from "#bridge/disk.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { formatBytes } from "#renderer/disk/format-bytes.ts";
+
+const fileManager = byPlatform({
+  mac: "Finder",
+  windows: "File Explorer",
+  linux: "your file manager",
+});
 
 const placeLabels: Record<DiskTracePlace, string> = {
   appData: "App data",
@@ -59,14 +66,14 @@ export function DiskLocations({ traces }: { traces: readonly DiskTrace[] }) {
                 <Tooltip.Trigger
                   render={
                     <IconButton
-                      aria-label={`Show ${displayPath} in Finder`}
+                      aria-label={`Show ${displayPath} in ${fileManager}`}
                       onClick={() => callBackend((backend) => backend.ShowDiskTrace({ path }))}
                     />
                   }
                 >
                   <HugeiconsIcon icon={FolderOpenIcon} />
                 </Tooltip.Trigger>
-                <Tooltip.Content>Show in Finder</Tooltip.Content>
+                <Tooltip.Content>Show in {fileManager}</Tooltip.Content>
               </Tooltip.Root>
             </Item.Control>
           </Item.Root>
