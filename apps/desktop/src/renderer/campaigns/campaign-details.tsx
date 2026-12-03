@@ -10,6 +10,10 @@ import {
   CampaignDocumentsDetails,
   CampaignDocumentsSummary,
 } from "#renderer/campaigns/campaign-documents-panel.tsx";
+import {
+  CampaignNarratorDetails,
+  CampaignNarratorSummary,
+} from "#renderer/campaigns/campaign-narrator-panel.tsx";
 import { ChatCostSummary, ChatUsageDetails } from "#renderer/chats/chat-usage-panel.tsx";
 import { type ChatUsage, getContextTokens } from "#renderer/chats/chat-usage.ts";
 import { ContextDetails, ContextSummary } from "#renderer/chats/context-panel.tsx";
@@ -48,6 +52,10 @@ export function CampaignDetails({
     createLiveValue((backend) => backend.WatchCompactions({ chatId: campaignId })),
   );
   const compactions = useThreadCompactions(liveCompactions, messages);
+  const [narratorId] = useState(() =>
+    createLiveValue((backend) => backend.WatchCampaignNarrator({ chatId: campaignId })),
+  );
+  const narrator = { campaignId, narratorId };
 
   return (
     <PanelStack
@@ -80,6 +88,13 @@ export function CampaignDetails({
           title: "Cover",
           content: <CampaignCoverDetails campaignId={campaignId} />,
           separated: true,
+        },
+        {
+          id: "narrator",
+          label: "Narrator",
+          summary: <CampaignNarratorSummary {...narrator} />,
+          title: "Narrator",
+          content: <CampaignNarratorDetails {...narrator} />,
         },
         {
           id: "documents",

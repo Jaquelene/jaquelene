@@ -1,6 +1,5 @@
 import { Struct } from "effect";
 import type { CampaignSetup, CampaignSlot } from "#bridge/campaigns.ts";
-import type { DocumentSummary } from "#bridge/documents.ts";
 import { createStore } from "#renderer/store.ts";
 
 interface SlotStep {
@@ -20,9 +19,9 @@ const slotSteps = {
     description: "Who you play in the story",
     rememberPer: ["worldId"],
   },
-  instructionsId: {
-    label: "System instructions",
-    description: "How the AI should tell the story",
+  narratorId: {
+    label: "Narrator",
+    description: "Who tells the story, and how",
     rememberPer: [],
   },
   openingId: {
@@ -34,7 +33,7 @@ const slotSteps = {
 
 const slots = Struct.keys(slotSteps);
 
-export const documentSteps = slots.map((key) => ({ key, ...slotSteps[key] }));
+export const setupSteps = slots.map((key) => ({ key, ...slotSteps[key] }));
 
 interface CampaignDraft extends Partial<CampaignSetup> {
   step: CampaignSlot | "name";
@@ -48,7 +47,7 @@ export const campaignDraft = createStore(emptyCampaignDraft);
 export function fillSetup(
   draft: Partial<CampaignSetup>,
   pastSetups: readonly CampaignSetup[],
-  documents: readonly DocumentSummary[],
+  availableIds: ReadonlySet<string>,
 ): CampaignSetup {
   const setup: Record<CampaignSlot, string | null> = Struct.Record(slots, null);
   const chosenIds = new Set(slots.map((slot) => draft[slot]));
@@ -65,7 +64,7 @@ export function fillSetup(
     const { rememberPer } = slotSteps[slot];
     const drafted = draft[slot];
     const id = drafted === undefined && rememberPer ? remember(slot, rememberPer) : drafted;
-    setup[slot] = id && documents.some((document) => document.id === id) ? id : null;
+    setup[slot] = id && availableIds.has(id) ? id : null;
     chosenIds.add(setup[slot]);
   }
 

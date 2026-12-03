@@ -6,13 +6,14 @@ import { Document, DocumentSummary } from "#bridge/documents.ts";
 export const CampaignSetup = Schema.Struct({
   worldId: Schema.NullOr(Schema.String),
   pcId: Schema.NullOr(Schema.String),
+  narratorId: Schema.NullOr(Schema.String),
   openingId: Schema.NullOr(Schema.String),
-  instructionsId: Schema.NullOr(Schema.String),
 });
 export type CampaignSetup = typeof CampaignSetup.Type;
 export type CampaignSlot = keyof CampaignSetup;
+export type DocumentSlot = Exclude<CampaignSlot, "narratorId">;
 
-export const CampaignDocumentRole = Schema.Literals(["instructions", "world", "pc", "linked"]);
+export const CampaignDocumentRole = Schema.Literals(["world", "pc", "linked"]);
 export type CampaignDocumentRole = typeof CampaignDocumentRole.Type;
 
 export const CampaignDocumentSummary = Schema.Struct({
@@ -45,4 +46,12 @@ export class CampaignRpcs extends RpcGroup.make(
   }),
   Rpc.make("SaveCampaignDocument", { payload: { chatId: Schema.String, ...Document.fields } }),
   Rpc.make("AddCampaignDocument", { payload: { chatId: Schema.String, id: Schema.String } }),
+  Rpc.make("WatchCampaignNarrator", {
+    payload: { chatId: Schema.String },
+    success: Schema.NullOr(Schema.String),
+    stream: true,
+  }),
+  Rpc.make("SetCampaignNarrator", {
+    payload: { chatId: Schema.String, narratorId: Schema.NullOr(Schema.String) },
+  }),
 ) {}

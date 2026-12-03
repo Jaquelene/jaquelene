@@ -15,31 +15,38 @@ import { ItemPage } from "#renderer/app-shell/item-page.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
 import {
   campaignDraft,
-  documentSteps,
   emptyCampaignDraft,
   fillSetup,
+  setupSteps,
 } from "#renderer/campaigns/campaign-draft.ts";
 import { CampaignName } from "#renderer/campaigns/campaign-name.tsx";
 import { campaignLink } from "#renderer/campaigns/campaigns.ts";
 import { DocumentStep } from "#renderer/campaigns/document-step.tsx";
 import { documents, loadDocumentSummaries, saveDocuments } from "#renderer/documents/documents.ts";
+import { NarratorPicker } from "#renderer/narrators/narrator-picker.tsx";
+import { narrators } from "#renderer/narrators/narrators.ts";
 import { useStore } from "#renderer/store.ts";
 
-const steps = [{ key: "name", label: "Name" } as const, ...documentSteps];
+const steps = [{ key: "name", label: "Name" } as const, ...setupSteps];
+
+function collectIds(...lists: readonly (readonly { id: string }[])[]) {
+  return new Set(lists.flat().map(({ id }) => id));
+}
 
 export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignSetup[] }) {
   const navigate = useNavigate();
   const draft = useStore(campaignDraft);
   const allDocuments = useStore(documents) ?? [];
+  const allNarrators = useStore(narrators) ?? [];
   const [isStarting, setIsStarting] = useState(false);
   const nextButton = useRef<HTMLButtonElement>(null);
 
-  const setup = fillSetup(draft, pastSetups, allDocuments);
+  const setup = fillSetup(draft, pastSetups, collectIds(allDocuments, allNarrators));
   const chosenIds = Object.values(setup);
   const isNaming = draft.step === "name";
-  const openDocumentStep = documentSteps.find(({ key }) => key === draft.step);
-  const [documentStep, setDocumentStep] = useState(openDocumentStep ?? documentSteps[0]);
-  if (openDocumentStep && openDocumentStep !== documentStep) setDocumentStep(openDocumentStep);
+  const openSetupStep = setupSteps.find(({ key }) => key === draft.step);
+  const [setupStep, setSetupStep] = useState(openSetupStep ?? setupSteps[0]);
+  if (openSetupStep && openSetupStep !== setupStep) setSetupStep(openSetupStep);
   const stepIndex = steps.findIndex(({ key }) => key === draft.step);
   const isLastStep = stepIndex === steps.length - 1;
   const title = draft.title.trim();
@@ -69,7 +76,11 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
     try {
       await saveDocuments();
       const savedDocuments = await loadDocumentSummaries();
-      const savedSetup = fillSetup(campaignDraft.get(), pastSetups, savedDocuments);
+      const savedSetup = fillSetup(
+        campaignDraft.get(),
+        pastSetups,
+        collectIds(savedDocuments, narrators.get() ?? []),
+      );
       const { id: campaignId } = await callBackend((backend) =>
         backend.StartCampaign({ ...savedSetup, title }),
       );
@@ -96,17 +107,26 @@ export function NewCampaignPage({ pastSetups }: { pastSetups: readonly CampaignS
               <Item.Group>
                 <Item.Root>
                   <Item.Content aria-live="polite">
-                    <div>{documentStep.label}</div>
-                    <Item.Description>{documentStep.description}</Item.Description>
+                    <div>{setupStep.label}</div>
+                    <Item.Description>{setupStep.description}</Item.Description>
                   </Item.Content>
-                  <DocumentStep
-                    key={documentStep.key}
-                    label={documentStep.label}
-                    selected={allDocuments.find(({ id }) => id === setup[documentStep.key])}
-                    documents={allDocuments.filter(({ id }) => !chosenIds.includes(id))}
-                    usedIds={new Set(pastSetups.map((past) => past[documentStep.key]))}
-                    onSelect={(documentId) => update({ [documentStep.key]: documentId })}
-                  />
+                  {setupStep.key === "narratorId" ? (
+                    <NarratorPicker
+                      key={setupStep.key}
+                      label={setupStep.label}
+                      selectedId={setup.narratorId}
+                      onSelect={(narratorId) => update({ narratorId })}
+                    />
+                  ) : (
+                    <DocumentStep
+                      key={setupStep.key}
+                      label={setupStep.label}
+                      selected={allDocuments.find(({ id }) => id === setup[setupStep.key])}
+                      documents={allDocuments.filter(({ id }) => !chosenIds.includes(id))}
+                      usedIds={new Set(pastSetups.map((past) => past[setupStep.key]))}
+                      onSelect={(documentId) => update({ [setupStep.key]: documentId })}
+                    />
+                  )}
                 </Item.Root>
               </Item.Group>
             </div>
