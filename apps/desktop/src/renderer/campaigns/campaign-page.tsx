@@ -1,6 +1,6 @@
 import { toasts } from "@jaquelene/ui/toast";
 import { Schema } from "effect";
-import { Activity, useRef, useState } from "react";
+import { Activity, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { callBackend } from "#renderer/backend/client.ts";
@@ -46,6 +46,10 @@ export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
   const hasPrompt = messages.some(({ role }) => role === "user");
   const isReplying = latest?.status === "streaming";
   const choice = modelSelection.selected?.choice;
+
+  useEffect(() => {
+    void callBackend((backend) => backend.RecordChatOpened({ chatId }));
+  }, [chatId]);
 
   const regenerate =
     choice &&

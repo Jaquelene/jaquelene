@@ -51,7 +51,7 @@ function createReply() {
 }
 
 export interface ChatActivity {
-  readonly chat: Chat;
+  readonly chatId: string;
   readonly action: "send" | "edit" | "delete" | "regenerate" | "selectVersion";
 }
 
@@ -123,8 +123,8 @@ export class Chats extends Context.Service<
       const replies = yield* makePendingReplies;
       const running = yield* FiberMap.make<string>();
       const lock = yield* Semaphore.make(1);
-      const publishActivity = (chat: Chat, action: ChatActivity["action"]) =>
-        PubSub.publish(activity, { chat, action });
+      const publishActivity = (chatId: string, action: ChatActivity["action"]) =>
+        PubSub.publish(activity, { chatId, action });
       const runExclusively = <A, E>(effect: Effect.Effect<A, E>) =>
         effect.pipe(Effect.uninterruptible, Semaphore.withPermit(lock));
 
@@ -262,19 +262,19 @@ export class Chats extends Context.Service<
           yield* refreshChats;
           yield* reopenChat(chatId);
           yield* startReply(chat, reply, choice);
-          yield* publishActivity(chat, "send");
+          yield* publishActivity(chatId, "send");
         }, runExclusively),
         edit: Effect.fnUntraced(function* (chatId, messageId, text) {
-          const chat = yield* prepareChange(chatId);
+          yield* prepareChange(chatId);
           yield* store.editMessage(chatId, messageId, text);
           yield* reopenChat(chatId);
-          yield* publishActivity(chat, "edit");
+          yield* publishActivity(chatId, "edit");
         }, runExclusively),
         deleteMessages: Effect.fnUntraced(function* (chatId, firstId, lastId) {
-          const chat = yield* prepareChange(chatId);
+          yield* prepareChange(chatId);
           yield* store.deleteMessages(chatId, firstId, lastId);
           yield* reopenChat(chatId);
-          yield* publishActivity(chat, "delete");
+          yield* publishActivity(chatId, "delete");
         }, runExclusively),
         regenerate: Effect.fnUntraced(function* (chatId, choice) {
           const chat = yield* prepareChange(chatId);
@@ -282,13 +282,13 @@ export class Chats extends Context.Service<
           yield* refreshChats;
           yield* reopenChat(chatId);
           yield* startReply(chat, reply, choice);
-          yield* publishActivity(chat, "regenerate");
+          yield* publishActivity(chatId, "regenerate");
         }, runExclusively),
         selectVersion: Effect.fnUntraced(function* (chatId, messageId) {
-          const chat = yield* prepareChange(chatId);
+          yield* prepareChange(chatId);
           yield* store.selectVersion(chatId, messageId);
           yield* reopenChat(chatId);
-          yield* publishActivity(chat, "selectVersion");
+          yield* publishActivity(chatId, "selectVersion");
         }, runExclusively),
         stop: (chatId) => FiberMap.remove(running, chatId).pipe(Semaphore.withPermit(lock)),
         delete: Effect.fnUntraced(function* (chatIds) {

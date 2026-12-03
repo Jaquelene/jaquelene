@@ -8,11 +8,24 @@ import { formatCount } from "#renderer/usage/format-usage.ts";
 
 const openPreference = createPreference("chat.panel.statistics", Schema.Boolean, true);
 
-const rows: ReadonlyArray<readonly [string, keyof ChatStatistics]> = [
-  ["Your messages", "userMessages"],
-  ["Replies", "assistantMessages"],
-  ["Edits", "edits"],
-  ["Regenerations", "regenerations"],
+const millisPerMinute = 60_000;
+const hourFormat = new Intl.NumberFormat("en", { style: "unit", unit: "hour" });
+const minuteFormat = new Intl.NumberFormat("en", { style: "unit", unit: "minute" });
+
+function formatDuration(millis: number) {
+  const totalMinutes = Math.floor(millis / millisPerMinute);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = minuteFormat.format(totalMinutes % 60);
+  return hours === 0 ? minutes : `${hourFormat.format(hours)} ${minutes}`;
+}
+
+const rows: ReadonlyArray<readonly [string, (statistics: ChatStatistics) => string]> = [
+  ["Your messages", ({ userMessages }) => formatCount(userMessages)],
+  ["Replies", ({ assistantMessages }) => formatCount(assistantMessages)],
+  ["Edits", ({ edits }) => formatCount(edits)],
+  ["Regenerations", ({ regenerations }) => formatCount(regenerations)],
+  ["Sessions", ({ sessions }) => formatCount(sessions)],
+  ["Time played", ({ playTime }) => formatDuration(playTime)],
 ];
 
 export function StatisticsCard({ statistics }: { statistics: LiveChatStatistics }) {
@@ -21,9 +34,9 @@ export function StatisticsCard({ statistics }: { statistics: LiveChatStatistics 
   return (
     <PanelCard title="Statistics" openPreference={openPreference}>
       <dl className="grid gap-2">
-        {rows.map(([label, key]) => (
-          <PanelRow key={key} label={label}>
-            {values ? formatCount(values[key]) : "–"}
+        {rows.map(([label, format]) => (
+          <PanelRow key={label} label={label}>
+            {values ? format(values) : "–"}
           </PanelRow>
         ))}
       </dl>
