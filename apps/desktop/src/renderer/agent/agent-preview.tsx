@@ -37,13 +37,10 @@ const draft = createStore("");
 
 export function AgentPreview() {
   const modelSelection = useModelSelection("agent");
+  const display = useAgentDisplay();
 
   return (
-    <ChatDisplayScope
-      display={useAgentDisplay()}
-      inert
-      className="rounded-xl border border-line p-4"
-    >
+    <ChatDisplayScope display={display} inert className="rounded-xl border border-line p-4">
       <div className="mx-chat-gutter">
         <Message.Root message={prompt}>
           <Message.Prompt />

@@ -44,12 +44,13 @@ export function AgentConversation({ composer, chatId, conversation, onStart }: P
   const messages = conversation?.messages ?? [];
   const isReplying = messages.at(-1)?.status === "streaming";
   const modelSelection = useModelSelection("agent");
+  const display = useAgentDisplay();
   const viewed = useViewedContext();
   const [dismissedKey, setDismissedKey] = useState<string>();
   const shared = viewed?.key === dismissedKey ? undefined : viewed;
 
   return (
-    <ChatDisplayScope display={useAgentDisplay()} className="flex min-h-0 flex-1 flex-col">
+    <ChatDisplayScope display={display} className="flex min-h-0 flex-1 flex-col">
       <ChatScrollArea
         className="min-h-0 flex-1"
         footer={
