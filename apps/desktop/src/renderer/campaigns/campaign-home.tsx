@@ -9,6 +9,7 @@ import { useId } from "react";
 import type { Chat } from "#bridge/chats.ts";
 import type { LastPlayedByChat } from "#bridge/statistics.ts";
 import { campaignLink, campaigns } from "#renderer/campaigns/campaigns.ts";
+import { minuteClock } from "#renderer/minute-clock.ts";
 import { formatPlayedAt, lastPlayed } from "#renderer/statistics/last-played.ts";
 import { useStore } from "#renderer/store.ts";
 
@@ -61,13 +62,16 @@ export function CampaignHome() {
 
 function ContinueCard({ campaign, playedAt }: { campaign: Chat; playedAt: number | undefined }) {
   const navigate = useNavigate();
+  const now = useStore(minuteClock);
 
   return (
     <div className="surface-raised flex items-center gap-4 rounded-2xl p-4">
       <CampaignArt size="medium" />
       <div className="min-w-0 flex-1">
         <h2 className="truncate text-base font-semibold text-foreground">{campaign.title}</h2>
-        {playedAt !== undefined && <p className="text-muted">Played {formatPlayedAt(playedAt)}</p>}
+        {playedAt !== undefined && (
+          <p className="text-muted">Played {formatPlayedAt(playedAt, now)}</p>
+        )}
       </div>
       <Button variant="accent" autoFocus onClick={() => void navigate(campaignLink(campaign.id))}>
         Continue
@@ -78,6 +82,7 @@ function ContinueCard({ campaign, playedAt }: { campaign: Chat; playedAt: number
 }
 
 function RecentCampaigns({ recent, playedAt }: { recent: Chat[]; playedAt: LastPlayedByChat }) {
+  const now = useStore(minuteClock);
   const labelId = useId();
 
   return (
@@ -96,7 +101,7 @@ function RecentCampaigns({ recent, playedAt }: { recent: Chat[]; playedAt: LastP
               <span className="min-w-0 flex-1 truncate text-foreground">{campaign.title}</span>
               {playedAt[campaign.id] !== undefined && (
                 <span className="inline-block shrink-0 first-letter:uppercase">
-                  {formatPlayedAt(playedAt[campaign.id])}
+                  {formatPlayedAt(playedAt[campaign.id], now)}
                 </span>
               )}
             </Link>

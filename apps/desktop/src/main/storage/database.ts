@@ -137,7 +137,11 @@ const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE usage ADD COLUMN outcome TEXT`;
   }),
-  "0003_assets": Effect.gen(function* () {
+  "0003_usage_failure_reason": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE usage ADD COLUMN failure_reason TEXT`;
+  }),
+  "0004_assets": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`
       CREATE TABLE assets (

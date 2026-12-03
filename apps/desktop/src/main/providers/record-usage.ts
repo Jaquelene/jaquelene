@@ -3,7 +3,7 @@ import { Effect, Stream } from "effect";
 import type { ProviderId } from "#bridge/providers.ts";
 import {
   type ChatProvider,
-  getReplyOutcome,
+  getReplyResult,
   type ReplyEvent,
 } from "#main/providers/chat-provider.ts";
 import type { UsageRecord, UsageStore } from "#main/usage/usage-store.ts";
@@ -28,6 +28,7 @@ export function recordUsage(
           messageId: request.messageId,
           usage: null,
           outcome: null,
+          failureReason: null,
           createdAt: Date.now(),
         };
 
@@ -52,7 +53,9 @@ export function recordUsage(
         return chatProvider.reply(request).pipe(
           Stream.tap(update),
           Stream.onExit((exit) => {
-            record = { ...record, outcome: getReplyOutcome(exit) };
+            const result = getReplyResult(exit);
+            const failureReason = result.status === "failed" ? result.error.reason : null;
+            record = { ...record, outcome: result.status, failureReason };
             return save;
           }),
         );

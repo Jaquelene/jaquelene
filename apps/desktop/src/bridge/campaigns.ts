@@ -12,6 +12,15 @@ export const CampaignSetup = Schema.Struct({
 export type CampaignSetup = typeof CampaignSetup.Type;
 export type CampaignSlot = keyof CampaignSetup;
 
+export const CampaignDocumentRole = Schema.Literals(["instructions", "world", "pc", "linked"]);
+export type CampaignDocumentRole = typeof CampaignDocumentRole.Type;
+
+export const CampaignDocumentSummary = Schema.Struct({
+  ...DocumentSummary.fields,
+  role: CampaignDocumentRole,
+});
+export type CampaignDocumentSummary = typeof CampaignDocumentSummary.Type;
+
 export class CampaignRpcs extends RpcGroup.make(
   Rpc.make("GetCampaignSetups", { success: Schema.Array(CampaignSetup) }),
   Rpc.make("StartCampaign", {
@@ -20,7 +29,7 @@ export class CampaignRpcs extends RpcGroup.make(
   }),
   Rpc.make("WatchCampaignDocuments", {
     payload: { chatId: Schema.String },
-    success: Schema.Array(DocumentSummary),
+    success: Schema.Array(CampaignDocumentSummary),
     stream: true,
   }),
   Rpc.make("GetCampaignDocument", {

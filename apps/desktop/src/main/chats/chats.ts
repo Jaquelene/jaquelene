@@ -26,7 +26,7 @@ import { createMessage } from "#main/chats/create-message.ts";
 import { makePendingReplies } from "#main/chats/pending-replies.ts";
 import {
   ChatProviders,
-  getReplyOutcome,
+  getReplyResult,
   ReplyError,
   type ReplyEvent,
   type RequestMessage,
@@ -69,10 +69,8 @@ function addWriting(reply: ChatMessage, { _tag, text }: WritingEvent): ChatMessa
 }
 
 function getOutcome(exit: Exit.Exit<unknown, ReplyError>): Pick<ChatMessage, "status" | "error"> {
-  const status = getReplyOutcome(exit);
-  if (status !== "failed" || Exit.isSuccess(exit)) return { status, error: null };
-  const error = Cause.squash(exit.cause);
-  return { status, error: error instanceof ReplyError ? error.message : "Something went wrong." };
+  const result = getReplyResult(exit);
+  return { status: result.status, error: result.status === "failed" ? result.error.message : null };
 }
 
 export class Chats extends Context.Service<
@@ -222,7 +220,10 @@ export class Chats extends Context.Service<
         });
         yield* tools ? Effect.ensuring(rounds, tools.cancel(chatId)) : rounds;
         if (!replies.get(chatId)?.text.trim()) {
-          return yield* new ReplyError({ message: "The model didn’t write a reply." });
+          return yield* new ReplyError({
+            reason: "other",
+            message: "The model didn’t write a reply.",
+          });
         }
       });
 
