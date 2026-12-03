@@ -281,8 +281,8 @@ export class Compactor extends Context.Service<
         const loaded = yield* load(request);
         const tokens = sizeOf(loaded.backgroundTokens, loaded.resumed);
         if (!isWorthOffering(loaded.budget, tokens)) return null;
-        const lastRequestAt = yield* usageStore.lastRequestAt(request.chatId);
-        if (lastRequestAt !== null && Date.now() - lastRequestAt < cacheExpiryMs) return null;
+        const lastReplyAt = yield* usageStore.lastReplyAt(request.chatId);
+        if (lastReplyAt !== null && Date.now() - lastReplyAt < cacheExpiryMs) return null;
         return loaded.plan(true) ? tokens : null;
       });
 

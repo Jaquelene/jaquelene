@@ -53,7 +53,7 @@ export class UsageStore extends Context.Service<
     readonly save: (record: UsageRecord) => Effect.Effect<void, SqlError.SqlError>;
     readonly watch: (range: UsageRange) => Stream.Stream<UsageSummary | null>;
     readonly watchChat: (chatId: string) => Stream.Stream<ReadonlyArray<ReplyUsage> | null>;
-    readonly lastRequestAt: (chatId: string) => Effect.Effect<number | null>;
+    readonly lastReplyAt: (chatId: string) => Effect.Effect<number | null>;
   }
 >()("@jaquelene/desktop/UsageStore") {
   static readonly layer = Layer.effect(UsageStore)(
@@ -165,9 +165,10 @@ export class UsageStore extends Context.Service<
           ),
         watch: (range) => reloadAfterSaves(summarize(range)),
         watchChat: (chatId) => reloadAfterSaves(findReplies(chatId)),
-        lastRequestAt: (chatId) =>
+        lastReplyAt: (chatId) =>
           sql<{ createdAt: number | null }>`
-            SELECT MAX(created_at) AS created_at FROM usage WHERE chat_id = ${chatId}
+            SELECT MAX(created_at) AS created_at FROM usage
+            WHERE chat_id = ${chatId} AND kind = 'reply'
           `.pipe(
             Effect.map(([row]) => row?.createdAt ?? null),
             runQuery,
