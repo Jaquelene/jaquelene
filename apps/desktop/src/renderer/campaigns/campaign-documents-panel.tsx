@@ -7,7 +7,6 @@ import { useStore } from "#renderer/store.ts";
 import { formatCount } from "#renderer/usage/format-usage.ts";
 
 const roleLabels: Record<CampaignDocumentRole, string> = {
-  instructions: "System instructions",
   world: "World",
   pc: "Your character",
   linked: "Linked",

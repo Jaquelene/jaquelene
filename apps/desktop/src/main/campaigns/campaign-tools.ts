@@ -19,7 +19,7 @@ const ListCampaigns = Tool.make("ListCampaigns", {
 
 const ReadCampaign = Tool.make("ReadCampaign", {
   description:
-    "Read a campaign's setup: its title, the character the user plays, its documents and how many messages its transcript has. Long documents are cut, marked by isCut; read one whole with ReadDocument, passing this campaign's id as campaignId.",
+    "Read a campaign's setup: its title, its narrator with the narrator's instructions, the character the user plays, its documents and how many messages its transcript has. Long texts are cut, marked by isCut; read one whole with ReadDocument, passing this campaign's id as campaignId.",
   parameters: Schema.Struct(toolInputs.ReadCampaign),
   success: CampaignOverview,
   failure: Schema.String,

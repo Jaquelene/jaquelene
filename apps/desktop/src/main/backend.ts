@@ -29,6 +29,7 @@ import { diskTraces, showDiskTrace } from "#main/disk/disk-traces.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
 import { listen } from "#main/listen.ts";
 import { layerLog } from "#main/log.ts";
+import { NarratorStore } from "#main/narrators/narrator-store.ts";
 import { ChatProviders } from "#main/providers/chat-provider.ts";
 import { OpenRouter } from "#main/providers/openrouter/openrouter.ts";
 import { layerChatProviders, watchProviders } from "#main/providers/providers.ts";
@@ -63,6 +64,7 @@ const layerHandlers = BackendRpcs.toLayer(
     const changelog = yield* Changelog;
     const draftStore = yield* DraftStore;
     const documentStore = yield* DocumentStore;
+    const narratorStore = yield* NarratorStore;
     const openRouter = yield* OpenRouter;
     const chatProviders = yield* ChatProviders;
     const chats = yield* Chats;
@@ -99,6 +101,12 @@ const layerHandlers = BackendRpcs.toLayer(
       SaveCampaignDocument: ({ chatId, ...document }) =>
         campaignStore.saveDocument(chatId, document),
       AddCampaignDocument: ({ chatId, id }) => campaigns.addDocument(chatId, id),
+      WatchCampaignNarrator: ({ chatId }) => campaignStore.narratorChanges(chatId),
+      SetCampaignNarrator: ({ chatId, narratorId }) =>
+        campaignStore.setNarrator(chatId, narratorId),
+      WatchNarrators: () => narratorStore.changes,
+      SaveNarrator: (narrator) => narratorStore.save(narrator),
+      DeleteNarrator: ({ id }) => narratorStore.delete(id),
       WatchChats: ({ kind }) => chats.changes(kind),
       WatchChat: ({ chatId }) => chats.watch(chatId),
       SendMessage: ({ chatId, ...message }) => chats.send(chatId, message),
@@ -175,6 +183,7 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
     CompactionSettingsStore.layer,
     CompactionStore.layer,
     DocumentStore.layer,
+    NarratorStore.layer,
   ]),
   Layer.provide([OpenRouter.layer, UsageStore.layer]),
   Layer.provide(layerDatabase),
