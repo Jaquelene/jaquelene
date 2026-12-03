@@ -1,6 +1,6 @@
 import { Item } from "@jaquelene/ui/item";
 import { createFileRoute } from "@tanstack/react-router";
-import { agentFont, agentShowsThinking, agentTextSize } from "#renderer/agent/agent-display.ts";
+import { agentFont, agentShowThinking, agentTextSize } from "#renderer/agent/agent-display.ts";
 import { AgentPreview } from "#renderer/agent/agent-preview.tsx";
 import {
   ChatFont,
@@ -8,8 +8,8 @@ import {
   ChatTextSize,
   chatTextSizeLabels,
 } from "#renderer/chats/chat-display.tsx";
+import { ShowThinkingItem } from "#renderer/chats/show-thinking-item.tsx";
 import { PreferenceSelectItem } from "#renderer/preferences/preference-select-item.tsx";
-import { PreferenceSwitchItem } from "#renderer/preferences/preference-switch-item.tsx";
 import { providers } from "#renderer/providers/providers.ts";
 
 export const Route = createFileRoute("/settings/agent")({
@@ -23,11 +23,7 @@ function Agent() {
   return (
     <Item.Sections>
       <Item.Group>
-        <PreferenceSwitchItem
-          preference={agentShowsThinking}
-          label="Show thinking"
-          description="See how the model worked out its reply"
-        />
+        <ShowThinkingItem preference={agentShowThinking} />
       </Item.Group>
       <Item.Section>
         <Item.SectionTitle>Text</Item.SectionTitle>

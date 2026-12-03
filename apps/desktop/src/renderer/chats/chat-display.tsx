@@ -27,6 +27,11 @@ export interface ChatDisplay {
   showThinking: boolean;
 }
 
+export const defaultChatText = {
+  font: "serif",
+  textSize: "default",
+} satisfies Pick<ChatDisplay, "font" | "textSize">;
+
 const ChatDisplayContext = createContext<ChatDisplay | null>(null);
 
 export function useChatDisplay() {
