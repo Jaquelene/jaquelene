@@ -1,6 +1,6 @@
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
-import { createContext, use, useId, type ComponentProps } from "react";
+import { type ComponentProps, createContext, use, useId } from "react";
 import { IconButton, type IconButtonProps } from "#ui/icon-button/icon-button.tsx";
 import { iconControl } from "#ui/icon-control.ts";
 

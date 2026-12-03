@@ -4,7 +4,7 @@ import { IconButton } from "@jaquelene/ui/icon-button";
 import { Item } from "@jaquelene/ui/item";
 import { byPlatform } from "@jaquelene/ui/platform";
 import { Tooltip } from "@jaquelene/ui/tooltip";
-import type { DiskTracePlace, DiskTrace } from "#bridge/disk.ts";
+import type { DiskTrace, DiskTracePlace } from "#bridge/disk.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { formatBytes } from "#renderer/disk/format-bytes.ts";
 

@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import type { ReplyUsage } from "#bridge/usage.ts";
-import { PanelCard, PanelRow } from "#renderer/side-panel/panel-card.tsx";
 import { createPreference } from "#renderer/preferences/preference.ts";
+import { PanelCard, PanelRow } from "#renderer/side-panel/panel-card.tsx";
 import { formatCost, formatTokenCount } from "#renderer/usage/format-usage.ts";
 import { sumKnown } from "#renderer/usage/sum.ts";
 
