@@ -2,6 +2,7 @@ import {
   embedOpener,
   MarkdownEditor,
   type MarkdownEditorHandle,
+  type TopExit,
   type TopHandle,
 } from "@jaquelene/markdown/editor";
 import { matchesShortcut, type Shortcut } from "@jaquelene/ui/keyboard";
@@ -22,7 +23,7 @@ import { imageEmbeds } from "#renderer/editor/image-embeds.tsx";
 import { ImageMenu } from "#renderer/editor/image-menu.tsx";
 import { documentLinkOpener, slashOpener } from "#renderer/editor/openers.ts";
 import { SlashMenu } from "#renderer/editor/slash-menu.tsx";
-import { inputCaretX } from "#renderer/input-caret.ts";
+import { inputCaretAt, inputCaretX } from "#renderer/input-caret.ts";
 import { SaveError } from "#renderer/save-error.tsx";
 import { useStore } from "#renderer/store.ts";
 
@@ -92,9 +93,10 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
     replaceSelection(top, event.currentTarget, text);
   }
 
-  function focusName(caret: number) {
+  function focusName(at: TopExit) {
     const input = nameInput.current;
     if (!input) return;
+    const caret = "x" in at ? inputCaretAt(input, at.x) : at.caret;
     input.focus();
     input.setSelectionRange(caret, caret);
   }

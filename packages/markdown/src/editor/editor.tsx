@@ -29,7 +29,13 @@ import { type FollowLink, type LinkChip, linkChips } from "#markdown/editor/link
 import { linkDecorations, unstyledLinkMarks } from "#markdown/editor/link-decorations.ts";
 import { linkOpening } from "#markdown/editor/link-opening.ts";
 import { pendingInserts } from "#markdown/editor/pending-inserts.ts";
-import { type Top, topEdge, type TopHandle, topHandle } from "#markdown/editor/top-edge.ts";
+import {
+  type Top,
+  topEdge,
+  type TopExit,
+  type TopHandle,
+  topHandle,
+} from "#markdown/editor/top-edge.ts";
 import { type Trigger, triggers } from "#markdown/editor/triggers.ts";
 import { type MarkdownLink, markdownSyntax } from "#markdown/syntax.ts";
 
@@ -40,7 +46,7 @@ export {
   insertLink,
   insertMarkup,
 } from "#markdown/editor/insertions.ts";
-export type { TopHandle } from "#markdown/editor/top-edge.ts";
+export type { TopExit, TopHandle } from "#markdown/editor/top-edge.ts";
 export type { Trigger, TriggerKey } from "#markdown/editor/triggers.ts";
 
 const highlighter = tagHighlighter([
@@ -139,7 +145,7 @@ export function MarkdownEditor({
   const handleChange = useEffectEvent(onChange);
   const handleSubmit = useEffectEvent(() => onSubmit?.());
   const handleTopChange = useEffectEvent((value: string) => top?.onChange(value));
-  const handleTopExit = useEffectEvent((caret: number) => top?.onExit(caret));
+  const handleTopExit = useEffectEvent((at: TopExit) => top?.onExit(at));
   const isChip = useEffectEvent((link: MarkdownLink) => Boolean(renderLink?.(link)));
   const followLink = useEffectEvent<FollowLink>((link, element) => onFollowLink?.(link, element));
   const isEmbed = useEffectEvent((url: string) => Boolean(embedRenderer?.recognizes(url)));
@@ -177,7 +183,7 @@ export function MarkdownEditor({
             ? topEdge({
                 defaultValue: top.defaultValue,
                 onChange: (value) => handleTopChange(value),
-                onExit: (caret) => handleTopExit(caret),
+                onExit: (at) => handleTopExit(at),
               })
             : [],
           variants[variant],
