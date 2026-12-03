@@ -1,6 +1,7 @@
 import { invertedEffects, isolateHistory, redo, undo } from "@codemirror/commands";
 import { type EditorState, Prec, StateEffect, StateField, Transaction } from "@codemirror/state";
 import { type Command, EditorView, keymap } from "@codemirror/view";
+import { leadingBlockMarks } from "#markdown/editor/block-marks.ts";
 import { caretOf } from "#markdown/editor/caret.ts";
 
 const typingGroupDelay = 500;
@@ -74,9 +75,10 @@ function exitKeys(exit: (caret: number) => void) {
     const top = topOf(view.state);
     const first = doc.line(1);
     if (doc.length > 0 && !hasAtomic(view, first.from, first.to)) {
+      const carried = doc.sliceString(leadingBlockMarks(view.state, first).end, first.to);
       view.dispatch({
         changes: { from: 0, to: Math.min(first.to + 1, doc.length) },
-        effects: first.text ? setTop.of(top + first.text) : [],
+        effects: carried ? setTop.of(top + carried) : [],
         userEvent: "delete",
         annotations: isolateHistory.of("full"),
       });
