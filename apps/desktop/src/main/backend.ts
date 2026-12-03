@@ -163,9 +163,10 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
   ]),
   Layer.provide(Chats.layer),
   Layer.provide(Compactor.layer),
-  Layer.provide([layerChatContexts, layerChatProviders]),
+  Layer.provide(layerChatContexts),
   Layer.provide(AgentToolServer.layer),
   Layer.provide(layerAgentToolHandlers),
+  Layer.provide(layerChatProviders),
   Layer.provide(Approvals.layer),
   Layer.provide([
     AgentStore.layer,

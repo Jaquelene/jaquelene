@@ -22,7 +22,7 @@ import type { CompactionOutcome } from "#bridge/compaction.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
 import { type CompactionStep, isToolStep, type ReplyStep, type ToolStep } from "#bridge/steps.ts";
 import { buildRequestMessages } from "#main/chats/build-request-messages.ts";
-import { ChatContexts, type ChatTools, type FinishedStatus } from "#main/chats/chat-contexts.ts";
+import { ChatContexts, type ChatTools } from "#main/chats/chat-contexts.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { createMessage } from "#main/chats/create-message.ts";
 import { makePendingReplies } from "#main/chats/pending-replies.ts";
@@ -119,8 +119,8 @@ function withCompaction(reply: ChatMessage, step: CompactionStep): ChatMessage {
   return { ...reply, steps: [step, ...others] };
 }
 
-function finishStep(step: ToolStep, status: FinishedStatus, tookMs = Date.now() - step.startedAt) {
-  return { ...step, status, tookMs };
+function finishStep(step: ToolStep, tookMs = Date.now() - step.startedAt) {
+  return { ...step, tookMs };
 }
 
 function getOutcome(exit: Exit.Exit<unknown, ReplyError>): Pick<ChatMessage, "status" | "error"> {
@@ -258,7 +258,8 @@ export class Chats extends Context.Service<
             const step = chatTools.describe(call, Date.now());
             yield* changeReply(chatId, (reply) => withStep(reply, step));
             const result = yield* chatTools.run(call, chatId);
-            yield* changeReply(chatId, (reply) => withStep(reply, finishStep(step, result.status)));
+            const settled = chatTools.settle(step, result.value, result.failed);
+            yield* changeReply(chatId, (reply) => withStep(reply, finishStep(settled)));
             return { ...result, call };
           });
 
@@ -274,7 +275,7 @@ export class Chats extends Context.Service<
             const step = known ?? chatTools.describe(call, Date.now() - (tookMs ?? 0));
             return withStep(
               reply,
-              finishStep(step, chatTools.statusOf(result, failed), tookMs ?? undefined),
+              finishStep(chatTools.settle(step, result, failed), tookMs ?? undefined),
             );
           });
 

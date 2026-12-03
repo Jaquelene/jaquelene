@@ -34,9 +34,11 @@ function isSameHistory(a: ReadonlyArray<ChatMessage>, b: ReadonlyArray<ChatMessa
 }
 
 function toConfig(toolServer: ToolServer | null) {
-  if (!toolServer) return null;
+  const features = { "features.image_generation": false };
+  if (!toolServer) return features;
   const { name, url, headers } = toolServer;
   return {
+    ...features,
     [`mcp_servers.${name}`]: {
       url,
       http_headers: headers,

@@ -24,17 +24,8 @@ function toError({ reason, detail }: CodexError) {
 }
 
 export function makeCodexImageGenerator(client: CodexClient): ImageGenerator {
-  const canGenerate = () => Effect.mapError(client.canGenerateImages, toError);
-
   return {
-    canGenerate,
-    generate: (request) =>
-      Stream.unwrap(
-        Effect.map(canGenerate(), (can) =>
-          can
-            ? Stream.mapError(client.generateImage(request), toError)
-            : Stream.fail(new ImageGenerationError({ reason: "Unsupported" })),
-        ),
-      ),
+    canGenerate: () => Effect.mapError(client.canGenerateImages, toError),
+    generate: (request) => Stream.mapError(client.generateImage(request), toError),
   };
 }

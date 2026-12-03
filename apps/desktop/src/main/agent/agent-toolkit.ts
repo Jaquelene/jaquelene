@@ -1,12 +1,17 @@
 import { Effect } from "effect";
 import { Toolkit } from "effect/ai";
+import { ImageToolkit, makeImageToolHandlers } from "#main/assets/image-tools.ts";
 import { CampaignToolkit, makeCampaignToolHandlers } from "#main/campaigns/campaign-tools.ts";
 import { DocumentToolkit, makeDocumentToolHandlers } from "#main/documents/document-tools.ts";
 
-export const AgentToolkit = Toolkit.merge(DocumentToolkit, CampaignToolkit);
+export const AgentToolkit = Toolkit.merge(DocumentToolkit, CampaignToolkit, ImageToolkit);
 
 export const layerAgentToolHandlers = AgentToolkit.toLayer(
   Effect.gen(function* () {
-    return { ...(yield* makeDocumentToolHandlers), ...(yield* makeCampaignToolHandlers) };
+    return {
+      ...(yield* makeDocumentToolHandlers),
+      ...(yield* makeCampaignToolHandlers),
+      ...(yield* makeImageToolHandlers),
+    };
   }),
 );

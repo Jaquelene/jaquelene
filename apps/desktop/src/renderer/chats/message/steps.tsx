@@ -1,4 +1,5 @@
 import AiBrain03Icon from "@hugeicons-pro/core-stroke-rounded/AiBrain03Icon";
+import AiImageIcon from "@hugeicons-pro/core-stroke-rounded/AiImageIcon";
 import ArrowRight01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowRight01Icon";
 import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
 import FilePlusIcon from "@hugeicons-pro/core-stroke-rounded/FilePlusIcon";
@@ -129,6 +130,15 @@ function lookOf(step: ActionStep, names: Names): Look {
         doing: `Searching ${what}`,
         did: `Searched ${what}`,
         summarize: (count) => `searched campaigns${times(count)}`,
+      };
+    }
+    case "GenerateImage": {
+      const name = `“${step.name}”`;
+      return {
+        icon: AiImageIcon,
+        doing: `Making ${name}`,
+        did: step.status === "done" ? `Made ${name}` : `Image ${name}`,
+        summarize: (count) => `made ${countOf(count, "image")}`,
       };
     }
     case "UnknownTool":

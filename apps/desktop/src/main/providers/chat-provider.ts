@@ -1,3 +1,4 @@
+import type { ImageGenerator } from "@jaquelene/image-generation";
 import { Cause, Context, Data, Exit, type Stream } from "effect";
 import type { ModelChoice, ModelsState, ProviderId } from "#bridge/providers.ts";
 import type { FailureReason } from "#bridge/usage.ts";
@@ -105,6 +106,7 @@ export interface ChatProvider {
   readonly name: string;
   readonly models: Stream.Stream<ModelsState>;
   readonly reply: (request: ReplyRequest) => Stream.Stream<ReplyEvent, ReplyError>;
+  readonly images?: ImageGenerator;
 }
 
 export class ChatProviders extends Context.Service<
