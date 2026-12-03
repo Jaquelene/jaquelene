@@ -1,10 +1,10 @@
 import type { ChatMessage, ChatRequest } from "@jaquelene/codex/client";
 import type { RequestMessage } from "#main/providers/chat-provider.ts";
 
-function isChatMessage(message: RequestMessage): message is RequestMessage & {
-  readonly role: ChatMessage["role"];
-} {
-  return message.role !== "system";
+function isChatMessage(
+  message: RequestMessage,
+): message is Extract<RequestMessage, { readonly role: ChatMessage["role"] }> {
+  return message.role === "user" || message.role === "assistant";
 }
 
 export function toConversation(
@@ -12,8 +12,7 @@ export function toConversation(
 ): Pick<ChatRequest, "instructions" | "messages"> {
   return {
     instructions: messages
-      .filter(({ role }) => role === "system")
-      .map(({ content }) => content)
+      .flatMap((message) => (message.role === "system" ? [message.content] : []))
       .join("\n\n"),
     messages: messages.filter(isChatMessage).map(({ role, content }) => ({ role, text: content })),
   };

@@ -5,7 +5,13 @@ import { Message } from "#renderer/chats/message/index.ts";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
 import { createStore } from "#renderer/store.ts";
 
-const completed = { versionIds: [], status: "complete", thinking: "", error: null } as const;
+const completed = {
+  versionIds: [],
+  status: "complete",
+  thinking: "",
+  steps: [],
+  error: null,
+} as const;
 
 const prompt: ChatMessage = {
   ...completed,
