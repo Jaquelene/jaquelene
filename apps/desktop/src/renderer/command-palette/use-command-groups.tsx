@@ -1,17 +1,16 @@
 import Add01Icon from "@hugeicons-pro/core-stroke-rounded/Add01Icon";
 import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
 import FilePlusIcon from "@hugeicons-pro/core-stroke-rounded/FilePlusIcon";
-import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import Navigation03Icon from "@hugeicons-pro/core-stroke-rounded/Navigation03Icon";
 import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { CommandGroup } from "@jaquelene/ui/command-list";
 import { useMatch, useNavigate } from "@tanstack/react-router";
-import { getDocumentName } from "#bridge/documents.ts";
 import { agentChatLink, agentChats } from "#renderer/agent/agent-chats.ts";
 import { changeAgentPanel } from "#renderer/agent/agent-panel-state.ts";
 import { campaignLink, campaigns } from "#renderer/campaigns/campaigns.ts";
 import type { CommandPaletteMode } from "#renderer/command-palette/command-palette-state.ts";
+import { toDocumentCommand } from "#renderer/documents/document-command.tsx";
 import { documentLink, documents } from "#renderer/documents/documents.ts";
 import { useOpenNewDocument } from "#renderer/documents/use-open-new-document.ts";
 import { search } from "#renderer/search.ts";
@@ -29,12 +28,9 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
   const openNewDocument = useOpenNewDocument();
   const isAgentOpen = useMatch({ from: "/agent", shouldThrow: false, select: () => true });
 
-  const documentCommands = (useStore(documents) ?? []).map((document) => ({
-    id: document.id,
-    label: getDocumentName(document),
-    icon: <HugeiconsIcon icon={FileTextIcon} />,
-    run: () => void navigate(documentLink(document.id)),
-  }));
+  const documentCommands = (useStore(documents) ?? []).map((document) =>
+    toDocumentCommand(document, () => void navigate(documentLink(document.id))),
+  );
   const campaignCommands = (useStore(campaigns) ?? []).map((campaign) => ({
     id: campaign.id,
     label: campaign.title,

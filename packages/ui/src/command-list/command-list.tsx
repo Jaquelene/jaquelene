@@ -7,6 +7,7 @@ import { ScrollArea } from "#ui/scroll-area/scroll-area.tsx";
 export interface Command {
   id: string;
   label: string;
+  detail?: string;
   icon: ReactNode;
   run: () => void;
 }
@@ -74,6 +75,11 @@ export function CommandList({
                   >
                     {command.icon}
                     <span className="truncate">{command.label}</span>
+                    {command.detail && (
+                      <span className="ml-auto max-w-2/5 shrink-0 truncate pl-3 text-muted">
+                        {command.detail}
+                      </span>
+                    )}
                   </Autocomplete.Item>
                 )}
               </Autocomplete.Collection>
