@@ -11,7 +11,7 @@ import Wrench01Icon from "@hugeicons-pro/core-stroke-rounded/Wrench01Icon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { Markdown } from "@jaquelene/markdown";
 import { Collapsible } from "@jaquelene/ui/collapsible";
-import { use, useEffect, useState } from "react";
+import { type ReactNode, use, useEffect, useState } from "react";
 import { getDocumentName } from "#bridge/documents.ts";
 import {
   type CompactionStep,
@@ -22,6 +22,7 @@ import {
   type ThoughtStep,
   type ToolStep,
 } from "#bridge/steps.ts";
+import { getCampaignDocuments } from "#renderer/campaigns/campaign-documents.ts";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
@@ -32,15 +33,15 @@ import { useStore } from "#renderer/store.ts";
 
 interface Look {
   icon: IconSvgElement;
-  doing: string;
-  did: string;
+  doing: ReactNode;
+  did: ReactNode;
   summarize: (count: number) => string;
 }
 
 type ActionStep = ToolStep | CompactionStep;
 
 interface Names {
-  document: (id: string, campaignId?: string) => string;
+  document: (id: string, campaignId?: string) => ReactNode;
   campaign: (id: string) => string;
 }
 
@@ -74,8 +75,8 @@ function lookOf(step: ActionStep, names: Names): Look {
       const name = names.document(step.id, step.campaignId);
       return {
         icon: FileTextIcon,
-        doing: `Reading ${name}`,
-        did: `Read ${name}`,
+        doing: <>Reading {name}</>,
+        did: <>Read {name}</>,
         summarize: (count) => `read ${countOf(count, "document")}`,
       };
     }
@@ -83,8 +84,8 @@ function lookOf(step: ActionStep, names: Names): Look {
       const name = names.document(step.id, step.campaignId);
       return {
         icon: PencilEdit02Icon,
-        doing: `Waiting for your OK to edit ${name}`,
-        did: step.status === "done" ? `Edited ${name}` : `Edit to ${name}`,
+        doing: <>Waiting for your OK to edit {name}</>,
+        did: step.status === "done" ? <>Edited {name}</> : <>Edit to {name}</>,
         summarize: (count) => `proposed ${countOf(count, "edit")}`,
       };
     }
@@ -151,20 +152,25 @@ function lookOf(step: ActionStep, names: Names): Look {
   }
 }
 
+function CampaignDocumentName({ id, campaignId }: { id: string; campaignId: string }) {
+  const copies = useStore(getCampaignDocuments(campaignId));
+  const campaign = useStore(campaigns)?.find((known) => known.id === campaignId);
+  if (!campaign) return "a document in a deleted campaign";
+  const copy = copies?.find((known) => known.id === id);
+  const name = copy ? getDocumentName(copy) : copies ? "a deleted document" : "a document";
+  return `${name} in ${campaign.title}`;
+}
+
 function useNames(): Names {
   const documentList = useStore(documents);
   const campaignList = useStore(campaigns);
-  const campaign = (id: string) =>
-    campaignList?.find((known) => known.id === id)?.title ?? "a deleted campaign";
   return {
     document: (id, campaignId) => {
+      if (campaignId !== undefined) return <CampaignDocumentName id={id} campaignId={campaignId} />;
       const document = documentList?.find((known) => known.id === id);
-      if (campaignId !== undefined) {
-        return `${document ? getDocumentName(document) : "a document"} in ${campaign(campaignId)}`;
-      }
       return document ? getDocumentName(document) : "a deleted document";
     },
-    campaign,
+    campaign: (id) => campaignList?.find((known) => known.id === id)?.title ?? "a deleted campaign",
   };
 }
 
