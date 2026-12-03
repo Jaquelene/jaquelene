@@ -22,6 +22,9 @@ function splitName(id: string, fullName: string) {
   return { maker: { id: makerIds[slug] ?? slug, name: makerName }, name };
 }
 
+const capabilities = ["vision", "reasoning", "tools", "imageGeneration"] as const;
+type Capability = (typeof capabilities)[number];
+
 export interface OpenRouterModel {
   readonly id: string;
   readonly maker: { readonly id: string; readonly name: string };
@@ -29,7 +32,7 @@ export interface OpenRouterModel {
   readonly contextLength: number;
   readonly promptPricePerMillion: number;
   readonly completionPricePerMillion: number;
-  readonly capabilities: ReadonlyArray<"vision" | "reasoning">;
+  readonly capabilities: ReadonlyArray<Capability>;
   readonly efforts: ReadonlyArray<Effort>;
 }
 
@@ -40,7 +43,10 @@ const ApiModel = Schema.Struct({
   name: Schema.String,
   context_length: Schema.Number,
   endpoints: Schema.Array(Schema.String),
-  architecture: Schema.Struct({ input_modalities: Schema.Array(Schema.String) }),
+  architecture: Schema.Struct({
+    input_modalities: Schema.Array(Schema.String),
+    output_modalities: Schema.Array(Schema.String),
+  }),
   supported_parameters: Schema.Array(Schema.String),
   pricing: Schema.Struct({
     prompt: Schema.NumberFromString,
@@ -62,11 +68,13 @@ function choosesAnotherModel({ id, pricing }: typeof ApiModel.Type) {
 }
 
 function getCapabilities({ architecture, supported_parameters }: typeof ApiModel.Type) {
-  const supports = {
+  const supports: Record<Capability, boolean> = {
     vision: architecture.input_modalities.includes("image"),
     reasoning: supported_parameters.includes("reasoning"),
+    tools: supported_parameters.includes("tools"),
+    imageGeneration: architecture.output_modalities.includes("image"),
   };
-  return (["vision", "reasoning"] as const).filter((capability) => supports[capability]);
+  return capabilities.filter((capability) => supports[capability]);
 }
 
 const fetchModels = Effect.fnUntraced(function* (

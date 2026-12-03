@@ -20,7 +20,13 @@ export const Brand = Schema.Struct({
 });
 export type Brand = typeof Brand.Type;
 
-export const Capability = Schema.Literals(["vision", "reasoning"]);
+export const Capability = Schema.Literals([
+  "vision",
+  "reasoning",
+  "tools",
+  "imageGeneration",
+  "agent",
+]);
 export type Capability = typeof Capability.Type;
 
 export const Pricing = Schema.Union([

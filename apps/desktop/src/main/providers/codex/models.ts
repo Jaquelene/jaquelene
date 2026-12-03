@@ -23,6 +23,9 @@ function toModel({ id, name, efforts, acceptsImages }: CodexModel): Model {
     capabilities: [
       ...(acceptsImages ? (["vision"] as const) : []),
       ...(supported.length > 0 ? (["reasoning"] as const) : []),
+      "tools",
+      "imageGeneration",
+      "agent",
     ],
     efforts: supported,
   };
