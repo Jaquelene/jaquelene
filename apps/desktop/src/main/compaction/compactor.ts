@@ -102,12 +102,14 @@ export class Compactor extends Context.Service<
         );
         const backgroundTokens = countTokens(context.background);
         const plan = (force: boolean) =>
-          planCompaction(
-            budget,
-            backgroundTokens + countTokens(resumed.summary ?? ""),
-            resumed.history,
-            force,
-          );
+          settings.enabled
+            ? planCompaction(
+                budget,
+                backgroundTokens + countTokens(resumed.summary ?? ""),
+                resumed.history,
+                force,
+              )
+            : null;
         return { settings, resumed, budget, backgroundTokens, plan };
       });
 
@@ -173,7 +175,7 @@ export class Compactor extends Context.Service<
           request.chatId,
           Effect.gen(function* () {
             const loaded = yield* load(request);
-            const plan = loaded.settings.enabled ? loaded.plan(false) : null;
+            const plan = loaded.plan(false);
             if (!plan) return loaded.resumed;
             const step: CompactionStep = {
               _tag: "Compaction",
@@ -195,7 +197,7 @@ export class Compactor extends Context.Service<
           request.chatId,
           Effect.gen(function* () {
             const loaded = yield* load(request);
-            const plan = loaded.settings.enabled ? loaded.plan(true) : null;
+            const plan = loaded.plan(true);
             return plan ? (yield* fold(request, loaded, plan)).outcome : null;
           }),
         );
@@ -203,7 +205,7 @@ export class Compactor extends Context.Service<
       const offer = Effect.fnUntraced(function* (request: CompactionRequest) {
         const loaded = yield* load(request);
         const tokens = sizeOf(loaded.backgroundTokens, loaded.resumed);
-        if (!loaded.settings.enabled || !isWorthOffering(loaded.budget, tokens)) return null;
+        if (!isWorthOffering(loaded.budget, tokens)) return null;
         const lastRequestAt = yield* usageStore.lastRequestAt(request.chatId);
         if (lastRequestAt !== null && Date.now() - lastRequestAt < cacheExpiryMs) return null;
         return loaded.plan(true) ? tokens : null;

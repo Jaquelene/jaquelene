@@ -244,12 +244,11 @@ export class Chats extends Context.Service<
         const chatId = chat.id;
         const { provider, model, effort } = choice;
         const request = yield* compactionRequest(chat, choice);
-        const { context } = request;
-        const { tools } = context;
+        const { tools } = request.context;
         const compacted = yield* compactor.prepare(request, (step) =>
           changeReply(chatId, (reply) => withCompaction(reply, step)),
         );
-        let messages = buildRequestMessages(context, compacted);
+        let messages = buildRequestMessages(request.context, compacted);
 
         const runTool = (chatTools: ChatTools, call: ToolCall) =>
           Effect.gen(function* () {
