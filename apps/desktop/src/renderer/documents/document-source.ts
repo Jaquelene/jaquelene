@@ -1,4 +1,5 @@
 import { createContext } from "react";
+import type { AgentContext } from "#bridge/agent.ts";
 import type { Document, DocumentSummary } from "#bridge/documents.ts";
 import type { LiveValue } from "#renderer/backend/live-value.ts";
 import { librarySource } from "#renderer/documents/documents.ts";
@@ -9,6 +10,7 @@ export interface DocumentSource {
   readonly summaries: LiveValue<readonly DocumentSummary[]>;
   readonly get: (id: string, signal?: AbortSignal) => Promise<Document | null>;
   readonly save: (document: Document) => Promise<void>;
+  readonly agentContext: (id: string) => AgentContext;
 }
 
 export const DocumentSourceContext = createContext<DocumentSource>(librarySource);

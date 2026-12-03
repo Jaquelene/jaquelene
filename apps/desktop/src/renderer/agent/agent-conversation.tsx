@@ -5,7 +5,7 @@ import { useAgentDisplay } from "#renderer/agent/agent-display.ts";
 import { ApprovalCard } from "#renderer/agent/approval-card.tsx";
 import { approvals } from "#renderer/agent/approvals.ts";
 import { ContextChip } from "#renderer/agent/context-chip.tsx";
-import type { SharedContext } from "#renderer/agent/shared-context.ts";
+import { contextKey, type SharedContext } from "#renderer/agent/shared-context.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
 import { ChatScrollArea } from "#renderer/chats/chat-scroll-area.tsx";
@@ -107,7 +107,9 @@ function AgentComposer({
   const draft = use(chatId ? loadDraft(chatId) : newChatDraft);
   const modelSelection = useModelSelection("agent");
   const [dismissedKey, setDismissedKey] = useState<string>();
-  const shared = offered?.key === dismissedKey ? undefined : offered;
+  const offeredKey = offered && contextKey(offered.context);
+  const shared = offeredKey === dismissedKey ? undefined : offered;
+  const sharedKey = shared ? offeredKey : undefined;
   const waiting = useStore(approvals)?.filter((pending) => pending.chatId === chatId) ?? [];
   const [approval] = waiting;
 
@@ -117,6 +119,7 @@ function AgentComposer({
       draft={draft}
       modelSelection={modelSelection}
       onSend={async (message) => {
+        await shared?.persist?.();
         const id = await callBackend((backend) =>
           backend.SendAgentMessage({ ...message, chatId, context: shared?.context ?? null }),
         );
@@ -128,16 +131,12 @@ function AgentComposer({
           : undefined
       }
     >
-      <Composer.Tray contentKey={approval?.id ?? shared?.key ?? null}>
+      <Composer.Tray contentKey={approval?.id ?? sharedKey ?? null}>
         {approval ? (
           <ApprovalCard approval={approval} others={waiting.length - 1} />
         ) : (
           shared && (
-            <ContextChip
-              context={shared.context}
-              name={shared.name}
-              onRemove={() => setDismissedKey(shared.key)}
-            />
+            <ContextChip context={shared.context} onRemove={() => setDismissedKey(offeredKey)} />
           )
         )}
       </Composer.Tray>

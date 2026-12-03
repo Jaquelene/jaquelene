@@ -21,13 +21,17 @@ const views = {
   details: {
     inset: "pr-side-panel-inset",
     hidden: "translate-x-side-panel-inset",
-    layout: "pointer-events-none grid w-side-panel gap-2 [&_button]:pointer-events-auto",
+    layout:
+      "top-3 right-3 pointer-events-none grid w-side-panel gap-2 [&_button]:pointer-events-auto",
+    docked: "",
+    floating: "",
   },
   agent: {
-    inset: "pr-agent-panel-inset",
-    hidden: "translate-x-agent-panel-inset",
-    layout:
-      "bottom-3 flex w-agent-panel max-w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-xl",
+    inset: "pr-agent-panel",
+    hidden: "translate-x-full",
+    layout: "inset-y-0 right-0 flex w-agent-panel max-w-full flex-col",
+    docked: "border-l border-line",
+    floating: "surface-overlay",
   },
 } satisfies Record<View, Record<string, string>>;
 
@@ -135,7 +139,7 @@ export function SidePanelLayout({
             id={id}
             aria-label={isAgent ? "Agent" : label}
             inert={!isOpen}
-            className={`absolute top-3 right-3 z-10 transition-transform duration-200 ease-out ${isOpen ? "" : views[view].hidden} ${views[view].layout} ${isAgent ? (isDocked ? "surface-raised" : "surface-overlay") : ""}`}
+            className={`absolute z-10 transition-transform duration-200 ease-out ${isOpen ? "" : views[view].hidden} ${views[view].layout} ${isDocked ? views[view].docked : views[view].floating}`}
           >
             {isAgent ? (
               <AgentPanel composer={composer} shared={shared} autoFocus={focusesAgent} />
