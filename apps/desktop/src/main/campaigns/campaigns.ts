@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Struct } from "effect";
 import { SqlClient } from "effect/sql";
-import type { CampaignSetup } from "#bridge/campaigns.ts";
+import type { CampaignSetup, CampaignSlot } from "#bridge/campaigns.ts";
 import type { Chat } from "#bridge/chats.ts";
 import { createDocumentLinkReplacer } from "#bridge/documents.ts";
 import { type CampaignDocument, CampaignStore } from "#main/campaigns/campaign-store.ts";
@@ -11,9 +11,17 @@ import { createMessage } from "#main/chats/create-message.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
+const slotRoles = {
+  instructionsId: "instructions",
+  worldId: "world",
+  openingId: null,
+} satisfies Record<CampaignSlot, CampaignDocument["role"] | null>;
+
+const slots = Struct.keys(slotRoles);
+
 function getRole(id: string, setup: CampaignSetup): CampaignDocument["role"] {
-  if (id === setup.instructionsId) return "instructions";
-  return id === setup.worldId ? "world" : "linked";
+  const slot = slots.find((key) => setup[key] === id);
+  return (slot && slotRoles[slot]) ?? "linked";
 }
 
 export class Campaigns extends Context.Service<
@@ -32,8 +40,7 @@ export class Campaigns extends Context.Service<
 
       return Campaigns.of({
         start: Effect.fnUntraced(function* (title, setup) {
-          const { worldId, instructionsId, openingId } = setup;
-          const chosenIds = [instructionsId, worldId, openingId].filter((id) => id !== null);
+          const chosenIds = slots.flatMap((slot) => setup[slot] ?? []);
           const included = yield* documentStore.followLinks(chosenIds);
           const missingId = chosenIds.find(
             (chosenId) => !included.some(({ id }) => id === chosenId),
@@ -41,7 +48,7 @@ export class Campaigns extends Context.Service<
           if (missingId)
             return yield* Effect.die(new Error(`Document ${missingId} does not exist`));
 
-          const openingDocument = included.find(({ id }) => id === openingId);
+          const openingDocument = included.find(({ id }) => id === setup.openingId);
           const openingText = createDocumentLinkReplacer(included)(
             openingDocument?.text ?? "",
           ).trim();
