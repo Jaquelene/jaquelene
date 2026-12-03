@@ -13,9 +13,8 @@ import { Toaster } from "@jaquelene/ui/toast";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Outlet, useMatches } from "@tanstack/react-router";
 import { settingsShortcut } from "#bridge/shortcuts.ts";
-import { AgentButton } from "#renderer/agent/agent-button.tsx";
-import { AgentPanel } from "#renderer/agent/agent-panel.tsx";
 import { DeleteAgentChatsDialog } from "#renderer/agent/delete-agent-chats-dialog.tsx";
+import { useAgentShortcut } from "#renderer/agent/use-agent-shortcut.ts";
 import { useAppliedChanges } from "#renderer/agent/use-applied-changes.ts";
 import { HistoryControls } from "#renderer/app-shell/history-controls.tsx";
 import { PageTitle } from "#renderer/app-shell/page-title.tsx";
@@ -37,6 +36,7 @@ import { UpdateButton } from "#renderer/updater/update-button.tsx";
 
 export function AppShell() {
   useAnnounceReady();
+  useAgentShortcut();
   useAppliedChanges();
   useConfineHeldPress();
   useApplyInterfaceSize();
@@ -73,8 +73,8 @@ export function AppShell() {
             <UpdateButton />
           </Shell.SidebarFooter>
         </Shell.Sidebar>
-        <Shell.Column className="relative">
-          <Shell.Panel className="mb-0">
+        <Shell.Column>
+          <Shell.Panel>
             <Shell.PanelHeader>
               <Tooltip.Root>
                 <Tooltip.Trigger
@@ -99,10 +99,6 @@ export function AppShell() {
               <Outlet />
             </Shell.PanelContent>
           </Shell.Panel>
-          <Shell.Footer>
-            <AgentButton />
-          </Shell.Footer>
-          <AgentPanel />
         </Shell.Column>
       </Shell.Root>
       <CommandPalette />

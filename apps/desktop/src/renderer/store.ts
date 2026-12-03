@@ -30,6 +30,13 @@ export function useStore<Value>(store: ReadableStore<Value>) {
   return useSyncExternalStore(store.subscribe, store.get);
 }
 
+export function useStoreSelection<Value, Selected>(
+  store: ReadableStore<Value>,
+  select: (value: Value) => Selected,
+) {
+  return useSyncExternalStore(store.subscribe, () => select(store.get()));
+}
+
 export function useSettledStore<Value>(store: ReadableStore<Value>, delayMs: number) {
   const subscribe = useCallback(
     (listener: () => void) => {

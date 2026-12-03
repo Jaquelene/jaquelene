@@ -119,18 +119,6 @@ export function Column({ className, ...props }: ComponentProps<"div">) {
   return <div {...props} className={cn("flex min-w-0 flex-1 flex-col", className)} />;
 }
 
-export function Footer({ className, ...props }: ComponentProps<"footer">) {
-  return (
-    <footer
-      {...props}
-      className={cn(
-        "window-drag flex h-11 shrink-0 items-center justify-end gap-1 px-2",
-        className,
-      )}
-    />
-  );
-}
-
 export function Panel({ className, ...props }: ComponentProps<"main">) {
   return (
     <main

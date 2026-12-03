@@ -11,6 +11,7 @@ export function AgentPage({ chatId }: { chatId: string | null }) {
       <AgentConversation
         chatId={chatId}
         conversation={conversation}
+        autoFocus
         onStart={(id) => void navigate(agentChatLink(id))}
       />
     </div>
