@@ -1,8 +1,8 @@
 import { linkOptions } from "@tanstack/react-router";
 import type { RefObject } from "react";
+import { campaigns } from "#renderer/campaigns/campaigns.ts";
 import { deleteCampaignsPrompt } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
 import { useOpenCampaignId } from "#renderer/campaigns/use-open-campaign-id.ts";
-import { campaigns } from "#renderer/campaigns/campaigns.ts";
 import { SelectableList } from "#renderer/items/selectable-list.tsx";
 import { useStore } from "#renderer/store.ts";
 
