@@ -12,7 +12,7 @@ export interface OpenDocument extends AutosavedStore<Document> {
 
 export const documents = createLiveValue((backend) => backend.WatchDocuments());
 
-export function useDocumentSummary(id: string) {
+export function useDocumentSummary(id: string | undefined) {
   return useStoreSelection(documents, (summaries) =>
     summaries?.find((summary) => summary.id === id),
   );
