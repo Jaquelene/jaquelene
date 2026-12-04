@@ -10,7 +10,7 @@ import { useState } from "react";
 import type { Approval, ApprovalAction } from "#bridge/approvals.ts";
 import { getDocumentName } from "#bridge/documents.ts";
 import { accessLevel, accessLevelLabels } from "#renderer/assistant/access-level.ts";
-import { DocumentChanges } from "#renderer/assistant/document-changes.tsx";
+import { TextChanges } from "#renderer/assistant/text-changes.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
 import { saveDocuments } from "#renderer/documents/documents.ts";
 import { scenarioIcon } from "#renderer/scenarios/scenario-icon.ts";
@@ -78,7 +78,7 @@ export function ApprovalCard({ approval, others }: Props) {
         {others > 0 && <span className="shrink-0 text-muted">{others} more waiting</span>}
       </header>
       <SmoothHeight trigger={showsChanges}>
-        {showsChanges && <DocumentChanges before={before} after={after} />}
+        {showsChanges && <TextChanges before={before} after={after} />}
       </SmoothHeight>
       <footer className="flex items-center gap-1">
         <Button aria-expanded={showsChanges} onClick={() => setShowsChanges(!showsChanges)}>

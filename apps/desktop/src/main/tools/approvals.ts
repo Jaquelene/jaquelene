@@ -33,6 +33,9 @@ export type ApprovalOutcome =
 
 export const ChangeOutcome = Schema.Literals(["applied", "declined", "blocked"]);
 
+export const changeOutcomeHelp =
+  "outcome tells whether it was applied, declined by the user, or blocked because changes are turned off; when blocked, tell the user what you would change instead.";
+
 const outcomeNames = { Applied: "applied", Declined: "declined", Blocked: "blocked" } as const;
 
 export function settleOutcome(outcome: ApprovalOutcome) {

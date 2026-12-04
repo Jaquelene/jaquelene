@@ -5,14 +5,19 @@ import { Document } from "#bridge/documents.ts";
 import { toolInputs } from "#bridge/steps.ts";
 import { applyEdits } from "#main/documents/apply-edits.ts";
 import { DocumentMatch, DocumentStore } from "#main/documents/document-store.ts";
-import { Approvals, ChangeOutcome, settleOutcome } from "#main/tools/approvals.ts";
+import {
+  Approvals,
+  ChangeOutcome,
+  changeOutcomeHelp,
+  settleOutcome,
+} from "#main/tools/approvals.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
 import { cutText } from "#main/tools/tool-text.ts";
 
 const notFound = "No document has this id.";
 
 const EditDocument = Tool.make("EditDocument", {
-  description: `Propose an edit to a document as exact find-and-replace pairs. Each find must match the current text exactly once, so include enough surrounding text. outcome tells whether it was applied, declined by the user, or blocked because changes are turned off; when blocked, tell the user what you would change instead.`,
+  description: `Propose an edit to a document as exact find-and-replace pairs. Each find must match the current text exactly once, so include enough surrounding text. ${changeOutcomeHelp}`,
   parameters: Schema.Struct(toolInputs.EditDocument),
   success: Schema.Struct({ outcome: ChangeOutcome }),
   failure: Schema.String,
@@ -21,8 +26,7 @@ const EditDocument = Tool.make("EditDocument", {
 });
 
 const CreateDocument = Tool.make("CreateDocument", {
-  description:
-    "Propose a new document with a name and Markdown text. outcome tells whether it was applied, declined by the user, or blocked because changes are turned off; id is the new document's id when it was applied.",
+  description: `Propose a new document with a name and Markdown text. ${changeOutcomeHelp} id is the new document's id when it was applied.`,
   parameters: Schema.Struct(toolInputs.CreateDocument),
   success: Schema.Struct({ outcome: ChangeOutcome, id: Schema.NullOr(Schema.String) }),
   failure: Schema.String,

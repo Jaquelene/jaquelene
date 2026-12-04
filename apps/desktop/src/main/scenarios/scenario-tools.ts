@@ -7,7 +7,12 @@ import { toolInputs } from "#bridge/steps.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
 import { ScenarioStore } from "#main/scenarios/scenario-store.ts";
-import { Approvals, ChangeOutcome, settleOutcome } from "#main/tools/approvals.ts";
+import {
+  Approvals,
+  ChangeOutcome,
+  changeOutcomeHelp,
+  settleOutcome,
+} from "#main/tools/approvals.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
 
 const notFound = "No scenario has this id.";
@@ -19,9 +24,6 @@ const pieceLabels = {
   openingId: "Opening",
 } satisfies Record<ScenarioPiece, string>;
 const pieces = Struct.keys(pieceLabels);
-
-const outcomeHelp =
-  "outcome tells whether it was applied, declined by the user, or blocked because changes are turned off.";
 
 const PieceDocument = Schema.NullOr(Schema.Struct({ id: Schema.String, name: Schema.String }));
 type PieceDocument = typeof PieceDocument.Type;
@@ -54,7 +56,7 @@ const ReadScenario = Tool.make("ReadScenario", {
 }).annotate(Tool.Readonly, true);
 
 const CreateScenario = Tool.make("CreateScenario", {
-  description: `Propose a new scenario: a reusable setup the user plays as campaigns. Its pieces are document ids: worldId, characterId for the character the user plays, narratorId for how the story is told and openingId for the first message; leave one out for none. ${outcomeHelp} id is the new scenario's id when it was applied.`,
+  description: `Propose a new scenario: a reusable setup the user plays as campaigns. Its pieces are document ids: worldId, characterId for the character the user plays, narratorId for how the story is told and openingId for the first message; leave one out for none. ${changeOutcomeHelp} id is the new scenario's id when it was applied.`,
   parameters: Schema.Struct(toolInputs.CreateScenario),
   success: Schema.Struct({ outcome: ChangeOutcome, id: Schema.NullOr(Schema.String) }),
   failure: Schema.String,
@@ -63,7 +65,7 @@ const CreateScenario = Tool.make("CreateScenario", {
 });
 
 const EditScenario = Tool.make("EditScenario", {
-  description: `Propose changes to a scenario. Pass only the fields to change; null clears a piece. Changes reach campaigns started afterwards, not ones already played. ${outcomeHelp}`,
+  description: `Propose changes to a scenario. Pass only the fields to change; null clears a piece. Changes reach campaigns started afterwards, not ones already played. ${changeOutcomeHelp}`,
   parameters: Schema.Struct(toolInputs.EditScenario),
   success: Schema.Struct({ outcome: ChangeOutcome }),
   failure: Schema.String,

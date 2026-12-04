@@ -29,7 +29,7 @@ function toRows(before: string, after: string): Row[] {
   return shown;
 }
 
-export function DocumentChanges({ before, after }: { before: string; after: string }) {
+export function TextChanges({ before, after }: { before: string; after: string }) {
   return (
     <ScrollArea className="max-h-64 rounded-lg border border-line bg-surface">
       <div className="py-1.5 font-mono text-sm whitespace-pre-wrap select-text">
