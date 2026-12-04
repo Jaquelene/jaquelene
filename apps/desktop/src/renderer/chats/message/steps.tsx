@@ -185,22 +185,14 @@ function nameAmong<Item extends { id: string }>(
   return item ? quote(nameOf(item)) : `a deleted ${noun}`;
 }
 
-function getCampaignName({ title }: { title: string }) {
-  return title;
-}
-
-function getImageName({ name }: { name: string }) {
-  return name;
-}
-
 function useNames(): Names {
   const documentList = useStore(documents);
   const campaignList = useStore(campaigns);
   const imageList = useStore(assets);
   return {
     document: (id) => nameAmong(documentList, id, getDocumentName, "document"),
-    campaign: (id) => nameAmong(campaignList, id, getCampaignName, "campaign"),
-    image: (id) => nameAmong(imageList, id, getImageName, "image", "an"),
+    campaign: (id) => nameAmong(campaignList, id, ({ title }) => title, "campaign"),
+    image: (id) => nameAmong(imageList, id, ({ name }) => name, "image", "an"),
   };
 }
 
