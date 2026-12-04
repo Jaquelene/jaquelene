@@ -1,5 +1,4 @@
 import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
-import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { FilterChip } from "@jaquelene/ui/filter-chip";
@@ -16,10 +15,9 @@ import {
   toggleValue,
 } from "#renderer/images/filters/filter.ts";
 import { labelOf, useChoicesOf } from "#renderer/images/filters/use-choices.ts";
+import { menuTick } from "#renderer/menu-tick.tsx";
 
 const summaryLimit = 2;
-
-const tick = <HugeiconsIcon icon={Tick02Icon} />;
 
 function operatorOf(negated: boolean, count: number) {
   if (negated) return count > 1 ? "is none of" : "is not";
@@ -51,7 +49,7 @@ function RuleValues({
     return (
       <Menu.RadioGroup value={selected[0] ?? null} onValueChange={(value) => onSelect([value])}>
         {choices.map((choice) => (
-          <Menu.RadioItem key={choice.value} value={choice.value} indicator={tick} closeOnClick>
+          <Menu.RadioItem key={choice.value} value={choice.value} indicator={menuTick} closeOnClick>
             <ChoiceLabel {...choice} />
           </Menu.RadioItem>
         ))}
@@ -62,7 +60,7 @@ function RuleValues({
     <Menu.CheckboxItem
       key={choice.value}
       checked={selected.includes(choice.value)}
-      indicator={tick}
+      indicator={menuTick}
       onCheckedChange={() => onSelect(toggleValue(selected, choice.value))}
     >
       <ChoiceLabel {...choice} />
@@ -94,10 +92,10 @@ function RuleChip({ rule, onChange }: RuleProps) {
             value={rule.negated}
             onValueChange={(negated: boolean) => onChange({ ...rule, negated })}
           >
-            <Menu.RadioItem value={false} indicator={tick} closeOnClick>
+            <Menu.RadioItem value={false} indicator={menuTick} closeOnClick>
               is
             </Menu.RadioItem>
-            <Menu.RadioItem value indicator={tick} closeOnClick>
+            <Menu.RadioItem value indicator={menuTick} closeOnClick>
               is not
             </Menu.RadioItem>
           </Menu.RadioGroup>

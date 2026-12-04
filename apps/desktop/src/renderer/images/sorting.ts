@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import type { Asset } from "#bridge/assets.ts";
 import { getImageName } from "#renderer/assets/assets.ts";
+import { compareText } from "#renderer/compare-text.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
 
 const SortDirection = Schema.Literals(["asc", "desc"]);
@@ -12,8 +13,6 @@ interface SortField {
   directions: Readonly<Record<SortDirection, string>>;
   compare: (a: Asset, b: Asset) => number;
 }
-
-const { compare: compareText } = new Intl.Collator(undefined, { numeric: true });
 
 function byName(a: Asset, b: Asset) {
   return compareText(getImageName(a), getImageName(b));
