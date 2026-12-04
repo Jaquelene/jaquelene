@@ -18,7 +18,6 @@ import { providers } from "#renderer/providers/providers.ts";
 
 export const Route = createFileRoute("/settings/assistant/display")({
   staticData: { title: "Assistant display" },
-  preload: false,
   loader: providers.load,
   component: AssistantDisplay,
 });

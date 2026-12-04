@@ -13,9 +13,8 @@ export function campaignStatisticsLink(campaignId: string) {
 }
 
 export async function findCampaignToOpen(skippedIds: readonly string[] = []) {
-  await campaigns.load();
   const campaign = findLastVisited(
-    (campaigns.get() ?? []).filter(({ id }) => !skippedIds.includes(id)),
+    (await campaigns.load()).filter(({ id }) => !skippedIds.includes(id)),
   );
   return campaign && campaignLink(campaign.id);
 }

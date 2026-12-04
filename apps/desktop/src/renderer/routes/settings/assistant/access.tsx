@@ -12,7 +12,6 @@ import { useStore } from "#renderer/store.ts";
 
 export const Route = createFileRoute("/settings/assistant/access")({
   staticData: { title: "Assistant access" },
-  preload: false,
   loader: loadAccessLevel,
   component: AssistantAccess,
 });

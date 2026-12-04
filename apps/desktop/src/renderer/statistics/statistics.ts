@@ -1,5 +1,6 @@
 import { Duration } from "effect";
 import type { ChatStatistics, OverallStatistics } from "#bridge/statistics.ts";
+import { createLiveValue } from "#renderer/backend/live-value.ts";
 import { formatCount } from "#renderer/usage/format-usage.ts";
 
 interface Statistic<Values> {
@@ -11,6 +12,8 @@ export interface StatisticSection<Values> {
   readonly title: string;
   readonly statistics: ReadonlyArray<Statistic<Values>>;
 }
+
+export const overallStatistics = createLiveValue((backend) => backend.WatchOverallStatistics());
 
 const minute = Duration.toMillis("1 minute");
 const hour = Duration.toMillis("1 hour");

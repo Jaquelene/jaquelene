@@ -5,6 +5,7 @@ import { PageLoading } from "#renderer/app-shell/page-loading.tsx";
 import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
 import { rememberSectionPage } from "#renderer/app-shell/section-pages.ts";
 import { findSection } from "#renderer/app-shell/section.ts";
+import { loadHoldMs } from "#renderer/backend/live-value.ts";
 import { routeTree } from "#renderer/routeTree.gen.ts";
 
 export const router = createRouter({
@@ -13,6 +14,8 @@ export const router = createRouter({
   defaultErrorComponent: PageError,
   defaultPendingComponent: PageLoading,
   defaultPreload: "intent",
+  defaultPreloadStaleTime: loadHoldMs,
+  defaultPreloadGcTime: loadHoldMs,
   scrollRestoration: true,
   scrollToTopSelectors: [`[data-scroll-restoration-id="${pageScrollId}"]`],
 });

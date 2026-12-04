@@ -3,7 +3,6 @@ import { ContextSettings, loadContextSettings } from "#renderer/compaction/conte
 
 export const Route = createFileRoute("/settings/campaigns/context")({
   staticData: { title: "Campaign context" },
-  preload: false,
   loader: () => loadContextSettings("campaign"),
   component: () => <ContextSettings kind="campaign" />,
 });

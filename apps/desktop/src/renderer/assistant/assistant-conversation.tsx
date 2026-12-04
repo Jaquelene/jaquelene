@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { type Ref, Suspense, use, useMemo } from "react";
+import { type Ref, Suspense, use } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { ApprovalCard } from "#renderer/assistant/approval-card.tsx";
 import { approvals } from "#renderer/assistant/approvals.ts";
@@ -9,7 +9,7 @@ import { type Attachment, attachmentKey } from "#renderer/assistant/attachment.t
 import { callBackend } from "#renderer/backend/client.ts";
 import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
 import { ChatScrollArea } from "#renderer/chats/chat-scroll-area.tsx";
-import { createOpenChat, type OpenChat } from "#renderer/chats/chats.ts";
+import { liveChat, type OpenChat } from "#renderer/chats/chats.ts";
 import { Composer } from "#renderer/chats/composer/index.ts";
 import { type Draft, loadDraft } from "#renderer/chats/drafts.ts";
 import { MessageComposer } from "#renderer/chats/message-composer/index.ts";
@@ -18,13 +18,13 @@ import { Transcript } from "#renderer/chats/transcript.tsx";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
 import { useRecordOpen } from "#renderer/statistics/chat-statistics.ts";
-import { createStore, type ReadableStore, useStore } from "#renderer/store.ts";
+import { createStore, useStore } from "#renderer/store.ts";
 
 const newChatDraft = Promise.resolve<Draft>({
   text: createPreference("assistant.newChatDraft", Schema.String, ""),
   imageIds: createPreference("assistant.newChatDraftImages", Schema.Array(Schema.String), []),
 });
-const noChat = createStore<OpenChat | undefined>(undefined);
+const noChat = createStore<OpenChat | null | undefined>(undefined);
 
 function renderMessage(message: ChatMessage) {
   return (
@@ -39,11 +39,7 @@ function renderMessage(message: ChatMessage) {
 }
 
 export function useAssistantChat(chatId: string | null) {
-  const openChat = useMemo<ReadableStore<OpenChat | undefined>>(
-    () => (chatId ? createOpenChat(chatId) : noChat),
-    [chatId],
-  );
-  return useStore(openChat);
+  return useStore(chatId ? liveChat(chatId) : noChat) ?? undefined;
 }
 
 interface Props {

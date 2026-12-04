@@ -1,7 +1,7 @@
-import { Effect, Option, Stream } from "effect";
+import { Stream } from "effect";
 import type { Chat, ChatEvent, ChatMessage, KnowledgeSnapshot } from "#bridge/chats.ts";
 import { type BackendClient, callBackend } from "#renderer/backend/client.ts";
-import { createLiveValue } from "#renderer/backend/live-value.ts";
+import { createLiveValue, createLiveValues } from "#renderer/backend/live-value.ts";
 import { forgetDrafts } from "#renderer/chats/drafts.ts";
 import { forgetVisits } from "#renderer/visits.ts";
 
@@ -26,29 +26,17 @@ function watchChat(backend: BackendClient, chatId: string) {
   return backend.WatchChat({ chatId }).pipe(
     Stream.scan<OpenChat | null, ChatEvent>(() => null, applyEvent),
     Stream.filter((chat) => chat !== null),
+    Stream.catchTag("ChatNotFound", () => Stream.succeed(null)),
   );
 }
 
-export function loadChat(chatId: string, signal: AbortSignal) {
-  return callBackend(
-    (backend) =>
-      watchChat(backend, chatId).pipe(
-        Stream.runHead,
-        Effect.map(Option.getOrNull),
-        Effect.catchTag("ChatNotFound", () => Effect.succeed(null)),
-      ),
-    signal,
-  );
-}
+export const liveChat = createLiveValues((chatId: string) => chatId, watchChat);
 
 export async function deleteChats(chatIds: readonly string[]) {
   await callBackend((backend) => backend.DeleteChats({ chatIds }));
+  liveChat.forget(chatIds);
   forgetDrafts(chatIds);
   forgetVisits(chatIds);
 }
 
 export const replyingChatIds = createLiveValue((backend) => backend.WatchReplyingChats());
-
-export function createOpenChat(chatId: string) {
-  return createLiveValue((backend) => watchChat(backend, chatId));
-}

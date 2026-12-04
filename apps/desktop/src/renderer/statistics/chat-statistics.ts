@@ -1,12 +1,13 @@
 import { useEffect } from "react";
 import { callBackend } from "#renderer/backend/client.ts";
-import { loadLiveValue } from "#renderer/backend/live-value.ts";
+import { createLiveValues } from "#renderer/backend/live-value.ts";
 
-export type LiveChatStatistics = Awaited<ReturnType<typeof loadChatStatistics>>;
+export const chatStatistics = createLiveValues(
+  (chatId: string) => chatId,
+  (backend, chatId) => backend.WatchChatStatistics({ chatId }),
+);
 
-export function loadChatStatistics(chatId: string) {
-  return loadLiveValue((backend) => backend.WatchChatStatistics({ chatId }));
-}
+export type LiveChatStatistics = ReturnType<typeof chatStatistics>;
 
 export function useRecordOpen(chatId: string | null) {
   useEffect(() => {

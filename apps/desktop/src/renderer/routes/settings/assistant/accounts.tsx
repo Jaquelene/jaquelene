@@ -6,7 +6,6 @@ import { providers } from "#renderer/providers/providers.ts";
 
 export const Route = createFileRoute("/settings/assistant/accounts")({
   staticData: { title: "Assistant accounts" },
-  preload: false,
   loader: providers.load,
   component: AssistantAccounts,
 });
