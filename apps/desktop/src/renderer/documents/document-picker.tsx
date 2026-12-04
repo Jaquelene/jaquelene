@@ -6,11 +6,7 @@ import { Item } from "@jaquelene/ui/item";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import {
-  type DocumentSummary,
-  getDocumentName,
-  type LibraryDocumentSummary,
-} from "#bridge/documents.ts";
+import { type DocumentSummary, getDocumentName, type ListedDocument } from "#bridge/documents.ts";
 import { openDocumentDialog } from "#renderer/documents/document-dialog-state.ts";
 import { DocumentOptions } from "#renderer/documents/document-options.tsx";
 import { createDraftDocument } from "#renderer/documents/documents.ts";
@@ -18,7 +14,7 @@ import { createDraftDocument } from "#renderer/documents/documents.ts";
 interface Props {
   label: string;
   selected: DocumentSummary | undefined;
-  documents: readonly LibraryDocumentSummary[];
+  documents: readonly ListedDocument[];
   usedIds?: ReadonlySet<string | null>;
   onSelect: (documentId: string | null) => void;
 }

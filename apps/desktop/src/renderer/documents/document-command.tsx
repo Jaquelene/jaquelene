@@ -1,8 +1,8 @@
 import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { getDocumentName, type LibraryDocumentSummary } from "#bridge/documents.ts";
+import { getDocumentName, type ListedDocument } from "#bridge/documents.ts";
 
-export function toDocumentCommand({ id, name, folder }: LibraryDocumentSummary, run: () => void) {
+export function toDocumentCommand({ id, name, folder }: ListedDocument, run: () => void) {
   return {
     id,
     label: getDocumentName({ name }),

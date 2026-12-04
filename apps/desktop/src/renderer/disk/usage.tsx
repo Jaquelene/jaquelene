@@ -5,9 +5,13 @@ import { formatBytes } from "#renderer/disk/format-bytes.ts";
 import { SeriesItem } from "#renderer/series-item.tsx";
 
 const kindDetails: Record<DiskTraceKind, { label: string; description: string; color: string }> = {
-  campaigns: { label: "Campaigns", description: "Chats and drafts", color: "bg-series-1" },
+  campaigns: {
+    label: "Campaigns",
+    description: "Scenarios, chats and drafts",
+    color: "bg-series-1",
+  },
   assistant: { label: "Assistant", description: "Assistant chats", color: "bg-series-4" },
-  documents: { label: "Documents", description: "Your library", color: "bg-series-2" },
+  documents: { label: "Documents", description: "Your writing", color: "bg-series-2" },
   images: { label: "Images", description: "Pictures you added or generated", color: "bg-series-5" },
   caches: { label: "Caches", description: "Faster loading", color: "bg-series-3" },
   other: { label: "Other", description: "Settings, logs and updates", color: "bg-series-other" },

@@ -3,12 +3,12 @@ import { DocumentPage } from "#renderer/documents/document-page.tsx";
 import { DocumentTitle } from "#renderer/documents/document-title.tsx";
 import { loadDocument } from "#renderer/documents/documents.ts";
 
-export const Route = createFileRoute("/library/documents/$documentId")({
+export const Route = createFileRoute("/documents/$documentId")({
   staticData: { title: <DocumentTitle /> },
   gcTime: 0,
   loader: async ({ params: { documentId } }) => {
     const document = await loadDocument(documentId);
-    if (!document) throw redirect({ to: "/library", replace: true });
+    if (!document) throw redirect({ to: "/documents", replace: true });
     return document;
   },
   component: Document,

@@ -1,11 +1,11 @@
 import { CommandList } from "@jaquelene/ui/command-list";
 import { useState } from "react";
-import type { LibraryDocumentSummary } from "#bridge/documents.ts";
+import type { ListedDocument } from "#bridge/documents.ts";
 import { search } from "#bridge/search.ts";
 import { toDocumentCommand } from "#renderer/documents/document-command.tsx";
 
 interface Props {
-  documents: readonly LibraryDocumentSummary[];
+  documents: readonly ListedDocument[];
   usedIds: ReadonlySet<string | null>;
   onSelect: (documentId: string) => void;
 }

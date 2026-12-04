@@ -55,7 +55,7 @@ function DocumentDialogContent({ openDocument, previous, finalFocus }: ContentPr
   const [actions, setActions] = useState<HTMLElement | null>(null);
   const { id, name: initialName } = openDocument.get();
   const name = useStoreSelection(openDocument, getDocumentName);
-  const isInLibrary = useDocumentSummary(id) !== undefined;
+  const isSaved = useDocumentSummary(id) !== undefined;
 
   return (
     <Dialog.Content
@@ -71,15 +71,15 @@ function DocumentDialogContent({ openDocument, previous, finalFocus }: ContentPr
           </TooltipButton>
         )}
         <div className="mr-auto min-w-0 pl-1 font-medium">
-          {isInLibrary ? (
+          {isSaved ? (
             <ItemTitle id={id} name={name} deletePrompt={deleteDocumentsPrompt} />
           ) : (
             <span className="block truncate">{name}</span>
           )}
         </div>
         <div ref={setActions} className="flex shrink-0 items-center" />
-        {isInLibrary && (
-          <TooltipButton label="Open in Library" onClick={() => void navigate(documentLink(id))}>
+        {isSaved && (
+          <TooltipButton label="Open in Documents" onClick={() => void navigate(documentLink(id))}>
             <HugeiconsIcon icon={BookOpen01Icon} />
           </TooltipButton>
         )}

@@ -13,7 +13,7 @@ export const accessLevelLabels: Record<AccessLevel, string> = {
 };
 
 export const accessLevelDescriptions: Record<AccessLevel, string> = {
-  read: "The assistant reads your library but can’t change it",
+  read: "The assistant reads your documents and campaigns but can’t change them",
   ask: "The assistant asks before it edits or creates a document",
   edit: "The assistant edits and creates documents without asking",
 };
