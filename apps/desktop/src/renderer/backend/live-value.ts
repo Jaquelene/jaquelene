@@ -6,11 +6,11 @@ export const loadHoldMs = 30_000;
 
 export interface LiveValue<Value> extends ReadableStore<Value | undefined> {
   failure: () => StoreFailure | undefined;
-  load: () => Promise<void>;
+  load: () => Promise<Value>;
 }
 
-interface Waiter {
-  resolve: () => void;
+interface Waiter<Value> {
+  resolve: (value: Value) => void;
   reject: (failure: StoreFailure) => void;
 }
 
@@ -20,12 +20,12 @@ export function createLiveValue<Value, Failure>(
 ): LiveValue<Value> {
   const store = createStore<Value | undefined>(undefined);
   const failure = createStore<StoreFailure | undefined>(undefined);
-  let waiters: Waiter[] = [];
+  let waiters: Waiter<Value>[] = [];
   let subscribers = 0;
-  let isCurrent = false;
+  let current: { value: Value } | undefined;
   let stop: () => void;
 
-  function settle(settleWaiter: (waiter: Waiter) => void) {
+  function settle(settleWaiter: (waiter: Waiter<Value>) => void) {
     const settled = waiters;
     waiters = [];
     for (const waiter of settled) settleWaiter(waiter);
@@ -35,12 +35,12 @@ export function createLiveValue<Value, Failure>(
     stop = watchBackend(
       watch,
       (value) => {
-        isCurrent = true;
+        current = { value };
         store.set(value);
-        settle(({ resolve }) => resolve());
+        settle(({ resolve }) => resolve(value));
       },
       () => {
-        isCurrent = false;
+        current = undefined;
         const failed = new StoreFailure(retry);
         failure.set(failed);
         settle(({ reject }) => reject(failed));
@@ -65,7 +65,7 @@ export function createLiveValue<Value, Failure>(
       unsubscribeValue();
       unsubscribeFailure();
       if (--subscribers > 0) return;
-      isCurrent = false;
+      current = undefined;
       stop();
       failure.set(undefined);
       onActiveChange?.(false);
@@ -80,7 +80,7 @@ export function createLiveValue<Value, Failure>(
       const release = subscribe(() => {});
       setTimeout(release, loadHoldMs);
       retry();
-      if (isCurrent) return Promise.resolve();
+      if (current) return Promise.resolve(current.value);
       return new Promise((resolve, reject) => waiters.push({ resolve, reject }));
     },
   };

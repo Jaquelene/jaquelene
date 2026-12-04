@@ -9,7 +9,7 @@ import { type Attachment, attachmentKey } from "#renderer/assistant/attachment.t
 import { callBackend } from "#renderer/backend/client.ts";
 import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
 import { ChatScrollArea } from "#renderer/chats/chat-scroll-area.tsx";
-import { liveChats, type OpenChat } from "#renderer/chats/chats.ts";
+import { liveChat, type OpenChat } from "#renderer/chats/chats.ts";
 import { Composer } from "#renderer/chats/composer/index.ts";
 import { type Draft, loadDraft } from "#renderer/chats/drafts.ts";
 import { MessageComposer } from "#renderer/chats/message-composer/index.ts";
@@ -39,7 +39,7 @@ function renderMessage(message: ChatMessage) {
 }
 
 export function useAssistantChat(chatId: string | null) {
-  return useStore(chatId ? liveChats(chatId) : noChat) ?? undefined;
+  return useStore(chatId ? liveChat(chatId) : noChat) ?? undefined;
 }
 
 interface Props {

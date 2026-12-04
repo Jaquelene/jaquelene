@@ -11,7 +11,7 @@ import { deleteCampaignsPrompt } from "#renderer/campaigns/delete-campaigns-dial
 import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
 import { ChatScrollArea } from "#renderer/chats/chat-scroll-area.tsx";
 import type { ChatUsage } from "#renderer/chats/chat-usage.ts";
-import { liveChats, type OpenChat } from "#renderer/chats/chats.ts";
+import { liveChat, type OpenChat } from "#renderer/chats/chats.ts";
 import type { Composer } from "#renderer/chats/composer/index.ts";
 import { DeleteMessagesDialog } from "#renderer/chats/delete-messages-dialog.tsx";
 import type { Draft } from "#renderer/chats/drafts.ts";
@@ -39,7 +39,7 @@ interface Props {
 
 export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
   const chatId = loadedChat.chat.id;
-  const { chat, messages, pendingKnowledge } = useStore(liveChats(chatId)) ?? loadedChat;
+  const { chat, messages, pendingKnowledge } = useStore(liveChat(chatId)) ?? loadedChat;
   const attachment = useMemo(
     () => ({ target: { _tag: "Campaign", id: chatId } as const, name: chat.title }),
     [chatId, chat.title],

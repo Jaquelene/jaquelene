@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { overallStatistics } from "#renderer/statistics/chat-statistics.ts";
 import { StatisticsPage } from "#renderer/statistics/statistics-page.tsx";
-import { overallStatisticSections } from "#renderer/statistics/statistics.ts";
+import { overallStatistics, overallStatisticSections } from "#renderer/statistics/statistics.ts";
 
 export const Route = createFileRoute("/settings/statistics")({
   staticData: { title: "Statistics" },

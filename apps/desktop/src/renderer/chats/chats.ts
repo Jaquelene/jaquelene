@@ -30,17 +30,11 @@ function watchChat(backend: BackendClient, chatId: string) {
   );
 }
 
-export const liveChats = createLiveValues((chatId: string) => chatId, watchChat);
-
-export async function loadChat(chatId: string) {
-  const chat = liveChats(chatId);
-  await chat.load();
-  return chat.get() ?? null;
-}
+export const liveChat = createLiveValues((chatId: string) => chatId, watchChat);
 
 export async function deleteChats(chatIds: readonly string[]) {
   await callBackend((backend) => backend.DeleteChats({ chatIds }));
-  liveChats.forget(chatIds);
+  liveChat.forget(chatIds);
   forgetDrafts(chatIds);
   forgetVisits(chatIds);
 }
