@@ -53,10 +53,10 @@ export async function refreshShownDocuments() {
   await Promise.all(
     Array.from(shownDocuments, async ({ openDocument, show }) => {
       if (openDocument.saveStatus.get() !== "saved") return;
-      const shown = openDocument.get();
-      const latest = await librarySource.get(shown.id);
-      if (!latest || openDocument.get() !== shown) return;
-      if (latest.name !== shown.name || latest.text !== shown.text) show(latest);
+      const current = openDocument.get();
+      const latest = await librarySource.get(current.id);
+      if (!latest || openDocument.get() !== current) return;
+      if (latest.name !== current.name || latest.text !== current.text) show(latest);
     }),
   );
 }
