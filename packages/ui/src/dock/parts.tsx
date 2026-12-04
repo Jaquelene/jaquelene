@@ -137,7 +137,7 @@ function useDock(
     animation.onfinish = () => setPinned(null);
   }
 
-  function begin(element: HTMLElement): ActiveDrag {
+  function begin(element: HTMLElement, origin: Point): ActiveDrag {
     const lifted = halt(element);
     const rest = element.getBoundingClientRect();
     const bounds = boundsOf(rest);
@@ -158,7 +158,7 @@ function useDock(
       bounds,
       lift,
       offset: lift,
-      sample: { point: lift, time: -Infinity },
+      sample: { point: origin, time: -Infinity },
       velocity: { x: 0, y: 0 },
       release() {
         Object.assign(document.body.style, { cursor, userSelect });
@@ -167,7 +167,7 @@ function useDock(
     };
   }
 
-  function move({ origin, active }: Drag & { active: ActiveDrag }, point: Point) {
+  function move(origin: Point, active: ActiveDrag, point: Point) {
     const { element, bounds, lift, sample } = active;
     active.offset = within(
       { x: lift.x + point.x - origin.x, y: lift.y + point.y - origin.y },
@@ -215,9 +215,9 @@ function useDock(
       if (!current.active) {
         const distance = Math.hypot(point.x - current.origin.x, point.y - current.origin.y);
         if (distance < dragThreshold) return;
-        current.active = begin(ref.current);
+        current.active = begin(ref.current, current.origin);
       }
-      move({ ...current, active: current.active }, point);
+      move(current.origin, current.active, point);
     },
     onPointerUp: () => finish(true),
     onPointerCancel: () => finish(false),
