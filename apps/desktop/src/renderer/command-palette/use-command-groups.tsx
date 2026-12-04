@@ -73,6 +73,13 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
   if (mode === "create") {
     return withItems([{ items: search(actions, query) }]);
   }
+  if (query === "" && mode === "campaigns") {
+    return withItems([
+      { label: "Campaigns", items: campaignCommands },
+      { label: "Recent documents", items: documentCommands.slice(0, recentLimit) },
+      { label: "Actions", items: actions },
+    ]);
+  }
   if (query === "") {
     return withItems([
       { label: "Recent documents", items: documentCommands.slice(0, recentLimit) },
