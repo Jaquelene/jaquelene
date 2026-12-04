@@ -28,7 +28,7 @@ function saveDocument(document: Document) {
 }
 
 export function documentLink(documentId: string) {
-  return linkOptions({ to: "/library/documents/$documentId", params: { documentId } });
+  return linkOptions({ to: "/documents/$documentId", params: { documentId } });
 }
 
 interface ShownDocument {

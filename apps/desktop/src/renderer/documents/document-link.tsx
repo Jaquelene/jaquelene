@@ -13,12 +13,12 @@ const documentIcon = <HugeiconsIcon icon={FileTextIcon} />;
 
 export function useFollowDocumentLink() {
   const navigate = useNavigate();
-  const isInLibrary = useOpenDocumentId() !== undefined;
+  const isOnDocumentPage = useOpenDocumentId() !== undefined;
 
   return ({ url }: MarkdownLink, finalFocus: HTMLElement) => {
     const id = findDocumentId(url);
     if (!id || !documents.get()?.some((summary) => summary.id === id)) return;
-    if (isInLibrary) void navigate(documentLink(id));
+    if (isOnDocumentPage) void navigate(documentLink(id));
     else void openDocumentDialog(id, () => finalFocus);
   };
 }

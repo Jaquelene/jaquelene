@@ -91,7 +91,7 @@ export function ImagesPage() {
   } = useImagePage({ filter, sorting, search: query, reveal: reveal?.assetId });
   const shown = page?.images ?? noImages;
   const total = page?.total ?? 0;
-  const isLibraryEmpty = total === 0 && page !== undefined && !query && filter.length === 0;
+  const hasNoImages = total === 0 && page !== undefined && !query && filter.length === 0;
   const [selection] = useState(createImageSelection);
   const selectionState = useStore(selection);
   const selected = shown.filter(({ id }) => isImageSelected(selectionState, id));
@@ -164,7 +164,7 @@ export function ImagesPage() {
 
   return (
     <div className="relative flex h-full flex-col" onKeyDown={handleKeyDown} {...dropProps}>
-      {page && !isLibraryEmpty && (
+      {page && !hasNoImages && (
         <HeaderActions>
           <div className="flex items-center gap-1">
             <label className="flex h-7 w-52 items-center gap-2 rounded-lg bg-fill px-2.5">
@@ -186,7 +186,7 @@ export function ImagesPage() {
           </div>
         </HeaderActions>
       )}
-      {!isLibraryEmpty && filter.length > 0 && <FilterBar filter={filter} onChange={setFilter} />}
+      {!hasNoImages && filter.length > 0 && <FilterBar filter={filter} onChange={setFilter} />}
       {shown.length > 0 ? (
         <div className="relative flex min-h-0 flex-1 flex-col">
           <ImageGrid
@@ -224,7 +224,7 @@ export function ImagesPage() {
           )}
         </div>
       ) : (
-        page && (isLibraryEmpty ? <NoImages /> : <NoMatchingImages onShowAll={showAll} />)
+        page && (hasNoImages ? <NoImages /> : <NoMatchingImages onShowAll={showAll} />)
       )}
       {shown.length > 0 && <ImagesFooter total={total} selectedCount={selectedCount} />}
       {overlay}

@@ -1,11 +1,6 @@
 import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
-import {
-  Document,
-  DocumentSummary,
-  documentUrlPrefix,
-  LibraryDocumentSummary,
-} from "#bridge/documents.ts";
+import { Document, DocumentSummary, documentUrlPrefix, ListedDocument } from "#bridge/documents.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
@@ -20,8 +15,8 @@ export type DocumentMatch = typeof DocumentMatch.Type;
 export class DocumentStore extends Context.Service<
   DocumentStore,
   {
-    readonly list: Effect.Effect<ReadonlyArray<LibraryDocumentSummary>>;
-    readonly changes: Stream.Stream<ReadonlyArray<LibraryDocumentSummary>>;
+    readonly list: Effect.Effect<ReadonlyArray<ListedDocument>>;
+    readonly changes: Stream.Stream<ReadonlyArray<ListedDocument>>;
     readonly get: (id: string) => Effect.Effect<Document | null>;
     readonly search: (query: string) => Effect.Effect<ReadonlyArray<DocumentMatch>>;
     readonly create: (document: Document) => Effect.Effect<void>;
@@ -40,7 +35,7 @@ export class DocumentStore extends Context.Service<
       const writeAheadLog = yield* WriteAheadLog;
       const changeCount = yield* SubscriptionRef.make(0);
 
-      const decodeSummaries = decodeRows(LibraryDocumentSummary);
+      const decodeSummaries = decodeRows(ListedDocument);
       const findSummaries =
         sql`SELECT id, name, folder FROM documents ORDER BY updated_at DESC`.pipe(decodeSummaries);
 

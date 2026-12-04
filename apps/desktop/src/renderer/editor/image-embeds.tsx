@@ -41,7 +41,7 @@ function ImageEmbed({ embed }: { embed: Embed }) {
         ) : (
           <div className="flex items-center gap-2 bg-fill px-3 py-2 text-muted">
             <HugeiconsIcon icon={ImageNotFound01Icon} className="size-4 shrink-0" />
-            <span className="truncate">{embed.link.label || "Image"} isn’t in the library</span>
+            <span className="truncate">{embed.link.label || "Image"} isn’t in Images</span>
           </div>
         )}
         <div

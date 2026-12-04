@@ -6,13 +6,13 @@ import { useReturnShortcut } from "#renderer/app-shell/use-return-shortcut.ts";
 import { DocumentList } from "#renderer/documents/document-list.tsx";
 import { useOpenNewDocument } from "#renderer/documents/use-open-new-document.ts";
 
-export function LibrarySidebar() {
+export function DocumentsSidebar() {
   useReturnShortcut();
   const openNewDocument = useOpenNewDocument();
   const newDocument = useRef<HTMLButtonElement>(null);
 
   return (
-    <Nav.Root aria-label="Library">
+    <Nav.Root aria-label="Documents">
       <Nav.Item render={<button ref={newDocument} type="button" />} onClick={openNewDocument}>
         <HugeiconsIcon icon={FilePlusIcon} />
         New document

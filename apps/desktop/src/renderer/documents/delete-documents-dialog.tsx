@@ -16,7 +16,7 @@ export function DeleteDocumentsDialog() {
     await deleteDocuments(documentIds);
     closeDocumentDialog();
     if (openId !== undefined && documentIds.includes(openId)) {
-      await navigate({ to: "/library", replace: true });
+      await navigate({ to: "/documents", replace: true });
     }
   }
 

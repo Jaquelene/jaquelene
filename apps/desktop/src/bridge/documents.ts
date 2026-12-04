@@ -13,11 +13,11 @@ export const Document = Schema.Struct({
 });
 export type Document = typeof Document.Type;
 
-export const LibraryDocumentSummary = Schema.Struct({
+export const ListedDocument = Schema.Struct({
   ...DocumentSummary.fields,
   folder: Schema.NullOr(Schema.String),
 });
-export type LibraryDocumentSummary = typeof LibraryDocumentSummary.Type;
+export type ListedDocument = typeof ListedDocument.Type;
 
 export const defaultDocumentName = "Untitled";
 
@@ -66,7 +66,7 @@ export const DocumentUses = Schema.Struct({
 export type DocumentUses = typeof DocumentUses.Type;
 
 export class DocumentRpcs extends RpcGroup.make(
-  Rpc.make("WatchDocuments", { success: Schema.Array(LibraryDocumentSummary), stream: true }),
+  Rpc.make("WatchDocuments", { success: Schema.Array(ListedDocument), stream: true }),
   Rpc.make("GetDocument", { payload: { id: Schema.String }, success: Schema.NullOr(Document) }),
   Rpc.make("CreateDocument", { payload: Document.fields }),
   Rpc.make("SaveDocument", { payload: Document.fields }),
