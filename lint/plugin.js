@@ -1,3 +1,5 @@
+const message = "Decode rows with decodeRows from #main/storage/decode-rows.ts.";
+
 export default {
   meta: { name: "jaquelene" },
   rules: {
@@ -5,13 +7,18 @@ export default {
       create(context) {
         return {
           TaggedTemplateExpression(node) {
-            if (node.tag.type !== "Identifier" || node.tag.name !== "sql" || !node.typeArguments) {
-              return;
+            if (node.typeArguments) context.report({ node, message });
+          },
+          CallExpression(node) {
+            const { callee, typeArguments } = node;
+            if (
+              typeArguments &&
+              callee.type === "MemberExpression" &&
+              callee.property.type === "Identifier" &&
+              callee.property.name === "unsafe"
+            ) {
+              context.report({ node, message });
             }
-            context.report({
-              node,
-              message: "Decode rows with decodeRows from #main/storage/decode-rows.ts.",
-            });
           },
         };
       },

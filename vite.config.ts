@@ -38,7 +38,6 @@ export default defineConfig({
     rules: {
       "no-restricted-imports": ["error", { patterns: restrictedImports }],
       "vite-plus/prefer-vite-plus-imports": "error",
-      "jaquelene/no-typed-sql": "error",
       "sort-imports": ["error", { ignoreCase: true, ignoreDeclarationSort: true }],
     },
     options: {
@@ -48,23 +47,26 @@ export default defineConfig({
     overrides: [
       {
         files: ["apps/desktop/src/main/**"],
-        rules: forbidImports(
-          [
-            "#preload",
-            "#renderer",
-            "@jaquelene/markdown",
-            "@jaquelene/port-rpc/client",
-            "@jaquelene/ui",
-            "react",
-            "react-dom",
-          ],
-          "The main process cannot depend on the UI or preload.",
-          {
-            group: ["effect/sql"],
-            importNames: ["SqlSchema"],
-            message: "Decode rows with decodeRows from #main/storage/decode-rows.ts.",
-          },
-        ),
+        rules: {
+          ...forbidImports(
+            [
+              "#preload",
+              "#renderer",
+              "@jaquelene/markdown",
+              "@jaquelene/port-rpc/client",
+              "@jaquelene/ui",
+              "react",
+              "react-dom",
+            ],
+            "The main process cannot depend on the UI or preload.",
+            {
+              group: ["effect/sql"],
+              importNames: ["SqlSchema"],
+              message: "Decode rows with decodeRows from #main/storage/decode-rows.ts.",
+            },
+          ),
+          "jaquelene/no-typed-sql": "error",
+        },
       },
       {
         files: ["apps/desktop/src/preload/**"],
