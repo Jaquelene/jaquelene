@@ -8,15 +8,27 @@ import { Menu } from "@jaquelene/ui/menu";
 import { useSearch } from "@tanstack/react-router";
 import { type KeyboardEvent, useRef, useState } from "react";
 import type { Asset } from "#bridge/assets.ts";
-import { assets, assetUsage, getImageName, searchImages } from "#renderer/assets/assets.ts";
+import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
+import {
+  assets,
+  assetUsage,
+  getImageName,
+  importImages,
+  searchImages,
+} from "#renderer/assets/assets.ts";
 import { findTileButton, ImageGrid } from "#renderer/assets/image-grid.tsx";
 import { imageViewer } from "#renderer/assets/image-viewer.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import type { FinalFocus } from "#renderer/final-focus.ts";
 import { deleteImagesPrompt } from "#renderer/images/delete-images-dialog.tsx";
-import { ImageFilterControls } from "#renderer/images/image-filter-controls.tsx";
+import {
+  ImageFilterBar,
+  ImageFilterButton,
+  useSetImageFilters,
+} from "#renderer/images/image-filter-controls.tsx";
 import { filterImages, type ImageFilterId } from "#renderer/images/image-filters.ts";
 import { useImageReveal, useRevealImages } from "#renderer/images/image-reveal.ts";
+import { NoImages, NoMatchingImages } from "#renderer/images/images-empty.tsx";
 import { renameImageDialog } from "#renderer/images/rename-image-dialog.tsx";
 import { DeleteMenuItem } from "#renderer/items/delete-menu-item.tsx";
 import { findItemId } from "#renderer/items/selectable-row.tsx";
@@ -55,11 +67,6 @@ function ImageActions({
 }
 
 const noFilters: readonly ImageFilterId[] = [];
-
-function emptyLabel(total: number, query: string) {
-  if (total === 0) return "No images yet";
-  return query ? "No images match that search" : "No images match these filters";
-}
 
 function countImages(count: number) {
   return `${formatCount(count)} ${count === 1 ? "image" : "images"}`;
@@ -103,6 +110,7 @@ export function ImagesPage() {
   const { listRef, rowRef, createFinalFocus } = useListFocus(shown, searchInput, findTileButton);
 
   const revealImages = useRevealImages();
+  const setFilters = useSetImageFilters();
   const { dropProps, overlay } = useImageDrop(revealImages);
 
   function open(assetId: string) {
@@ -137,22 +145,25 @@ export function ImagesPage() {
   return (
     <div className="relative flex h-full flex-col" onKeyDown={handleKeyDown} {...dropProps}>
       {images.length > 0 && (
-        <div className="flex h-10 shrink-0 items-center gap-1.5 border-b border-line pr-1.5 pl-3.5">
-          <label className="flex min-w-0 flex-1 items-center gap-3 self-stretch">
-            <HugeiconsIcon icon={Search01Icon} className="size-4.5 shrink-0 text-muted" />
-            <input
-              ref={searchInput}
-              type="search"
-              aria-label="Search images"
-              placeholder="Search images"
-              className="min-w-0 flex-1 appearance-none bg-transparent outline-none placeholder:text-placeholder"
-              value={query}
-              onChange={(event) => setQuery(event.currentTarget.value)}
-            />
-          </label>
-          <ImageFilterControls images={images} usage={usage} active={used} />
-        </div>
+        <HeaderActions>
+          <div className="flex items-center gap-1">
+            <label className="flex h-7 w-52 items-center gap-2 rounded-lg bg-fill px-2.5">
+              <HugeiconsIcon icon={Search01Icon} className="size-4 shrink-0 text-muted" />
+              <input
+                ref={searchInput}
+                type="search"
+                aria-label="Search images"
+                placeholder="Search"
+                className="min-w-0 flex-1 appearance-none bg-transparent outline-none placeholder:text-placeholder"
+                value={query}
+                onChange={(event) => setQuery(event.currentTarget.value)}
+              />
+            </label>
+            {used.length === 0 && <ImageFilterButton images={images} usage={usage} active={used} />}
+          </div>
+        </HeaderActions>
       )}
+      {used.length > 0 && <ImageFilterBar images={images} usage={usage} active={used} />}
       {shown.length > 0 ? (
         <ImageGrid
           images={shown}
@@ -171,11 +182,17 @@ export function ImagesPage() {
           )}
         />
       ) : (
-        !isLoading && (
-          <p className="grid flex-1 place-content-center text-muted">
-            {emptyLabel(images.length, query)}
-          </p>
-        )
+        !isLoading &&
+        (images.length === 0 ? (
+          <NoImages onImport={() => void importImages().then(revealImages)} />
+        ) : (
+          <NoMatchingImages
+            onShowAll={() => {
+              setQuery("");
+              setFilters([]);
+            }}
+          />
+        ))
       )}
       {shown.length > 0 && (
         <ImagesFooter
