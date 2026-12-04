@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
-import { type Capability, ModelChoice, ProviderId } from "#bridge/providers.ts";
+import { type Capability, ModelChoice, ProviderId, providerIdsOf } from "#bridge/providers.ts";
 import { ReplyStep } from "#bridge/steps.ts";
 
 export const ChatKind = Schema.Literals(["campaign", "assistant"]);
@@ -16,7 +16,7 @@ interface ModelRule {
 }
 
 export const modelRules: Record<ChatKind, ModelRule> = {
-  campaign: { providers: ["openrouter"], need: null },
+  campaign: { providers: providerIdsOf("api"), need: null },
   assistant: { providers: ProviderId.literals, need: "tools" },
 };
 

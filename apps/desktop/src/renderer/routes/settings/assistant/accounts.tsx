@@ -1,5 +1,6 @@
 import { Item } from "@jaquelene/ui/item";
 import { createFileRoute } from "@tanstack/react-router";
+import { providerIdsOf } from "#bridge/providers.ts";
 import { HarnessSettings } from "#renderer/providers/harness-settings.tsx";
 import { providers } from "#renderer/providers/providers.ts";
 
@@ -13,20 +14,9 @@ export const Route = createFileRoute("/settings/assistant/accounts")({
 function AssistantAccounts() {
   return (
     <Item.Sections>
-      <HarnessSettings
-        id="codex"
-        account="ChatGPT plan"
-        describeAccount={() => "Uses your ChatGPT plan through Codex"}
-      />
-      <HarnessSettings
-        id="claude"
-        account="Claude account"
-        describeAccount={(models) =>
-          models.every(({ pricing }) => pricing._tag === "Subscription")
-            ? "Uses your Claude plan through Claude Code"
-            : "Uses your API key through Claude Code, charged per use"
-        }
-      />
+      {providerIdsOf("harness").map((id) => (
+        <HarnessSettings key={id} id={id} />
+      ))}
     </Item.Sections>
   );
 }
