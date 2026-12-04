@@ -9,7 +9,7 @@ export const AssistantAttachment = Schema.Union([
 export type AssistantAttachment = typeof AssistantAttachment.Type;
 
 export class AssistantRpcs extends RpcGroup.make(
-  Rpc.make("SendAssistantMessage", {
+  Rpc.make("MessageAssistant", {
     payload: {
       ...NewMessage,
       chatId: Schema.NullOr(Schema.String),

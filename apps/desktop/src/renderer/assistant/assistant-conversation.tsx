@@ -123,7 +123,7 @@ function AssistantComposer({
       onSend={async (message) => {
         await attachment?.persist?.();
         const id = await callBackend((backend) =>
-          backend.SendAssistantMessage({
+          backend.MessageAssistant({
             ...message,
             chatId,
             attachment: attachment?.target ?? null,

@@ -9,7 +9,7 @@ import { ChatStore } from "#main/chats/chat-store.ts";
 import { Chats } from "#main/chats/chats.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
 
-interface AssistantMessage {
+interface AssistantPrompt {
   readonly text: string;
   readonly choice: ModelChoice;
   readonly attachment: AssistantAttachment | null;
@@ -20,7 +20,7 @@ export class Assistant extends Context.Service<
   {
     readonly send: (
       chatId: string | null,
-      message: AssistantMessage,
+      message: AssistantPrompt,
     ) => Effect.Effect<string, ChatNotFound | ChatBusy>;
     readonly threads: (attachment: AssistantAttachment) => Stream.Stream<ReadonlyArray<Chat>>;
   }
