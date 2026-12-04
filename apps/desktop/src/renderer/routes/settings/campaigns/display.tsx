@@ -3,12 +3,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { campaignShowThinking } from "#renderer/campaigns/campaign-display.ts";
 import { ShowThinkingItem } from "#renderer/chats/show-thinking-item.tsx";
 
-export const Route = createFileRoute("/settings/campaigns")({
-  staticData: { title: "Campaigns" },
-  component: Campaigns,
+export const Route = createFileRoute("/settings/campaigns/display")({
+  staticData: { title: "Campaign display" },
+  component: CampaignDisplay,
 });
 
-function Campaigns() {
+function CampaignDisplay() {
   return (
     <Item.Group>
       <ShowThinkingItem preference={campaignShowThinking} />

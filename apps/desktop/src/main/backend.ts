@@ -1,6 +1,6 @@
 import { NodeChildProcessSpawner, NodeFileSystem, NodePath } from "@effect/platform-node-shared";
 import { layerServerProtocol, type ServerPort } from "@jaquelene/port-rpc/server";
-import { Effect, Layer } from "effect";
+import { Cause, Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { RpcServer } from "effect/rpc";
 import { SqlClient } from "effect/sql";
@@ -123,8 +123,8 @@ const layerHandlers = BackendRpcs.toLayer(
       SaveDraft: ({ chatId, text }) => draftStore.save(chatId, text),
       StopReply: ({ chatId }) => chats.stop(chatId),
       DeleteChats: ({ chatIds }) => chats.delete(chatIds),
-      WatchCompactionSettings: () => compactionSettings.changes,
-      SetCompactionSettings: ({ settings }) => compactionSettings.set(settings),
+      WatchCompactionSettings: ({ kind }) => compactionSettings[kind].changes,
+      SetCompactionSettings: ({ kind, settings }) => compactionSettings[kind].set(settings),
       GetCompactionOffer: ({ chatId, choice }) => chats.offerCompaction(chatId, choice),
       CompactChat: ({ chatId, choice }) => chats.compact(chatId, choice),
       WatchCompactions: ({ chatId }) => compactionStore.changes(chatId),
@@ -132,8 +132,8 @@ const layerHandlers = BackendRpcs.toLayer(
       EditCompaction: ({ chatId, throughId, summary }) =>
         compactor.edit(chatId, throughId, summary),
       UndoCompaction: ({ chatId, throughId }) => compactor.undo(chatId, throughId),
-      WatchRecallSettings: () => recallSettings.changes,
-      SetRecallSettings: ({ settings }) => recallSettings.set(settings),
+      WatchRecallSettings: ({ kind }) => recallSettings[kind].changes,
+      SetRecallSettings: ({ kind, settings }) => recallSettings[kind].set(settings),
       WatchDocuments: () => documentStore.changes,
       GetDocument: ({ id }) => documentStore.get(id),
       CreateDocument: (document) => documentStore.create(document),
@@ -163,7 +163,19 @@ const layerHandlers = BackendRpcs.toLayer(
   }),
 );
 
-export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: true }).pipe(
+const layerServer = Layer.effectDiscard(
+  Effect.forkScoped(
+    RpcServer.make(BackendRpcs, {
+      disableFatalDefects: true,
+      onRequest: (effect, { tag }) =>
+        Effect.tapCause(effect, (cause) =>
+          Cause.hasDies(cause) ? Effect.logError(`${tag} failed`, cause) : Effect.void,
+        ),
+    }),
+  ),
+);
+
+export const layerBackend = layerServer.pipe(
   Layer.merge(layerAssetProtocol),
   Layer.provide(layerHandlers),
   Layer.provide([

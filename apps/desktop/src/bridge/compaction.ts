@@ -14,7 +14,7 @@ export const CompactionSettings = Schema.Struct({
   threshold: CompactionThreshold,
   recent: RecentLength,
   model: Schema.NullOr(ModelChoice),
-  instructions: Schema.Record(ChatKind, Schema.NullOr(Schema.String)),
+  instructions: Schema.NullOr(Schema.String),
 });
 export type CompactionSettings = typeof CompactionSettings.Type;
 
@@ -23,7 +23,7 @@ export const defaultCompactionSettings: CompactionSettings = {
   threshold: "balanced",
   recent: "medium",
   model: null,
-  instructions: { campaign: null, assistant: null },
+  instructions: null,
 };
 
 export const CompactionOutcome = Schema.Struct({
@@ -86,8 +86,12 @@ Keep every fact, decision, name, number, preference, open question and commitmen
 };
 
 export class CompactionRpcs extends RpcGroup.make(
-  Rpc.make("WatchCompactionSettings", { success: CompactionSettings, stream: true }),
-  Rpc.make("SetCompactionSettings", { payload: { settings: CompactionSettings } }),
+  Rpc.make("WatchCompactionSettings", {
+    payload: { kind: ChatKind },
+    success: CompactionSettings,
+    stream: true,
+  }),
+  Rpc.make("SetCompactionSettings", { payload: { kind: ChatKind, settings: CompactionSettings } }),
   Rpc.make("GetCompactionOffer", {
     payload: { chatId: Schema.String, choice: ModelChoice },
     success: Schema.NullOr(Schema.Number),

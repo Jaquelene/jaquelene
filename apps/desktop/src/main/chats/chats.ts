@@ -18,6 +18,7 @@ import {
   type ChatMessage,
   ChatNotFound,
   type KnowledgeSnapshot,
+  modelRules,
 } from "#bridge/chats.ts";
 import type { CompactionOutcome } from "#bridge/compaction.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
@@ -300,6 +301,12 @@ export class Chats extends Context.Service<
       ) {
         const chatId = chat.id;
         const { provider, model, effort } = choice;
+        if (!modelRules[chat.kind].providers.includes(provider)) {
+          return yield* new ReplyError({
+            reason: "unavailable",
+            message: `This chat can’t use ${providers[provider].name}. Choose another model.`,
+          });
+        }
         const request = yield* compactionRequest(chat, choice);
         const { context, history } = request;
         const { tools } = context;

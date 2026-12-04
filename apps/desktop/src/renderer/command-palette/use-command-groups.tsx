@@ -61,10 +61,10 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
       run: () => void navigate({ to: "/assistant/new" }),
     },
   ];
-  const settings = settingsSections.flatMap(({ pages }) =>
-    pages.map(({ to, label, icon }) => ({
+  const settings = settingsSections.flatMap((section) =>
+    section.pages.map(({ to, label, icon }) => ({
       id: to,
-      label,
+      label: `${section.label} › ${label}`,
       icon: <HugeiconsIcon icon={icon} />,
       run: () => void navigate({ to }),
     })),
