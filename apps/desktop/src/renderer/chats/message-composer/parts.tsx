@@ -68,9 +68,8 @@ export function Root({ ref, draft, modelSelection, onSend, onStop, children }: R
   const knownImages = useStore(assets);
   const canAttachImages =
     onSend !== undefined && selected?.model.capabilities.includes("vision") === true;
-  const imageIds = canAttachImages
-    ? draftImageIds.filter((assetId) => knownImages?.some(({ id }) => id === assetId))
-    : [];
+  const isKnown = (assetId: string) => knownImages?.some(({ id }) => id === assetId) === true;
+  const imageIds = canAttachImages ? draftImageIds.filter(isKnown) : [];
   const canSend =
     (message !== "" || imageIds.length > 0) &&
     selected !== undefined &&
@@ -80,7 +79,8 @@ export function Root({ ref, draft, modelSelection, onSend, onStop, children }: R
   const stopReply = onStop && (() => void stop());
 
   function addImages(assetIds: readonly string[]) {
-    draft.imageIds.set([...new Set([...draft.imageIds.get(), ...assetIds])].slice(0, maxImages));
+    const kept = draft.imageIds.get().filter(isKnown);
+    draft.imageIds.set([...new Set([...kept, ...assetIds])].slice(0, maxImages));
   }
 
   function attachImages(assetIds: readonly string[]) {
