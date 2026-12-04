@@ -262,18 +262,18 @@ function StepLine({ icon, children }: { icon: IconSvgElement; children: ReactNod
   const inToggle = use(InToggle);
   const Line = inToggle ? "span" : "div";
   return (
-    <Line className="flex text-muted transition-colors group-hover/toggle:text-foreground group-focus-visible/toggle:text-foreground">
+    <Line className="flex text-muted transition-colors group-hover/collapsible:text-foreground group-focus-visible/collapsible:text-foreground">
       <span className="grid h-lh w-step-indent shrink-0 items-center *:col-start-1 *:row-start-1 *:size-step-icon">
         <HugeiconsIcon
           icon={icon}
           className={
             inToggle
-              ? "transition-opacity group-hover/toggle:opacity-0 group-focus-visible/toggle:opacity-0 group-data-panel-open/open-arrow:opacity-0"
+              ? "transition-opacity group-hover/collapsible:opacity-0 group-focus-visible/collapsible:opacity-0 group-data-panel-open/open-arrow:opacity-0"
               : undefined
           }
         />
         {inToggle && (
-          <Collapsible.Indicator className="opacity-0 group-hover/toggle:opacity-100 group-focus-visible/toggle:opacity-100 group-data-panel-open/open-arrow:opacity-100">
+          <Collapsible.Indicator className="opacity-0 group-hover/collapsible:opacity-100 group-focus-visible/collapsible:opacity-100 group-data-panel-open/open-arrow:opacity-100">
             <HugeiconsIcon icon={ArrowRight01Icon} className="size-full" />
           </Collapsible.Indicator>
         )}
@@ -304,7 +304,7 @@ function StepToggle({ id, line, showsArrowWhenOpen = false, children }: TogglePr
   return (
     <Collapsible.Root defaultOpen={openStepIds.has(id)} onOpenChange={changeOpen}>
       <Collapsible.Trigger
-        className={`group/toggle block max-w-full rounded-md text-left ${showsArrowWhenOpen ? "group/open-arrow" : ""}`}
+        className={`block max-w-full rounded-md text-left ${showsArrowWhenOpen ? "group/open-arrow" : ""}`}
       >
         <InToggle value>{line}</InToggle>
       </Collapsible.Trigger>
@@ -326,7 +326,7 @@ function ThoughtSummary({ step, isThinking }: ThoughtProps) {
       ) : (
         <span className="shrink-0 opacity-70">Thought</span>
       )}
-      <span className="truncate group-data-panel-open/toggle:hidden">
+      <span className="truncate group-data-panel-open/collapsible:hidden">
         {previewOf(step.text, isThinking ? "end" : "start")}
       </span>
       <StepTime step={step} isRunning={isThinking} />
