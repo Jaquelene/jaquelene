@@ -1,7 +1,7 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
+import type { CommandPaletteMode } from "#bridge/command-palette.ts";
 import {
-  type CommandPaletteMode,
   commandPaletteModes,
   openCommandPalette,
 } from "#renderer/command-palette/command-palette-state.ts";

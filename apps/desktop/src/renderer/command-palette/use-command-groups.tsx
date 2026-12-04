@@ -6,9 +6,9 @@ import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Ico
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { CommandGroup } from "@jaquelene/ui/command-list";
 import { useNavigate } from "@tanstack/react-router";
+import type { CommandPaletteMode } from "#bridge/command-palette.ts";
 import { assistantChatLink, assistantChats } from "#renderer/assistant/assistant-chats.ts";
 import { campaignLink, campaigns } from "#renderer/campaigns/campaigns.ts";
-import type { CommandPaletteMode } from "#renderer/command-palette/command-palette-state.ts";
 import { useCollapsed } from "#renderer/command-palette/use-collapsed.tsx";
 import { toDocumentCommand } from "#renderer/documents/document-command.tsx";
 import { documentLink, documents } from "#renderer/documents/documents.ts";
