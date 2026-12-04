@@ -28,6 +28,7 @@ const MessageRow = Schema.Struct({
   steps: StepsJson,
   imageIds: ImageIdsJson,
   knowledge: Schema.fromJsonString(ChatMessage.fields.knowledge),
+  reusedKnowledge: Schema.fromJsonString(ChatMessage.fields.reusedKnowledge),
 });
 
 const noChoice = { provider: null, model: null, effort: null };
@@ -91,7 +92,7 @@ export class ChatStore extends Context.Service<
       chatId: string,
       messageId: string,
       text: string,
-      addedKnowledge: ReadonlyArray<KnowledgeSnapshot>,
+      mentions: Pick<ChatMessage, "knowledge" | "reusedKnowledge">,
     ) => Effect.Effect<void>;
     readonly deleteMessages: (
       chatId: string,
@@ -135,6 +136,21 @@ export class ChatStore extends Context.Service<
           SELECT ${choiceColumn}, last_message_id FROM chats WHERE id = ${chatId}
         `.pipe(decodeChatHeads);
 
+      const knowledgeOf = (reused: boolean) => sql`
+        (
+          SELECT json_group_array(
+            json_object(
+              'documentId', message_knowledge.document_id,
+              'role', message_knowledge.role,
+              'name', message_knowledge.name,
+              'text', message_knowledge.text
+            ) ORDER BY message_knowledge.position
+          )
+          FROM message_knowledge
+          WHERE message_knowledge.message_id = messages.id AND message_knowledge.reused = ${Number(reused)}
+        )
+      `;
+
       const decodeMessages = decodeRows(MessageRow);
       const findMessages = (chatId: string) =>
         sql`
@@ -142,17 +158,8 @@ export class ChatStore extends Context.Service<
           SELECT
             messages.id, messages.role, messages.status, messages.steps,
             messages.text, messages.image_ids, messages.error,
-            (
-              SELECT json_group_array(
-                json_object(
-                  'documentId', message_knowledge.document_id,
-                  'role', message_knowledge.role,
-                  'name', message_knowledge.name,
-                  'text', message_knowledge.text
-                ) ORDER BY message_knowledge.position
-              )
-              FROM message_knowledge WHERE message_knowledge.message_id = messages.id
-            ) AS knowledge,
+            ${knowledgeOf(false)} AS knowledge,
+            ${knowledgeOf(true)} AS reused_knowledge,
             messages.created_at, messages.ended_at, messages.waited_ms,
             json_group_array(
               IFNULL(version.id, messages.id) ORDER BY version.created_at, version.rowid
@@ -177,12 +184,13 @@ export class ChatStore extends Context.Service<
         chatId: string,
         messageId: string | null,
         knowledge: ReadonlyArray<KnowledgeSnapshot>,
+        reused = false,
       ) =>
         Effect.forEach(
           knowledge,
           ({ documentId, role, name, text }) => sql`
-            INSERT INTO message_knowledge (chat_id, message_id, position, document_id, role, name, text)
-            SELECT ${chatId}, ${messageId}, COALESCE(MAX(position) + 1, 0), ${documentId}, ${role}, ${name}, ${text}
+            INSERT INTO message_knowledge (chat_id, message_id, position, document_id, role, name, text, reused)
+            SELECT ${chatId}, ${messageId}, COALESCE(MAX(position) + 1, 0), ${documentId}, ${role}, ${name}, ${text}, ${Number(reused)}
             FROM message_knowledge
             WHERE chat_id = ${chatId} AND message_id IS ${messageId}
           `,
@@ -203,7 +211,7 @@ export class ChatStore extends Context.Service<
         let lastId = parentId;
         for (const message of messages) {
           const row = {
-            ...Struct.omit(message, ["versionIds", "knowledge"]),
+            ...Struct.omit(message, ["versionIds", "knowledge", "reusedKnowledge"]),
             steps: encodeSteps(message.steps),
             imageIds: encodeImageIds(message.imageIds),
             ...(choice ?? noChoice),
@@ -213,6 +221,7 @@ export class ChatStore extends Context.Service<
           yield* sql`INSERT INTO messages ${sql.insert(row)}`;
           if (message.role === "user") yield* claimPendingKnowledge(chatId, message.id);
           yield* insertKnowledge(chatId, message.id, message.knowledge);
+          yield* insertKnowledge(chatId, message.id, message.reusedKnowledge, true);
           lastId = message.id;
         }
         return lastId;
@@ -266,7 +275,7 @@ export class ChatStore extends Context.Service<
             if (!chat) return yield* Effect.die(new Error(`Chat ${chatId} does not exist`));
             yield* continueChat(chatId, chat.lastMessageId, messages, choice);
           }).pipe(sql.withTransaction, runQuery),
-        editMessage: (chatId, messageId, text, addedKnowledge) =>
+        editMessage: (chatId, messageId, text, mentions) =>
           Effect.gen(function* () {
             const [message] = yield* sql`
               UPDATE messages SET text = ${text}
@@ -275,7 +284,8 @@ export class ChatStore extends Context.Service<
             `;
             if (!message)
               return yield* Effect.die(new Error(`Message ${messageId} does not exist`));
-            yield* insertKnowledge(chatId, messageId, addedKnowledge);
+            yield* insertKnowledge(chatId, messageId, mentions.knowledge);
+            yield* insertKnowledge(chatId, messageId, mentions.reusedKnowledge, true);
           }).pipe(sql.withTransaction, runQuery),
         deleteMessages: (chatId, firstId, lastId) =>
           Effect.gen(function* () {

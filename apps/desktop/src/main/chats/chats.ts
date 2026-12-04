@@ -17,7 +17,6 @@ import {
   type ChatKind,
   type ChatMessage,
   ChatNotFound,
-  type KnowledgeSnapshot,
 } from "#bridge/chats.ts";
 import type { CompactionOutcome } from "#bridge/compaction.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
@@ -58,9 +57,9 @@ interface NewMessage {
 function createPrompt(
   text: string,
   imageIds: ReadonlyArray<string>,
-  knowledge: ReadonlyArray<KnowledgeSnapshot>,
+  mentions: Pick<ChatMessage, "knowledge" | "reusedKnowledge">,
 ) {
-  return createMessage({ role: "user", status: "complete", text, imageIds, knowledge });
+  return createMessage({ role: "user", status: "complete", text, imageIds, ...mentions });
 }
 
 function createReply() {
@@ -499,9 +498,11 @@ export class Chats extends Context.Service<
               ? yield* snapshotMentions(
                   text,
                   yield* shownKnowledge(chat, messages, index),
-                  edited.knowledge.map(({ documentId }) => documentId),
+                  [...edited.knowledge, ...edited.reusedKnowledge].map(
+                    ({ documentId }) => documentId,
+                  ),
                 )
-              : [];
+              : { knowledge: [], reusedKnowledge: [] };
           yield* store.editMessage(chatId, messageId, text, added);
           yield* compactor.forgetCovering(chatId, messageId);
           yield* reopenChat(chatId);

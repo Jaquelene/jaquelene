@@ -55,6 +55,7 @@ export const ChatMessage = Schema.Struct({
   text: Schema.String,
   imageIds: ImageIds,
   knowledge: Schema.Array(KnowledgeSnapshot),
+  reusedKnowledge: Schema.Array(KnowledgeSnapshot),
   error: Schema.NullOr(Schema.String),
   createdAt: Schema.Number,
   endedAt: Schema.NullOr(Schema.Number),

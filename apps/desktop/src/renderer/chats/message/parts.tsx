@@ -6,7 +6,6 @@ import { KnowledgeChips } from "#renderer/chats/knowledge-chips.tsx";
 import { CopyButton, renderCopyCodeButton } from "#renderer/chats/message/action-button.tsx";
 import { MessageTime } from "#renderer/chats/message/message-time.tsx";
 import { ReplyContent } from "#renderer/chats/message/reply.tsx";
-import { findReusedKnowledge, TranscriptMessages } from "#renderer/chats/reused-knowledge.ts";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
 
 const MessageContext = createContext<ChatMessage | null>(null);
@@ -33,13 +32,11 @@ export function Root({ message, children }: RootProps) {
 }
 
 export function Prompt() {
-  const message = useMessage();
-  const { text, imageIds, knowledge } = message;
-  const reused = findReusedKnowledge(use(TranscriptMessages), message);
+  const { text, imageIds, knowledge, reusedKnowledge } = useMessage();
 
   return (
     <>
-      <KnowledgeChips knowledge={knowledge} reused={reused} align="end" />
+      <KnowledgeChips knowledge={knowledge} reused={reusedKnowledge} align="end" />
       <div className="ml-auto grid w-fit max-w-[80%] justify-items-end gap-2">
         <ImageTiles
           imageIds={imageIds}
