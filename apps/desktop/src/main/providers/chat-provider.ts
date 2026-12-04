@@ -50,7 +50,7 @@ export interface HarnessReplyRequest extends ReplyRequest {
   readonly session?: { readonly seed: Effect.Effect<ReadonlyArray<RequestMessage>> };
 }
 
-type WritingEvent = { readonly _tag: "Text" | "Thinking"; readonly text: string };
+export type WritingEvent = { readonly _tag: "Text" | "Thinking"; readonly text: string };
 type UsageEvent = { readonly _tag: "Usage"; readonly usage: Usage };
 
 export type ApiReplyEvent =

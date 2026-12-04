@@ -39,6 +39,7 @@ import {
   type ReplyEvent,
   type RequestMessage,
   type ToolCall,
+  type WritingEvent,
 } from "#main/providers/chat-provider.ts";
 import { Recaller } from "#main/recall/recaller.ts";
 
@@ -66,7 +67,6 @@ export interface ChatActivity {
   readonly action: "send" | "edit" | "delete" | "regenerate" | "selectVersion" | "finishReply";
 }
 
-type WritingEvent = Extract<ReplyEvent, { _tag: "Text" | "Thinking" }>;
 type ToolEvent = Extract<ReplyEvent, { _tag: "ToolStarted" | "ToolFinished" }>;
 
 function isToolEvent(event: ReplyEvent): event is ToolEvent {
@@ -324,7 +324,7 @@ export class Chats extends Context.Service<
             );
           });
 
-        const write = (
+        const streamReply = (
           events: Stream.Stream<ReplyEvent, ReplyError>,
           observe: (event: ReplyEvent) => Effect.Effect<void>,
         ) =>
@@ -344,7 +344,7 @@ export class Chats extends Context.Service<
           for (let round = 1; ; round++) {
             const calls: ToolCall[] = [];
             let text = "";
-            yield* write(
+            yield* streamReply(
               api.reply({ chatId, messageId, model, effort, messages, tools: tools?.definitions }),
               (event) =>
                 Effect.sync(() => {
@@ -373,7 +373,7 @@ export class Chats extends Context.Service<
         });
 
         const replyWithHarness = (harness: HarnessProvider) =>
-          write(
+          streamReply(
             harness.reply({
               chatId,
               messageId,
