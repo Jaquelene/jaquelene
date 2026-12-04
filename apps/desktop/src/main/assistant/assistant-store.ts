@@ -28,7 +28,7 @@ export class AssistantStore extends Context.Service<
 
       const findChatIds = SqlSchema.findAll({
         Request: Schema.String,
-        Result: Schema.Struct({ chat_id: Schema.String }),
+        Result: Schema.Struct({ chatId: Schema.String }),
         execute: (attachment) =>
           sql`SELECT chat_id FROM assistant_attachments WHERE attachment = ${attachment}`,
       });
@@ -46,7 +46,7 @@ export class AssistantStore extends Context.Service<
           `.pipe(Effect.asVoid, runQuery),
         chatIdsWith: (attachment) =>
           findChatIds(encodeAttachment(attachment)).pipe(
-            Effect.map((rows) => new Set(rows.map(({ chat_id }) => chat_id))),
+            Effect.map((rows) => new Set(rows.map(({ chatId }) => chatId))),
             runQuery,
           ),
       });
