@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import type { ChatMessage } from "#bridge/chats.ts";
 import type { RecallAmount } from "#bridge/recall.ts";
-import type { ChatContext } from "#main/chats/chat-contexts.ts";
+import type { ChatBrief } from "#main/chats/chat-briefs.ts";
 import { formatTranscript } from "#main/chats/format-transcript.ts";
 import type { CompactedHistory } from "#main/compaction/compactor.ts";
 import { pickPassages, toSearchQuery } from "#main/recall/pick-passages.ts";
@@ -21,7 +21,7 @@ const recallTokens: Record<RecallAmount, number> = {
 const SearchRequest = Schema.Struct({ query: Schema.String, ids: Schema.String });
 
 export interface RecallRequest {
-  readonly context: ChatContext;
+  readonly brief: ChatBrief;
   readonly history: ReadonlyArray<ChatMessage>;
   readonly compacted: CompactedHistory;
 }
@@ -49,7 +49,7 @@ export class Recaller extends Context.Service<
         `,
       });
 
-      const recall = Effect.fnUntraced(function* ({ context, history, compacted }: RecallRequest) {
+      const recall = Effect.fnUntraced(function* ({ brief, history, compacted }: RecallRequest) {
         const settings = yield* settingsStore.get;
         if (!settings.enabled || compacted.summary === null) return null;
         const sent = new Set(compacted.history.map(({ id }) => id));
@@ -71,7 +71,7 @@ export class Recaller extends Context.Service<
         return passages.length === 0
           ? null
           : passages
-              .map((passage) => formatTranscript(passage, context.replaceLinks))
+              .map((passage) => formatTranscript(passage, brief.replaceLinks))
               .join(passageSeparator);
       });
 

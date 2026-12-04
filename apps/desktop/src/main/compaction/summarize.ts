@@ -12,7 +12,7 @@ export interface SummaryRequest {
   readonly choice: ModelChoice;
   readonly chatId: string;
   readonly instructions: string;
-  readonly background: string;
+  readonly setup: string;
   readonly previous: string | null;
   readonly messages: ReadonlyArray<ChatMessage>;
   readonly maxTokens: number;
@@ -23,14 +23,14 @@ function tagged(tag: string, text: string) {
   return `<${tag}>\n${text}\n</${tag}>`;
 }
 
-function buildPrompt({ background, previous, messages, maxTokens, replaceLinks }: SummaryRequest) {
+function buildPrompt({ setup, previous, messages, maxTokens, replaceLinks }: SummaryRequest) {
   const transcript = formatTranscript(messages, replaceLinks);
   const words = Math.round(maxTokens * wordsPerToken);
   const task = previous
     ? `Rewrite the summary so it also covers the transcript that follows it, in at most ${words} words.`
     : `Summarize the transcript in at most ${words} words.`;
   return [
-    ...(background === "" ? [] : [tagged("setup", background)]),
+    ...(setup === "" ? [] : [tagged("setup", setup)]),
     ...(previous ? [tagged("summary", previous)] : []),
     tagged("transcript", transcript),
     `${task} The assistant still sees the setup, so leave out what it already says unless the conversation changed it. Reply with the summary only.`,

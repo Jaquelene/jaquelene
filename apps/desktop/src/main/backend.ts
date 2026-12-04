@@ -7,7 +7,7 @@ import { SqlClient } from "effect/sql";
 import { ipcMain, type IpcMainEvent } from "electron";
 import { connectChannel } from "#bridge/channel.ts";
 import { BackendRpcs } from "#bridge/rpc.ts";
-import { makeAgentContexts } from "#main/agent/agent-contexts.ts";
+import { makeAgentBriefs } from "#main/agent/agent-briefs.ts";
 import { AgentStore } from "#main/agent/agent-store.ts";
 import { AgentToolServer } from "#main/agent/agent-tool-server.ts";
 import { layerAgentToolHandlers } from "#main/agent/agent-toolkit.ts";
@@ -17,11 +17,11 @@ import { findAssetUsage } from "#main/assets/asset-usage.ts";
 import { Assets } from "#main/assets/assets.ts";
 import { copyAsset, saveAsset } from "#main/assets/export-assets.ts";
 import { importAssets } from "#main/assets/import-assets.ts";
-import { makeCampaignContexts } from "#main/campaigns/campaign-contexts.ts";
+import { makeCampaignBriefs } from "#main/campaigns/campaign-briefs.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { Campaigns } from "#main/campaigns/campaigns.ts";
 import { Changelog } from "#main/changelog/changelog.ts";
-import { ChatContexts } from "#main/chats/chat-contexts.ts";
+import { ChatBriefs } from "#main/chats/chat-briefs.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { Chats } from "#main/chats/chats.ts";
 import { DraftStore } from "#main/chats/draft-store.ts";
@@ -48,8 +48,8 @@ const layerChildProcesses = NodeChildProcessSpawner.layer.pipe(
   Layer.provide([NodeFileSystem.layer, NodePath.layer]),
 );
 
-const layerChatContexts = Layer.effect(ChatContexts)(
-  Effect.all({ campaign: makeCampaignContexts, agent: makeAgentContexts }),
+const layerChatBriefs = Layer.effect(ChatBriefs)(
+  Effect.all({ campaign: makeCampaignBriefs, agent: makeAgentBriefs }),
 );
 
 function listenForPorts(accept: (port: ServerPort) => void) {
@@ -177,7 +177,7 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
   ]),
   Layer.provide(Chats.layer),
   Layer.provide([Compactor.layer, Recaller.layer]),
-  Layer.provide(layerChatContexts),
+  Layer.provide(layerChatBriefs),
   Layer.provide(AgentToolServer.layer),
   Layer.provide(layerAgentToolHandlers),
   Layer.provide(layerChatProviders),

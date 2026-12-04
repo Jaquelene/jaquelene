@@ -1,4 +1,4 @@
-import type { ChatContext } from "#main/chats/chat-contexts.ts";
+import type { ChatBrief } from "#main/chats/chat-briefs.ts";
 import { formatKnowledge } from "#main/chats/message-knowledge.ts";
 import type { CompactedHistory } from "#main/compaction/compactor.ts";
 import type { RequestMessage } from "#main/providers/chat-provider.ts";
@@ -13,7 +13,7 @@ function withRecalled(content: string, recalled: string) {
 }
 
 export function buildRequestMessages(
-  { background, replaceLinks }: ChatContext,
+  { instructions, replaceLinks }: ChatBrief,
   { summary, history }: CompactedHistory,
   recalled: string | null,
 ): RequestMessage[] {
@@ -32,7 +32,7 @@ export function buildRequestMessages(
   });
 
   return [
-    ...(background === "" ? [] : [{ role: "system" as const, content: background }]),
+    ...(instructions === "" ? [] : [{ role: "system" as const, content: instructions }]),
     ...(summary ? [{ role: "system" as const, content: `${summaryHeading}\n\n${summary}` }] : []),
     ...(messages[0]?.role === "assistant" ? [firstPrompt] : []),
     ...messages,

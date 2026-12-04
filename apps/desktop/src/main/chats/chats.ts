@@ -23,7 +23,7 @@ import type { CompactionOutcome } from "#bridge/compaction.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
 import { type CompactionStep, isToolStep, type ReplyStep, type ToolStep } from "#bridge/steps.ts";
 import { buildRequestMessages } from "#main/chats/build-request-messages.ts";
-import { ChatContexts, type ChatTools } from "#main/chats/chat-contexts.ts";
+import { ChatBriefs, type ChatTools } from "#main/chats/chat-briefs.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { createMessage } from "#main/chats/create-message.ts";
 import { makeMentionSnapshots } from "#main/chats/message-knowledge.ts";
@@ -177,7 +177,7 @@ export class Chats extends Context.Service<
     Effect.gen(function* () {
       const providers = yield* ChatProviders;
       const store = yield* ChatStore;
-      const contexts = yield* ChatContexts;
+      const briefs = yield* ChatBriefs;
       const compactor = yield* Compactor;
       const recaller = yield* Recaller;
       const snapshotMentions = yield* makeMentionSnapshots;
@@ -228,8 +228,8 @@ export class Chats extends Context.Service<
         { id: chatId, kind }: Chat,
         choice: ModelChoice,
       ): Effect.fn.Return<CompactionRequest> {
-        const context = yield* contexts[kind](chatId);
-        return { kind, chatId, choice, context, history: yield* store.messages(chatId) };
+        const brief = yield* briefs[kind](chatId);
+        return { kind, chatId, choice, brief, history: yield* store.messages(chatId) };
       });
 
       const openChat = Effect.fnUntraced(function* (chatId: string) {
@@ -282,19 +282,19 @@ export class Chats extends Context.Service<
         const chatId = chat.id;
         const { provider, model, effort } = choice;
         const request = yield* compactionRequest(chat, choice);
-        const { context, history } = request;
-        const { tools } = context;
+        const { brief, history } = request;
+        const { tools } = brief;
         const prepare = compactor.prepare(request, (step) =>
           showsCompactionInReply[chat.kind]
             ? changeReply(chatId, (reply) => withCompaction(reply, step))
             : Effect.void,
         );
         const session = keepsSession(choice)
-          ? { seed: Effect.map(prepare, (seed) => buildRequestMessages(context, seed, null)) }
+          ? { seed: Effect.map(prepare, (seed) => buildRequestMessages(brief, seed, null)) }
           : null;
         const compacted = session ? uncompacted(history) : yield* prepare;
         const recalled = yield* recaller.recall({ ...request, compacted });
-        let messages = buildRequestMessages(context, compacted, recalled);
+        let messages = buildRequestMessages(brief, compacted, recalled);
 
         const runTool = (chatTools: ChatTools, call: ToolCall) =>
           Effect.gen(function* () {
