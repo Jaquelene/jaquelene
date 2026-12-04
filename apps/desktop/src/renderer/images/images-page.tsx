@@ -97,7 +97,7 @@ export function ImagesPage() {
     page,
     query: imageQuery,
     loadMore,
-  } = useImagePage({ filter, sorting, search: query }, reveal?.assetId);
+  } = useImagePage({ filter, sorting, search: query, reveal: reveal?.assetId });
   const shown = page?.images ?? noImages;
   const total = page?.total ?? 0;
   const isLibraryEmpty = total === 0 && page !== undefined && !query && filter.length === 0;

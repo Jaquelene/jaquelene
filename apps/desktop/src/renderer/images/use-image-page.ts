@@ -16,7 +16,12 @@ interface Request {
   search: string;
 }
 
-export function useImagePage({ filter, sorting, search }: Request, reveal: string | undefined) {
+export function useImagePage({
+  filter,
+  sorting,
+  search,
+  reveal,
+}: Request & { reveal: string | undefined }) {
   const [today] = useState(startOfToday);
   const [paging, setPaging] = useState({ filter, sorting, search, limit: pageSize });
   const limit = isSameQuery(paging) ? paging.limit : pageSize;
