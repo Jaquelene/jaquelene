@@ -14,8 +14,9 @@ import { imageViewer } from "#renderer/assets/image-viewer.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import type { FinalFocus } from "#renderer/final-focus.ts";
 import { deleteImagesPrompt } from "#renderer/images/delete-images-dialog.tsx";
-import { ImageFilterBar, ImageFilterButton } from "#renderer/images/image-filter-controls.tsx";
-import { filterImages, type ImageFilterId } from "#renderer/images/image-filters.ts";
+import { AddFilter, FilterBar } from "#renderer/images/filters/filter-bar.tsx";
+import type { Filter } from "#renderer/images/filters/filter.ts";
+import { filterImages } from "#renderer/images/filters/match.ts";
 import { useImageReveal, useRevealImages } from "#renderer/images/image-reveal.ts";
 import { NoImages, NoMatchingImages } from "#renderer/images/images-empty.tsx";
 import { renameImageDialog } from "#renderer/images/rename-image-dialog.tsx";
@@ -86,9 +87,9 @@ export function ImagesPage() {
   const images = useStore(assets) ?? [];
   const usage = useStore(assetUsage);
   const [query, setQuery] = useState("");
-  const [filters, setFilters] = useState<readonly ImageFilterId[]>([]);
-  const isLoading = filters.length > 0 && !usage;
-  const shown = isLoading ? [] : searchImages(filterImages(images, usage ?? {}, filters), query);
+  const [filter, setFilter] = useState<Filter>([]);
+  const isLoading = filter.length > 0 && !usage;
+  const shown = isLoading ? [] : searchImages(filterImages(images, usage ?? {}, filter), query);
   const selection = useSelection(shown, undefined);
   const selectedIds = useStoreSelection(selection, ({ ids }) => ids);
   const selected = shown.filter(({ id }) => selectedIds.has(id));
@@ -101,7 +102,7 @@ export function ImagesPage() {
 
   function showAll() {
     setQuery("");
-    setFilters([]);
+    setFilter([]);
   }
 
   function open(assetId: string) {
@@ -150,20 +151,13 @@ export function ImagesPage() {
                 onChange={(event) => setQuery(event.currentTarget.value)}
               />
             </label>
-            {filters.length === 0 && (
-              <ImageFilterButton
-                images={images}
-                usage={usage}
-                active={filters}
-                onChange={setFilters}
-              />
+            {filter.length === 0 && (
+              <AddFilter filter={filter} onChange={setFilter} compact={false} />
             )}
           </div>
         </HeaderActions>
       )}
-      {images.length > 0 && filters.length > 0 && (
-        <ImageFilterBar images={images} usage={usage} active={filters} onChange={setFilters} />
-      )}
+      {images.length > 0 && filter.length > 0 && <FilterBar filter={filter} onChange={setFilter} />}
       {shown.length > 0 ? (
         <ImageGrid
           images={shown}

@@ -68,7 +68,8 @@ export class Assets extends Context.Service<
       const findAssets = SqlSchema.findAll({
         Request: Schema.Void,
         Result: Asset,
-        execute: () => sql`SELECT id, name, width, height FROM assets ORDER BY created_at DESC`,
+        execute: () =>
+          sql`SELECT id, name, mime, width, height, created_at FROM assets ORDER BY created_at DESC`,
       });
 
       const removeStrayFiles = Effect.gen(function* () {

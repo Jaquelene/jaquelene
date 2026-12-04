@@ -29,6 +29,18 @@ export function CheckboxItem({ className, ...props }: WithClassName<Menu.Checkbo
 
 export const CheckboxItemIndicator = Menu.CheckboxItemIndicator;
 
+export const RadioGroup = Menu.RadioGroup;
+
+export function RadioItem({ className, ...props }: WithClassName<Menu.RadioItem.Props>) {
+  return <Menu.RadioItem {...props} className={cn(popupItem, className)} />;
+}
+
+export const RadioItemIndicator = Menu.RadioItemIndicator;
+
+export function Separator({ className, ...props }: WithClassName<Menu.Separator.Props>) {
+  return <Menu.Separator {...props} className={cn("mx-2.5 my-1 h-px bg-line", className)} />;
+}
+
 export const SubmenuRoot = Menu.SubmenuRoot;
 
 export function SubmenuTrigger({ className, ...props }: WithClassName<Menu.SubmenuTrigger.Props>) {

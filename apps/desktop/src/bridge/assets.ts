@@ -30,8 +30,10 @@ export type NamedAsset = typeof NamedAsset.Type;
 
 export const Asset = Schema.Struct({
   ...NamedAsset.fields,
+  mime: Schema.String,
   width: Schema.Number,
   height: Schema.Number,
+  createdAt: Schema.Number,
 });
 export type Asset = typeof Asset.Type;
 
