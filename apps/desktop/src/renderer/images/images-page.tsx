@@ -24,9 +24,9 @@ import { deleteImagesPrompt } from "#renderer/images/delete-images-dialog.tsx";
 import {
   ImageFilterBar,
   ImageFilterButton,
-  useSetImageFilters,
+  useSetImageFilter,
 } from "#renderer/images/image-filter-controls.tsx";
-import { filterImages, type ImageFilterId } from "#renderer/images/image-filters.ts";
+import { filterImages, findImageFilter } from "#renderer/images/image-filters.ts";
 import { useImageReveal, useRevealImages } from "#renderer/images/image-reveal.ts";
 import { NoImages, NoMatchingImages } from "#renderer/images/images-empty.tsx";
 import { renameImageDialog } from "#renderer/images/rename-image-dialog.tsx";
@@ -66,8 +66,6 @@ function ImageActions({
   );
 }
 
-const noFilters: readonly ImageFilterId[] = [];
-
 function countImages(count: number) {
   return `${formatCount(count)} ${count === 1 ? "image" : "images"}`;
 }
@@ -96,12 +94,12 @@ function ImagesFooter({ total, selected, onDelete }: FooterProps) {
 }
 
 export function ImagesPage() {
-  const used = useSearch({ from: "/images", select: (search) => search.used }) ?? noFilters;
+  const filter = findImageFilter(useSearch({ from: "/images", select: ({ used }) => used }));
   const images = useStore(assets) ?? [];
   const usage = useStore(assetUsage);
   const [query, setQuery] = useState("");
-  const isLoading = used.length > 0 && !usage;
-  const shown = isLoading ? [] : searchImages(filterImages(images, usage ?? {}, used), query);
+  const isLoading = filter !== undefined && !usage;
+  const shown = isLoading ? [] : searchImages(filterImages(images, usage ?? {}, filter), query);
   const selection = useSelection(shown, undefined);
   const selectedIds = useStoreSelection(selection, ({ ids }) => ids);
   const selected = shown.filter(({ id }) => selectedIds.has(id));
@@ -110,7 +108,7 @@ export function ImagesPage() {
   const { listRef, rowRef, createFinalFocus } = useListFocus(shown, searchInput, findTileButton);
 
   const revealImages = useRevealImages();
-  const setFilters = useSetImageFilters();
+  const setFilter = useSetImageFilter();
   const { dropProps, overlay } = useImageDrop(revealImages);
 
   function open(assetId: string) {
@@ -159,11 +157,13 @@ export function ImagesPage() {
                 onChange={(event) => setQuery(event.currentTarget.value)}
               />
             </label>
-            {used.length === 0 && <ImageFilterButton images={images} usage={usage} active={used} />}
+            {!filter && <ImageFilterButton images={images} usage={usage} filter={filter} />}
           </div>
         </HeaderActions>
       )}
-      {used.length > 0 && <ImageFilterBar images={images} usage={usage} active={used} />}
+      {images.length > 0 && filter && (
+        <ImageFilterBar images={images} usage={usage} filter={filter} />
+      )}
       {shown.length > 0 ? (
         <ImageGrid
           images={shown}
@@ -189,7 +189,7 @@ export function ImagesPage() {
           <NoMatchingImages
             onShowAll={() => {
               setQuery("");
-              setFilters([]);
+              setFilter(undefined);
             }}
           />
         ))

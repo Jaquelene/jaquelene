@@ -23,11 +23,13 @@ export function Item({ className, ...props }: WithClassName<Menu.Item.Props>) {
   return <Menu.Item {...props} className={cn(popupItem, className)} />;
 }
 
-export function CheckboxItem({ className, ...props }: WithClassName<Menu.CheckboxItem.Props>) {
-  return <Menu.CheckboxItem {...props} className={cn(popupItem, className)} />;
+export const RadioGroup = Menu.RadioGroup;
+
+export function RadioItem({ className, ...props }: WithClassName<Menu.RadioItem.Props>) {
+  return <Menu.RadioItem closeOnClick {...props} className={cn(popupItem, className)} />;
 }
 
-export const CheckboxItemIndicator = Menu.CheckboxItemIndicator;
+export const RadioItemIndicator = Menu.RadioItemIndicator;
 
 export const SubmenuRoot = Menu.SubmenuRoot;
 
