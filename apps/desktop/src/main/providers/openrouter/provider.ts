@@ -5,10 +5,10 @@ import type { RequestError, RequestErrorReason } from "@jaquelene/openrouter/err
 import { Effect, Option, Stream } from "effect";
 import { HttpClient } from "effect/http";
 import {
-  type ChatProvider,
+  type ApiProvider,
+  type ApiReplyEvent,
   makeReplyError,
   ReplyError,
-  type ReplyEvent,
   type ReplyFailure,
   type RequestMessage,
   sharedFailures,
@@ -57,7 +57,7 @@ function toReplyEvents<E, R>(chunks: Stream.Stream<ChatChunk, E, R>) {
     let isServed = false;
     return Stream.flatMap(chunks, (chunk) => {
       const { text, thinking, toolCalls, upstreamProvider, generationId, usage } = chunk;
-      const events: ReplyEvent[] = [];
+      const events: ApiReplyEvent[] = [];
       if (!isServed && (upstreamProvider || generationId)) {
         isServed = true;
         events.push({ _tag: "Served", upstreamProvider, generationId });
@@ -112,9 +112,9 @@ export const makeOpenRouterProvider = Effect.gen(function* () {
       ),
     );
 
-  const provider: ChatProvider = {
+  const provider: ApiProvider = {
     name: "OpenRouter",
-    kind: "stateless",
+    kind: "api",
     models,
     images,
     reply: ({ chatId, model, effort, messages, tools }) =>
@@ -125,7 +125,7 @@ export const makeOpenRouterProvider = Effect.gen(function* () {
             model,
             effort,
             messages: canSee ? messages : messages.map(withoutImages),
-            tools: tools?.definitions ?? [],
+            tools: tools ?? [],
             sessionId: chatId,
           }).pipe(Stream.mapError(toReplyError), toReplyEvents),
         ),

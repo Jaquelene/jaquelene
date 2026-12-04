@@ -30,9 +30,9 @@ export function loadContextSettings(kind: ChatKind) {
   ]);
 }
 
-function useSessionProviders(kind: ChatKind) {
+function useHarnessNames(kind: ChatKind) {
   const names = useAllowedProviders(kind)
-    .filter((provider) => provider.kind === "session")
+    .filter((provider) => provider.kind === "harness")
     .map(({ name }) => name);
   return names.length > 0 ? listFormat.format(names) : null;
 }
@@ -44,7 +44,7 @@ function withNote(description: string, note: string | null) {
 export function ContextSettings({ kind }: { kind: ChatKind }) {
   const compaction = compactionSettings[kind];
   const recall = recallSettings[kind];
-  const sessionProviders = useSessionProviders(kind);
+  const harnesses = useHarnessNames(kind);
   const isCompacting = useStore(compaction.enabled);
   const isRecalling = useStore(recall.enabled);
 
@@ -58,8 +58,8 @@ export function ContextSettings({ kind }: { kind: ChatKind }) {
             label="Compact long chats"
             description={withNote(
               "When a chat outgrows its model, earlier messages are replaced with a summary",
-              sessionProviders &&
-                `${sessionProviders} compact their own chats and use this only when a chat restarts`,
+              harnesses &&
+                `${harnesses} compact their own chats and use this only when a chat restarts`,
             )}
           />
           {isCompacting && (
@@ -93,8 +93,7 @@ export function ContextSettings({ kind }: { kind: ChatKind }) {
               label="Recall compacted messages"
               description={withNote(
                 "Before each reply, passages related to your latest message come back from what compaction summarized",
-                sessionProviders &&
-                  `Not used with ${sessionProviders}, which keep their own context`,
+                harnesses && `Not used with ${harnesses}, which keep their own context`,
               )}
             />
             {isRecalling && (

@@ -31,12 +31,15 @@ import { makeMentionSnapshots } from "#main/chats/message-knowledge.ts";
 import { makePendingReplies } from "#main/chats/pending-replies.ts";
 import { type CompactionRequest, Compactor, uncompacted } from "#main/compaction/compactor.ts";
 import {
+  type ApiProvider,
   ChatProviders,
   getReplyResult,
+  type HarnessProvider,
   ReplyError,
   type ReplyEvent,
   type RequestMessage,
   type ToolCall,
+  type WritingEvent,
 } from "#main/providers/chat-provider.ts";
 import { Recaller } from "#main/recall/recaller.ts";
 
@@ -64,7 +67,6 @@ export interface ChatActivity {
   readonly action: "send" | "edit" | "delete" | "regenerate" | "selectVersion" | "finishReply";
 }
 
-type WritingEvent = Extract<ReplyEvent, { _tag: "Text" | "Thinking" }>;
 type ToolEvent = Extract<ReplyEvent, { _tag: "ToolStarted" | "ToolFinished" }>;
 
 function isToolEvent(event: ReplyEvent): event is ToolEvent {
@@ -223,7 +225,7 @@ export class Chats extends Context.Service<
       const prepareChange = (chatId: string) =>
         Effect.tap(findIdleChat(chatId), () => replies.save(chatId));
 
-      const keepsSession = ({ provider }: ModelChoice) => providers[provider].kind === "session";
+      const keepsOwnContext = ({ provider }: ModelChoice) => providers[provider].kind === "harness";
 
       const compactionRequest = Effect.fnUntraced(function* (
         { id: chatId, kind }: Chat,
@@ -296,13 +298,6 @@ export class Chats extends Context.Service<
             ? changeReply(chatId, (reply) => withCompaction(reply, step))
             : Effect.void,
         );
-        const session = keepsSession(choice)
-          ? { seed: Effect.map(prepare, (seed) => buildRequestMessages(context, seed, null)) }
-          : null;
-        const compacted = session ? uncompacted(history) : yield* prepare;
-        const recalled = yield* recaller.recall({ ...request, compacted });
-        let messages = buildRequestMessages(context, compacted, recalled);
-
         const runTool = (chatTools: ChatTools, call: ToolCall) =>
           Effect.gen(function* () {
             const step = chatTools.describe(call, Date.now());
@@ -329,27 +324,35 @@ export class Chats extends Context.Service<
             );
           });
 
-        const rounds = Effect.gen(function* () {
+        const streamReply = (
+          events: Stream.Stream<ReplyEvent, ReplyError>,
+          observe: (event: ReplyEvent) => Effect.Effect<void>,
+        ) =>
+          events.pipe(
+            Stream.tap(observe),
+            Stream.filter(isWriting),
+            Stream.groupedWithin(maxEventsPerUpdate, updateInterval),
+            Stream.runForEach((events) =>
+              changeReply(chatId, (reply) => events.reduce(addWriting, reply)),
+            ),
+          );
+
+        const replyWithApi = Effect.fnUntraced(function* (api: ApiProvider) {
+          const compacted = yield* prepare;
+          const recalled = yield* recaller.recall({ ...request, compacted });
+          let messages = buildRequestMessages(context, compacted, recalled);
           for (let round = 1; ; round++) {
             const calls: ToolCall[] = [];
             let text = "";
-            yield* providers[provider]
-              .reply({ chatId, messageId, model, effort, messages, tools: tools ?? null, session })
-              .pipe(
-                Stream.tap((event) => {
-                  if (isToolEvent(event)) return tools ? followTool(tools, event) : Effect.void;
-                  return Effect.sync(() => {
-                    if (event._tag === "ToolCall") calls.push(event.call);
-                    if (event._tag === "Text") text += event.text;
-                  });
+            yield* streamReply(
+              api.reply({ chatId, messageId, model, effort, messages, tools: tools?.definitions }),
+              (event) =>
+                Effect.sync(() => {
+                  if (event._tag === "ToolCall") calls.push(event.call);
+                  if (event._tag === "Text") text += event.text;
                 }),
-                Stream.filter(isWriting),
-                Stream.groupedWithin(maxEventsPerUpdate, updateInterval),
-                Stream.runForEach((events) =>
-                  changeReply(chatId, (reply) => events.reduce(addWriting, reply)),
-                ),
-              );
-            if (!tools || calls.length === 0 || round === maxToolRounds) break;
+            );
+            if (!tools || calls.length === 0 || round === maxToolRounds) return;
 
             const results = yield* Effect.forEach(calls, (call) => runTool(tools, call));
             yield* changeReply(chatId, (reply) => ({
@@ -368,13 +371,33 @@ export class Chats extends Context.Service<
             ];
           }
         });
+
+        const replyWithHarness = (harness: HarnessProvider) =>
+          streamReply(
+            harness.reply({
+              chatId,
+              messageId,
+              model,
+              effort,
+              messages: buildRequestMessages(context, uncompacted(history), null),
+              toolServer: tools?.server,
+              session: {
+                seed: Effect.map(prepare, (seed) => buildRequestMessages(context, seed, null)),
+              },
+            }),
+            (event) => (tools && isToolEvent(event) ? followTool(tools, event) : Effect.void),
+          );
+
+        const chatProvider = providers[provider];
+        const replying =
+          chatProvider.kind === "api" ? replyWithApi(chatProvider) : replyWithHarness(chatProvider);
         yield* tools
           ? Effect.forkScoped(countWaits(chatId, tools.waiting(chatId))).pipe(
-              Effect.andThen(rounds),
+              Effect.andThen(replying),
               Effect.scoped,
               Effect.ensuring(tools.cancel(chatId)),
             )
-          : rounds;
+          : replying;
         if (!replies.get(chatId)?.text.trim()) {
           return yield* new ReplyError({
             reason: "other",
@@ -471,14 +494,14 @@ export class Chats extends Context.Service<
           yield* publishActivity(chatId, "selectVersion");
         }, runExclusively),
         offerCompaction: (chatId, choice) =>
-          keepsSession(choice)
+          keepsOwnContext(choice)
             ? Effect.succeed(null)
             : findChat(chatId).pipe(
                 Effect.flatMap((chat) => compactionRequest(chat, choice)),
                 Effect.flatMap(compactor.offer),
               ),
         compact: (chatId, choice) =>
-          keepsSession(choice)
+          keepsOwnContext(choice)
             ? Effect.succeed(null)
             : findIdleChat(chatId).pipe(
                 Effect.flatMap((chat) => compactionRequest(chat, choice)),
