@@ -6,7 +6,7 @@ import {
   type SDKMessage,
   type SDKUserMessage,
 } from "@anthropic-ai/claude-agent-sdk";
-import type { ToolServer } from "@jaquelene/harness";
+import type { ChatMessage, ToolServer } from "@jaquelene/harness";
 import { Effect, Stream } from "effect";
 import { ClaudeError } from "./error.ts";
 import type { ClaudeOptions } from "./setup.ts";
@@ -30,11 +30,33 @@ export interface Session {
   readonly models: Effect.Effect<ReadonlyArray<ModelInfo>, ClaudeError>;
   readonly account: Effect.Effect<AccountInfo, ClaudeError>;
   readonly turn: (
-    prompt: string,
+    prompt: ChatMessage,
     model: string,
     effort: string | null,
   ) => Stream.Stream<SDKMessage, ClaudeError>;
   readonly close: Effect.Effect<void>;
+}
+
+const imageTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"] as const;
+type ImageType = (typeof imageTypes)[number];
+const dataUrl = /^data:([^;,]+);base64,(.*)$/s;
+
+function isImageType(type: string | undefined): type is ImageType {
+  return imageTypes.some((known) => known === type);
+}
+
+function toImageBlocks(url: string) {
+  const [, mediaType, data] = dataUrl.exec(url) ?? [];
+  if (!isImageType(mediaType) || !data) return [];
+  return [
+    { type: "image" as const, source: { type: "base64" as const, media_type: mediaType, data } },
+  ];
+}
+
+function toContent({ text, images = [] }: ChatMessage) {
+  return images.length === 0
+    ? text
+    : [{ type: "text" as const, text }, ...images.flatMap(toImageBlocks)];
 }
 
 function isEffort(effort: string | null): effort is EffortLevel {
@@ -118,7 +140,7 @@ export function openSession(
           }
           pending.push({
             type: "user",
-            message: { role: "user", content: prompt },
+            message: { role: "user", content: toContent(prompt) },
             parent_tool_use_id: null,
           });
           wake();

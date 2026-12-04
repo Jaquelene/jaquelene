@@ -18,11 +18,14 @@ export type ChatHead = typeof ChatHead.Type;
 
 const StepsJson = Schema.fromJsonString(ChatMessage.fields.steps);
 const encodeSteps = Schema.encodeSync(StepsJson);
+const ImageIdsJson = Schema.fromJsonString(ChatMessage.fields.imageIds);
+const encodeImageIds = Schema.encodeSync(ImageIdsJson);
 
 const MessageRow = Schema.Struct({
   ...ChatMessage.fields,
   versionIds: Schema.fromJsonString(ChatMessage.fields.versionIds),
   steps: StepsJson,
+  imageIds: ImageIdsJson,
   knowledge: Schema.fromJsonString(ChatMessage.fields.knowledge),
 });
 
@@ -139,7 +142,7 @@ export class ChatStore extends Context.Service<
           ${withThread(sql, chatId)}
           SELECT
             messages.id, messages.role, messages.status, messages.steps,
-            messages.text, messages.error,
+            messages.text, messages.image_ids, messages.error,
             (
               SELECT json_group_array(
                 json_object(
@@ -206,6 +209,7 @@ export class ChatStore extends Context.Service<
           const row = {
             ...Struct.omit(message, ["versionIds", "knowledge"]),
             steps: encodeSteps(message.steps),
+            imageIds: encodeImageIds(message.imageIds),
             ...(choice ?? noChoice),
             chatId,
             parentId: lastId,

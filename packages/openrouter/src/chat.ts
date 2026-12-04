@@ -76,7 +76,8 @@ export interface ChatTool {
 }
 
 export type ChatMessage =
-  | { readonly role: "system" | "user"; readonly content: string }
+  | { readonly role: "system"; readonly content: string }
+  | { readonly role: "user"; readonly content: string; readonly images?: ReadonlyArray<string> }
   | {
       readonly role: "assistant";
       readonly content: string;
@@ -101,6 +102,12 @@ const toolImagesNote = "The images from the tool results above.";
 
 function toApiMessage(message: ChatMessage) {
   switch (message.role) {
+    case "user":
+      if (!message.images?.length) return { role: "user", content: message.content };
+      return {
+        role: "user",
+        content: [{ type: "text", text: message.content }, ...message.images.map(toImagePart)],
+      };
     case "tool":
       return { role: "tool", tool_call_id: message.toolCallId, content: message.content };
     case "assistant":
@@ -119,13 +126,6 @@ function toApiMessage(message: ChatMessage) {
   }
 }
 
-function toImagesMessage(urls: ReadonlyArray<string>) {
-  return {
-    role: "user",
-    content: [{ type: "text", text: toolImagesNote }, ...urls.map(toImagePart)],
-  };
-}
-
 function toApiMessages(messages: ReadonlyArray<ChatMessage>) {
   const api: object[] = [];
   let images: string[] = [];
@@ -133,7 +133,7 @@ function toApiMessages(messages: ReadonlyArray<ChatMessage>) {
     api.push(toApiMessage(message));
     if (message.role === "tool") images.push(...(message.images ?? []));
     if (images.length > 0 && messages[index + 1]?.role !== "tool") {
-      api.push(toImagesMessage(images));
+      api.push(toApiMessage({ role: "user", content: toolImagesNote, images }));
       images = [];
     }
   }

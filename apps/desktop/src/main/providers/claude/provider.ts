@@ -44,7 +44,7 @@ export const makeClaudeProvider = makeHarnessProvider({
         toHarnessModel(model, {
           maker: { id: "anthropic", name: "Anthropic" },
           pricing,
-          capabilities: [],
+          capabilities: ["vision"],
         }),
       );
     }),

@@ -432,6 +432,10 @@ const migrations = Migrator.fromRecord({
     yield* sql`ALTER TABLE agent_attachments RENAME TO assistant_attachments`;
     yield* sql`UPDATE chats SET kind = 'assistant' WHERE kind = 'agent'`;
   }),
+  "0023_message_images": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE messages ADD COLUMN image_ids TEXT NOT NULL DEFAULT '[]'`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

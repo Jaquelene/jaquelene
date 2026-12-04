@@ -1,3 +1,4 @@
+import { getAssetLink } from "#bridge/assets.ts";
 import type { ChatContext } from "#main/chats/chat-contexts.ts";
 import { formatKnowledge } from "#main/chats/message-knowledge.ts";
 import type { CompactedHistory } from "#main/compaction/compactor.ts";
@@ -8,6 +9,11 @@ const summaryHeading = "A summary of the earlier conversation, which you no long
 const recalledIntro =
   "These passages from earlier in the conversation may be relevant. They are context, not part of the message that follows.";
 
+function withImageLinks(content: string, imageIds: ReadonlyArray<string>) {
+  const links = imageIds.map((assetId) => `![Attached image](${getAssetLink(assetId)})`);
+  return [content, ...links].join("\n\n");
+}
+
 function withRecalled(content: string, recalled: string) {
   return `<recalled_passages>\n${recalledIntro}\n\n${recalled}\n</recalled_passages>\n\n${content}`;
 }
@@ -16,20 +22,29 @@ export function buildRequestMessages(
   { background, replaceLinks }: ChatContext,
   { summary, history }: CompactedHistory,
   recalled: string | null,
+  promptImages: ReadonlyArray<string> = [],
 ): RequestMessage[] {
-  const messages = history.flatMap(({ role, text, knowledge }, index): RequestMessage[] => {
-    const attached = formatKnowledge(knowledge, replaceLinks);
-    const content = replaceLinks(text);
-    if (role === "assistant") {
+  const messages = history.flatMap(
+    ({ role, text, imageIds, knowledge }, index): RequestMessage[] => {
+      const attached = formatKnowledge(knowledge, replaceLinks);
+      const content = withImageLinks(replaceLinks(text), imageIds);
+      if (role === "assistant") {
+        return [
+          ...(attached === "" ? [] : [{ role: "user" as const, content: attached }]),
+          { role, content },
+        ];
+      }
+      const prompt = attached === "" ? content : `${attached}\n\n${content}`;
+      if (index !== history.length - 1) return [{ role, content: prompt }];
       return [
-        ...(attached === "" ? [] : [{ role: "user" as const, content: attached }]),
-        { role, content },
+        {
+          role,
+          content: recalled ? withRecalled(prompt, recalled) : prompt,
+          images: promptImages,
+        },
       ];
-    }
-    const prompt = attached === "" ? content : `${attached}\n\n${content}`;
-    const isPrompt = index === history.length - 1;
-    return [{ role, content: recalled && isPrompt ? withRecalled(prompt, recalled) : prompt }];
-  });
+    },
+  );
 
   return [
     ...(background === "" ? [] : [{ role: "system" as const, content: background }]),

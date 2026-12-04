@@ -28,7 +28,8 @@ export interface ToolServer {
 }
 
 export type RequestMessage =
-  | { readonly role: "system" | "user"; readonly content: string }
+  | { readonly role: "system"; readonly content: string }
+  | { readonly role: "user"; readonly content: string; readonly images?: ReadonlyArray<string> }
   | {
       readonly role: "assistant";
       readonly content: string;
