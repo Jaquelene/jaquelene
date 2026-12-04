@@ -9,7 +9,7 @@ import { AddFilter } from "#renderer/images/filters/add-filter.tsx";
 import { ChoiceLabel } from "#renderer/images/filters/choice-label.tsx";
 import { type Facet, facetOf, labelOf } from "#renderer/images/filters/facets.ts";
 import {
-  type Filter,
+  type FilterEditor,
   otherJoin,
   replaceAt,
   type Rule,
@@ -17,11 +17,6 @@ import {
 } from "#renderer/images/filters/filter.ts";
 
 const summaryLimit = 2;
-
-interface FilterProps {
-  filter: Filter;
-  onChange: (filter: Filter) => void;
-}
 
 const tick = <HugeiconsIcon icon={Tick02Icon} />;
 
@@ -119,7 +114,7 @@ function RuleChip({ rule, onChange }: RuleProps) {
   );
 }
 
-export function FilterBar({ filter, onChange }: FilterProps) {
+export function FilterBar({ filter, onChange }: FilterEditor) {
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-line px-3 py-2">
       {filter.map((rule, index) => (

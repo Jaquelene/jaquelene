@@ -8,7 +8,7 @@ import { Menu } from "@jaquelene/ui/menu";
 import { useState } from "react";
 import { ChoiceLabel } from "#renderer/images/filters/choice-label.tsx";
 import { type Choice, type FacetKey, facetKeys, facetOf } from "#renderer/images/filters/facets.ts";
-import { type Filter, newRule } from "#renderer/images/filters/filter.ts";
+import { type FilterEditor, newRule } from "#renderer/images/filters/filter.ts";
 import { search } from "#renderer/search.ts";
 
 interface AddProps {
@@ -35,7 +35,7 @@ function FacetMenus({ keys, onAdd }: AddProps & { keys: readonly FacetKey[] }) {
     const { icon, label, choices } = facetOf(key);
     return (
       <Menu.SubmenuRoot key={key}>
-        <Menu.SubmenuTrigger label={label}>
+        <Menu.SubmenuTrigger>
           <HugeiconsIcon icon={icon} />
           {label}
           <HugeiconsIcon icon={ArrowRight01Icon} className="ml-auto" />
@@ -71,13 +71,7 @@ function SearchResults({ query, onAdd }: AddProps & { query: string }) {
   );
 }
 
-interface Props {
-  filter: Filter;
-  onChange: (filter: Filter) => void;
-  compact: boolean;
-}
-
-export function AddFilter({ filter, onChange, compact }: Props) {
+export function AddFilter({ filter, onChange, compact }: FilterEditor & { compact: boolean }) {
   const [query, setQuery] = useState("");
   const trimmed = query.trim();
 
