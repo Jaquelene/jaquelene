@@ -58,6 +58,10 @@ function hold(openDocument: OpenDocument) {
   };
 }
 
+function holdBriefly(openDocument: OpenDocument) {
+  setTimeout(hold(openDocument), loadHoldMs);
+}
+
 export function showDocumentChanges(
   openDocument: OpenDocument,
   show: (document: Document) => void,
@@ -119,7 +123,7 @@ export async function loadDocument(id: string) {
     if (!document) return null;
     openDocument = openDocuments.get(id) ?? createOpenDocument(document);
   }
-  setTimeout(hold(openDocument), loadHoldMs);
+  holdBriefly(openDocument);
   return openDocument;
 }
 
@@ -151,10 +155,7 @@ export function createDraftDocument(onCreate?: (documentId: string) => void) {
 
   function create(document: Document) {
     created ??= callBackend((backend) => backend.CreateDocument(document)).then(
-      () => {
-        release();
-        onCreate?.(id);
-      },
+      () => onCreate?.(id),
       (error: unknown) => {
         created = undefined;
         throw error;
@@ -172,7 +173,7 @@ export function createDraftDocument(onCreate?: (documentId: string) => void) {
     },
     () => create(draft.get()),
   );
-  const release = hold(draft);
+  holdBriefly(draft);
   return id;
 }
 
