@@ -34,15 +34,15 @@ import { useStore } from "#renderer/store.ts";
 
 interface Look {
   icon: IconSvgElement;
-  doing: ReactNode;
-  did: ReactNode;
+  doing: string;
+  did: string;
   summarize: (count: number) => string;
 }
 
 type ActionStep = ToolStep | CompactionStep;
 
 interface Names {
-  document: (id: string) => ReactNode;
+  document: (id: string) => string;
   campaign: (id: string) => string;
   image: (id: string) => string;
 }
@@ -77,8 +77,8 @@ function lookOf(step: ActionStep, names: Names): Look {
       const name = names.document(step.id);
       return {
         icon: FileTextIcon,
-        doing: <>Reading {name}</>,
-        did: <>Read {name}</>,
+        doing: `Reading ${name}`,
+        did: `Read ${name}`,
         summarize: (count) => `read ${countOf(count, "document")}`,
       };
     }
@@ -86,8 +86,8 @@ function lookOf(step: ActionStep, names: Names): Look {
       const name = names.document(step.id);
       return {
         icon: PencilEdit02Icon,
-        doing: <>Waiting for your OK to edit {name}</>,
-        did: step.status === "done" ? <>Edited {name}</> : <>Edit to {name}</>,
+        doing: `Waiting for your OK to edit ${name}`,
+        did: step.status === "done" ? `Edited ${name}` : `Edit to ${name}`,
         summarize: (count) => `proposed ${countOf(count, "edit")}`,
       };
     }
