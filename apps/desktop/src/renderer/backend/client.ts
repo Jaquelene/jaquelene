@@ -1,5 +1,5 @@
 import { layerClientProtocol } from "@jaquelene/port-rpc/client";
-import { Context, Effect, Layer, ManagedRuntime, Stream } from "effect";
+import { Cause, Context, Effect, Layer, ManagedRuntime, Stream } from "effect";
 import { RpcClient, type RpcClientError } from "effect/rpc";
 import { connectChannel } from "#bridge/channel.ts";
 import { BackendRpcs } from "#bridge/rpc.ts";
@@ -34,10 +34,15 @@ export function readBackend<A, E>(
 export function watchBackend<A, E>(
   watch: (backend: BackendClient) => Stream.Stream<A, E>,
   onValue: (value: A) => void,
+  onFailure?: () => void,
 ) {
   const fiber = runtime.runFork(
     Effect.flatMap(Backend, (backend) =>
       Stream.runForEach(watch(backend), (value) => Effect.sync(() => onValue(value))),
+    ).pipe(
+      Effect.tapCause((cause) =>
+        Cause.hasInterruptsOnly(cause) ? Effect.void : Effect.sync(() => onFailure?.()),
+      ),
     ),
   );
   return () => fiber.interruptUnsafe();

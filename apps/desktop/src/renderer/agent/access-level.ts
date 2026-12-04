@@ -23,6 +23,7 @@ export const loadAccessLevel = savedLevel.load;
 export const accessLevel: Store<AccessLevel> = {
   get: () => savedLevel.get() ?? defaultAccessLevel,
   subscribe: savedLevel.subscribe,
+  failure: savedLevel.failure,
   set: (level) =>
     void callBackend((backend) => backend.SetAccessLevel({ level })).catch(() =>
       toasts.add({ title: "Couldn’t change the agent’s access" }),

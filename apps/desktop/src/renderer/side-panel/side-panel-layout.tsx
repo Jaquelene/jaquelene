@@ -1,6 +1,7 @@
 import Navigation03Icon from "@hugeicons-pro/core-stroke-rounded/Navigation03Icon";
 import PanelRightIcon from "@hugeicons-pro/core-stroke-rounded/PanelRightIcon";
 import { ResizeHandle } from "@jaquelene/ui/resize-handle";
+import { CatchBoundary } from "@tanstack/react-router";
 import { Schema } from "effect";
 import {
   type CSSProperties,
@@ -16,6 +17,7 @@ import { AgentPanel } from "#renderer/agent/agent-panel.tsx";
 import { type Attachment, attachmentKey } from "#renderer/agent/attachment.ts";
 import { agentShortcut } from "#renderer/agent/use-agent-shortcut.ts";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
+import { LoadError } from "#renderer/app-shell/load-error.tsx";
 import type { Composer } from "#renderer/chats/composer/index.ts";
 import { createPreference, useLocalPreference } from "#renderer/preferences/preference.ts";
 import { SidePanelToggle } from "#renderer/side-panel/side-panel-toggle.tsx";
@@ -156,12 +158,19 @@ export function SidePanelLayout({
             className={`absolute inset-y-0 right-0 z-20 flex w-(--agent-pane-width) max-w-full flex-col transition-transform ${motion} ${isAgentOpen ? "" : "translate-x-full"} border-l border-line bg-(--current-surface)`}
           >
             {hasOpenedAgent && (
-              <AgentPanel
-                key={attachmentKey(attachment.target)}
-                composer={composer}
-                attachment={attachment}
-                autoFocus={focusesAgent}
-              />
+              <CatchBoundary
+                getResetKey={() => attachmentKey(attachment.target)}
+                errorComponent={({ error, reset }) => (
+                  <LoadError label="Couldn’t open the agent" error={error} onRetry={reset} />
+                )}
+              >
+                <AgentPanel
+                  key={attachmentKey(attachment.target)}
+                  composer={composer}
+                  attachment={attachment}
+                  autoFocus={focusesAgent}
+                />
+              </CatchBoundary>
             )}
             <ResizeHandle
               label="Resize agent"

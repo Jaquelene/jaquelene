@@ -1,16 +1,13 @@
-import { Button } from "@jaquelene/ui/button";
-import { useRouter } from "@tanstack/react-router";
+import { type ErrorComponentProps, useRouter } from "@tanstack/react-router";
+import { LoadError } from "#renderer/app-shell/load-error.tsx";
 
-export function PageError() {
+export function PageError({ error }: ErrorComponentProps) {
   const router = useRouter();
-
   return (
-    <div
-      role="alert"
-      className="grid h-full place-content-center justify-items-center gap-4 text-muted"
-    >
-      <p>Couldn’t open this page</p>
-      <Button onClick={() => router.invalidate()}>Try again</Button>
-    </div>
+    <LoadError
+      label="Couldn’t open this page"
+      error={error}
+      onRetry={() => void router.invalidate()}
+    />
   );
 }
