@@ -42,10 +42,8 @@ export type RequestMessage =
       readonly images?: ReadonlyArray<string>;
     };
 
-export type ReplyPurpose = Exclude<UsageKind, "image">;
-
 export interface ReplyRequest extends Pick<ModelChoice, "model" | "effort"> {
-  readonly purpose: ReplyPurpose;
+  readonly purpose: Exclude<UsageKind, "image">;
   readonly chatId: string;
   readonly messageId: string;
   readonly messages: ReadonlyArray<RequestMessage>;

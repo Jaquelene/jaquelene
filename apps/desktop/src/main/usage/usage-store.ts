@@ -86,10 +86,7 @@ export class UsageStore extends Context.Service<
           SELECT created_at FROM usage WHERE ${settledFrom(source)} ORDER BY created_at LIMIT 1
         `.pipe(decodeFirstUses);
 
-      const costsByKind = sql.join(
-        ", ",
-        false,
-      )(UsageKind.literals.map((kind) => sql`${kind}, ${costOf(kind)}`));
+      const costsByKind = sql.csv(UsageKind.literals.map((kind) => sql`${kind}, ${costOf(kind)}`));
 
       const decodePeriods = decodeRows(
         Schema.Struct({
