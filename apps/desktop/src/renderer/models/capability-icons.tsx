@@ -1,6 +1,5 @@
 import AiBrain03Icon from "@hugeicons-pro/core-stroke-rounded/AiBrain03Icon";
 import AiImageIcon from "@hugeicons-pro/core-stroke-rounded/AiImageIcon";
-import RoboticIcon from "@hugeicons-pro/core-stroke-rounded/RoboticIcon";
 import ViewIcon from "@hugeicons-pro/core-stroke-rounded/ViewIcon";
 import Wrench01Icon from "@hugeicons-pro/core-stroke-rounded/Wrench01Icon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
@@ -12,10 +11,6 @@ const details: Record<Capability, { label: string; icon: IconSvgElement }> = {
   reasoning: { label: "Reasoning", icon: AiBrain03Icon },
   tools: { label: "Tools", icon: Wrench01Icon },
   imageGeneration: { label: "Image generation", icon: AiImageIcon },
-  agent: {
-    label: "Runs its own agent, adding instructions and tokens to every reply",
-    icon: RoboticIcon,
-  },
 };
 
 export function CapabilityIcons({ capabilities }: { capabilities: readonly Capability[] }) {
