@@ -6,17 +6,10 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import type { MouseEvent } from "react";
 import { findDocumentId, getDocumentName } from "#bridge/documents.ts";
 import { openDocumentDialog } from "#renderer/documents/document-dialog-state.ts";
-import { documentLink, documents } from "#renderer/documents/documents.ts";
+import { documentLink, documents, useDocumentSummary } from "#renderer/documents/documents.ts";
 import { useOpenDocumentId } from "#renderer/documents/use-open-document-id.ts";
-import { useStoreSelection } from "#renderer/store.ts";
 
 const documentIcon = <HugeiconsIcon icon={FileTextIcon} />;
-
-function useDocument(id: string) {
-  return useStoreSelection(documents, (summaries) =>
-    summaries?.find((summary) => summary.id === id),
-  );
-}
 
 export function useFollowDocumentLink() {
   const navigate = useNavigate();
@@ -52,15 +45,15 @@ function MissingDocumentChip({ label }: { label: string }) {
 }
 
 function DocumentChip({ id, label }: { id: string; label: string }) {
-  const target = useDocument(id);
-  if (!target) return <MissingDocumentChip label={label} />;
-  return <Chip icon={documentIcon} label={getDocumentName(target)} />;
+  const summary = useDocumentSummary(id);
+  if (!summary) return <MissingDocumentChip label={label} />;
+  return <Chip icon={documentIcon} label={getDocumentName(summary)} />;
 }
 
 function DocumentLink({ id, link }: { id: string; link: MarkdownLink }) {
-  const target = useDocument(id);
+  const summary = useDocumentSummary(id);
   const followDocumentLink = useFollowDocumentLink();
-  if (!target) return <MissingDocumentChip label={link.label} />;
+  if (!summary) return <MissingDocumentChip label={link.label} />;
 
   function follow(event: MouseEvent<HTMLElement>) {
     event.preventDefault();
@@ -70,7 +63,7 @@ function DocumentLink({ id, link }: { id: string; link: MarkdownLink }) {
   return (
     <Chip
       icon={documentIcon}
-      label={getDocumentName(target)}
+      label={getDocumentName(summary)}
       className="interactive cursor-pointer text-inherit no-underline"
       render={<Link {...documentLink(id)} onClick={follow} />}
     />

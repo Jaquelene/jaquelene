@@ -4,12 +4,19 @@ import type { Document } from "#bridge/documents.ts";
 import { type AutosavedStore, createAutosavedStore } from "#renderer/autosave.ts";
 import { callBackend, readBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
+import { useStoreSelection } from "#renderer/store.ts";
 
 export interface OpenDocument extends AutosavedStore<Document> {
   readonly persist?: () => Promise<void>;
 }
 
 export const documents = createLiveValue((backend) => backend.WatchDocuments());
+
+export function useDocumentSummary(id: string) {
+  return useStoreSelection(documents, (summaries) =>
+    summaries?.find((summary) => summary.id === id),
+  );
+}
 
 function getDocument(id: string, signal?: AbortSignal) {
   return callBackend((backend) => backend.GetDocument({ id }), signal);
