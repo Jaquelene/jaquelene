@@ -129,7 +129,7 @@ export function ImageGrid({
 
   useEffect(() => {
     if (rows.length > 0 && lastVisibleRow >= rows.length - endThresholdRows) onEndReached?.();
-  });
+  }, [lastVisibleRow, rows.length, onEndReached]);
 
   useLayoutEffect(() => {
     if (!pending || !container.current) return;
