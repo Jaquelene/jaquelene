@@ -3,12 +3,13 @@ import type { ChatMessage } from "#bridge/chats.ts";
 
 export function createMessage(
   fields: Pick<ChatMessage, "role" | "status" | "text"> &
-    Partial<Pick<ChatMessage, "imageIds" | "knowledge">>,
+    Partial<Pick<ChatMessage, "imageIds" | "knowledge" | "reusedKnowledge">>,
 ): ChatMessage {
   const id = randomUUID();
   return {
     imageIds: [],
     knowledge: [],
+    reusedKnowledge: [],
     ...fields,
     id,
     versionIds: [id],

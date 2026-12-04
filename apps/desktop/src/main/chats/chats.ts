@@ -17,7 +17,6 @@ import {
   type ChatKind,
   type ChatMessage,
   ChatNotFound,
-  type KnowledgeSnapshot,
 } from "#bridge/chats.ts";
 import type { CompactionOutcome } from "#bridge/compaction.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
@@ -28,7 +27,7 @@ import { buildRequestMessages } from "#main/chats/build-request-messages.ts";
 import { ChatBriefs, type ChatTools } from "#main/chats/chat-briefs.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { createMessage } from "#main/chats/create-message.ts";
-import { makeMentionSnapshots } from "#main/chats/message-knowledge.ts";
+import { makeMentionSnapshots, type MentionSnapshots } from "#main/chats/message-knowledge.ts";
 import { makePendingReplies } from "#main/chats/pending-replies.ts";
 import { type CompactionRequest, Compactor, uncompacted } from "#main/compaction/compactor.ts";
 import {
@@ -55,12 +54,8 @@ interface NewMessage {
   readonly choice: ModelChoice;
 }
 
-function createPrompt(
-  text: string,
-  imageIds: ReadonlyArray<string>,
-  knowledge: ReadonlyArray<KnowledgeSnapshot>,
-) {
-  return createMessage({ role: "user", status: "complete", text, imageIds, knowledge });
+function createPrompt(text: string, imageIds: ReadonlyArray<string>, mentions: MentionSnapshots) {
+  return createMessage({ role: "user", status: "complete", text, imageIds, ...mentions });
 }
 
 function createReply() {
@@ -499,9 +494,11 @@ export class Chats extends Context.Service<
               ? yield* snapshotMentions(
                   text,
                   yield* shownKnowledge(chat, messages, index),
-                  edited.knowledge.map(({ documentId }) => documentId),
+                  [...edited.knowledge, ...edited.reusedKnowledge].map(
+                    ({ documentId }) => documentId,
+                  ),
                 )
-              : [];
+              : { knowledge: [], reusedKnowledge: [] };
           yield* store.editMessage(chatId, messageId, text, added);
           yield* compactor.forgetCovering(chatId, messageId);
           yield* reopenChat(chatId);

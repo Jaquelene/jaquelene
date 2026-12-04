@@ -441,6 +441,10 @@ const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE drafts ADD COLUMN image_ids TEXT NOT NULL DEFAULT '[]'`;
   }),
+  "0025_reused_knowledge": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE message_knowledge ADD COLUMN reused INTEGER NOT NULL DEFAULT 0`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(
