@@ -152,8 +152,9 @@ export function ImagesPage() {
     if (isCommandKey(event) && event.key.toLowerCase() === "a" && total > 0) {
       selection.selectAll();
     } else {
-      const actions = selectedCount > 0 ? imageActions(selectedCount, sole) : [];
-      const action = findShortcutAction(event.nativeEvent, actions);
+      const action =
+        selectedCount > 0 &&
+        findShortcutAction(event.nativeEvent, imageActions(selectedCount, sole));
       if (!action) return;
       runOnSelection(action.id, findItemId(event.target));
     }

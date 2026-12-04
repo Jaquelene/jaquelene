@@ -1,5 +1,4 @@
-import type { IconSvgElement } from "@hugeicons/react";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { matchesShortcut, type Shortcut } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
 
