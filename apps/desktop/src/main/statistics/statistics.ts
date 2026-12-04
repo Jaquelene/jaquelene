@@ -1,12 +1,7 @@
-import { Context, Duration, Effect, Layer, PubSub, Schema, Stream, Struct } from "effect";
+import { Context, Duration, Effect, Layer, PubSub, Stream, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 import { ChatKind, ChatMessage } from "#bridge/chats.ts";
-import {
-  ChatStatistics,
-  type LastPlayedByChat,
-  type OverallStatistics,
-  ToolStatistics,
-} from "#bridge/statistics.ts";
+import { ChatStatistics, type OverallStatistics, ToolStatistics } from "#bridge/statistics.ts";
 import { withThreads } from "#main/chats/chat-store.ts";
 import { type ChatActivity, Chats } from "#main/chats/chats.ts";
 import { logFailure } from "#main/log.ts";
@@ -41,7 +36,6 @@ export class Statistics extends Context.Service<
     readonly recordOpen: (chatId: string) => Effect.Effect<void>;
     readonly watchChat: (chatId: string) => Stream.Stream<ChatStatistics | null>;
     readonly watchOverall: Stream.Stream<OverallStatistics | null>;
-    readonly watchLastPlayed: Stream.Stream<LastPlayedByChat>;
   }
 >()("@jaquelene/desktop/Statistics") {
   static readonly layer = Layer.effect(Statistics)(
@@ -120,17 +114,6 @@ export class Statistics extends Context.Service<
         Effect.map(([row]) => row),
       );
 
-      const decodeLastPlayed = decodeRows(
-        Schema.Struct({ chatId: Schema.String, playedAt: Schema.Number }),
-      );
-      const findLastPlayed = sql`
-        SELECT events.chat_id, MAX(events.created_at) AS played_at
-        FROM events
-        JOIN chats ON chats.id = events.chat_id
-        WHERE chats.kind = 'campaign'
-        GROUP BY events.chat_id
-      `.pipe(decodeLastPlayed);
-
       const record = (chatId: string, action: EventAction) =>
         sql`
           INSERT INTO events (chat_id, action, created_at)
@@ -172,14 +155,6 @@ export class Statistics extends Context.Service<
           }),
         );
 
-      const loadLastPlayed = findLastPlayed.pipe(
-        Effect.map((rows) => Object.fromEntries(rows.map((row) => [row.chatId, row.playedAt]))),
-        waitWhileBusy,
-        Effect.catch((error) =>
-          Effect.as(logFailure("Couldn't load when campaigns were played", error), {}),
-        ),
-      );
-
       const watchChanges = (isRelevant: (chatId: string) => boolean) =>
         Stream.unwrap(
           Effect.map(PubSub.subscribe(changedChatIds), (subscription) =>
@@ -212,7 +187,6 @@ export class Statistics extends Context.Service<
           watchChanges(() => true),
           (counts) => counts,
         ).pipe(Stream.mapEffect(loadOverall)),
-        watchLastPlayed: watchChanges(() => true).pipe(Stream.mapEffect(() => loadLastPlayed)),
       });
     }),
   );

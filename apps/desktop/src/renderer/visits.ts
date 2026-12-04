@@ -18,11 +18,21 @@ export function forgetVisits(ids: readonly string[]) {
   if (kept.length < visited.length) visits.set(kept);
 }
 
+function sortByVisit<Item extends { id: string }>(
+  items: readonly Item[],
+  visited: readonly string[],
+) {
+  const ranks = new Map(visited.map((id, rank) => [id, rank]));
+  const rankOf = (item: Item) => ranks.get(item.id) ?? visited.length;
+  return items.toSorted((a, b) => rankOf(a) - rankOf(b));
+}
+
+export function findLastVisited<Item extends { id: string }>(items: readonly Item[]) {
+  return sortByVisit(items, visits.get())[0];
+}
+
 export function useSortedByVisit<Item extends { id: string }>(
   store: ReadableStore<readonly Item[] | undefined>,
 ) {
-  const visited = useStore(visits);
-  const ranks = new Map(visited.map((id, rank) => [id, rank]));
-  const rankOf = (item: Item) => ranks.get(item.id) ?? visited.length;
-  return (useStore(store) ?? []).toSorted((a, b) => rankOf(a) - rankOf(b));
+  return sortByVisit(useStore(store) ?? [], useStore(visits));
 }

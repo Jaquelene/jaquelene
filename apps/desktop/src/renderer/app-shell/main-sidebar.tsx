@@ -1,4 +1,4 @@
-import Home01Icon from "@hugeicons-pro/core-stroke-rounded/Home01Icon";
+import Add01Icon from "@hugeicons-pro/core-stroke-rounded/Add01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
 import { Link } from "@tanstack/react-router";
@@ -6,15 +6,15 @@ import { useRef } from "react";
 import { CampaignList } from "#renderer/campaigns/campaign-list.tsx";
 
 export function MainSidebar() {
-  const home = useRef<HTMLAnchorElement>(null);
+  const newCampaign = useRef<HTMLAnchorElement>(null);
 
   return (
-    <Nav.Root aria-label="Main">
-      <Nav.Item render={<Link ref={home} to="/" activeOptions={{ exact: true }} />}>
-        <HugeiconsIcon icon={Home01Icon} />
-        Home
+    <Nav.Root aria-label="Campaigns">
+      <Nav.Item render={<Link ref={newCampaign} to="/campaigns/new" />}>
+        <HugeiconsIcon icon={Add01Icon} />
+        New campaign
       </Nav.Item>
-      <CampaignList focusWhenEmpty={home} />
+      <CampaignList focusWhenEmpty={newCampaign} />
     </Nav.Root>
   );
 }

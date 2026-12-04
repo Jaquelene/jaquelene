@@ -1,5 +1,6 @@
 import BookOpen01Icon from "@hugeicons-pro/core-stroke-rounded/BookOpen01Icon";
 import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
+import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
 import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
 import Navigation03Icon from "@hugeicons-pro/core-stroke-rounded/Navigation03Icon";
 import PanelLeftIcon from "@hugeicons-pro/core-stroke-rounded/PanelLeftIcon";
@@ -59,15 +60,16 @@ export function AppShell() {
           <Shell.SidebarContentSlot />
           <Shell.SidebarFooter>
             <Nav.Root aria-label="App" className="flex">
+              <SectionLink to="/" section="/_main" label="Campaigns" icon={CompassIcon} />
+              <SectionLink to="/library" label="Library" icon={BookOpen01Icon} />
+              <SectionLink to="/images" label="Images" icon={Image01Icon} />
+              <SectionLink to="/assistant" label="Assistant" icon={Navigation03Icon} />
               <SectionLink
                 to="/settings"
                 label="Settings"
                 icon={Settings01Icon}
                 shortcut={settingsShortcut}
               />
-              <SectionLink to="/library" label="Library" icon={BookOpen01Icon} />
-              <SectionLink to="/images" label="Images" icon={Image01Icon} />
-              <SectionLink to="/assistant" label="Assistant" icon={Navigation03Icon} />
             </Nav.Root>
             <UpdateButton />
           </Shell.SidebarFooter>

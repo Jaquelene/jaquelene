@@ -1,5 +1,6 @@
 import { linkOptions } from "@tanstack/react-router";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
+import { findLastVisited } from "#renderer/visits.ts";
 
 export const campaigns = createLiveValue((backend) => backend.WatchChats({ kind: "campaign" }));
 
@@ -9,4 +10,12 @@ export function campaignLink(campaignId: string) {
 
 export function campaignStatisticsLink(campaignId: string) {
   return linkOptions({ to: "/campaigns/$campaignId/statistics", params: { campaignId } });
+}
+
+export async function findCampaignToOpen(skippedIds: readonly string[] = []) {
+  await campaigns.load();
+  const campaign = findLastVisited(
+    (campaigns.get() ?? []).filter(({ id }) => !skippedIds.includes(id)),
+  );
+  return campaign && campaignLink(campaign.id);
 }
