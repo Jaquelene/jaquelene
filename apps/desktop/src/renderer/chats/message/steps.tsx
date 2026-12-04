@@ -1,9 +1,11 @@
 import AiImageIcon from "@hugeicons-pro/core-stroke-rounded/AiImageIcon";
 import ArrowRight01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowRight01Icon";
 import Brain03Icon from "@hugeicons-pro/core-stroke-rounded/Brain03Icon";
+import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import FilePlusIcon from "@hugeicons-pro/core-stroke-rounded/FilePlusIcon";
 import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import FoldVerticalIcon from "@hugeicons-pro/core-stroke-rounded/FoldVerticalIcon";
+import HandIcon from "@hugeicons-pro/core-stroke-rounded/HandIcon";
 import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
 import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
 import ViewIcon from "@hugeicons-pro/core-stroke-rounded/ViewIcon";
@@ -37,6 +39,7 @@ interface Look {
   doing: string;
   did: string;
   summarize: (count: number) => string;
+  asksForOk?: boolean;
 }
 
 type ActionStep = ToolStep | CompactionStep;
@@ -89,6 +92,7 @@ function lookOf(step: ActionStep, names: Names): Look {
         doing: `Waiting for your OK to edit ${name}`,
         did: step.status === "done" ? `Edited ${name}` : `Edit to ${name}`,
         summarize: (count) => `proposed ${countOf(count, "edit")}`,
+        asksForOk: true,
       };
     }
     case "CreateDocument": {
@@ -98,6 +102,7 @@ function lookOf(step: ActionStep, names: Names): Look {
         doing: `Waiting for your OK to create ${name}`,
         did: step.status === "done" ? `Created ${name}` : `New document ${name}`,
         summarize: (count) => `proposed ${countOf(count, "new document")}`,
+        asksForOk: true,
       };
     }
     case "ListCampaigns":
@@ -243,13 +248,6 @@ function lineCountsOf(steps: readonly ToolStep[]) {
   return { added, removed };
 }
 
-const outcomeLabels = {
-  failed: "Failed",
-  declined: "Declined",
-  blocked: "Blocked",
-  stopped: "Stopped",
-} as const;
-
 function previewOf(text: string, from: "start" | "end") {
   const lines = text.split("\n").map((line) => line.replace(/[#*_`>]/g, "").trim());
   const meaningful = lines.filter((line) => line !== "");
@@ -258,19 +256,24 @@ function previewOf(text: string, from: "start" | "end") {
 
 const InToggle = createContext(false);
 
-function StepLine({ icon, children }: { icon: IconSvgElement; children: ReactNode }) {
+interface LineProps {
+  icon: IconSvgElement;
+  iconColor?: string;
+  isEmphasized?: boolean;
+  children: ReactNode;
+}
+
+function StepLine({ icon, iconColor = "", isEmphasized = false, children }: LineProps) {
   const inToggle = use(InToggle);
   const Line = inToggle ? "span" : "div";
   return (
-    <Line className="flex text-muted transition-colors group-hover/collapsible:text-foreground group-focus-visible/collapsible:text-foreground">
+    <Line
+      className={`flex transition-colors group-hover/collapsible:text-foreground group-focus-visible/collapsible:text-foreground ${isEmphasized ? "text-foreground" : "text-muted"}`}
+    >
       <span className="grid h-lh w-step-indent shrink-0 items-center *:col-start-1 *:row-start-1 *:size-step-icon">
         <HugeiconsIcon
           icon={icon}
-          className={
-            inToggle
-              ? "transition-opacity group-hover/collapsible:opacity-0 group-focus-visible/collapsible:opacity-0 group-data-panel-open/open-arrow:opacity-0"
-              : undefined
-          }
+          className={`${iconColor} ${inToggle ? "transition-opacity group-hover/collapsible:opacity-0 group-focus-visible/collapsible:opacity-0 group-data-panel-open/open-arrow:opacity-0" : ""}`}
         />
         {inToggle && (
           <Collapsible.Indicator className="opacity-0 group-hover/collapsible:opacity-100 group-focus-visible/collapsible:opacity-100 group-data-panel-open/open-arrow:opacity-100">
@@ -357,23 +360,42 @@ function StepDetail({ step }: { step: ActionStep }) {
   return "added" in step && <LineCounts added={step.added} removed={step.removed} />;
 }
 
+type Status = ActionStep["status"] | "stopped" | "waiting";
+
+interface StatusLook {
+  icon?: IconSvgElement;
+  iconColor?: string;
+  label?: string;
+  isEmphasized?: boolean;
+}
+
+const statusLooks: Partial<Record<Status, StatusLook>> = {
+  waiting: { icon: HandIcon, isEmphasized: true },
+  failed: { icon: Cancel01Icon, iconColor: "text-danger", label: "Failed" },
+  declined: { label: "Declined" },
+  blocked: { label: "Blocked" },
+  stopped: { label: "Stopped" },
+};
+
+function statusOf(step: ActionStep, look: Look, isStopped: boolean): Status {
+  if (step.status !== "running") return step.status;
+  if (isStopped) return "stopped";
+  return look.asksForOk ? "waiting" : "running";
+}
+
 function ActionLine({ step, isStopped }: { step: ActionStep; isStopped: boolean }) {
-  const { icon, doing, did } = lookOf(step, useNames());
-  const outcome = isStopped && step.status === "running" ? "stopped" : step.status;
+  const look = lookOf(step, useNames());
+  const status = statusOf(step, look, isStopped);
+  const { icon, iconColor, label, isEmphasized } = statusLooks[status] ?? {};
+  const isPending = status === "running" || status === "waiting";
   return (
-    <StepLine icon={icon}>
-      {outcome === "running" ? (
-        <span className="truncate shimmer-text">{doing}…</span>
-      ) : (
-        <span className="truncate">{did}</span>
-      )}
+    <StepLine icon={icon ?? look.icon} iconColor={iconColor} isEmphasized={isEmphasized}>
+      <span className={`truncate ${status === "running" ? "shimmer-text" : ""}`}>
+        {isPending ? `${look.doing}…` : look.did}
+      </span>
       <StepDetail step={step} />
-      {outcome !== "running" && outcome !== "done" && (
-        <span className={`shrink-0 ${outcome === "failed" ? "text-danger" : ""}`}>
-          {outcomeLabels[outcome]}
-        </span>
-      )}
-      <StepTime step={step} isRunning={outcome === "running"} />
+      {label && <span className={icon ? "sr-only" : "shrink-0"}>{label}</span>}
+      {status !== "waiting" && <StepTime step={step} isRunning={status === "running"} />}
     </StepLine>
   );
 }
