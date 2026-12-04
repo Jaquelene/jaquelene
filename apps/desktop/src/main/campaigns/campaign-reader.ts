@@ -18,7 +18,7 @@ export const CampaignOverview = Schema.Struct({
       isCut: Schema.Boolean,
     }),
   ),
-  pc: Schema.NullOr(Schema.String),
+  character: Schema.NullOr(Schema.String),
   knowledge: Schema.Array(
     Schema.Struct({
       id: Schema.String,
@@ -82,7 +82,7 @@ function toOverview({
   replaceLinks,
   transcript,
 }: OpenCampaign): CampaignOverview {
-  const pc = knowledge.find(({ role }) => role === "pc");
+  const character = knowledge.find(({ role }) => role === "character");
   let room = toolTextLimit;
   function cut(text: string) {
     const result = cutText(text.trim(), room);
@@ -96,7 +96,7 @@ function toOverview({
       name: getDocumentName(narrator),
       ...cut(replaceLinks(narrator.text)),
     },
-    pc: pc ? getDocumentName(pc) : null,
+    character: character ? getDocumentName(character) : null,
     knowledge: knowledge.map((snapshot) => ({
       id: snapshot.documentId,
       name: getDocumentName(snapshot),

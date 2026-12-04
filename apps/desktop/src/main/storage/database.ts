@@ -208,6 +208,37 @@ const migrations = Migrator.fromRecord({
       )
     `;
   }),
+  "0002_scenarios": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE scenarios (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL,
+        world_id TEXT REFERENCES documents (id) ON DELETE SET NULL,
+        character_id TEXT REFERENCES documents (id) ON DELETE SET NULL,
+        narrator_id TEXT REFERENCES documents (id) ON DELETE SET NULL,
+        opening_id TEXT REFERENCES documents (id) ON DELETE SET NULL,
+        updated_at INTEGER NOT NULL
+      )
+    `;
+    yield* sql`
+      CREATE TABLE campaigns (
+        chat_id TEXT PRIMARY KEY REFERENCES chats (id) ON DELETE CASCADE,
+        scenario_id TEXT REFERENCES scenarios (id) ON DELETE SET NULL,
+        narrator_id TEXT REFERENCES documents (id) ON DELETE SET NULL
+      )
+    `;
+    yield* sql`
+      INSERT INTO campaigns (chat_id, narrator_id)
+      SELECT chats.id, campaign_narrators.narrator_id
+      FROM chats LEFT JOIN campaign_narrators ON campaign_narrators.chat_id = chats.id
+      WHERE chats.kind = 'campaign'
+    `;
+    yield* sql`DROP TABLE campaign_narrators`;
+    yield* sql`DROP TABLE campaign_setups`;
+    yield* sql`UPDATE message_knowledge SET role = 'character' WHERE role = 'pc'`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

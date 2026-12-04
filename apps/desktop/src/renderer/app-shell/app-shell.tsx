@@ -35,6 +35,7 @@ import { DeleteImagesDialog } from "#renderer/images/delete-images-dialog.tsx";
 import { RenameImageDialog } from "#renderer/images/rename-image-dialog.tsx";
 import { useApplyInterfaceSize } from "#renderer/preferences/interface-size.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
+import { DeleteScenariosDialog } from "#renderer/scenarios/delete-scenarios-dialog.tsx";
 import { useSettingsCommand } from "#renderer/settings/use-settings-command.ts";
 import { UpdateAnnouncement } from "#renderer/updater/update-announcement.ts";
 import { UpdateButton } from "#renderer/updater/update-button.tsx";
@@ -111,6 +112,7 @@ export function AppShell() {
       <DeleteCampaignsDialog />
       <DeleteDocumentsDialog />
       <DeleteImagesDialog />
+      <DeleteScenariosDialog />
       <RenameImageDialog />
       <UpdateAnnouncement />
       <Toaster closeIcon={<HugeiconsIcon icon={Cancel01Icon} />} />

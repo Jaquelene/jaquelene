@@ -12,6 +12,7 @@ import { OpenRouterRpcs } from "#bridge/openrouter.ts";
 import { ProviderRpcs } from "#bridge/providers.ts";
 import { RecallRpcs } from "#bridge/recall.ts";
 import { ReleaseNotesRpcs } from "#bridge/release-notes.ts";
+import { ScenarioRpcs } from "#bridge/scenarios.ts";
 import { StatisticsRpcs } from "#bridge/statistics.ts";
 import { ThemeRpcs } from "#bridge/theme.ts";
 import { UpdaterRpcs } from "#bridge/updater.ts";
@@ -31,6 +32,7 @@ export class BackendRpcs extends OpenRouterRpcs.merge(
   LogRpcs,
   RecallRpcs,
   ReleaseNotesRpcs,
+  ScenarioRpcs,
   StatisticsRpcs,
   ThemeRpcs,
   UpdaterRpcs,

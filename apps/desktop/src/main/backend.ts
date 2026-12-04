@@ -39,6 +39,7 @@ import { OpenRouter } from "#main/providers/openrouter/openrouter.ts";
 import { layerChatProviders, watchProviders } from "#main/providers/providers.ts";
 import { RecallSettingsStore } from "#main/recall/recall-settings.ts";
 import { Recaller } from "#main/recall/recaller.ts";
+import { ScenarioStore } from "#main/scenarios/scenario-store.ts";
 import { Statistics } from "#main/statistics/statistics.ts";
 import { layerDatabase } from "#main/storage/database.ts";
 import { Theme } from "#main/theme.ts";
@@ -81,6 +82,7 @@ const layerHandlers = BackendRpcs.toLayer(
     const compactionStore = yield* CompactionStore;
     const compactor = yield* Compactor;
     const recallSettings = yield* RecallSettingsStore;
+    const scenarioStore = yield* ScenarioStore;
     const statistics = yield* Statistics;
     const theme = yield* Theme;
     const updater = yield* Updater;
@@ -92,7 +94,6 @@ const layerHandlers = BackendRpcs.toLayer(
       DisconnectOpenRouter: () => openRouter.disconnect,
       SetOpenRouterZeroDataRetention: ({ enabled }) => openRouter.setZeroDataRetention(enabled),
       WatchProviders: () => watchProviders(chatProviders),
-      WatchCampaignSetups: () => campaignStore.setups,
       MessageAssistant: ({ chatId, ...message }) => assistant.send(chatId, message),
       WatchAssistantThreads: ({ attachment }) => assistant.threads(attachment),
       WatchApprovals: () => approvals.changes,
@@ -111,12 +112,15 @@ const layerHandlers = BackendRpcs.toLayer(
       RenameAsset: ({ id, name }) => assets.rename(id, name),
       DeleteAssets: ({ assetIds }) =>
         Effect.andThen(campaignStore.removeCovers(assetIds), assets.delete(assetIds)),
-      StartCampaign: ({ title, ...setup }) => campaigns.start(title, setup),
       WatchCampaignCovers: () => campaignStore.covers,
       SetCampaignCover: ({ chatId, assetId }) => campaignStore.setCover(chatId, assetId),
       WatchCampaignNarrator: ({ chatId }) => campaignStore.narratorChanges(chatId),
       SetCampaignNarrator: ({ chatId, narratorId }) =>
         campaignStore.setNarrator(chatId, narratorId),
+      WatchScenarios: () => scenarioStore.changes,
+      SaveScenario: (scenario) => scenarioStore.save(scenario),
+      DeleteScenarios: ({ scenarioIds }) => scenarioStore.delete(scenarioIds),
+      PlayScenario: ({ scenarioId }) => campaigns.play(scenarioId),
       WatchChats: ({ kind }) => chats.changes(kind),
       WatchReplyingChats: () => chats.replying,
       WatchChat: ({ chatId }) => chats.watch(chatId),
@@ -153,6 +157,7 @@ const layerHandlers = BackendRpcs.toLayer(
         Effect.all({
           linkingDocumentCount: documentStore.countLinkingDocuments(documentIds),
           narratedCampaignTitles: campaignStore.titlesNarratedBy(documentIds),
+          scenarioTitles: scenarioStore.titlesUsing(documentIds),
         }),
       DeleteDocuments: ({ documentIds }) => documentStore.delete(documentIds),
       MoveDocuments: ({ documentIds, folder }) => documentStore.move(documentIds, folder),
@@ -219,6 +224,7 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
     CompactionStore.layer,
     RecallSettingsStore.layer,
     DocumentStore.layer,
+    ScenarioStore.layer,
   ]),
   Layer.provide(ChatStore.layer),
   Layer.provide([OpenRouter.layer, UsageStore.layer]),

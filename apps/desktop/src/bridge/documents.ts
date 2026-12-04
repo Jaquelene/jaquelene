@@ -61,6 +61,7 @@ const DocumentTargets = { documentIds: Schema.Array(Schema.String) };
 export const DocumentUses = Schema.Struct({
   linkingDocumentCount: Schema.Number,
   narratedCampaignTitles: Schema.Array(Schema.String),
+  scenarioTitles: Schema.Array(Schema.String),
 });
 export type DocumentUses = typeof DocumentUses.Type;
 
