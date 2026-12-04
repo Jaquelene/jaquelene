@@ -1,5 +1,5 @@
 import type { ChatMessage } from "#bridge/chats.ts";
-import { countMessageTokens } from "#main/chats/count-tokens.ts";
+import type { TokenCounter } from "#main/chats/count-tokens.ts";
 
 const termPattern = /[\p{L}\p{N}]{3,}/gu;
 const maxQueryTerms = 64;
@@ -27,6 +27,7 @@ function exchangeAt(messages: ReadonlyArray<ChatMessage>, start: number) {
 }
 
 export function pickPassages(
+  count: TokenCounter,
   messages: ReadonlyArray<ChatMessage>,
   rankedIds: ReadonlyArray<string>,
   maxTokens: number,
@@ -40,7 +41,7 @@ export function pickPassages(
     const start = exchangeStart(messages, position);
     if (picked.has(start)) continue;
     const exchange = exchangeAt(messages, start);
-    const tokens = countMessageTokens(exchange);
+    const tokens = count.messages(exchange);
     if (used + tokens > maxTokens) continue;
     picked.set(start, exchange);
     used += tokens;

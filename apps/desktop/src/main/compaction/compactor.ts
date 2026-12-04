@@ -21,7 +21,7 @@ import {
 import { type ModelChoice, providerKinds } from "#bridge/providers.ts";
 import type { CompactionStep } from "#bridge/steps.ts";
 import type { ChatBrief } from "#main/chats/chat-briefs.ts";
-import { countMessageTokens, countTokens } from "#main/chats/count-tokens.ts";
+import { makeTokenCounter, type TokenCounter } from "#main/chats/count-tokens.ts";
 import { CompactionSettingsStore } from "#main/compaction/compaction-settings.ts";
 import { CompactionStore } from "#main/compaction/compaction-store.ts";
 import {
@@ -56,8 +56,12 @@ export function uncompacted(history: ReadonlyArray<ChatMessage>): CompactedHisto
   return { summary: null, history: history.filter(({ text }) => text !== "") };
 }
 
-function sizeOf(instructionTokens: number, { summary, history }: CompactedHistory) {
-  return instructionTokens + countTokens(summary ?? "") + countMessageTokens(history);
+function sizeOf(
+  count: TokenCounter,
+  instructionTokens: number,
+  { summary, history }: CompactedHistory,
+) {
+  return instructionTokens + count.text(summary ?? "") + count.messages(history);
 }
 
 export class Compactor extends Context.Service<
@@ -112,6 +116,9 @@ export class Compactor extends Context.Service<
           return models.models.find(({ id }) => id === model)?.contextLength ?? null;
         });
 
+      const counterFor = (chatId: string, choice: ModelChoice) =>
+        Effect.map(usageStore.charactersPerToken(chatId, choice), makeTokenCounter);
+
       const resume = Effect.fnUntraced(function* (
         chatId: string,
         written: ReadonlyArray<ChatMessage>,
@@ -147,33 +154,38 @@ export class Compactor extends Context.Service<
           settings.threshold,
           settings.recent,
         );
-        const instructionTokens = countTokens(brief.instructions);
+        const count = yield* counterFor(chatId, choice);
+        const instructionTokens = count.text(brief.instructions);
         const plan = (force: boolean) =>
           settings.enabled
             ? planCompaction(
                 budget,
-                instructionTokens + countTokens(resumed.summary ?? ""),
+                count,
+                instructionTokens + count.text(resumed.summary ?? ""),
                 resumed.history,
                 force,
               )
             : null;
         const covered = written.history.length - resumed.history.length;
-        return { settings, resumed, budget, instructionTokens, covered, plan };
+        return { settings, resumed, budget, count, instructionTokens, covered, plan };
       });
 
       type Loaded = Effect.Success<ReturnType<typeof load>>;
 
       const fold = Effect.fnUntraced(function* (
         { kind, chatId, choice, brief }: CompactionRequest,
-        { settings, resumed, budget, instructionTokens, covered }: Loaded,
+        { settings, resumed, budget, count, instructionTokens, covered }: Loaded,
         plan: Plan,
         trigger: CompactionTrigger,
       ) {
         const summaryChoice = settings.model ?? choice;
         const summaryWindow = (yield* contextLengthOf(summaryChoice)) ?? budget.window;
+        const summaryCount = yield* counterFor(chatId, summaryChoice);
         const chunkTokens = Math.max(
           minChunkTokens,
-          Math.floor(summaryWindow * summaryInputShare) - instructionTokens - budget.summaryTokens,
+          Math.floor(summaryWindow * summaryInputShare) -
+            summaryCount.text(brief.instructions) -
+            budget.summaryTokens,
         );
 
         const runId = randomUUID();
@@ -185,7 +197,7 @@ export class Compactor extends Context.Service<
           summary,
           history: [...plan.fold.slice(folded), ...plan.keep],
         });
-        for (const chunk of splitForSummary(plan.fold, chunkTokens)) {
+        for (const chunk of splitForSummary(summaryCount, plan.fold, chunkTokens)) {
           const result = yield* Effect.result(
             summarize({
               provider: providers[summaryChoice.provider],
@@ -214,7 +226,7 @@ export class Compactor extends Context.Service<
             trigger,
             covered: covered + folded,
             tokensBefore: plan.before,
-            tokensAfter: sizeOf(instructionTokens, progress()),
+            tokensAfter: sizeOf(count, instructionTokens, progress()),
             provider: summaryChoice.provider,
             model: summaryChoice.model,
             runId,
@@ -225,13 +237,13 @@ export class Compactor extends Context.Service<
 
         const partial = progress();
         const compacted =
-          sizeOf(instructionTokens, partial) > budget.window
+          sizeOf(count, instructionTokens, partial) > budget.window
             ? { summary, history: plan.keep }
             : partial;
         const outcome: CompactionOutcome = {
           status: failed ? "failed" : "done",
           before: plan.before,
-          after: sizeOf(instructionTokens, compacted),
+          after: sizeOf(count, instructionTokens, compacted),
         };
         return { compacted, outcome };
       });
@@ -307,7 +319,7 @@ export class Compactor extends Context.Service<
       const offer = Effect.fnUntraced(function* (request: CompactionRequest) {
         if (keepsOwnContext(request)) return null;
         const loaded = yield* load(request);
-        const tokens = sizeOf(loaded.instructionTokens, loaded.resumed);
+        const tokens = sizeOf(loaded.count, loaded.instructionTokens, loaded.resumed);
         if (!isWorthOffering(loaded.budget, tokens)) return null;
         const lastReplyAt = yield* usageStore.lastReplyAt(request.chatId);
         const activeAt = Math.max(lastReplyAt ?? 0, dismissedAt.get(request.chatId) ?? 0);
