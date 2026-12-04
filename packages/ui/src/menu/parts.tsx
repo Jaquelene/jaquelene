@@ -37,10 +37,6 @@ export function RadioItem({ className, ...props }: WithClassName<Menu.RadioItem.
 
 export const RadioItemIndicator = Menu.RadioItemIndicator;
 
-export function Separator({ className, ...props }: WithClassName<Menu.Separator.Props>) {
-  return <Menu.Separator {...props} className={cn("mx-2.5 my-1 h-px bg-line", className)} />;
-}
-
 export const SubmenuRoot = Menu.SubmenuRoot;
 
 export function SubmenuTrigger({ className, ...props }: WithClassName<Menu.SubmenuTrigger.Props>) {

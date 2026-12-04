@@ -35,16 +35,15 @@ export interface Facet {
 const dayMs = 24 * 60 * 60 * 1000;
 const squareTolerance = 0.05;
 
-const places = { covers: CompassIcon, documents: FileTextIcon, chats: BubbleChatIcon };
-const placeLabels: Record<keyof AssetUsage, string> = {
-  covers: "Campaign covers",
-  documents: "Documents",
-  chats: "Chats",
-};
+const places: readonly (Choice & { value: keyof AssetUsage })[] = [
+  { value: "covers", label: "Campaign covers", icon: CompassIcon },
+  { value: "documents", label: "Documents", icon: FileTextIcon },
+  { value: "chats", label: "Chats", icon: BubbleChatIcon },
+];
 const nowhere = "nowhere";
 
 function isPlace(value: string): value is keyof AssetUsage {
-  return Object.hasOwn(places, value);
+  return places.some((place) => place.value === value);
 }
 
 const formats = [
@@ -79,14 +78,7 @@ const facets = {
     noun: "places",
     icon: Link01Icon,
     multiple: true,
-    choices: [
-      ...Object.entries(places).map(([value, icon]) => ({
-        value,
-        label: placeLabels[value as keyof AssetUsage],
-        icon,
-      })),
-      { value: nowhere, label: "Nowhere", icon: Unlink02Icon },
-    ],
+    choices: [...places, { value: nowhere, label: "Nowhere", icon: Unlink02Icon }],
     matches: (value, { usage }) =>
       isPlace(value)
         ? usage[value].length > 0

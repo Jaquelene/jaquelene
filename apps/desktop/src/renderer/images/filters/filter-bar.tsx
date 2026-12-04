@@ -42,7 +42,7 @@ function ChoiceLabel({ icon, label }: Choice) {
 }
 
 const checkmark = (
-  <span className="ml-auto grid size-4 place-items-center pl-4">
+  <span className="ml-auto flex pl-4">
     <HugeiconsIcon icon={Tick02Icon} className="text-foreground" />
   </span>
 );
