@@ -11,14 +11,12 @@ const LatestCompaction = CompactionRecord.mapFields((fields) => ({
 }));
 type LatestCompaction = typeof LatestCompaction.Type;
 
-type StoredCompaction = Omit<CompactionRecord, "cost"> & { readonly runId: string };
-
 export class CompactionStore extends Context.Service<
   CompactionStore,
   {
     readonly latest: (chatId: string) => Effect.Effect<LatestCompaction | null>;
     readonly changes: (chatId: string) => Stream.Stream<ReadonlyArray<CompactionRecord>>;
-    readonly save: (record: StoredCompaction) => Effect.Effect<void>;
+    readonly save: (record: CompactionRecord) => Effect.Effect<void>;
     readonly rewrite: (throughId: string, summary: string) => Effect.Effect<void>;
     readonly remove: (throughId: string) => Effect.Effect<void>;
     readonly forgetCovering: (messageId: string) => Effect.Effect<void>;
@@ -49,10 +47,7 @@ export class CompactionStore extends Context.Service<
       const decodeCompactions = decodeRows(CompactionRecord);
       const findCompactions = (chatId: string) =>
         sql`
-          SELECT compactions.*, (
-            SELECT SUM(usage.cost) FROM usage
-            WHERE usage.message_id = compactions.run_id AND usage.outcome IN ('complete', 'stopped')
-          ) AS cost
+          SELECT compactions.*
           FROM compactions
           JOIN messages ON messages.id = compactions.through_id
           WHERE messages.chat_id = ${chatId}

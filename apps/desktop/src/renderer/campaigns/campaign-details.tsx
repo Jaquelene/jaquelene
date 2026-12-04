@@ -109,7 +109,13 @@ export function CampaignDetails({
           label: "Compactions",
           summary: <CompactionsSummary compactions={compactions} />,
           title: "Compactions",
-          content: <CompactionsDetails chatId={campaignId} compactions={compactions} />,
+          content: (
+            <CompactionsDetails
+              chatId={campaignId}
+              compactions={compactions}
+              usageRecords={usageRecords}
+            />
+          ),
           separated: true,
         },
       ]}
