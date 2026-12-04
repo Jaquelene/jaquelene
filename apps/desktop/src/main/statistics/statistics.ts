@@ -10,7 +10,7 @@ import {
 import { withThreads } from "#main/chats/chat-store.ts";
 import { type ChatActivity, Chats } from "#main/chats/chats.ts";
 import { logFailure } from "#main/log.ts";
-import { SqlSchema } from "#main/storage/sql-schema.ts";
+import { decodeRows } from "#main/storage/decode-rows.ts";
 import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 
 const sessionTimeout = Duration.toMillis("30 minutes");
@@ -19,11 +19,7 @@ const wordPattern = /\S+/g;
 type EventAction = ChatActivity["action"] | "open";
 type ChatCounts = Record<ChatKind, number>;
 
-const Scope = Schema.Union([
-  Schema.Struct({ chatId: Schema.String }),
-  Schema.Struct({ kind: ChatKind }),
-]);
-type Scope = typeof Scope.Type;
+type Scope = { readonly chatId: string } | { readonly kind: ChatKind };
 
 const ThreadMessage = ChatMessage.mapFields(Struct.pick(["role", "text"]));
 type ThreadMessage = typeof ThreadMessage.Type;
@@ -57,49 +53,46 @@ export class Statistics extends Context.Service<
       const whereChats = (scope: Scope) =>
         "kind" in scope ? sql`chats.kind = ${scope.kind}` : sql`chats.id = ${scope.chatId}`;
 
-      const findThread = SqlSchema.findAll({
-        Request: Scope,
-        Result: ThreadMessage,
-        execute: (scope) => sql`
+      const decodeThread = decodeRows(ThreadMessage);
+      const findThread = (scope: Scope) =>
+        sql`
           ${withThreads(sql, whereChats(scope))}
           SELECT messages.role, messages.text
           FROM thread
           JOIN messages ON messages.id = thread.id
-        `,
-      });
+        `.pipe(decodeThread);
 
-      const findEventStatistics = SqlSchema.findOne({
-        Request: Scope,
-        Result: EventStatistics,
-        execute: (scope) => sql`
-          WITH scoped_events AS (
+      const decodeEventStatistics = decodeRows(EventStatistics);
+      const findEventStatistics = (scope: Scope) =>
+        sql`
+            WITH scoped_events AS (
+              SELECT
+                events.action,
+                events.created_at,
+                events.created_at - LAG(events.created_at) OVER (
+                  PARTITION BY events.chat_id ORDER BY events.created_at
+                ) AS gap
+              FROM events
+              JOIN chats ON chats.id = events.chat_id
+              WHERE ${whereChats(scope)}
+            )
             SELECT
-              events.action,
-              events.created_at,
-              events.created_at - LAG(events.created_at) OVER (
-                PARTITION BY events.chat_id ORDER BY events.created_at
-              ) AS gap
-            FROM events
-            JOIN chats ON chats.id = events.chat_id
-            WHERE ${whereChats(scope)}
-          )
-          SELECT
-            COUNT(*) FILTER (WHERE action = 'edit') AS edits,
-            COUNT(*) FILTER (WHERE action = 'regenerate') AS regenerations,
-            COUNT(*) FILTER (WHERE action = 'delete') AS deletions,
-            COUNT(*) FILTER (WHERE gap IS NULL OR gap > ${sessionTimeout}) AS sessions,
-            TOTAL(gap) FILTER (WHERE gap <= ${sessionTimeout}) AS play_time,
-            COUNT(DISTINCT date(created_at / 1000, 'unixepoch', 'localtime')) AS days_played,
-            MIN(created_at) AS first_played,
-            MAX(created_at) AS last_played
-          FROM scoped_events
-        `,
-      });
+              COUNT(*) FILTER (WHERE action = 'edit') AS edits,
+              COUNT(*) FILTER (WHERE action = 'regenerate') AS regenerations,
+              COUNT(*) FILTER (WHERE action = 'delete') AS deletions,
+              COUNT(*) FILTER (WHERE gap IS NULL OR gap > ${sessionTimeout}) AS sessions,
+              TOTAL(gap) FILTER (WHERE gap <= ${sessionTimeout}) AS play_time,
+              COUNT(DISTINCT date(created_at / 1000, 'unixepoch', 'localtime')) AS days_played,
+              MIN(created_at) AS first_played,
+              MAX(created_at) AS last_played
+            FROM scoped_events
+          `.pipe(
+          decodeEventStatistics,
+          Effect.map(([row]) => row),
+        );
 
-      const findToolStatistics = SqlSchema.findOne({
-        Request: Schema.Void,
-        Result: ToolStatistics,
-        execute: () => sql`
+      const decodeToolStatistics = decodeRows(ToolStatistics);
+      const findToolStatistics = sql`
           WITH tool_steps AS (
             SELECT
               step.value ->> '_tag' AS tool,
@@ -122,20 +115,21 @@ export class Statistics extends Context.Service<
             TOTAL(added) FILTER (WHERE status = 'done') AS lines_added,
             TOTAL(removed) FILTER (WHERE status = 'done') AS lines_removed
           FROM tool_steps
-        `,
-      });
+        `.pipe(
+        decodeToolStatistics,
+        Effect.map(([row]) => row),
+      );
 
-      const findLastPlayed = SqlSchema.findAll({
-        Request: Schema.Void,
-        Result: Schema.Struct({ chatId: Schema.String, playedAt: Schema.Number }),
-        execute: () => sql`
-          SELECT events.chat_id, MAX(events.created_at) AS played_at
-          FROM events
-          JOIN chats ON chats.id = events.chat_id
-          WHERE chats.kind = 'campaign'
-          GROUP BY events.chat_id
-        `,
-      });
+      const decodeLastPlayed = decodeRows(
+        Schema.Struct({ chatId: Schema.String, playedAt: Schema.Number }),
+      );
+      const findLastPlayed = sql`
+        SELECT events.chat_id, MAX(events.created_at) AS played_at
+        FROM events
+        JOIN chats ON chats.id = events.chat_id
+        WHERE chats.kind = 'campaign'
+        GROUP BY events.chat_id
+      `.pipe(decodeLastPlayed);
 
       const record = (chatId: string, action: EventAction) =>
         sql`
@@ -174,11 +168,11 @@ export class Statistics extends Context.Service<
           Effect.all({
             campaigns: loadKind("campaign", counts.campaign),
             assistantChats: loadKind("assistant", counts.assistant),
-            tools: findToolStatistics(undefined),
+            tools: findToolStatistics,
           }),
         );
 
-      const loadLastPlayed = findLastPlayed(undefined).pipe(
+      const loadLastPlayed = findLastPlayed.pipe(
         Effect.map((rows) => Object.fromEntries(rows.map((row) => [row.chatId, row.playedAt]))),
         waitWhileBusy,
         Effect.catch((error) =>

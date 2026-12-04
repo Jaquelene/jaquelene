@@ -49,7 +49,7 @@ function Commands({ mode }: { mode: CommandPaletteMode }) {
       onQueryChange={setQuery}
       groups={groups}
       onChoose={(command) => {
-        isCommandPaletteOpen.set(false);
+        if (!command.staysOpen) isCommandPaletteOpen.set(false);
         command.run();
       }}
     />

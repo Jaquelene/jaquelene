@@ -13,8 +13,8 @@ import {
   type UsageSummary,
 } from "#bridge/usage.ts";
 import { logFailure } from "#main/log.ts";
+import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
-import { decodeRows, SqlSchema } from "#main/storage/sql-schema.ts";
 import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 import { getPeriodStarts } from "#main/usage/period-starts.ts";
 
@@ -44,7 +44,10 @@ export interface UsageRecord extends Pick<ModelChoice, "provider" | "model"> {
 
 const ModelTotals = ModelUsage.mapFields(Struct.omit(["failures"]));
 
-const SourceSince = Schema.Struct({ source: UsageSource, start: Schema.Number });
+interface SourceSince {
+  readonly source: UsageSource;
+  readonly start: number;
+}
 
 const FailureCount = Schema.Struct({
   provider: ModelUsage.fields.provider,
@@ -77,24 +80,24 @@ export class UsageStore extends Context.Service<
       const costOf = (kind: UsageKind) =>
         sql`IIF(COUNT(id) FILTER (WHERE kind = ${kind}) = 0, 0, SUM(cost) FILTER (WHERE kind = ${kind}))`;
 
-      const findFirstUse = SqlSchema.findAll({
-        Request: UsageSource,
-        Result: Schema.Struct({ createdAt: Schema.Number }),
-        execute: (source) => sql`
+      const decodeFirstUses = decodeRows(Schema.Struct({ createdAt: Schema.Number }));
+      const findFirstUse = (source: UsageSource) =>
+        sql`
           SELECT created_at FROM usage WHERE ${settledFrom(source)} ORDER BY created_at LIMIT 1
-        `,
-      });
+        `.pipe(decodeFirstUses);
 
-      const findPeriods = SqlSchema.findAll({
-        Request: Schema.Struct({
-          source: UsageSource,
-          starts: Schema.fromJsonString(Schema.Array(Schema.Number)),
-        }),
-        Result: UsagePeriod,
-        execute: ({ source, starts }) => sql`
+      const decodePeriods = decodeRows(UsagePeriod);
+      const findPeriods = ({
+        source,
+        starts,
+      }: {
+        source: UsageSource;
+        starts: ReadonlyArray<number>;
+      }) =>
+        sql`
           WITH periods AS (
             SELECT value AS start, LEAD(value, 1, ${Number.MAX_SAFE_INTEGER}) OVER (ORDER BY value) AS next_start
-            FROM json_each(${starts})
+            FROM json_each(${JSON.stringify(starts)})
           )
           SELECT
             start,
@@ -107,13 +110,11 @@ export class UsageStore extends Context.Service<
             ON created_at >= start AND created_at < next_start AND ${settledFrom(source)}
           GROUP BY start
           ORDER BY start
-        `,
-      });
+        `.pipe(decodePeriods);
 
-      const findModels = SqlSchema.findAll({
-        Request: SourceSince,
-        Result: ModelTotals,
-        execute: ({ source, start }) => sql`
+      const decodeModels = decodeRows(ModelTotals);
+      const findModels = ({ source, start }: SourceSince) =>
+        sql`
           SELECT
             provider, model, kind, COUNT(*) AS requests,
             COUNT(*) FILTER (WHERE outcome = 'stopped') AS stopped,
@@ -130,30 +131,25 @@ export class UsageStore extends Context.Service<
           WHERE created_at >= ${start} AND ${settledFrom(source)}
           GROUP BY provider, model, kind
           ORDER BY SUM(cost) DESC NULLS LAST, requests DESC
-        `,
-      });
+        `.pipe(decodeModels);
 
-      const findFailures = SqlSchema.findAll({
-        Request: SourceSince,
-        Result: FailureCount,
-        execute: ({ source, start }) => sql`
+      const decodeFailures = decodeRows(FailureCount);
+      const findFailures = ({ source, start }: SourceSince) =>
+        sql`
           SELECT provider, model, kind, IFNULL(failure_reason, 'other') AS reason, COUNT(*) AS count
           FROM usage
           WHERE created_at >= ${start} AND outcome = 'failed' AND ${settledFrom(source)}
           GROUP BY provider, model, kind, reason
           ORDER BY count DESC
-        `,
-      });
+        `.pipe(decodeFailures);
 
-      const findReplies = SqlSchema.findAll({
-        Request: Schema.String,
-        Result: ReplyUsage,
-        execute: (chatId) => sql`
+      const decodeReplies = decodeRows(ReplyUsage);
+      const findReplies = (chatId: string) =>
+        sql`
           SELECT message_id, kind, outcome, input_tokens, output_tokens, cost
           FROM usage
           WHERE chat_id = ${chatId} AND outcome IN ('complete', 'stopped')
-        `,
-      });
+        `.pipe(decodeReplies);
 
       const summarize = Effect.fnUntraced(function* ({ range, source }: UsageFilter) {
         const [first] = yield* findFirstUse(source);

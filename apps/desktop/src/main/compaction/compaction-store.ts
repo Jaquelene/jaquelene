@@ -1,9 +1,9 @@
-import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
+import { Context, Effect, Layer, Stream, SubscriptionRef } from "effect";
 import { SqlClient } from "effect/sql";
 import { CompactionRecord } from "#bridge/compaction.ts";
 import { withThread } from "#main/chats/chat-store.ts";
+import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
-import { SqlSchema } from "#main/storage/sql-schema.ts";
 
 const LatestCompaction = CompactionRecord.mapFields((fields) => ({
   throughId: fields.throughId,
@@ -33,30 +33,26 @@ export class CompactionStore extends Context.Service<
           runQuery,
         );
 
-      const findLatest = SqlSchema.findAll({
-        Request: Schema.String,
-        Result: LatestCompaction,
-        execute: (chatId) => sql`
+      const decodeLatest = decodeRows(LatestCompaction);
+      const findLatest = (chatId: string) =>
+        sql`
           ${withThread(sql, chatId)}
           SELECT compactions.through_id, compactions.summary
           FROM thread
           JOIN compactions ON compactions.through_id = thread.id
           ORDER BY thread.depth
           LIMIT 1
-        `,
-      });
+        `.pipe(decodeLatest);
 
-      const findAll = SqlSchema.findAll({
-        Request: Schema.String,
-        Result: CompactionRecord,
-        execute: (chatId) => sql`
+      const decodeCompactions = decodeRows(CompactionRecord);
+      const findCompactions = (chatId: string) =>
+        sql`
           SELECT compactions.*
           FROM compactions
           JOIN messages ON messages.id = compactions.through_id
           WHERE messages.chat_id = ${chatId}
           ORDER BY compactions.created_at DESC
-        `,
-      });
+        `.pipe(decodeCompactions);
 
       return CompactionStore.of({
         latest: (chatId) =>
@@ -66,7 +62,7 @@ export class CompactionStore extends Context.Service<
           ),
         changes: (chatId) =>
           SubscriptionRef.changes(changeCount).pipe(
-            Stream.mapEffect(() => runQuery(findAll(chatId))),
+            Stream.mapEffect(() => runQuery(findCompactions(chatId))),
           ),
         save: (record) => write(sql`INSERT OR REPLACE INTO compactions ${sql.insert(record)}`),
         rewrite: (throughId, summary) =>

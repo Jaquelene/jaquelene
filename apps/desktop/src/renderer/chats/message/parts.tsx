@@ -1,11 +1,12 @@
 import { Markdown } from "@jaquelene/markdown";
 import { createContext, type ReactNode, use } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
-import { AttachedImages } from "#renderer/chats/attached-images.tsx";
+import { ImageTiles } from "#renderer/assets/image-tiles.tsx";
 import { KnowledgeChips } from "#renderer/chats/knowledge-chips.tsx";
 import { CopyButton, renderCopyCodeButton } from "#renderer/chats/message/action-button.tsx";
 import { MessageTime } from "#renderer/chats/message/message-time.tsx";
 import { ReplyContent } from "#renderer/chats/message/reply.tsx";
+import { findReusedKnowledge, TranscriptMessages } from "#renderer/chats/reused-knowledge.ts";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
 
 const MessageContext = createContext<ChatMessage | null>(null);
@@ -32,13 +33,20 @@ export function Root({ message, children }: RootProps) {
 }
 
 export function Prompt() {
-  const { text, imageIds, knowledge } = useMessage();
+  const message = useMessage();
+  const { text, imageIds, knowledge } = message;
+  const reused = findReusedKnowledge(use(TranscriptMessages), message);
 
   return (
     <>
-      <KnowledgeChips knowledge={knowledge} align="end" />
+      <KnowledgeChips knowledge={knowledge} reused={reused} align="end" />
       <div className="ml-auto grid w-fit max-w-[80%] justify-items-end gap-2">
-        <AttachedImages imageIds={imageIds} className="justify-end" />
+        <ImageTiles
+          imageIds={imageIds}
+          label="Attached images"
+          isNumbered
+          className="justify-end"
+        />
         {text !== "" && (
           <div className="rounded-2xl bg-bubble px-3.5 py-2 chat-text">
             <Markdown

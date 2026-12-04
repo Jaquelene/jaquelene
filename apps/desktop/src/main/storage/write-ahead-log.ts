@@ -1,7 +1,7 @@
 import { Context, Effect, FiberHandle, Layer, Schedule, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { logFailure } from "#main/log.ts";
-import { decodeRows } from "#main/storage/sql-schema.ts";
+import { decodeRows } from "#main/storage/decode-rows.ts";
 
 const retryInterval = "1 second";
 

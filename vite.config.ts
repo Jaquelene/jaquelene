@@ -20,19 +20,6 @@ function forbidImports(
   };
 }
 
-const mainImports: [string[], string] = [
-  [
-    "#preload",
-    "#renderer",
-    "@jaquelene/markdown",
-    "@jaquelene/port-rpc/client",
-    "@jaquelene/ui",
-    "react",
-    "react-dom",
-  ],
-  "The main process cannot depend on the UI or preload.",
-];
-
 export default defineConfig({
   staged: {
     "*": "vp check --fix",
@@ -61,15 +48,23 @@ export default defineConfig({
     overrides: [
       {
         files: ["apps/desktop/src/main/**"],
-        rules: forbidImports(...mainImports, {
-          group: ["effect/sql"],
-          importNames: ["SqlSchema"],
-          message: "Use SqlSchema from #main/storage/sql-schema.ts.",
-        }),
-      },
-      {
-        files: ["apps/desktop/src/main/storage/sql-schema.ts"],
-        rules: forbidImports(...mainImports),
+        rules: forbidImports(
+          [
+            "#preload",
+            "#renderer",
+            "@jaquelene/markdown",
+            "@jaquelene/port-rpc/client",
+            "@jaquelene/ui",
+            "react",
+            "react-dom",
+          ],
+          "The main process cannot depend on the UI or preload.",
+          {
+            group: ["effect/sql"],
+            importNames: ["SqlSchema"],
+            message: "Decode rows with decodeRows from #main/storage/decode-rows.ts.",
+          },
+        ),
       },
       {
         files: ["apps/desktop/src/preload/**"],

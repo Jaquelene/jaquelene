@@ -10,7 +10,7 @@ export default {
             }
             context.report({
               node,
-              message: "Decode rows with decodeRows from #main/storage/sql-schema.ts.",
+              message: "Decode rows with decodeRows from #main/storage/decode-rows.ts.",
             });
           },
         };

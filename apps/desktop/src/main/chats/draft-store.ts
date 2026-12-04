@@ -2,8 +2,8 @@ import { Context, Effect, Layer, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import type { ChatDraft } from "#bridge/chats.ts";
 import { encodeImageIds, ImageIdsJson } from "#main/chats/chat-store.ts";
+import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
-import { SqlSchema } from "#main/storage/sql-schema.ts";
 
 const DraftRow = Schema.Struct({ text: Schema.String, imageIds: ImageIdsJson });
 
@@ -21,11 +21,9 @@ export class DraftStore extends Context.Service<
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
 
-      const findDrafts = SqlSchema.findAll({
-        Request: Schema.String,
-        Result: DraftRow,
-        execute: (chatId) => sql`SELECT text, image_ids FROM drafts WHERE chat_id = ${chatId}`,
-      });
+      const decodeDrafts = decodeRows(DraftRow);
+      const findDrafts = (chatId: string) =>
+        sql`SELECT text, image_ids FROM drafts WHERE chat_id = ${chatId}`.pipe(decodeDrafts);
 
       const dropIfEmpty = (chatId: string) =>
         sql`DELETE FROM drafts WHERE chat_id = ${chatId} AND text = '' AND image_ids = '[]'`;

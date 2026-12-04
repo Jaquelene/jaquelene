@@ -6,8 +6,8 @@ import {
   documentUrlPrefix,
   LibraryDocumentSummary,
 } from "#bridge/documents.ts";
+import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
-import { SqlSchema } from "#main/storage/sql-schema.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
 import { maxMatches, snippetLead, snippetLength } from "#main/tools/tool-text.ts";
 
@@ -40,52 +40,43 @@ export class DocumentStore extends Context.Service<
       const writeAheadLog = yield* WriteAheadLog;
       const changeCount = yield* SubscriptionRef.make(0);
 
-      const findSummaries = SqlSchema.findAll({
-        Request: Schema.Void,
-        Result: LibraryDocumentSummary,
-        execute: () => sql`SELECT id, name, folder FROM documents ORDER BY updated_at DESC`,
-      });
+      const decodeSummaries = decodeRows(LibraryDocumentSummary);
+      const findSummaries =
+        sql`SELECT id, name, folder FROM documents ORDER BY updated_at DESC`.pipe(decodeSummaries);
 
-      const findMatches = SqlSchema.findAll({
-        Request: Schema.String,
-        Result: DocumentMatch,
-        execute: (query) => {
-          const pattern = `%${query.replace(/[!%_]/g, "!$&")}%`;
-          return sql`
-            SELECT
-              id, name,
-              substr(
-                text, max(1, instr(lower(text), lower(${query})) - ${snippetLead}), ${snippetLength}
-              ) AS snippet
-            FROM documents
-            WHERE name LIKE ${pattern} ESCAPE '!' OR text LIKE ${pattern} ESCAPE '!'
-            ORDER BY updated_at DESC
-            LIMIT ${maxMatches}
-          `;
-        },
-      });
+      const decodeMatches = decodeRows(DocumentMatch);
+      const findMatches = (query: string) => {
+        const pattern = `%${query.replace(/[!%_]/g, "!$&")}%`;
+        return sql`
+          SELECT
+            id, name,
+            substr(
+              text, max(1, instr(lower(text), lower(${query})) - ${snippetLead}), ${snippetLength}
+            ) AS snippet
+          FROM documents
+          WHERE name LIKE ${pattern} ESCAPE '!' OR text LIKE ${pattern} ESCAPE '!'
+          ORDER BY updated_at DESC
+          LIMIT ${maxMatches}
+        `.pipe(decodeMatches);
+      };
 
-      const findDocuments = SqlSchema.findAll({
-        Request: Schema.String,
-        Result: Document,
-        execute: (id) => sql`SELECT id, name, text FROM documents WHERE id = ${id}`,
-      });
+      const decodeDocuments = decodeRows(Document);
+      const findDocuments = (id: string) =>
+        sql`SELECT id, name, text FROM documents WHERE id = ${id}`.pipe(decodeDocuments);
 
-      const countLinks = SqlSchema.findAll({
-        Request: Schema.fromJsonString(Schema.Array(Schema.String)),
-        Result: Schema.Struct({ count: Schema.Number }),
-        execute: (documentIds) => sql`
-          WITH targets AS (SELECT value AS id FROM json_each(${documentIds}))
+      const decodeCounts = decodeRows(Schema.Struct({ count: Schema.Number }));
+      const countLinks = (documentIds: ReadonlyArray<string>) =>
+        sql`
+          WITH targets AS (SELECT value AS id FROM json_each(${JSON.stringify(documentIds)}))
           SELECT COUNT(*) AS count
           FROM documents
           WHERE id NOT IN (SELECT id FROM targets) AND EXISTS (
             SELECT 1 FROM targets
             WHERE instr(documents.text, '](' || ${documentUrlPrefix} || targets.id || ')') > 0
           )
-        `,
-      });
+        `.pipe(decodeCounts);
 
-      const list = runQuery(findSummaries(undefined));
+      const list = runQuery(findSummaries);
 
       const get = (id: string) =>
         findDocuments(id).pipe(

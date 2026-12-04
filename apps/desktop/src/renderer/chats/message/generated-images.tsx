@@ -5,6 +5,7 @@ import type { Asset } from "#bridge/assets.ts";
 import type { ReplyStep, ToolStep } from "#bridge/steps.ts";
 import { assets, assetUrl } from "#renderer/assets/assets.ts";
 import { BouncingDots, dotTile } from "#renderer/assets/bouncing-dots.tsx";
+import { ImageTiles } from "#renderer/assets/image-tiles.tsx";
 import { imageViewer } from "#renderer/assets/image-viewer.tsx";
 import { pictureSize } from "#renderer/assets/picture.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
@@ -62,6 +63,7 @@ function GeneratedImage({ step, image }: ShownImage) {
 
   return (
     <div className="flex max-w-full flex-col gap-1">
+      <ImageTiles imageIds={step.references ?? []} label="Reference images" className="mb-1" />
       <button
         type="button"
         aria-label={image ? `Open “${step.name}”` : `Making “${step.name}”`}

@@ -10,6 +10,7 @@ export interface Command {
   label: string;
   detail?: string;
   icon: ReactNode;
+  staysOpen?: boolean;
   run: () => void;
 }
 

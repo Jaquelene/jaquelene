@@ -1,4 +1,4 @@
-import type { AssetUsage } from "#bridge/assets.ts";
+import type { AssetPlace } from "#bridge/assets.ts";
 import { assetUsage, deleteImages, usageOf } from "#renderer/assets/assets.ts";
 import { DeleteDialog, quoteNames } from "#renderer/items/delete-dialog.tsx";
 import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
@@ -7,7 +7,7 @@ import { useStore } from "#renderer/store.ts";
 
 export const deleteImagesPrompt = createDeletePrompt("image");
 
-const placePhrases: readonly [keyof AssetUsage, string][] = [
+const placePhrases: readonly [AssetPlace, string][] = [
   ["covers", "Cover of"],
   ["documents", "Shown in"],
   ["chats", "Made in"],

@@ -12,6 +12,12 @@ export function rememberVisit(id: string) {
   visits.set([id, ...visited.filter((visitedId) => visitedId !== id)].slice(0, visitLimit));
 }
 
+export function forgetVisits(ids: readonly string[]) {
+  const visited = visits.get();
+  const kept = visited.filter((id) => !ids.includes(id));
+  if (kept.length < visited.length) visits.set(kept);
+}
+
 export function useSortedByVisit<Item extends { id: string }>(
   store: ReadableStore<readonly Item[] | undefined>,
 ) {

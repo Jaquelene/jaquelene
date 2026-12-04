@@ -231,6 +231,19 @@ export class Chats extends Context.Service<
       const prepareChange = (chatId: string) =>
         Effect.tap(findIdleChat(chatId), () => replies.save(chatId));
 
+      const shownKnowledge = Effect.fnUntraced(function* (
+        { id: chatId, kind }: Chat,
+        messages: ReadonlyArray<ChatMessage>,
+        before = messages.length,
+      ) {
+        const earlier = new Set(messages.slice(0, before));
+        const shown = (yield* compactor.shown(kind, chatId, messages)).filter((message) =>
+          earlier.has(message),
+        );
+        const pending = yield* store.pendingKnowledge(chatId);
+        return [...shown.flatMap(({ knowledge }) => knowledge), ...pending];
+      });
+
       const readPromptImages = (history: ReadonlyArray<ChatMessage>) =>
         Effect.forEach(
           history.findLast(({ role }) => role === "user")?.imageIds ?? [],
@@ -468,7 +481,8 @@ export class Chats extends Context.Service<
         send: Effect.fnUntraced(function* (chatId, { text, imageIds, choice }) {
           const chat = yield* prepareChange(chatId);
           const reply = createReply();
-          const prompt = createPrompt(text, imageIds ?? [], yield* snapshotMentions(text));
+          const shown = yield* shownKnowledge(chat, yield* store.messages(chatId));
+          const prompt = createPrompt(text, imageIds ?? [], yield* snapshotMentions(text, shown));
           yield* store.append(chatId, [prompt, reply], choice);
           yield* refreshChats;
           yield* reopenChat(chatId);
@@ -476,12 +490,15 @@ export class Chats extends Context.Service<
           yield* publishActivity(chatId, "send");
         }, runExclusively),
         edit: Effect.fnUntraced(function* (chatId, messageId, text) {
-          yield* prepareChange(chatId);
-          const edited = (yield* store.messages(chatId)).find(({ id }) => id === messageId);
+          const chat = yield* prepareChange(chatId);
+          const messages = yield* store.messages(chatId);
+          const index = messages.findIndex(({ id }) => id === messageId);
+          const edited = messages[index];
           const added =
             edited?.role === "user"
               ? yield* snapshotMentions(
                   text,
+                  yield* shownKnowledge(chat, messages, index),
                   edited.knowledge.map(({ documentId }) => documentId),
                 )
               : [];
