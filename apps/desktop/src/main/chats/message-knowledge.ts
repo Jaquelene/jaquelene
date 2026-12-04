@@ -15,7 +15,7 @@ export function formatKnowledge(
       const shownName = getDocumentName({ name });
       const body = replaceLinks(text).trim();
       const parts = body === "" ? [] : [formatDocument(shownName, body)];
-      return role === "pc" ? [`The user plays ${shownName}.`, ...parts] : parts;
+      return role === "character" ? [`The user plays ${shownName}.`, ...parts] : parts;
     })
     .join("\n\n");
 }

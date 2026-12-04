@@ -2,7 +2,7 @@ import { toasts } from "@jaquelene/ui/toast";
 import { getDocumentName } from "#bridge/documents.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import type { LiveValue } from "#renderer/backend/live-value.ts";
-import { DocumentPicker } from "#renderer/campaigns/document-picker.tsx";
+import { DocumentPicker } from "#renderer/documents/document-picker.tsx";
 import { documents } from "#renderer/documents/documents.ts";
 import { useStore } from "#renderer/store.ts";
 

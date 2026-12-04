@@ -12,9 +12,9 @@ export function NoCampaigns() {
       <CampaignCover assetId={undefined} size="large" />
       <div className="grid gap-0.5">
         <h2 className="text-base font-semibold text-foreground">Your first campaign awaits</h2>
-        <p className="max-w-80 text-muted">Pick a world and a character, then start playing.</p>
+        <p className="max-w-80 text-muted">Choose a scenario, then start playing.</p>
       </div>
-      <Button variant="accent" autoFocus onClick={() => void navigate({ to: "/campaigns/new" })}>
+      <Button variant="accent" autoFocus onClick={() => void navigate({ to: "/scenarios" })}>
         Start your first campaign
         <Kbd shortcut={enterShortcut} />
       </Button>

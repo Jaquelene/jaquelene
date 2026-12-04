@@ -38,9 +38,9 @@ const tableKinds: Record<string, DiskTraceKind | "chats"> = {
   message_search_idx: "chats",
   message_knowledge: "chats",
   drafts: "campaigns",
-  campaign_setups: "campaigns",
+  campaigns: "campaigns",
   campaign_covers: "campaigns",
-  campaign_narrators: "campaigns",
+  scenarios: "campaigns",
   documents: "documents",
   effect_sql_migrations: "other",
 };

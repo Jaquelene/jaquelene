@@ -1,24 +1,25 @@
 import { randomUUID } from "node:crypto";
 import { Context, Effect, Layer, Struct } from "effect";
 import { SqlClient } from "effect/sql";
-import type { CampaignSetup, CampaignSlot } from "#bridge/campaigns.ts";
 import type { Chat, KnowledgeRole, KnowledgeSnapshot } from "#bridge/chats.ts";
 import { createDocumentLinkReplacer } from "#bridge/documents.ts";
+import { getScenarioTitle, type ScenarioPiece } from "#bridge/scenarios.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { Chats } from "#main/chats/chats.ts";
 import { createMessage } from "#main/chats/create-message.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
+import { ScenarioStore } from "#main/scenarios/scenario-store.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
-const knowledgeSlots = {
+const knowledgePieces = {
   worldId: "world",
-  pcId: "pc",
-} satisfies Partial<Record<CampaignSlot, KnowledgeRole>>;
+  characterId: "character",
+} satisfies Partial<Record<ScenarioPiece, KnowledgeRole>>;
 
 export class Campaigns extends Context.Service<
   Campaigns,
-  { readonly start: (title: string, setup: CampaignSetup) => Effect.Effect<Chat> }
+  { readonly play: (scenarioId: string) => Effect.Effect<Chat> }
 >()("@jaquelene/desktop/Campaigns") {
   static readonly layer = Layer.effect(Campaigns)(
     Effect.gen(function* () {
@@ -27,30 +28,31 @@ export class Campaigns extends Context.Service<
       const chats = yield* Chats;
       const chatStore = yield* ChatStore;
       const documentStore = yield* DocumentStore;
+      const scenarioStore = yield* ScenarioStore;
 
-      const getChosen = Effect.fnUntraced(function* (id: string | null) {
-        if (id === null) return null;
-        const document = yield* documentStore.get(id);
-        return document ?? (yield* Effect.die(new Error(`Document ${id} does not exist`)));
-      });
+      const getPiece = (id: string | null) =>
+        id === null ? Effect.succeed(null) : documentStore.get(id);
 
       return Campaigns.of({
-        start: Effect.fnUntraced(function* (title, setup) {
+        play: Effect.fnUntraced(function* (scenarioId) {
+          const scenario = yield* scenarioStore.get(scenarioId);
+          if (!scenario)
+            return yield* Effect.die(new Error(`Scenario ${scenarioId} does not exist`));
           const knowledge: KnowledgeSnapshot[] = [];
-          for (const slot of Struct.keys(knowledgeSlots)) {
-            const document = yield* getChosen(setup[slot]);
+          for (const piece of Struct.keys(knowledgePieces)) {
+            const document = yield* getPiece(scenario[piece]);
             if (document) {
               const { id, name, text } = document;
-              knowledge.push({ documentId: id, role: knowledgeSlots[slot], name, text });
+              knowledge.push({ documentId: id, role: knowledgePieces[piece], name, text });
             }
           }
-          const opening = yield* getChosen(setup.openingId);
+          const opening = yield* getPiece(scenario.openingId);
           const replaceLinks = createDocumentLinkReplacer(yield* documentStore.list);
           const openingText = replaceLinks(opening?.text ?? "").trim();
           const chat: Chat = {
             id: randomUUID(),
             kind: "campaign",
-            title,
+            title: getScenarioTitle(scenario),
             choice: null,
             updatedAt: Date.now(),
           };
@@ -68,7 +70,7 @@ export class Campaigns extends Context.Service<
           yield* chatStore
             .create(chat, messages, messages.length === 0 ? knowledge : [])
             .pipe(
-              Effect.andThen(campaignStore.create(chat.id, setup)),
+              Effect.andThen(campaignStore.create(chat.id, scenario.id, scenario.narratorId)),
               sql.withTransaction,
               runQuery,
             );

@@ -25,10 +25,15 @@ export function DocumentUsesWarning({ items }: { items: readonly ListItem[] }) {
   }, [items]);
 
   if (!uses) return null;
-  const { linkingDocumentCount, narratedCampaignTitles } = uses;
+  const { linkingDocumentCount, narratedCampaignTitles, scenarioTitles } = uses;
   const narrating =
     narratedCampaignTitles.length === 0
       ? ""
       : ` Narrator of ${quoteNames(narratedCampaignTitles)}.`;
-  return describeLinks(linkingDocumentCount, items.length === 1 ? "it" : "them") + narrating;
+  const inScenarios = scenarioTitles.length === 0 ? "" : ` Part of ${quoteNames(scenarioTitles)}.`;
+  return (
+    describeLinks(linkingDocumentCount, items.length === 1 ? "it" : "them") +
+    narrating +
+    inScenarios
+  );
 }

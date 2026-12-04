@@ -1,0 +1,91 @@
+import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
+import { SqlClient, type SqlError } from "effect/sql";
+import { getScenarioTitle, Scenario } from "#bridge/scenarios.ts";
+import { DocumentStore } from "#main/documents/document-store.ts";
+import { decodeRows } from "#main/storage/decode-rows.ts";
+import { runQuery } from "#main/storage/run-query.ts";
+
+export class ScenarioStore extends Context.Service<
+  ScenarioStore,
+  {
+    readonly changes: Stream.Stream<ReadonlyArray<Scenario>>;
+    readonly get: (id: string) => Effect.Effect<Scenario | null>;
+    readonly save: (scenario: Scenario) => Effect.Effect<void>;
+    readonly delete: (scenarioIds: ReadonlyArray<string>) => Effect.Effect<void>;
+    readonly titlesUsing: (
+      documentIds: ReadonlyArray<string>,
+    ) => Effect.Effect<ReadonlyArray<string>>;
+  }
+>()("@jaquelene/desktop/ScenarioStore") {
+  static readonly layer = Layer.effect(ScenarioStore)(
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const documentStore = yield* DocumentStore;
+      const changeCount = yield* SubscriptionRef.make(0);
+
+      const decodeScenarios = decodeRows(Scenario);
+      const columns = sql`
+        id, title, description, world_id, character_id, narrator_id, opening_id
+      `;
+      const findScenarios = sql`
+        SELECT ${columns} FROM scenarios ORDER BY updated_at DESC
+      `.pipe(decodeScenarios);
+      const findScenario = (id: string) =>
+        sql`SELECT ${columns} FROM scenarios WHERE id = ${id}`.pipe(decodeScenarios);
+
+      const decodeTitles = decodeRows(Schema.Struct({ title: Schema.String }));
+      const findTitlesUsing = (documentIds: ReadonlyArray<string>) =>
+        sql`
+          WITH targets AS (SELECT value AS id FROM json_each(${JSON.stringify(documentIds)}))
+          SELECT title FROM scenarios
+          WHERE world_id IN targets OR character_id IN targets
+            OR narrator_id IN targets OR opening_id IN targets
+          ORDER BY updated_at DESC
+        `.pipe(decodeTitles);
+
+      const write = (statement: Effect.Effect<unknown, SqlError.SqlError>) =>
+        statement.pipe(
+          Effect.andThen(SubscriptionRef.update(changeCount, (count) => count + 1)),
+          runQuery,
+        );
+
+      const documentIdChanges = documentStore.changes.pipe(
+        Stream.map((list) => list.map(({ id }) => id).sort()),
+        Stream.changes,
+      );
+
+      return ScenarioStore.of({
+        changes: Stream.merge(SubscriptionRef.changes(changeCount), documentIdChanges).pipe(
+          Stream.mapEffect(() => runQuery(findScenarios)),
+          Stream.changes,
+        ),
+        get: (id) =>
+          findScenario(id).pipe(
+            Effect.map(([scenario]) => scenario ?? null),
+            runQuery,
+          ),
+        save: (scenario) => {
+          const row = { ...scenario, updatedAt: Date.now() };
+          return write(sql`
+            INSERT INTO scenarios ${sql.insert(row)}
+            ON CONFLICT (id) DO UPDATE SET
+              title = excluded.title,
+              description = excluded.description,
+              world_id = excluded.world_id,
+              character_id = excluded.character_id,
+              narrator_id = excluded.narrator_id,
+              opening_id = excluded.opening_id,
+              updated_at = excluded.updated_at
+          `);
+        },
+        delete: (scenarioIds) =>
+          write(sql`DELETE FROM scenarios WHERE ${sql.in("id", scenarioIds)}`),
+        titlesUsing: (documentIds) =>
+          findTitlesUsing(documentIds).pipe(
+            Effect.map((rows) => rows.map(getScenarioTitle)),
+            runQuery,
+          ),
+      });
+    }),
+  );
+}
