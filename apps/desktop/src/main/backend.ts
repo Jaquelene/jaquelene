@@ -110,10 +110,8 @@ const layerHandlers = BackendRpcs.toLayer(
       WatchImagePage: ({ query, limit, reveal }) => imageQueries.watch(query, limit, reveal),
       ResolveImages: ({ query, except }) => imageQueries.resolve(query, except),
       RenameAsset: ({ id, name }) => assets.rename(id, name),
-      DeleteAssets: ({ assetIds }) =>
-        Effect.andThen(campaignStore.removeCovers(assetIds), assets.delete(assetIds)),
-      WatchCampaignCovers: () => campaignStore.covers,
-      SetCampaignCover: ({ chatId, assetId }) => campaignStore.setCover(chatId, assetId),
+      DeleteAssets: ({ assetIds }) => assets.delete(assetIds),
+      WatchCampaignCovers: () => campaigns.covers,
       WatchCampaignNarrator: ({ chatId }) => campaignStore.narratorChanges(chatId),
       SetCampaignNarrator: ({ chatId, narratorId }) =>
         campaignStore.setNarrator(chatId, narratorId),

@@ -2,14 +2,14 @@ import { Button } from "@jaquelene/ui/button";
 import { Kbd } from "@jaquelene/ui/kbd";
 import { enterShortcut } from "@jaquelene/ui/keyboard";
 import { useNavigate } from "@tanstack/react-router";
-import { CampaignCover } from "#renderer/campaigns/campaign-cover.tsx";
+import { ScenarioCover } from "#renderer/scenarios/scenario-cover.tsx";
 
 export function NoCampaigns() {
   const navigate = useNavigate();
 
   return (
     <div className="grid h-full place-content-center justify-items-center gap-4 p-6 text-center">
-      <CampaignCover assetId={undefined} size="large" />
+      <ScenarioCover size="large" />
       <div className="grid gap-0.5">
         <h2 className="text-base font-semibold text-foreground">Your first campaign awaits</h2>
         <p className="max-w-80 text-muted">Choose a scenario, then start playing.</p>

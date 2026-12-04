@@ -7,6 +7,7 @@ import { ItemPage } from "#renderer/app-shell/item-page.tsx";
 import { createAutosavedStore } from "#renderer/autosave.ts";
 import { DocumentPicker } from "#renderer/documents/document-picker.tsx";
 import { documents, saveDocuments } from "#renderer/documents/documents.ts";
+import { ScenarioCoverField } from "#renderer/scenarios/scenario-cover-field.tsx";
 import { saveScenario, scenarioPieces, scenarios } from "#renderer/scenarios/scenarios.ts";
 import { usePlayScenario } from "#renderer/scenarios/use-play-scenario.ts";
 import { useStore } from "#renderer/store.ts";
@@ -40,6 +41,10 @@ export function ScenarioPage({ loadedScenario }: { loadedScenario: Scenario }) {
   return (
     <ItemPage>
       <Item.Sections className="my-auto grid-cols-1">
+        <ScenarioCoverField
+          coverId={scenario.coverId}
+          onChange={(coverId) => update({ coverId })}
+        />
         <div className="grid gap-1 px-4">
           <input
             autoFocus={scenario.title === ""}

@@ -1,12 +1,11 @@
 import type { RefObject } from "react";
-import { CampaignCover } from "#renderer/campaigns/campaign-cover.tsx";
-import { campaignCovers } from "#renderer/campaigns/campaign-covers.ts";
 import { CampaignSpotlight } from "#renderer/campaigns/campaign-spotlight.tsx";
-import { campaignLink, campaigns } from "#renderer/campaigns/campaigns.ts";
+import { campaignCovers, campaignLink, campaigns } from "#renderer/campaigns/campaigns.ts";
 import { deleteCampaignsPrompt } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
 import { useOpenCampaignId } from "#renderer/campaigns/use-open-campaign-id.ts";
 import { useChatAge } from "#renderer/chats/use-chat-age.ts";
 import { SelectableList } from "#renderer/items/selectable-list.tsx";
+import { ScenarioCover } from "#renderer/scenarios/scenario-cover.tsx";
 import { useStore } from "#renderer/store.ts";
 
 const spotlightClassName =
@@ -44,7 +43,7 @@ export function CampaignList({ focusWhenEmpty }: Props) {
           : {
               content: (
                 <>
-                  <CampaignCover assetId={covers[id]} size="small" />
+                  <ScenarioCover assetId={covers[id]} size="small" />
                   <span className="truncate">{name}</span>
                 </>
               ),

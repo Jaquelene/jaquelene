@@ -6,9 +6,6 @@ export type CampaignCovers = typeof CampaignCovers.Type;
 
 export class CampaignRpcs extends RpcGroup.make(
   Rpc.make("WatchCampaignCovers", { success: CampaignCovers, stream: true }),
-  Rpc.make("SetCampaignCover", {
-    payload: { chatId: Schema.String, assetId: Schema.NullOr(Schema.String) },
-  }),
   Rpc.make("WatchCampaignNarrator", {
     payload: { chatId: Schema.String },
     success: Schema.NullOr(Schema.String),

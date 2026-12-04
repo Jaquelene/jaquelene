@@ -2,10 +2,6 @@ import { useState } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 import {
-  CampaignCoverDetails,
-  CampaignCoverSummary,
-} from "#renderer/campaigns/campaign-cover-panel.tsx";
-import {
   CampaignKnowledgeDetails,
   CampaignKnowledgeSummary,
 } from "#renderer/campaigns/campaign-knowledge-panel.tsx";
@@ -76,19 +72,12 @@ export function CampaignDetails({
           content: <StatisticsDetails campaignId={campaignId} statistics={statistics} />,
         },
         {
-          id: "cover",
-          label: "Cover",
-          summary: <CampaignCoverSummary campaignId={campaignId} />,
-          title: "Cover",
-          content: <CampaignCoverDetails campaignId={campaignId} />,
-          separated: true,
-        },
-        {
           id: "narrator",
           label: "Narrator",
           summary: <CampaignNarratorSummary {...narrator} />,
           title: "Narrator",
           content: <CampaignNarratorDetails {...narrator} />,
+          separated: true,
         },
         {
           id: "knowledge",

@@ -4,6 +4,8 @@ import { findLastVisited } from "#renderer/visits.ts";
 
 export const campaigns = createLiveValue((backend) => backend.WatchChats({ kind: "campaign" }));
 
+export const campaignCovers = createLiveValue((backend) => backend.WatchCampaignCovers());
+
 export function campaignLink(campaignId: string) {
   return linkOptions({ to: "/campaigns/$campaignId", params: { campaignId } });
 }
