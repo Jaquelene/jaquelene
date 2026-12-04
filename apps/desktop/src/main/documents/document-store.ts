@@ -101,11 +101,11 @@ export class DocumentStore extends Context.Service<
         ),
         get,
         search: (query) => runQuery(findMatches(query)),
-        create: (document) =>
+        create: ({ id, name, text }) =>
           write(
             Effect.andThen(
-              sql`INSERT INTO documents ${sql.insert({ ...document, updatedAt: Date.now() })}`,
-              searchIndex.index(documentSearchEntry(document)),
+              sql`INSERT INTO documents ${sql.insert({ id, name, text, updatedAt: Date.now() })}`,
+              searchIndex.index(documentSearchEntry({ id, name, text })),
             ),
           ),
         save: (document) =>

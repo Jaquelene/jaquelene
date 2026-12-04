@@ -19,14 +19,15 @@ export interface SearchEntry {
   readonly body: string;
 }
 
-export const indexEntry = (sql: SqlClient.SqlClient, { kind, id, title, body }: SearchEntry) =>
-  Effect.andThen(
+export function indexEntry(sql: SqlClient.SqlClient, { kind, id, title, body }: SearchEntry) {
+  return Effect.andThen(
     sql`INSERT INTO search_entries (id, kind) VALUES (${id}, ${kind}) ON CONFLICT (id) DO NOTHING`,
     sql`
       INSERT OR REPLACE INTO search_index (rowid, title, body)
       SELECT key, ${title}, ${body} FROM search_entries WHERE id = ${id}
     `,
   ).pipe(Effect.asVoid);
+}
 
 const Hit = Schema.Struct({ ...SearchResult.fields, snippet: Schema.String });
 

@@ -372,7 +372,7 @@ export class ChatStore extends Context.Service<
               updatedAt,
             };
             yield* sql`INSERT INTO chats ${sql.insert(row)}`;
-            yield* searchIndex.index(chatSearchEntry({ kind, id, title }));
+            yield* searchIndex.index(chatSearchEntry(row));
             yield* insertMessages(id, null, messages, choice);
             yield* insertKnowledge(id, null, pendingKnowledge);
           }).pipe(sql.withTransaction, Effect.tap(announceThread(id)), runQuery),
