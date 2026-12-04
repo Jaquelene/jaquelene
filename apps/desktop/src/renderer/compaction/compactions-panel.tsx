@@ -12,7 +12,7 @@ import { formatTokens } from "#renderer/format-tokens.ts";
 import { providers } from "#renderer/providers/providers.ts";
 import { PanelRow } from "#renderer/side-panel/panel-card.tsx";
 import { useStore } from "#renderer/store.ts";
-import { formatCount } from "#renderer/usage/format-usage.ts";
+import { formatCost, formatCount } from "#renderer/usage/format-usage.ts";
 
 export type LiveCompactions = LiveValue<readonly CompactionRecord[]>;
 
@@ -98,7 +98,10 @@ function CompactionRow({ compaction, isInUse, onOpen }: RowProps) {
         <span className="truncate">{time}</span>
         <span className="truncate text-muted">{isInUse ? "In use" : "Earlier"}</span>
       </span>
-      <span className="shrink-0 text-muted tabular-nums">{formatChange(compaction)}</span>
+      <span className="grid shrink-0 text-right text-muted tabular-nums">
+        <span>{formatChange(compaction)}</span>
+        {compaction.cost !== null && <span>{formatCost(compaction.cost)}</span>}
+      </span>
     </Button>
   );
 }
@@ -138,6 +141,9 @@ function CompactionDetail({ chatId, compaction, isInUse, onBack }: DetailProps) 
       </Button>
       <dl className="grid gap-1.5">
         <PanelRow label="Tokens">{formatChange(compaction)}</PanelRow>
+        {compaction.cost !== null && (
+          <PanelRow label="Cost">{formatCost(compaction.cost)}</PanelRow>
+        )}
         <PanelRow label="Covers">{formatCount(covered)} messages</PanelRow>
         <PanelRow label="How">{triggerLabels[trigger]}</PanelRow>
         <PanelRow label="Written by">{model}</PanelRow>

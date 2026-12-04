@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   Context,
   Effect,
@@ -173,6 +174,7 @@ export class Compactor extends Context.Service<
           Math.floor(summaryWindow * summaryInputShare) - instructionTokens - budget.summaryTokens,
         );
 
+        const runId = randomUUID();
         let summary = resumed.summary;
         let folded = 0;
         let failed = false;
@@ -187,6 +189,7 @@ export class Compactor extends Context.Service<
               provider: providers[summaryChoice.provider],
               choice: summaryChoice,
               chatId,
+              runId,
               instructions: settings.instructions ?? defaultInstructions[kind],
               setup: brief.instructions,
               previous: summary,
@@ -212,6 +215,7 @@ export class Compactor extends Context.Service<
             tokensAfter: sizeOf(instructionTokens, progress()),
             provider: summaryChoice.provider,
             model: summaryChoice.model,
+            runId,
           });
           if (savedThroughId) yield* store.remove(savedThroughId);
           savedThroughId = through.id;

@@ -445,6 +445,11 @@ const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE message_knowledge ADD COLUMN reused INTEGER NOT NULL DEFAULT 0`;
   }),
+  "0026_compaction_runs": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE compactions ADD COLUMN run_id TEXT`;
+    yield* sql`CREATE INDEX usage_message_id ON usage (message_id)`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

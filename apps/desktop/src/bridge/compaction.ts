@@ -46,6 +46,7 @@ export const CompactionRecord = Schema.Struct({
   tokensAfter: Schema.Number,
   provider: ProviderId,
   model: Schema.String,
+  cost: Schema.NullOr(Schema.Number),
 });
 export type CompactionRecord = typeof CompactionRecord.Type;
 
