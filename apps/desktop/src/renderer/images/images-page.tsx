@@ -1,11 +1,8 @@
-import Delete02Icon from "@hugeicons-pro/core-stroke-rounded/Delete02Icon";
 import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
 import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { isCommandKey } from "@jaquelene/ui/keyboard";
-import { Menu } from "@jaquelene/ui/menu";
 import { toasts } from "@jaquelene/ui/toast";
-import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 import { type Asset, getImageName, type NamedAsset } from "#bridge/assets.ts";
 import type { Filter } from "#bridge/image-query.ts";
@@ -30,7 +27,12 @@ import { renameImageDialog } from "#renderer/images/rename-image-dialog.tsx";
 import { SortMenu } from "#renderer/images/sort-menu.tsx";
 import { imageSorting } from "#renderer/images/sorting.ts";
 import { useImagePage } from "#renderer/images/use-image-page.ts";
-import { DeleteMenuAction } from "#renderer/items/delete-menu-item.tsx";
+import { deleteAction } from "#renderer/items/delete-menu-item.tsx";
+import {
+  ActionMenuItems,
+  findShortcutAction,
+  type ItemAction,
+} from "#renderer/items/item-action.tsx";
 import { findItemId } from "#renderer/items/selectable-row.tsx";
 import { SelectionBar } from "#renderer/items/selection-bar.tsx";
 import { useListFocus } from "#renderer/items/use-list-focus.ts";
@@ -38,30 +40,28 @@ import { useStore } from "#renderer/store.ts";
 import { formatCount } from "#renderer/usage/format-usage.ts";
 
 const noImages: readonly Asset[] = [];
-const deleteShortcut = { key: "Backspace" };
 
 function toListItems(images: readonly NamedAsset[]) {
   return images.map((image) => ({ id: image.id, name: getImageName(image) }));
 }
 
-interface ActionsProps {
-  count: number;
-  sole: Asset | undefined;
-  onDelete: () => void;
+const renameAction: ItemAction<"rename"> = {
+  id: "rename",
+  label: "Rename",
+  menuLabel: "Rename…",
+  icon: PencilEdit02Icon,
+};
+
+function imageActions(count: number, sole: Asset | undefined) {
+  const remove = deleteAction(deleteImagesPrompt, count);
+  return sole ? [renameAction, remove] : [remove];
 }
 
-function ImageActions({ count, sole, onDelete }: ActionsProps) {
-  return (
-    <>
-      {sole && (
-        <Menu.Item onClick={() => renameImageDialog.openWithPayload(sole)}>
-          <HugeiconsIcon icon={PencilEdit02Icon} />
-          Rename…
-        </Menu.Item>
-      )}
-      <DeleteMenuAction deletePrompt={deleteImagesPrompt} count={count} onClick={onDelete} />
-    </>
-  );
+type ImageActionId = ReturnType<typeof imageActions>[number]["id"];
+
+function runImageAction(id: ImageActionId, sole: Asset | undefined, onDelete: () => void) {
+  if (id === "delete") onDelete();
+  else if (sole) renameImageDialog.openWithPayload(sole);
 }
 
 function countImages(count: number) {
@@ -142,15 +142,20 @@ export function ImagesPage() {
       .catch(() => toasts.add({ title: "Couldn’t find the selected images. Try again." }));
   }
 
+  function runOnSelection(id: ImageActionId, focusId?: string) {
+    runImageAction(id, sole, () => promptDeleteSelected(focusId));
+  }
+
   function handleKeyDown(event: KeyboardEvent) {
     const isOwn = event.target instanceof Node && event.currentTarget.contains(event.target);
     if (!isOwn || event.target instanceof HTMLInputElement) return;
     if (isCommandKey(event) && event.key.toLowerCase() === "a" && total > 0) {
       selection.selectAll();
-    } else if ((event.key === "Backspace" || event.key === "Delete") && selectedCount > 0) {
-      promptDeleteSelected(findItemId(event.target));
     } else {
-      return;
+      const actions = selectedCount > 0 ? imageActions(selectedCount, sole) : [];
+      const action = findShortcutAction(event.nativeEvent, actions);
+      if (!action) return;
+      runOnSelection(action.id, findItemId(event.target));
     }
     event.preventDefault();
   }
@@ -193,38 +198,27 @@ export function ImagesPage() {
             listRef={listRef}
             tileRef={rowRef}
             onEndReached={loadMore}
-            renderMenu={(image) => {
-              const isSelected = selectedIds.has(image.id);
-              const count = isSelected ? selectedCount : 1;
-              return (
-                <ImageActions
-                  count={count}
-                  sole={count === 1 ? image : undefined}
-                  onDelete={() =>
-                    isSelected ? promptDeleteSelected(image.id) : promptDelete([image])
-                  }
+            renderMenu={(image) =>
+              selectedIds.has(image.id) ? (
+                <ActionMenuItems
+                  actions={imageActions(selectedCount, sole)}
+                  onAction={(id) => runOnSelection(id, image.id)}
                 />
-              );
-            }}
+              ) : (
+                <ActionMenuItems
+                  actions={imageActions(1, image)}
+                  onAction={(id) => runImageAction(id, image, () => promptDelete([image]))}
+                />
+              )
+            }
           />
           {selectedCount > 0 && (
-            <SelectionBar count={selectedCount} onClear={() => selection.clear()}>
-              {sole && (
-                <TooltipButton
-                  label="Rename"
-                  onClick={() => renameImageDialog.openWithPayload(sole)}
-                >
-                  <HugeiconsIcon icon={PencilEdit02Icon} />
-                </TooltipButton>
-              )}
-              <TooltipButton
-                label="Delete"
-                shortcut={deleteShortcut}
-                onClick={() => promptDeleteSelected()}
-              >
-                <HugeiconsIcon icon={Delete02Icon} />
-              </TooltipButton>
-            </SelectionBar>
+            <SelectionBar
+              count={selectedCount}
+              actions={imageActions(selectedCount, sole)}
+              onAction={(id) => runOnSelection(id)}
+              onClear={() => selection.clear()}
+            />
           )}
         </div>
       ) : (

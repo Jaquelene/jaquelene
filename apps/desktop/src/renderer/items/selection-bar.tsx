@@ -6,7 +6,7 @@ import { FloatingBar } from "@jaquelene/ui/floating-bar";
 import { escapeShortcut } from "@jaquelene/ui/keyboard";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { Schema } from "effect";
-import type { ReactNode } from "react";
+import type { ItemAction } from "#renderer/items/item-action.tsx";
 import { createPreference, usePreference } from "#renderer/preferences/preference.ts";
 import { formatCount } from "#renderer/usage/format-usage.ts";
 
@@ -16,13 +16,14 @@ const selectionBarPosition = createPreference(
   null,
 );
 
-interface Props {
+interface Props<Id extends string> {
   count: number;
+  actions: readonly ItemAction<Id>[];
+  onAction: (id: Id) => void;
   onClear: () => void;
-  children: ReactNode;
 }
 
-export function SelectionBar({ count, onClear, children }: Props) {
+export function SelectionBar<Id extends string>({ count, actions, onAction, onClear }: Props<Id>) {
   const [position, setPosition] = usePreference(selectionBarPosition);
   return (
     <Dock.Root position={position} onPositionChange={setPosition}>
@@ -32,7 +33,11 @@ export function SelectionBar({ count, onClear, children }: Props) {
         </Dock.Handle>
         <span className="pr-2 text-muted tabular-nums">{formatCount(count)} selected</span>
         <FloatingBar.Separator />
-        {children}
+        {actions.map(({ id, label, icon, shortcut }) => (
+          <TooltipButton key={id} label={label} shortcut={shortcut} onClick={() => onAction(id)}>
+            <HugeiconsIcon icon={icon} />
+          </TooltipButton>
+        ))}
         <FloatingBar.Separator />
         <TooltipButton label="Clear selection" shortcut={escapeShortcut} onClick={onClear}>
           <HugeiconsIcon icon={Cancel01Icon} />

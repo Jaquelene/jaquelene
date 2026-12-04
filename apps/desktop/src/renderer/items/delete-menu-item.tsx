@@ -1,25 +1,22 @@
 import Delete02Icon from "@hugeicons-pro/core-stroke-rounded/Delete02Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Menu } from "@jaquelene/ui/menu";
+import type { Shortcut } from "@jaquelene/ui/keyboard";
 import type { FinalFocus } from "#renderer/final-focus.ts";
 import type { DeletePrompt } from "#renderer/items/delete-prompt.ts";
+import { ActionMenuItems, type ItemAction } from "#renderer/items/item-action.tsx";
 import type { ListItem } from "#renderer/items/list-item.ts";
 import { formatCount } from "#renderer/usage/format-usage.ts";
 
-interface ActionProps {
-  deletePrompt: DeletePrompt;
-  count: number;
-  onClick: () => void;
-}
+export const deleteShortcut: Shortcut = { key: "Backspace", command: true };
 
-export function DeleteMenuAction({ deletePrompt, count, onClick }: ActionProps) {
+export function deleteAction(deletePrompt: DeletePrompt, count: number): ItemAction<"delete"> {
   const noun = deletePrompt.getNoun(count);
-  return (
-    <Menu.Item onClick={onClick}>
-      <HugeiconsIcon icon={Delete02Icon} />
-      {count === 1 ? `Delete ${noun}` : `Delete ${formatCount(count)} ${noun}`}
-    </Menu.Item>
-  );
+  return {
+    id: "delete",
+    label: "Delete",
+    menuLabel: count === 1 ? `Delete ${noun}` : `Delete ${formatCount(count)} ${noun}`,
+    icon: Delete02Icon,
+    shortcut: deleteShortcut,
+  };
 }
 
 interface Props {
@@ -30,10 +27,9 @@ interface Props {
 
 export function DeleteMenuItem({ deletePrompt, items, finalFocus }: Props) {
   return (
-    <DeleteMenuAction
-      deletePrompt={deletePrompt}
-      count={items.length}
-      onClick={() => deletePrompt.open(items, finalFocus)}
+    <ActionMenuItems
+      actions={[deleteAction(deletePrompt, items.length)]}
+      onAction={() => deletePrompt.open(items, finalFocus)}
     />
   );
 }

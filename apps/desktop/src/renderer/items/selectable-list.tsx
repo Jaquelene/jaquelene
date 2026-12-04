@@ -4,7 +4,7 @@ import { Menu } from "@jaquelene/ui/menu";
 import { Nav } from "@jaquelene/ui/nav";
 import { type LinkProps, useNavigate } from "@tanstack/react-router";
 import { Fragment, type KeyboardEvent, type ReactNode, type RefObject, useState } from "react";
-import { DeleteMenuItem } from "#renderer/items/delete-menu-item.tsx";
+import { DeleteMenuItem, deleteShortcut } from "#renderer/items/delete-menu-item.tsx";
 import type { DeletePrompt } from "#renderer/items/delete-prompt.ts";
 import type { ItemView, ListItem } from "#renderer/items/list-item.ts";
 import { findItemId, findItemLink, SelectableRow } from "#renderer/items/selectable-row.tsx";
@@ -83,7 +83,7 @@ export function SelectableList<Item extends ListItem>({
       openNeighbor(event, event.key === "ArrowUp" ? -1 : 1);
     } else if (isCommand && event.key.toLowerCase() === "a") {
       selection.selectAll();
-    } else if (isCommand && event.key === "Backspace") {
+    } else if (isCommand && event.key === deleteShortcut.key) {
       const target = getMenuTarget(event.target);
       if (target) {
         deletePrompt.open(
