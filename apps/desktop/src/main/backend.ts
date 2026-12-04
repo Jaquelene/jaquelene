@@ -1,6 +1,6 @@
 import { NodeChildProcessSpawner, NodeFileSystem, NodePath } from "@effect/platform-node-shared";
 import { layerServerProtocol, type ServerPort } from "@jaquelene/port-rpc/server";
-import { Effect, Layer } from "effect";
+import { Cause, Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { RpcServer } from "effect/rpc";
 import { SqlClient } from "effect/sql";
@@ -163,7 +163,19 @@ const layerHandlers = BackendRpcs.toLayer(
   }),
 );
 
-export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: true }).pipe(
+const layerServer = Layer.effectDiscard(
+  Effect.forkScoped(
+    RpcServer.make(BackendRpcs, {
+      disableFatalDefects: true,
+      onRequest: (effect, { tag }) =>
+        Effect.tapCause(effect, (cause) =>
+          Cause.hasDies(cause) ? Effect.logError(`${tag} failed`, cause) : Effect.void,
+        ),
+    }),
+  ),
+);
+
+export const layerBackend = layerServer.pipe(
   Layer.merge(layerAssetProtocol),
   Layer.provide(layerHandlers),
   Layer.provide([

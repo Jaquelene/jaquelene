@@ -1,8 +1,18 @@
 import { useCallback, useSyncExternalStore } from "react";
 
+export class StoreFailure extends Error {
+  readonly retry: () => void;
+
+  constructor(retry: () => void) {
+    super("The store stopped updating");
+    this.retry = retry;
+  }
+}
+
 export interface ReadableStore<Value> {
   get: () => Value;
   subscribe: (listener: () => void) => () => void;
+  failure?: () => StoreFailure | undefined;
 }
 
 export interface Store<Value> extends ReadableStore<Value> {
@@ -26,7 +36,19 @@ export function createStore<Value>(initialValue: Value): Store<Value> {
   };
 }
 
+const neverFails = () => () => {};
+const noFailure = () => undefined;
+
+function useFailure(store: ReadableStore<unknown>) {
+  const failure = useSyncExternalStore(
+    store.failure ? store.subscribe : neverFails,
+    store.failure ?? noFailure,
+  );
+  if (failure) throw failure;
+}
+
 export function useStore<Value>(store: ReadableStore<Value>) {
+  useFailure(store);
   return useSyncExternalStore(store.subscribe, store.get);
 }
 
@@ -34,10 +56,12 @@ export function useStoreSelection<Value, Selected>(
   store: ReadableStore<Value>,
   select: (value: Value) => Selected,
 ) {
+  useFailure(store);
   return useSyncExternalStore(store.subscribe, () => select(store.get()));
 }
 
 export function useSettledStore<Value>(store: ReadableStore<Value>, delayMs: number) {
+  useFailure(store);
   const subscribe = useCallback(
     (listener: () => void) => {
       let timer: ReturnType<typeof setTimeout> | undefined;
