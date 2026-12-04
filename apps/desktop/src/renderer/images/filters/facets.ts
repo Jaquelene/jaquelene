@@ -1,3 +1,4 @@
+import AspectRatioIcon from "@hugeicons-pro/core-stroke-rounded/AspectRatioIcon";
 import BubbleChatIcon from "@hugeicons-pro/core-stroke-rounded/BubbleChatIcon";
 import Calendar03Icon from "@hugeicons-pro/core-stroke-rounded/Calendar03Icon";
 import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
@@ -60,6 +61,7 @@ const shapes = [
 ];
 
 function shapeOf({ width, height }: Asset) {
+  if (width <= 0 || height <= 0) return undefined;
   const ratio = width / height;
   if (Math.abs(ratio - 1) <= squareTolerance) return "square";
   return ratio > 1 ? "landscape" : "portrait";
@@ -95,7 +97,7 @@ const facets = {
   shape: {
     label: "Shape",
     noun: "shapes",
-    icon: Square01Icon,
+    icon: AspectRatioIcon,
     multiple: true,
     choices: shapes,
     matches: (value, { image }) => shapeOf(image) === value,
