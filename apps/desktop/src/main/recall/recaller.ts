@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
-import type { ChatMessage } from "#bridge/chats.ts";
+import type { ChatKind, ChatMessage } from "#bridge/chats.ts";
 import type { RecallAmount } from "#bridge/recall.ts";
 import type { ChatBrief } from "#main/chats/chat-briefs.ts";
 import { formatTranscript } from "#main/chats/format-transcript.ts";
@@ -21,6 +21,7 @@ const recallTokens: Record<RecallAmount, number> = {
 const SearchRequest = Schema.Struct({ query: Schema.String, ids: Schema.String });
 
 export interface RecallRequest {
+  readonly kind: ChatKind;
   readonly brief: ChatBrief;
   readonly history: ReadonlyArray<ChatMessage>;
   readonly compacted: CompactedHistory;
@@ -49,8 +50,13 @@ export class Recaller extends Context.Service<
         `,
       });
 
-      const recall = Effect.fnUntraced(function* ({ brief, history, compacted }: RecallRequest) {
-        const settings = yield* settingsStore.get;
+      const recall = Effect.fnUntraced(function* ({
+        kind,
+        brief,
+        history,
+        compacted,
+      }: RecallRequest) {
+        const settings = yield* settingsStore[kind].get;
         if (!settings.enabled || compacted.summary === null) return null;
         const sent = new Set(compacted.history.map(({ id }) => id));
         const omitted = history.filter(({ id, text }) => text !== "" && !sent.has(id));

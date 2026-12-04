@@ -116,12 +116,13 @@ export class Compactor extends Context.Service<
       });
 
       const load = Effect.fnUntraced(function* ({
+        kind,
         chatId,
         choice,
         brief,
         history,
       }: CompactionRequest) {
-        const settings = yield* settingsStore.get;
+        const settings = yield* settingsStore[kind].get;
         const written = uncompacted(history);
         const resumed = settings.enabled ? yield* resume(chatId, written.history) : written;
         const budget = makeBudget(
@@ -172,7 +173,7 @@ export class Compactor extends Context.Service<
               provider: providers[summaryChoice.provider],
               choice: summaryChoice,
               chatId,
-              instructions: settings.instructions[kind] ?? defaultInstructions[kind],
+              instructions: settings.instructions ?? defaultInstructions[kind],
               setup: brief.instructions,
               previous: summary,
               messages: chunk,

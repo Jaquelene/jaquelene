@@ -20,13 +20,7 @@ export const Brand = Schema.Struct({
 });
 export type Brand = typeof Brand.Type;
 
-export const Capability = Schema.Literals([
-  "vision",
-  "reasoning",
-  "tools",
-  "imageGeneration",
-  "agent",
-]);
+export const Capability = Schema.Literals(["vision", "reasoning", "tools", "imageGeneration"]);
 export type Capability = typeof Capability.Type;
 
 export const Pricing = Schema.Union([
@@ -58,7 +52,7 @@ export const ModelsState = Schema.Union([
 ]);
 export type ModelsState = typeof ModelsState.Type;
 
-export const ProviderKind = Schema.Literals(["stateless", "session"]);
+export const ProviderKind = Schema.Literals(["api", "harness"]);
 export type ProviderKind = typeof ProviderKind.Type;
 
 export const Provider = Schema.Struct({
