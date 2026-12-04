@@ -284,12 +284,6 @@ function StepLine({ icon, children }: { icon: IconSvgElement; children: ReactNod
   );
 }
 
-function StepLabel({ isRunning, children }: { isRunning: boolean; children: ReactNode }) {
-  return (
-    <span className={`shrink-0 ${isRunning ? "shimmer-text" : "opacity-70"}`}>{children}</span>
-  );
-}
-
 const openStepIds = new Set<string>();
 
 interface ToggleProps {
@@ -328,7 +322,11 @@ interface ThoughtProps {
 function ThoughtSummary({ step, isThinking }: ThoughtProps) {
   return (
     <StepLine icon={Brain03Icon}>
-      <StepLabel isRunning={isThinking}>{isThinking ? "Thinking…" : "Thought"}</StepLabel>
+      {isThinking ? (
+        <span className="shrink-0 shimmer-text">Thinking…</span>
+      ) : (
+        <span className="shrink-0 opacity-70">Thought</span>
+      )}
       <span className="truncate group-data-panel-open/toggle:hidden">
         {previewOf(step.text, isThinking ? "end" : "start")}
       </span>
