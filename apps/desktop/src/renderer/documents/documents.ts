@@ -82,14 +82,16 @@ function receiveChange(openDocument: OpenDocument, document: Document) {
   }
 }
 
-function findOpenDocuments(id?: string) {
+function findOpenDocuments() {
   const found = new Set(openDocuments.values());
   for (const { openDocument } of shownDocuments) found.add(openDocument);
-  return Array.from(found).filter((openDocument) => !id || openDocument.get().id === id);
+  return Array.from(found);
 }
 
 export function announceDocumentChange(document: Document) {
-  for (const openDocument of findOpenDocuments(document.id)) receiveChange(openDocument, document);
+  for (const openDocument of findOpenDocuments()) {
+    if (openDocument.get().id === document.id) receiveChange(openDocument, document);
+  }
 }
 
 export async function refreshOpenDocuments() {
@@ -128,9 +130,7 @@ export async function loadDocument(id: string) {
 }
 
 export async function saveDocuments() {
-  const unsaved = Array.from(openDocuments.values()).filter(
-    ({ saveStatus }) => saveStatus.get() !== "saved",
-  );
+  const unsaved = findOpenDocuments().filter(({ saveStatus }) => saveStatus.get() !== "saved");
   await Promise.all(unsaved.map((document) => document.save()));
   if (unsaved.some(({ saveStatus }) => saveStatus.get() === "failed")) {
     throw new Error("Some documents couldn’t be saved");
