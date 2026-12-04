@@ -1,8 +1,8 @@
 import { CommandList } from "@jaquelene/ui/command-list";
 import { useState } from "react";
 import type { LibraryDocumentSummary } from "#bridge/documents.ts";
+import { search } from "#bridge/search.ts";
 import { toDocumentCommand } from "#renderer/documents/document-command.tsx";
-import { search } from "#renderer/search.ts";
 
 interface Props {
   documents: readonly LibraryDocumentSummary[];

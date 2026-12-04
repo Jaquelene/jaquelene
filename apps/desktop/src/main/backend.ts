@@ -12,6 +12,7 @@ import { layerAssetProtocol } from "#main/assets/asset-protocol.ts";
 import { findAssetUsage } from "#main/assets/asset-usage.ts";
 import { Assets } from "#main/assets/assets.ts";
 import { copyAsset, saveAsset } from "#main/assets/export-assets.ts";
+import { watchImagePage } from "#main/assets/image-page.ts";
 import { importAssets } from "#main/assets/import-assets.ts";
 import { makeAssistantBriefs } from "#main/assistant/assistant-briefs.ts";
 import { AssistantStore } from "#main/assistant/assistant-store.ts";
@@ -102,6 +103,13 @@ const layerHandlers = BackendRpcs.toLayer(
       SaveAsset: (asset) => Effect.provideService(saveAsset(asset), Assets, assets),
       CopyAsset: ({ id }) => Effect.provideService(copyAsset(id), Assets, assets),
       GetAssetUsage: () => Effect.provideService(findAssetUsage, SqlClient.SqlClient, sql),
+      WatchImagePage: ({ query, limit }) =>
+        watchImagePage(
+          assets.changes,
+          Effect.provideService(findAssetUsage, SqlClient.SqlClient, sql),
+          query,
+          limit,
+        ),
       RenameAsset: ({ id, name }) => assets.rename(id, name),
       DeleteAssets: ({ assetIds }) =>
         Effect.andThen(campaignStore.removeCovers(assetIds), assets.delete(assetIds)),

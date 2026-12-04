@@ -17,9 +17,9 @@ import {
   insertMarkup,
   type Trigger,
 } from "@jaquelene/markdown/editor";
+import { search } from "#bridge/search.ts";
 import { documentLinkOpener } from "#renderer/editor/openers.ts";
 import { TriggerMenu } from "#renderer/editor/trigger-menu.tsx";
-import { search } from "#renderer/search.ts";
 
 interface SlashCommand {
   label: string;

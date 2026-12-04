@@ -1,8 +1,9 @@
 import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
+import { getImageName } from "#bridge/assets.ts";
 import { imageLabel } from "#bridge/chats.ts";
-import { assets, assetUrl, getImageName } from "#renderer/assets/assets.ts";
+import { assets, assetUrl } from "#renderer/assets/assets.ts";
 import { imageViewer } from "#renderer/assets/image-viewer.tsx";
 import { useStore } from "#renderer/store.ts";
 

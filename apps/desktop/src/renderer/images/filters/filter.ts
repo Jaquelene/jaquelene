@@ -1,15 +1,4 @@
-import type { FacetKey } from "#renderer/images/filters/facets.ts";
-
-export type Join = "and" | "or";
-
-export interface Rule {
-  facet: FacetKey;
-  values: readonly string[];
-  negated: boolean;
-  join: Join;
-}
-
-export type Filter = readonly Rule[];
+import type { FacetKey, Filter, Join, Rule } from "#bridge/image-query.ts";
 
 export interface FilterEditor {
   filter: Filter;

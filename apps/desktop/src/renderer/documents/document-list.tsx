@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
+import { compareText } from "#bridge/compare-text.ts";
 import { getDocumentName } from "#bridge/documents.ts";
-import { compareText } from "#renderer/compare-text.ts";
 import { deleteDocumentsPrompt } from "#renderer/documents/delete-documents-dialog.tsx";
 import { documentLink, documents } from "#renderer/documents/documents.ts";
 import { FolderDialog } from "#renderer/documents/folder-dialog.tsx";

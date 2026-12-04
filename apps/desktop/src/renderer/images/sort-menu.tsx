@@ -4,15 +4,8 @@ import ArrowUp02Icon from "@hugeicons-pro/core-stroke-rounded/ArrowUp02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { Menu } from "@jaquelene/ui/menu";
-import {
-  imageSorting,
-  opposite,
-  type SortDirection,
-  sortedBy,
-  type SortFieldId,
-  sortFieldIds,
-  sortFields,
-} from "#renderer/images/sorting.ts";
+import { type SortDirection, type SortFieldId, sortFieldIds } from "#bridge/image-query.ts";
+import { imageSorting, opposite, sortedBy, sortFields } from "#renderer/images/sorting.ts";
 import { menuTick } from "#renderer/menu-tick.tsx";
 import { usePreference } from "#renderer/preferences/preference.ts";
 

@@ -1,10 +1,11 @@
 import FolderOpenIcon from "@hugeicons-pro/core-stroke-rounded/FolderOpenIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { insertEmbeds, type Trigger } from "@jaquelene/markdown/editor";
-import { assets, assetUrl, getImageName, importImages } from "#renderer/assets/assets.ts";
+import { getImageName } from "#bridge/assets.ts";
+import { search } from "#bridge/search.ts";
+import { assets, assetUrl, importImages } from "#renderer/assets/assets.ts";
 import { toImageLink } from "#renderer/editor/image-embeds.tsx";
 import { type Choice, TriggerMenu } from "#renderer/editor/trigger-menu.tsx";
-import { search } from "#renderer/search.ts";
 import { useStore } from "#renderer/store.ts";
 
 const thumbnailSize = 20;

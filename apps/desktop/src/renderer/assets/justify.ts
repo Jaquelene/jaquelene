@@ -5,6 +5,13 @@ export interface Box {
   height: number;
 }
 
+export interface Row {
+  start: number;
+  end: number;
+  top: number;
+  height: number;
+}
+
 interface JustifyOptions {
   width: number;
   targetHeight: number;
@@ -16,7 +23,8 @@ interface JustifyOptions {
 export function justify(aspects: readonly number[], options: JustifyOptions) {
   const { width, targetHeight, maxHeight, gap, rowGap } = options;
   const boxes: Box[] = [];
-  if (width <= 0) return { boxes, height: 0 };
+  const rows: Row[] = [];
+  if (width <= 0) return { boxes, rows, height: 0 };
   let top = 0;
   let rowStart = 0;
 
@@ -27,6 +35,7 @@ export function justify(aspects: readonly number[], options: JustifyOptions) {
       boxes.push({ left, top, width: boxWidth, height });
       left += boxWidth + gap;
     }
+    rows.push({ start: rowStart, end, top, height });
     top += height + rowGap;
     rowStart = end;
   }
@@ -57,7 +66,7 @@ export function justify(aspects: readonly number[], options: JustifyOptions) {
   }
   if (rowStart < aspects.length) placeRow(aspects.length, targetHeight);
 
-  return { boxes, height: Math.max(0, top - rowGap) };
+  return { boxes, rows, height: Math.max(0, top - rowGap) };
 }
 
 const horizontalSteps: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
