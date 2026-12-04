@@ -19,7 +19,7 @@ export class CampaignRpcs extends RpcGroup.make(
   Rpc.make("SetCampaignCover", {
     payload: { chatId: Schema.String, assetId: Schema.NullOr(Schema.String) },
   }),
-  Rpc.make("GetCampaignSetups", { success: Schema.Array(CampaignSetup) }),
+  Rpc.make("WatchCampaignSetups", { success: Schema.Array(CampaignSetup), stream: true }),
   Rpc.make("StartCampaign", {
     payload: { ...CampaignSetup.fields, title: Schema.NonEmptyString },
     success: Chat,
