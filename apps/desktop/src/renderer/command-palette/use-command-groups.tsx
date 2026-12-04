@@ -6,7 +6,7 @@ import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Ico
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { CommandGroup } from "@jaquelene/ui/command-list";
 import { useNavigate } from "@tanstack/react-router";
-import { agentChatLink, agentChats } from "#renderer/agent/agent-chats.ts";
+import { assistantChatLink, assistantChats } from "#renderer/assistant/assistant-chats.ts";
 import { campaignLink, campaigns } from "#renderer/campaigns/campaigns.ts";
 import type { CommandPaletteMode } from "#renderer/command-palette/command-palette-state.ts";
 import { toDocumentCommand } from "#renderer/documents/document-command.tsx";
@@ -35,11 +35,11 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
     icon: <HugeiconsIcon icon={CompassIcon} />,
     run: () => void navigate(campaignLink(campaign.id)),
   }));
-  const agentChatCommands = (useStore(agentChats) ?? []).map((chat) => ({
+  const assistantChatCommands = (useStore(assistantChats) ?? []).map((chat) => ({
     id: chat.id,
     label: chat.title,
     icon: <HugeiconsIcon icon={Navigation03Icon} />,
-    run: () => void navigate(agentChatLink(chat.id)),
+    run: () => void navigate(assistantChatLink(chat.id)),
   }));
   const actions = [
     {
@@ -55,10 +55,10 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
       run: () => void openNewDocument(),
     },
     {
-      id: "new-agent-chat",
-      label: "New agent chat",
+      id: "new-assistant-chat",
+      label: "New assistant chat",
       icon: <HugeiconsIcon icon={PencilEdit02Icon} />,
-      run: () => void navigate({ to: "/agent/new" }),
+      run: () => void navigate({ to: "/assistant/new" }),
     },
   ];
   const settings = settingsSections.flatMap(({ pages }) =>
@@ -83,7 +83,7 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
   return withItems([
     { label: "Documents", items: search(documentCommands, query) },
     { label: "Campaigns", items: search(campaignCommands, query) },
-    { label: "Agent chats", items: search(agentChatCommands, query) },
+    { label: "Assistant chats", items: search(assistantChatCommands, query) },
     { label: "Actions", items: search(actions, query) },
     { label: "Settings", items: search(settings, query) },
   ]);

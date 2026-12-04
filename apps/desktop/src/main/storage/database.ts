@@ -427,6 +427,11 @@ const migrations = Migrator.fromRecord({
       WHERE steps LIKE '%"campaignId"%'
     `;
   }),
+  "0022_assistant": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE agent_attachments RENAME TO assistant_attachments`;
+    yield* sql`UPDATE chats SET kind = 'assistant' WHERE kind = 'agent'`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

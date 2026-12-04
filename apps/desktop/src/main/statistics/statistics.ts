@@ -172,7 +172,7 @@ export class Statistics extends Context.Service<
         loadStatistics(
           Effect.all({
             campaigns: loadKind("campaign", counts.campaign),
-            agent: loadKind("agent", counts.agent),
+            assistantChats: loadKind("assistant", counts.assistant),
             tools: findToolStatistics(undefined),
           }),
         );
@@ -197,9 +197,14 @@ export class Statistics extends Context.Service<
 
       const chatCounts = Stream.zipLatestWith(
         chats.changes("campaign"),
-        chats.changes("agent"),
-        (campaign, agent): ChatCounts => ({ campaign: campaign.length, agent: agent.length }),
-      ).pipe(Stream.changesWith((a, b) => a.campaign === b.campaign && a.agent === b.agent));
+        chats.changes("assistant"),
+        (campaign, assistant): ChatCounts => ({
+          campaign: campaign.length,
+          assistant: assistant.length,
+        }),
+      ).pipe(
+        Stream.changesWith((a, b) => a.campaign === b.campaign && a.assistant === b.assistant),
+      );
 
       return Statistics.of({
         recordOpen: (chatId) => record(chatId, "open"),

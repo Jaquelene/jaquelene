@@ -12,21 +12,25 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
-import { useAgentHost } from "#renderer/agent/agent-host.ts";
-import { AgentPanel } from "#renderer/agent/agent-panel.tsx";
-import { type Attachment, attachmentKey } from "#renderer/agent/attachment.ts";
-import { agentShortcut } from "#renderer/agent/use-agent-shortcut.ts";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
 import { LoadError } from "#renderer/app-shell/load-error.tsx";
+import { useAssistantHost } from "#renderer/assistant/assistant-host.ts";
+import { AssistantPanel } from "#renderer/assistant/assistant-panel.tsx";
+import { type Attachment, attachmentKey } from "#renderer/assistant/attachment.ts";
+import { assistantShortcut } from "#renderer/assistant/use-assistant-shortcut.ts";
 import type { Composer } from "#renderer/chats/composer/index.ts";
 import { createPreference, useLocalPreference } from "#renderer/preferences/preference.ts";
 import { SidePanelToggle } from "#renderer/side-panel/side-panel-toggle.tsx";
 import type { Store } from "#renderer/store.ts";
 
-const agentWidth = { min: 320, max: 640, default: 384 };
-const agentWidthProperty = "--agent-pane-width";
-const agentOpenPreference = createPreference("agent.pane", Schema.Boolean, false);
-const agentWidthPreference = createPreference("agent.paneWidth", Schema.Number, agentWidth.default);
+const assistantWidth = { min: 320, max: 640, default: 384 };
+const assistantWidthProperty = "--assistant-pane-width";
+const assistantOpenPreference = createPreference("assistant.pane", Schema.Boolean, false);
+const assistantWidthPreference = createPreference(
+  "assistant.paneWidth",
+  Schema.Number,
+  assistantWidth.default,
+);
 const motion = "duration-200 ease-out in-data-resizing:transition-none";
 
 interface Sizes {
@@ -53,27 +57,27 @@ export function SidePanelLayout({
   children,
 }: Props) {
   const detailsId = useId();
-  const agentId = useId();
+  const assistantId = useId();
   const page = useRef<HTMLDivElement>(null);
   const contentSpace = useRef<HTMLDivElement>(null);
   const detailsSpace = useRef<HTMLDivElement>(null);
   const composer = useRef<Composer.Handle>(null);
   const [sizes, setSizes] = useState<Sizes>();
-  const [width, setWidth] = useLocalPreference(agentWidthPreference);
-  const [focusesAgent, setFocusesAgent] = useState(false);
+  const [width, setWidth] = useLocalPreference(assistantWidthPreference);
+  const [focusesAssistant, setFocusesAssistant] = useState(false);
 
-  const [isAgentOpen, setAgentOpen] = useLocalPreference(agentOpenPreference);
+  const [isAssistantOpen, setAssistantOpen] = useLocalPreference(assistantOpenPreference);
   const detailsDocks =
     sizes !== undefined &&
-    sizes.available - (isAgentOpen ? width : 0) >= sizes.content + sizes.details;
+    sizes.available - (isAssistantOpen ? width : 0) >= sizes.content + sizes.details;
   const [isDetailsPinned, setDetailsPinned] = useLocalPreference(openPreference);
   const [isDetailsFloating, setDetailsFloating] = useState(false);
   const isDetailsOpen = detailsDocks ? isDetailsPinned : isDetailsFloating;
   const setDetailsOpen = detailsDocks ? setDetailsPinned : setDetailsFloating;
   const detailsInsets = detailsDocks && isDetailsOpen;
 
-  const [hasOpenedAgent, setHasOpenedAgent] = useState(isAgentOpen);
-  if (isAgentOpen && !hasOpenedAgent) setHasOpenedAgent(true);
+  const [hasOpenedAssistant, setHasOpenedAssistant] = useState(isAssistantOpen);
+  if (isAssistantOpen && !hasOpenedAssistant) setHasOpenedAssistant(true);
 
   useLayoutEffect(() => {
     const { current: available } = page;
@@ -101,23 +105,23 @@ export function SidePanelLayout({
     return () => observer.disconnect();
   }, []);
 
-  function toggleAgent() {
-    if (isAgentOpen) return setAgentOpen(false);
+  function toggleAssistant() {
+    if (isAssistantOpen) return setAssistantOpen(false);
     flushSync(() => {
-      setAgentOpen(true);
-      setFocusesAgent(true);
+      setAssistantOpen(true);
+      setFocusesAssistant(true);
     });
     composer.current?.focus();
   }
 
-  useAgentHost(toggleAgent);
+  useAssistantHost(toggleAssistant);
 
-  const agentKey = attachmentKey(attachment.target);
-  const agentInset = isAgentOpen ? `var(${agentWidthProperty})` : "0px";
+  const assistantKey = attachmentKey(attachment.target);
+  const assistantInset = isAssistantOpen ? `var(${assistantWidthProperty})` : "0px";
   const style: CSSProperties & Record<`--${string}`, string> = {
-    [agentWidthProperty]: `${width}px`,
-    "--agent-inset": agentInset,
-    "--side-panels-inset": `calc(${agentInset} + ${detailsInsets ? "var(--spacing-side-panel-inset)" : "0px"})`,
+    [assistantWidthProperty]: `${width}px`,
+    "--assistant-inset": assistantInset,
+    "--side-panels-inset": `calc(${assistantInset} + ${detailsInsets ? "var(--spacing-side-panel-inset)" : "0px"})`,
   };
 
   return (
@@ -136,52 +140,52 @@ export function SidePanelLayout({
               onClick={() => setDetailsOpen(!isDetailsOpen)}
             />
             <SidePanelToggle
-              label="Agent"
+              label="Assistant"
               icon={Navigation03Icon}
-              shortcut={agentShortcut}
-              aria-controls={agentId}
-              aria-expanded={isAgentOpen}
-              onClick={toggleAgent}
+              shortcut={assistantShortcut}
+              aria-controls={assistantId}
+              aria-expanded={isAssistantOpen}
+              onClick={toggleAssistant}
             />
           </HeaderActions>
           <aside
             id={detailsId}
             aria-label={label}
             inert={!isDetailsOpen}
-            className={`pointer-events-none absolute top-3 right-[calc(var(--agent-inset)+var(--spacing)*3)] z-10 grid w-side-panel gap-2 transition-[right,translate] ${motion} [&_button]:pointer-events-auto ${isDetailsOpen ? "" : "translate-x-side-panel-inset"}`}
+            className={`pointer-events-none absolute top-3 right-[calc(var(--assistant-inset)+var(--spacing)*3)] z-10 grid w-side-panel gap-2 transition-[right,translate] ${motion} [&_button]:pointer-events-auto ${isDetailsOpen ? "" : "translate-x-side-panel-inset"}`}
           >
             {details}
           </aside>
           <aside
-            id={agentId}
-            aria-label="Agent"
-            inert={!isAgentOpen}
-            className={`absolute inset-y-0 right-0 z-20 flex w-(--agent-pane-width) max-w-full flex-col transition-transform ${motion} ${isAgentOpen ? "" : "translate-x-full"} border-l border-line bg-(--current-surface)`}
+            id={assistantId}
+            aria-label="Assistant"
+            inert={!isAssistantOpen}
+            className={`absolute inset-y-0 right-0 z-20 flex w-(--assistant-pane-width) max-w-full flex-col transition-transform ${motion} ${isAssistantOpen ? "" : "translate-x-full"} border-l border-line bg-(--current-surface)`}
           >
-            {hasOpenedAgent && (
+            {hasOpenedAssistant && (
               <CatchBoundary
-                getResetKey={() => agentKey}
+                getResetKey={() => assistantKey}
                 errorComponent={({ error, reset }) => (
-                  <LoadError label="Couldn’t open the agent" error={error} onRetry={reset} />
+                  <LoadError label="Couldn’t open the assistant" error={error} onRetry={reset} />
                 )}
               >
-                <AgentPanel
-                  key={agentKey}
+                <AssistantPanel
+                  key={assistantKey}
                   composer={composer}
                   attachment={attachment}
-                  autoFocus={focusesAgent}
+                  autoFocus={focusesAssistant}
                 />
               </CatchBoundary>
             )}
             <ResizeHandle
-              label="Resize agent"
+              label="Resize assistant"
               edge="left"
               target={page}
-              property={agentWidthProperty}
+              property={assistantWidthProperty}
               value={width}
-              min={agentWidth.min}
-              max={agentWidth.max}
-              defaultValue={agentWidth.default}
+              min={assistantWidth.min}
+              max={assistantWidth.max}
+              defaultValue={assistantWidth.default}
               onChange={setWidth}
             />
           </aside>

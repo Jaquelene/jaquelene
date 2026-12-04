@@ -6,9 +6,13 @@ import {
   accessLevelDescriptions,
   accessLevelLabels,
   loadAccessLevel,
-} from "#renderer/agent/access-level.ts";
-import { agentFont, agentShowThinking, agentTextSize } from "#renderer/agent/agent-display.ts";
-import { AgentPreview } from "#renderer/agent/agent-preview.tsx";
+} from "#renderer/assistant/access-level.ts";
+import {
+  assistantFont,
+  assistantShowThinking,
+  assistantTextSize,
+} from "#renderer/assistant/assistant-display.ts";
+import { AssistantPreview } from "#renderer/assistant/assistant-preview.tsx";
 import {
   ChatFont,
   chatFontLabels,
@@ -20,14 +24,14 @@ import { PreferenceSelectItem } from "#renderer/preferences/preference-select-it
 import { providers } from "#renderer/providers/providers.ts";
 import { useStore } from "#renderer/store.ts";
 
-export const Route = createFileRoute("/settings/agent")({
-  staticData: { title: "Agent" },
+export const Route = createFileRoute("/settings/assistant")({
+  staticData: { title: "Assistant" },
   preload: false,
   loader: () => Promise.all([providers.load(), loadAccessLevel()]),
-  component: Agent,
+  component: Assistant,
 });
 
-function Agent() {
+function Assistant() {
   return (
     <Item.Sections>
       <Item.Group>
@@ -38,27 +42,27 @@ function Agent() {
           options={AccessLevel.literals}
           getLabel={(level) => accessLevelLabels[level]}
         />
-        <ShowThinkingItem preference={agentShowThinking} />
+        <ShowThinkingItem preference={assistantShowThinking} />
       </Item.Group>
       <Item.Section>
         <Item.SectionTitle>Text</Item.SectionTitle>
         <Item.Group>
           <PreferenceSelectItem
-            preference={agentFont}
+            preference={assistantFont}
             label="Font"
             description="Choose the typeface for messages and the composer"
             options={ChatFont.literals}
             getLabel={(font) => chatFontLabels[font]}
           />
           <PreferenceSelectItem
-            preference={agentTextSize}
+            preference={assistantTextSize}
             label="Text size"
             description="Adjust the size of messages and the composer"
             options={ChatTextSize.literals}
             getLabel={(size) => chatTextSizeLabels[size]}
           />
         </Item.Group>
-        <AgentPreview />
+        <AssistantPreview />
       </Item.Section>
     </Item.Sections>
   );

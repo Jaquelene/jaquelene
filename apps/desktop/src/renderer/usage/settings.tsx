@@ -19,7 +19,7 @@ const rangeLabels: Record<UsageRange, string> = {
 const sourceLabels: Record<UsageSource, string> = {
   all: "All chats",
   campaign: "Campaigns",
-  agent: "Agent",
+  assistant: "Assistant",
 };
 
 export function UsageSettings() {

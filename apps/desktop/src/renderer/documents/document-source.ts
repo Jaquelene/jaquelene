@@ -1,5 +1,5 @@
 import { createContext } from "react";
-import type { AgentAttachment } from "#bridge/agent.ts";
+import type { AssistantAttachment } from "#bridge/assistant.ts";
 import type { Document, DocumentSummary } from "#bridge/documents.ts";
 import type { LiveValue } from "#renderer/backend/live-value.ts";
 import { librarySource } from "#renderer/documents/documents.ts";
@@ -10,7 +10,7 @@ export interface DocumentSource {
   readonly summaries: LiveValue<readonly DocumentSummary[]>;
   readonly get: (id: string, signal?: AbortSignal) => Promise<Document | null>;
   readonly save: (document: Document) => Promise<void>;
-  readonly attachmentOf: (id: string) => AgentAttachment;
+  readonly attachmentOf: (id: string) => AssistantAttachment;
 }
 
 export const DocumentSourceContext = createContext<DocumentSource>(librarySource);
