@@ -38,7 +38,7 @@ export function ScenarioListPage() {
                   {...scenarioLink(scenario.id)}
                   className="flex min-w-0 flex-1 items-center gap-3"
                 >
-                  <ScenarioCover assetId={scenario.coverId ?? undefined} size="small" />
+                  <ScenarioCover assetId={scenario.coverId} size="small" />
                   <span className="grid min-w-0 gap-0.5">
                     <span className="truncate">{getScenarioTitle(scenario)}</span>
                     {scenario.description.trim() !== "" && (

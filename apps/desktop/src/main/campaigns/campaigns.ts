@@ -10,6 +10,7 @@ import { ChatStore } from "#main/chats/chat-store.ts";
 import { Chats } from "#main/chats/chats.ts";
 import { createMessage } from "#main/chats/create-message.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
+import { idSetChanges } from "#main/id-set-changes.ts";
 import { ScenarioStore } from "#main/scenarios/scenario-store.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
@@ -38,7 +39,7 @@ export class Campaigns extends Context.Service<
         id === null ? Effect.succeed(null) : documentStore.get(id);
 
       return Campaigns.of({
-        covers: Stream.merge(scenarioStore.changes, chats.changes("campaign")).pipe(
+        covers: Stream.merge(scenarioStore.changes, idSetChanges(chats.changes("campaign"))).pipe(
           Stream.mapEffect(() => campaignStore.covers),
           Stream.changes,
         ),

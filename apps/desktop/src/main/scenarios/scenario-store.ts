@@ -3,15 +3,9 @@ import { SqlClient, type SqlError } from "effect/sql";
 import { getScenarioTitle, Scenario } from "#bridge/scenarios.ts";
 import { Assets } from "#main/assets/assets.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
+import { idSetChanges } from "#main/id-set-changes.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
-
-function idSetChanges(changes: Stream.Stream<ReadonlyArray<{ readonly id: string }>>) {
-  return changes.pipe(
-    Stream.map((items) => items.map(({ id }) => id).sort()),
-    Stream.changes,
-  );
-}
 
 export class ScenarioStore extends Context.Service<
   ScenarioStore,

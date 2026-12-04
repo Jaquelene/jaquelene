@@ -9,7 +9,7 @@ const sizes = {
 };
 
 interface Props {
-  assetId: string | undefined;
+  assetId?: string | null;
   size: keyof typeof sizes;
 }
 
