@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Stream, SubscriptionRef } from "effect";
 import { SqlClient } from "effect/sql";
 import { CompactionRecord } from "#bridge/compaction.ts";
-import { withThread } from "#main/chats/chat-store.ts";
+import { ChatStore, withThread } from "#main/chats/chat-store.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
@@ -25,6 +25,7 @@ export class CompactionStore extends Context.Service<
   static readonly layer = Layer.effect(CompactionStore)(
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
+      const chatStore = yield* ChatStore;
       const changeCount = yield* SubscriptionRef.make(0);
 
       const write = (statement: Effect.Effect<unknown, { readonly _tag: string }>) =>
@@ -47,11 +48,11 @@ export class CompactionStore extends Context.Service<
       const decodeCompactions = decodeRows(CompactionRecord);
       const findCompactions = (chatId: string) =>
         sql`
+          ${withThread(sql, chatId)}
           SELECT compactions.*
-          FROM compactions
-          JOIN messages ON messages.id = compactions.through_id
-          WHERE messages.chat_id = ${chatId}
-          ORDER BY compactions.created_at DESC
+          FROM thread
+          JOIN compactions ON compactions.through_id = thread.id
+          ORDER BY thread.depth
         `.pipe(decodeCompactions);
 
       return CompactionStore.of({
@@ -61,9 +62,10 @@ export class CompactionStore extends Context.Service<
             runQuery,
           ),
         changes: (chatId) =>
-          SubscriptionRef.changes(changeCount).pipe(
-            Stream.mapEffect(() => runQuery(findCompactions(chatId))),
-          ),
+          Stream.zipLatest(
+            SubscriptionRef.changes(changeCount),
+            chatStore.threadChanges(chatId),
+          ).pipe(Stream.mapEffect(() => runQuery(findCompactions(chatId)))),
         save: (record) => write(sql`INSERT OR REPLACE INTO compactions ${sql.insert(record)}`),
         rewrite: (throughId, summary) =>
           write(sql`UPDATE compactions SET summary = ${summary} WHERE through_id = ${throughId}`),

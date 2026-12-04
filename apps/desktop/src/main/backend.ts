@@ -76,6 +76,7 @@ const layerHandlers = BackendRpcs.toLayer(
     const openRouter = yield* OpenRouter;
     const chatProviders = yield* ChatProviders;
     const chats = yield* Chats;
+    const chatStore = yield* ChatStore;
     const compactionSettings = yield* CompactionSettingsStore;
     const compactionStore = yield* CompactionStore;
     const compactor = yield* Compactor;
@@ -119,6 +120,8 @@ const layerHandlers = BackendRpcs.toLayer(
       WatchChats: ({ kind }) => chats.changes(kind),
       WatchReplyingChats: () => chats.replying,
       WatchChat: ({ chatId }) => chats.watch(chatId),
+      LoadOlderMessages: ({ chatId, beforeId }) => chats.loadOlder(chatId, beforeId),
+      WatchChatKnowledge: ({ chatId }) => chatStore.knowledge(chatId),
       SendMessage: ({ chatId, ...message }) => chats.send(chatId, message),
       EditMessage: ({ chatId, messageId, text }) => chats.edit(chatId, messageId, text),
       DeleteMessages: ({ chatId, firstId, lastId }) =>
@@ -212,12 +215,12 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
     AssistantStore.layer,
     Assets.layer,
     CampaignStore.layer,
-    ChatStore.layer,
     CompactionSettingsStore.layer,
     CompactionStore.layer,
     RecallSettingsStore.layer,
     DocumentStore.layer,
   ]),
+  Layer.provide(ChatStore.layer),
   Layer.provide([OpenRouter.layer, UsageStore.layer]),
   Layer.provide(layerDatabase),
   Layer.provide([FetchHttpClient.layer, layerChildProcesses]),

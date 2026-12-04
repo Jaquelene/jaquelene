@@ -9,9 +9,10 @@ import { CampaignDetails } from "#renderer/campaigns/campaign-details.tsx";
 import { useCampaignDisplay } from "#renderer/campaigns/campaign-display.ts";
 import { deleteCampaignsPrompt } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
 import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
+import type { LiveChatKnowledge } from "#renderer/chats/chat-knowledge.ts";
 import { ChatScrollArea } from "#renderer/chats/chat-scroll-area.tsx";
 import type { ChatUsage } from "#renderer/chats/chat-usage.ts";
-import { liveChat, type OpenChat } from "#renderer/chats/chats.ts";
+import { liveChat, loadOlderMessages, type OpenChat } from "#renderer/chats/chats.ts";
 import type { Composer } from "#renderer/chats/composer/index.ts";
 import { DeleteMessagesDialog } from "#renderer/chats/delete-messages-dialog.tsx";
 import type { Draft } from "#renderer/chats/drafts.ts";
@@ -32,14 +33,15 @@ const panelPreference = createPreference("campaign.panel", Schema.Boolean, true)
 
 interface Props {
   loadedChat: OpenChat;
+  knowledge: LiveChatKnowledge;
   draft: Draft;
   usage: ChatUsage;
   statistics: LiveChatStatistics;
 }
 
-export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
+export function CampaignPage({ loadedChat, knowledge, draft, usage, statistics }: Props) {
   const chatId = loadedChat.chat.id;
-  const { chat, messages, pendingKnowledge } = useStore(liveChat(chatId)) ?? loadedChat;
+  const { chat, messages, hasOlder } = useStore(liveChat(chatId)) ?? loadedChat;
   const attachment = useMemo(
     () => ({ target: { _tag: "Campaign", id: chatId } as const, name: chat.title }),
     [chatId, chat.title],
@@ -81,7 +83,7 @@ export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
       return false;
     };
 
-    if (index === 0) {
+    if (index === 0 && !hasOlder) {
       deleteCampaignsPrompt.open([{ id: chatId, name: chat.title }], focusComposer);
     } else {
       const items = messages
@@ -158,7 +160,7 @@ export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
             <CampaignDetails
               campaignId={chatId}
               messages={messages}
-              pendingKnowledge={pendingKnowledge}
+              knowledge={knowledge}
               usage={usage}
               statistics={statistics}
               contextLimit={modelSelection.selected?.model.contextLength ?? undefined}
@@ -176,6 +178,7 @@ export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
                 messages={messages}
                 isReplying={isReplying}
                 renderMessage={renderMessage}
+                onReachStart={() => loadOlderMessages(chatId)}
               />
             </ChatScrollArea>
           )}

@@ -9,7 +9,7 @@ import { type Attachment, attachmentKey } from "#renderer/assistant/attachment.t
 import { callBackend } from "#renderer/backend/client.ts";
 import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
 import { ChatScrollArea } from "#renderer/chats/chat-scroll-area.tsx";
-import { liveChat, type OpenChat } from "#renderer/chats/chats.ts";
+import { liveChat, loadOlderMessages, type OpenChat } from "#renderer/chats/chats.ts";
 import { Composer } from "#renderer/chats/composer/index.ts";
 import { type Draft, loadDraft } from "#renderer/chats/drafts.ts";
 import { MessageComposer } from "#renderer/chats/message-composer/index.ts";
@@ -88,6 +88,7 @@ export function AssistantConversation({
           messages={messages}
           isReplying={isReplying}
           renderMessage={renderMessage}
+          onReachStart={chatId ? () => loadOlderMessages(chatId) : undefined}
         />
       </ChatScrollArea>
     </ChatDisplayScope>
