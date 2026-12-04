@@ -14,7 +14,7 @@ import { DocumentLinkMenu } from "#renderer/documents/document-link-menu.tsx";
 import { renderDocumentChip, useFollowDocumentLink } from "#renderer/documents/document-link.tsx";
 import { DocumentSourceContext } from "#renderer/documents/document-source.ts";
 import {
-  documentSourceKey,
+  librarySource,
   onDocumentChange,
   type OpenDocument,
 } from "#renderer/documents/documents.ts";
@@ -66,8 +66,8 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
 
   useEffect(
     () =>
-      onDocumentChange(({ campaignId, document }) => {
-        if (openDocument.source.key !== documentSourceKey(campaignId)) return;
+      onDocumentChange((document) => {
+        if (openDocument.source !== librarySource) return;
         if (document.id !== openDocument.get().id) return;
         openDocument.set(document);
         editor.current?.setText(document.text);

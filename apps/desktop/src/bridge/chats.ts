@@ -15,6 +15,17 @@ export const Chat = Schema.Struct({
 });
 export type Chat = typeof Chat.Type;
 
+export const KnowledgeRole = Schema.Literals(["world", "pc"]);
+export type KnowledgeRole = typeof KnowledgeRole.Type;
+
+export const KnowledgeSnapshot = Schema.Struct({
+  documentId: Schema.String,
+  role: Schema.NullOr(KnowledgeRole),
+  name: Schema.String,
+  text: Schema.String,
+});
+export type KnowledgeSnapshot = typeof KnowledgeSnapshot.Type;
+
 export const ChatMessage = Schema.Struct({
   id: Schema.String,
   versionIds: Schema.Array(Schema.String),
@@ -23,6 +34,7 @@ export const ChatMessage = Schema.Struct({
   steps: Schema.Array(ReplyStep),
   text: Schema.String,
   imageIds: Schema.Array(Schema.String),
+  knowledge: Schema.Array(KnowledgeSnapshot),
   error: Schema.NullOr(Schema.String),
   createdAt: Schema.Number,
   endedAt: Schema.NullOr(Schema.Number),
@@ -31,7 +43,11 @@ export const ChatMessage = Schema.Struct({
 export type ChatMessage = typeof ChatMessage.Type;
 
 export const ChatEvent = Schema.Union([
-  Schema.TaggedStruct("Opened", { chat: Chat, messages: Schema.Array(ChatMessage) }),
+  Schema.TaggedStruct("Opened", {
+    chat: Chat,
+    messages: Schema.Array(ChatMessage),
+    pendingKnowledge: Schema.Array(KnowledgeSnapshot),
+  }),
   Schema.TaggedStruct("MessageChanged", { message: ChatMessage }),
 ]);
 export type ChatEvent = typeof ChatEvent.Type;

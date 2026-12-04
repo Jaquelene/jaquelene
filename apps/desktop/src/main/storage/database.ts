@@ -390,7 +390,44 @@ const migrations = Migrator.fromRecord({
       WHERE json_extract(attachment, '$._tag') = 'CampaignDocument'
     `;
   }),
-  "0021_message_images": Effect.gen(function* () {
+  "0021_knowledge_snapshots": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE message_knowledge (
+        chat_id TEXT NOT NULL REFERENCES chats (id) ON DELETE CASCADE,
+        message_id TEXT REFERENCES messages (id) ON DELETE CASCADE,
+        position INTEGER NOT NULL,
+        document_id TEXT NOT NULL,
+        role TEXT,
+        name TEXT NOT NULL,
+        text TEXT NOT NULL
+      )
+    `;
+    yield* sql`CREATE INDEX message_knowledge_message_id ON message_knowledge (message_id)`;
+    yield* sql`CREATE INDEX message_knowledge_chat_id ON message_knowledge (chat_id)`;
+    yield* sql`
+      INSERT INTO message_knowledge (chat_id, message_id, position, document_id, role, name, text)
+      SELECT chat_id, NULL, position, document_id, NULLIF(role, 'linked'), name, text
+      FROM campaign_knowledge
+    `;
+    yield* sql`DROP TABLE campaign_knowledge`;
+    yield* sql`
+      UPDATE OR IGNORE agent_attachments
+      SET attachment = json_object('_tag', 'Document', 'id', json_extract(attachment, '$.id'))
+      WHERE json_extract(attachment, '$._tag') = 'KnowledgeDocument'
+    `;
+    yield* sql`
+      DELETE FROM agent_attachments WHERE json_extract(attachment, '$._tag') = 'KnowledgeDocument'
+    `;
+    yield* sql`
+      UPDATE messages SET steps = (
+        SELECT json_group_array(json(json_remove(value, '$.campaignId')))
+        FROM json_each(messages.steps)
+      )
+      WHERE steps LIKE '%"campaignId"%'
+    `;
+  }),
+  "0022_message_images": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE messages ADD COLUMN image_ids TEXT NOT NULL DEFAULT '[]'`;
   }),

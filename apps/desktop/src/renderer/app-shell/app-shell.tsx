@@ -25,6 +25,7 @@ import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts"
 import { ImagePicker } from "#renderer/assets/image-picker.tsx";
 import { ImageViewer } from "#renderer/assets/image-viewer.tsx";
 import { DeleteCampaignsDialog } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
+import { KnowledgeDialog } from "#renderer/chats/knowledge-dialog.tsx";
 import { CommandPalette } from "#renderer/command-palette/command-palette.tsx";
 import { PaletteButton } from "#renderer/command-palette/palette-button.tsx";
 import { DeleteDocumentsDialog } from "#renderer/documents/delete-documents-dialog.tsx";
@@ -101,6 +102,7 @@ export function AppShell() {
       </Shell.Root>
       <CommandPalette />
       <DocumentDialog />
+      <KnowledgeDialog />
       <ImagePicker />
       <ImageViewer />
       <DeleteAgentChatsDialog />

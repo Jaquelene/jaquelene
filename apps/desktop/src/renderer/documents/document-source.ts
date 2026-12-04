@@ -11,7 +11,6 @@ export interface DocumentSource {
   readonly get: (id: string, signal?: AbortSignal) => Promise<Document | null>;
   readonly save: (document: Document) => Promise<void>;
   readonly attachmentOf: (id: string) => AgentAttachment;
-  readonly addFromLibrary?: (id: string) => Promise<void>;
 }
 
 export const DocumentSourceContext = createContext<DocumentSource>(librarySource);

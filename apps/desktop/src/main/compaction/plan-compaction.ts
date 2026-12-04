@@ -1,6 +1,6 @@
 import type { ChatMessage } from "#bridge/chats.ts";
 import type { CompactionThreshold, RecentLength } from "#bridge/compaction.ts";
-import { countTokens } from "#main/chats/count-tokens.ts";
+import { countMessageTokens } from "#main/chats/count-tokens.ts";
 
 const fallbackContextLength = 128_000;
 const minFoldShare = 0.1;
@@ -21,10 +21,6 @@ const recentTokens: Record<RecentLength, number> = {
   medium: 12_000,
   long: 24_000,
 };
-
-function countMessageTokens(messages: ReadonlyArray<ChatMessage>) {
-  return countTokens(...messages.map(({ text }) => text));
-}
 
 export interface Budget {
   readonly window: number;
@@ -58,7 +54,10 @@ export interface Plan {
 function findCut(messages: ReadonlyArray<ChatMessage>, keepTokens: number) {
   let start = messages.length;
   let kept = 0;
-  while (start > 1 && kept < keepTokens) kept += countTokens(messages[--start]?.text ?? "");
+  while (start > 1 && kept < keepTokens) {
+    start--;
+    kept += countMessageTokens(messages.slice(start, start + 1));
+  }
   const isPrompt = (index: number) => messages[index]?.role === "user";
   for (let index = start; index > 0; index--) if (isPrompt(index)) return index;
   for (let index = start + 1; index < messages.length; index++) if (isPrompt(index)) return index;
@@ -87,7 +86,7 @@ export function splitForSummary(messages: ReadonlyArray<ChatMessage>, maxTokens:
   const chunks: ChatMessage[][] = [];
   let size = Infinity;
   for (const message of messages) {
-    const tokens = countTokens(message.text);
+    const tokens = countMessageTokens([message]);
     const last = chunks.at(-1);
     if (last && size + tokens <= maxTokens) {
       last.push(message);

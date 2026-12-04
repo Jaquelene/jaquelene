@@ -1,6 +1,5 @@
 import { toasts } from "@jaquelene/ui/toast";
 import { linkOptions } from "@tanstack/react-router";
-import type { AppliedChange } from "#bridge/approvals.ts";
 import type { Document } from "#bridge/documents.ts";
 import { type AutosavedStore, createAutosavedStore } from "#renderer/autosave.ts";
 import { callBackend, readBackend } from "#renderer/backend/client.ts";
@@ -15,7 +14,7 @@ export interface OpenDocument extends AutosavedStore<Document> {
 export const documents = createLiveValue((backend) => backend.WatchDocuments());
 
 export const librarySource: DocumentSource = {
-  key: documentSourceKey(null),
+  key: "library",
   summaries: documents,
   get: (id, signal) => callBackend((backend) => backend.GetDocument({ id }), signal),
   save: (document) => callBackend((backend) => backend.SaveDocument(document)),
@@ -27,19 +26,15 @@ export function documentLink(documentId: string) {
 }
 
 const unsavedDocuments = new Set<OpenDocument>();
-const changeListeners = new Set<(change: AppliedChange) => void>();
+const changeListeners = new Set<(document: Document) => void>();
 
-export function documentSourceKey(campaignId: string | null) {
-  return campaignId === null ? "library" : `campaign:${campaignId}`;
-}
-
-export function onDocumentChange(listener: (change: AppliedChange) => void) {
+export function onDocumentChange(listener: (document: Document) => void) {
   changeListeners.add(listener);
   return () => void changeListeners.delete(listener);
 }
 
-export function announceDocumentChange(change: AppliedChange) {
-  for (const listener of changeListeners) listener(change);
+export function announceDocumentChange(document: Document) {
+  for (const listener of changeListeners) listener(document);
 }
 
 function createOpenDocument(

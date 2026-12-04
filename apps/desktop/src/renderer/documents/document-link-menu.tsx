@@ -2,7 +2,6 @@ import FilePlusIcon from "@hugeicons-pro/core-stroke-rounded/FilePlusIcon";
 import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { insertLink, type Trigger } from "@jaquelene/markdown/editor";
-import { toasts } from "@jaquelene/ui/toast";
 import { useContext, useState } from "react";
 import { defaultDocumentName, getDocumentName, getDocumentUrl } from "#bridge/documents.ts";
 import {
@@ -44,10 +43,7 @@ export function DocumentLinkMenu({ trigger }: { trigger: Trigger }) {
     id,
     label,
     icon: <HugeiconsIcon icon={FileTextIcon} />,
-    choose: () => {
-      trigger.replace(insertLink(label, getDocumentUrl(id)));
-      source.addFromLibrary?.(id).catch(() => toasts.add({ title: "Couldn’t add the document" }));
-    },
+    choose: () => trigger.replace(insertLink(label, getDocumentUrl(id))),
   }));
 
   const newDocument: Choice = {

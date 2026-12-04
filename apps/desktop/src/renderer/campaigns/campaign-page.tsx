@@ -8,7 +8,6 @@ import { CampaignComposer } from "#renderer/campaigns/campaign-composer.tsx";
 import { CampaignDetails } from "#renderer/campaigns/campaign-details.tsx";
 import { useCampaignDisplay } from "#renderer/campaigns/campaign-display.ts";
 import { deleteCampaignsPrompt } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
-import { createKnowledgeSource } from "#renderer/campaigns/knowledge-source.ts";
 import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
 import { ChatScrollArea } from "#renderer/chats/chat-scroll-area.tsx";
 import type { ChatUsage } from "#renderer/chats/chat-usage.ts";
@@ -20,7 +19,6 @@ import { MessageEditor } from "#renderer/chats/message-editor.tsx";
 import { Message } from "#renderer/chats/message/index.ts";
 import { Transcript } from "#renderer/chats/transcript.tsx";
 import { CompactionBar } from "#renderer/compaction/compaction-bar.tsx";
-import { DocumentSourceContext } from "#renderer/documents/document-source.ts";
 import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
@@ -40,8 +38,7 @@ interface Props {
 export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
   const chatId = loadedChat.chat.id;
   const [openChat] = useState(() => createOpenChat(chatId));
-  const [knowledgeSource] = useState(() => createKnowledgeSource(chatId));
-  const { chat, messages } = useStore(openChat) ?? loadedChat;
+  const { chat, messages, pendingKnowledge } = useStore(openChat) ?? loadedChat;
   const attachment = useMemo(
     () => ({ target: { _tag: "Campaign", id: chatId } as const, name: chat.title }),
     [chatId, chat.title],
@@ -148,7 +145,7 @@ export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
   );
 
   return (
-    <DocumentSourceContext value={knowledgeSource}>
+    <>
       <ChatDisplayScope display={display} className="h-full">
         <SidePanelLayout
           label="Campaign details"
@@ -158,8 +155,8 @@ export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
           details={
             <CampaignDetails
               campaignId={chatId}
-              knowledgeSource={knowledgeSource}
               messages={messages}
+              pendingKnowledge={pendingKnowledge}
               usage={usage}
               statistics={statistics}
               contextLimit={modelSelection.selected?.model.contextLength ?? undefined}
@@ -183,6 +180,6 @@ export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
         </SidePanelLayout>
       </ChatDisplayScope>
       <DeleteMessagesDialog chatId={chatId} deletePrompt={deletePrompt} />
-    </DocumentSourceContext>
+    </>
   );
 }

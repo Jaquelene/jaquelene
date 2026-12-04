@@ -1,5 +1,6 @@
 import { getAssetLink } from "#bridge/assets.ts";
 import type { ChatContext } from "#main/chats/chat-contexts.ts";
+import { formatKnowledge } from "#main/chats/message-knowledge.ts";
 import type { CompactedHistory } from "#main/compaction/compactor.ts";
 import type { RequestMessage } from "#main/providers/chat-provider.ts";
 
@@ -23,16 +24,27 @@ export function buildRequestMessages(
   recalled: string | null,
   promptImages: ReadonlyArray<string> = [],
 ): RequestMessage[] {
-  const messages = history.map(({ role, text, imageIds }, index): RequestMessage => {
-    const content = withImageLinks(replaceLinks(text), imageIds);
-    const isPrompt = index === history.length - 1 && role === "user";
-    if (!isPrompt) return { role, content };
-    return {
-      role,
-      content: recalled ? withRecalled(content, recalled) : content,
-      images: promptImages,
-    };
-  });
+  const messages = history.flatMap(
+    ({ role, text, imageIds, knowledge }, index): RequestMessage[] => {
+      const attached = formatKnowledge(knowledge, replaceLinks);
+      const content = withImageLinks(replaceLinks(text), imageIds);
+      if (role === "assistant") {
+        return [
+          ...(attached === "" ? [] : [{ role: "user" as const, content: attached }]),
+          { role, content },
+        ];
+      }
+      const prompt = attached === "" ? content : `${attached}\n\n${content}`;
+      if (index !== history.length - 1) return [{ role, content: prompt }];
+      return [
+        {
+          role,
+          content: recalled ? withRecalled(prompt, recalled) : prompt,
+          images: promptImages,
+        },
+      ];
+    },
+  );
 
   return [
     ...(background === "" ? [] : [{ role: "system" as const, content: background }]),
