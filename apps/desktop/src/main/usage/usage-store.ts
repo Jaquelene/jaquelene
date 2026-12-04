@@ -14,9 +14,11 @@ import {
 } from "#bridge/usage.ts";
 import { logFailure } from "#main/log.ts";
 import { runQuery } from "#main/storage/run-query.ts";
-import { SqlSchema } from "#main/storage/sql-schema.ts";
+import { decodeRows, SqlSchema } from "#main/storage/sql-schema.ts";
 import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 import { getPeriodStarts } from "#main/usage/period-starts.ts";
+
+const decodeCreatedAts = decodeRows(Schema.Struct({ createdAt: Schema.NullOr(Schema.Number) }));
 
 export interface Usage {
   readonly inputTokens: number | null;
@@ -189,10 +191,11 @@ export class UsageStore extends Context.Service<
         watch: (filter) => reloadAfterSaves(summarize(filter)),
         watchChat: (chatId) => reloadAfterSaves(findReplies(chatId)),
         lastReplyAt: (chatId) =>
-          sql<{ createdAt: number | null }>`
+          sql`
             SELECT MAX(created_at) AS created_at FROM usage
             WHERE chat_id = ${chatId} AND kind = 'reply'
           `.pipe(
+            decodeCreatedAts,
             Effect.map(([row]) => row?.createdAt ?? null),
             runQuery,
           ),

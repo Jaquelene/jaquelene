@@ -1,4 +1,4 @@
-import type { Effect, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { SqlSchema as EffectSqlSchema } from "effect/sql";
 
 type SnakeColumn<Row> = Extract<keyof Row, `${string}_${string}`>;
@@ -24,3 +24,9 @@ export const SqlSchema = {
     options: Options<Req, Res, E, R>,
   ) => EffectSqlSchema.findOneOption<Req, Res, E, R>(options),
 };
+
+export function decodeRows<Res extends Schema.Constraint>(Result: Res & CamelResult<Res>) {
+  const decode = Schema.decodeUnknownEffect(Schema.Array(Result));
+  return <E, R>(rows: Effect.Effect<ReadonlyArray<unknown>, E, R>) =>
+    Effect.flatMap(rows, (unknownRows) => Effect.orDie(decode(unknownRows)));
+}
