@@ -84,7 +84,7 @@ export function toHarnessModel(
     name,
     contextLength: null,
     pricing,
-    capabilities: [...capabilities, ...reasoning, "tools", "agent"],
+    capabilities: [...capabilities, ...reasoning, "tools"],
     efforts: supported,
   };
 }
