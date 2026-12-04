@@ -36,9 +36,6 @@ export const OverallStatistics = Schema.Struct({
 });
 export type OverallStatistics = typeof OverallStatistics.Type;
 
-export const LastPlayedByChat = Schema.Record(Schema.String, Schema.Number);
-export type LastPlayedByChat = typeof LastPlayedByChat.Type;
-
 export class StatisticsRpcs extends RpcGroup.make(
   Rpc.make("WatchChatStatistics", {
     payload: { chatId: Schema.String },
@@ -49,6 +46,5 @@ export class StatisticsRpcs extends RpcGroup.make(
     success: Schema.NullOr(OverallStatistics),
     stream: true,
   }),
-  Rpc.make("WatchLastPlayed", { success: LastPlayedByChat, stream: true }),
   Rpc.make("RecordChatOpened", { payload: { chatId: Schema.String } }),
 ) {}

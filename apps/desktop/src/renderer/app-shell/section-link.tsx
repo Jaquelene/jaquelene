@@ -3,16 +3,23 @@ import { Kbd } from "@jaquelene/ui/kbd";
 import { type Shortcut, shortcutAria } from "@jaquelene/ui/keyboard";
 import { Nav } from "@jaquelene/ui/nav";
 import { Tooltip } from "@jaquelene/ui/tooltip";
-import { Link } from "@tanstack/react-router";
+import { Link, useMatches } from "@tanstack/react-router";
+import type { SectionId } from "#renderer/app-shell/section-pages.ts";
+import { findSection } from "#renderer/app-shell/section.ts";
 
 interface Props {
-  to: "/assistant" | "/images" | "/library" | "/settings";
+  to: "/" | "/assistant" | "/images" | "/library" | "/settings";
+  section?: SectionId;
   label: string;
   icon: IconSvgElement;
   shortcut?: Shortcut;
 }
 
-export function SectionLink({ to, label, icon, shortcut }: Props) {
+export function SectionLink({ to, section, label, icon, shortcut }: Props) {
+  const current = useMatches({
+    select: (matches) => findSection(matches)?.routeId === (section ?? to),
+  });
+
   return (
     <Tooltip.Root>
       <Tooltip.Trigger
@@ -20,6 +27,7 @@ export function SectionLink({ to, label, icon, shortcut }: Props) {
           <Nav.IconItem
             aria-label={label}
             aria-keyshortcuts={shortcut && shortcutAria(shortcut)}
+            aria-current={current ? "page" : undefined}
             render={<Link to={to} />}
           />
         }

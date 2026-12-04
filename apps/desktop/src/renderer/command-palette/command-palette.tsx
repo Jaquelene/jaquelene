@@ -1,8 +1,9 @@
 import { CommandList } from "@jaquelene/ui/command-list";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { useState } from "react";
+import { commandPaletteChannel } from "#bridge/channel.ts";
+import { type CommandPaletteMode, isCommandPaletteMode } from "#bridge/command-palette.ts";
 import {
-  type CommandPaletteMode,
   commandPaletteMode,
   commandPaletteModes,
   isCommandPaletteOpen,
@@ -10,20 +11,17 @@ import {
 } from "#renderer/command-palette/command-palette-state.ts";
 import { useCommandGroups } from "#renderer/command-palette/use-command-groups.tsx";
 import { useStore } from "#renderer/store.ts";
-import { useShortcuts } from "#renderer/use-shortcut.ts";
+import { useMenuCommand } from "#renderer/use-menu-command.ts";
 
 const otherPopups = "[role=dialog], [role=menu], [role=listbox]";
-const modes = Object.keys(commandPaletteModes) as CommandPaletteMode[];
-const shortcuts = modes.map((mode) => commandPaletteModes[mode].shortcut);
 
 export function CommandPalette() {
   const isOpen = useStore(isCommandPaletteOpen);
   const mode = useStore(commandPaletteMode);
 
-  useShortcuts(shortcuts, (index, event) => {
-    const pressedMode = modes[index];
-    if (!pressedMode) return;
-    if (!isOpen && event.target instanceof Element && event.target.closest(otherPopups)) return;
+  useMenuCommand(commandPaletteChannel, (pressedMode) => {
+    if (!isCommandPaletteMode(pressedMode)) return;
+    if (!isOpen && document.activeElement?.closest(otherPopups)) return;
     if (isOpen && mode === pressedMode) isCommandPaletteOpen.set(false);
     else openCommandPalette(pressedMode);
   });

@@ -1,8 +1,7 @@
 import { createHashHistory, createRouter } from "@tanstack/react-router";
-import type { ComponentType, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { PageError } from "#renderer/app-shell/page-error.tsx";
 import { PageLoading } from "#renderer/app-shell/page-loading.tsx";
-import type { PageNameProps } from "#renderer/app-shell/page-name.tsx";
 import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
 import { rememberSectionPage } from "#renderer/app-shell/section-pages.ts";
 import { findSection } from "#renderer/app-shell/section.ts";
@@ -29,7 +28,6 @@ declare module "@tanstack/react-router" {
   }
   interface StaticDataRouteOption {
     title?: ReactNode;
-    name?: ComponentType<PageNameProps>;
     sidebar?: ReactNode;
   }
 }

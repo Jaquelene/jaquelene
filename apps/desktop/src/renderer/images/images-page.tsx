@@ -161,6 +161,7 @@ export function ImagesPage() {
       {images.length > 0 && filter.length > 0 && <FilterBar filter={filter} onChange={setFilter} />}
       {shown.length > 0 ? (
         <ImageGrid
+          tileSize="large"
           images={shown}
           reveal={reveal}
           selectedIds={selectedIds}

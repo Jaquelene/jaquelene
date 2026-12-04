@@ -73,6 +73,7 @@ function ImagePickerForm({ action, selectedId: initialId, onPick }: ImagePickReq
       )}
       {shown.length > 0 ? (
         <ImageGrid
+          tileSize="small"
           images={shown}
           reveal={reveal}
           selectedIds={new Set(selectedId === undefined ? [] : [selectedId])}
