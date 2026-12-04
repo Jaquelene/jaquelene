@@ -12,8 +12,8 @@ const maxOfferTokens = 100_000;
 
 const thresholdShares: Record<CompactionThreshold, number> = {
   early: 0.5,
-  balanced: 0.7,
-  late: 0.85,
+  balanced: 0.75,
+  late: 0.9,
 };
 
 const recentTokens: Record<RecentLength, number> = {
