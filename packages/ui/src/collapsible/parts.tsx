@@ -4,7 +4,9 @@ import type { WithClassName } from "#ui/class-name.ts";
 
 export const Root = Collapsible.Root;
 
-export function Trigger({ className, ...props }: WithClassName<Collapsible.Trigger.Props>) {
+export const Trigger = Collapsible.Trigger;
+
+export function Summary({ className, ...props }: WithClassName<Collapsible.Trigger.Props>) {
   return (
     <Collapsible.Trigger
       {...props}

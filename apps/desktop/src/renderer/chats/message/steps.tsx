@@ -1,6 +1,6 @@
-import AiBrain03Icon from "@hugeicons-pro/core-stroke-rounded/AiBrain03Icon";
 import AiImageIcon from "@hugeicons-pro/core-stroke-rounded/AiImageIcon";
 import ArrowRight01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowRight01Icon";
+import Brain03Icon from "@hugeicons-pro/core-stroke-rounded/Brain03Icon";
 import FilePlusIcon from "@hugeicons-pro/core-stroke-rounded/FilePlusIcon";
 import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import FoldVerticalIcon from "@hugeicons-pro/core-stroke-rounded/FoldVerticalIcon";
@@ -11,7 +11,7 @@ import Wrench01Icon from "@hugeicons-pro/core-stroke-rounded/Wrench01Icon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { Markdown } from "@jaquelene/markdown";
 import { Collapsible } from "@jaquelene/ui/collapsible";
-import { type ReactNode, use, useEffect, useState } from "react";
+import { createContext, type ReactNode, use, useEffect, useState } from "react";
 import { getDocumentName } from "#bridge/documents.ts";
 import {
   type CompactionStep,
@@ -196,7 +196,9 @@ function useNames(): Names {
 
 const longStep = 10 * second;
 
-function StepTime({ ms }: { ms: number | null }) {
+function StepTime({ step, isRunning }: { step: ReplyStep; isRunning: boolean }) {
+  if (isRunning) return <LiveStepTime since={step.startedAt} />;
+  const ms = step.tookMs;
   if (ms === null || ms < second) return null;
   const hidden = ms < longStep;
   return (
@@ -254,24 +256,92 @@ function previewOf(text: string, from: "start" | "end") {
   return (from === "start" ? meaningful[0] : meaningful.at(-1)) ?? "";
 }
 
-function ThoughtLine({ step }: { step: ThoughtStep }) {
-  const holdTranscript = use(HoldTranscriptContext);
+const InToggle = createContext(false);
+
+function StepLine({ icon, children }: { icon: IconSvgElement; children: ReactNode }) {
+  const inToggle = use(InToggle);
+  const Line = inToggle ? "span" : "div";
   return (
-    <li className="group/step min-w-0">
-      <Collapsible.Root onOpenChange={holdTranscript}>
-        <Collapsible.Trigger className="-ml-1.5 max-w-full text-muted">
-          <HugeiconsIcon icon={AiBrain03Icon} className="size-4 shrink-0" />
-          <span className="shrink-0">Thought</span>
-          <span className="truncate opacity-70">{previewOf(step.text, "start")}</span>
-          <StepTime ms={step.tookMs} />
-        </Collapsible.Trigger>
-        <Collapsible.Panel>
-          <div className="mt-1 border-l border-edge pl-3 chat-text text-muted select-text">
-            <Markdown text={step.text} renderLink={renderDocumentLink} />
-          </div>
-        </Collapsible.Panel>
-      </Collapsible.Root>
-    </li>
+    <Line className="flex text-muted transition-colors group-hover/toggle:text-foreground group-focus-visible/toggle:text-foreground">
+      <span className="grid h-lh w-step-indent shrink-0 items-center *:col-start-1 *:row-start-1 *:size-step-icon">
+        <HugeiconsIcon
+          icon={icon}
+          className={
+            inToggle
+              ? "transition-opacity group-hover/toggle:opacity-0 group-focus-visible/toggle:opacity-0 group-data-panel-open/open-arrow:opacity-0"
+              : undefined
+          }
+        />
+        {inToggle && (
+          <HugeiconsIcon
+            icon={ArrowRight01Icon}
+            className="opacity-0 transition group-hover/toggle:opacity-100 group-focus-visible/toggle:opacity-100 group-data-panel-open/open-arrow:opacity-100 group-data-panel-open/toggle:rotate-90"
+          />
+        )}
+      </span>
+      <Line className="flex min-w-0 grow items-baseline gap-2">{children}</Line>
+    </Line>
+  );
+}
+
+const openStepIds = new Set<string>();
+
+interface ToggleProps {
+  id: string;
+  line: ReactNode;
+  showsArrowWhenOpen?: boolean;
+  children: ReactNode;
+}
+
+function StepToggle({ id, line, showsArrowWhenOpen = false, children }: ToggleProps) {
+  const holdTranscript = use(HoldTranscriptContext);
+
+  function changeOpen(isOpen: boolean) {
+    holdTranscript();
+    if (isOpen) openStepIds.add(id);
+    else openStepIds.delete(id);
+  }
+
+  return (
+    <Collapsible.Root defaultOpen={openStepIds.has(id)} onOpenChange={changeOpen}>
+      <Collapsible.Trigger
+        className={`group/toggle block max-w-full rounded-md text-left ${showsArrowWhenOpen ? "group/open-arrow" : ""}`}
+      >
+        <InToggle value>{line}</InToggle>
+      </Collapsible.Trigger>
+      <Collapsible.Panel>{children}</Collapsible.Panel>
+    </Collapsible.Root>
+  );
+}
+
+interface ThoughtProps {
+  step: ThoughtStep;
+  isThinking: boolean;
+}
+
+function ThoughtSummary({ step, isThinking }: ThoughtProps) {
+  return (
+    <StepLine icon={Brain03Icon}>
+      {isThinking ? (
+        <span className="shrink-0 shimmer-text">Thinking…</span>
+      ) : (
+        <span className="shrink-0 opacity-70">Thought</span>
+      )}
+      <span className="truncate group-data-panel-open/toggle:hidden">
+        {previewOf(step.text, isThinking ? "end" : "start")}
+      </span>
+      <StepTime step={step} isRunning={isThinking} />
+    </StepLine>
+  );
+}
+
+function ThoughtLine({ id, step, isThinking }: ThoughtProps & { id: string }) {
+  return (
+    <StepToggle id={id} line={<ThoughtSummary step={step} isThinking={isThinking} />}>
+      <div className="mt-1 ml-step-indent chat-text select-text">
+        <Markdown text={step.text} renderLink={renderDocumentLink} />
+      </div>
+    </StepToggle>
   );
 }
 
@@ -289,43 +359,31 @@ function StepDetail({ step }: { step: ActionStep }) {
 }
 
 function ActionLine({ step, isStopped }: { step: ActionStep; isStopped: boolean }) {
-  const { icon, did } = lookOf(step, useNames());
+  const { icon, doing, did } = lookOf(step, useNames());
   const outcome = isStopped && step.status === "running" ? "stopped" : step.status;
   return (
-    <li className="group/step flex min-w-0 items-center gap-2">
-      <HugeiconsIcon icon={icon} className="size-4 shrink-0" />
-      <span className="truncate">{did}</span>
+    <StepLine icon={icon}>
+      {outcome === "running" ? (
+        <span className="truncate shimmer-text">{doing}…</span>
+      ) : (
+        <span className="truncate">{did}</span>
+      )}
       <StepDetail step={step} />
       {outcome !== "running" && outcome !== "done" && (
-        <span className={outcome === "failed" ? "text-danger" : ""}>{outcomeLabels[outcome]}</span>
+        <span className={`shrink-0 ${outcome === "failed" ? "text-danger" : ""}`}>
+          {outcomeLabels[outcome]}
+        </span>
       )}
-      <StepTime ms={step.tookMs} />
-    </li>
-  );
-}
-
-function StepLine({ step, isStopped }: { step: ReplyStep; isStopped: boolean }) {
-  return isThought(step) ? (
-    <ThoughtLine step={step} />
-  ) : (
-    <ActionLine step={step} isStopped={isStopped} />
+      <StepTime step={step} isRunning={outcome === "running"} />
+    </StepLine>
   );
 }
 
 function ActiveStep({ step }: { step: ReplyStep }) {
-  const names = useNames();
-  const { icon, doing } = isThought(step)
-    ? { icon: AiBrain03Icon, doing: "Thinking" }
-    : lookOf(step, names);
-  return (
-    <p className="flex min-w-0 items-center gap-2">
-      <HugeiconsIcon icon={icon} className="size-4 shrink-0" />
-      <span className="shrink-0 shimmer-text">{doing}…</span>
-      {isThought(step) && (
-        <span className="truncate opacity-70">{previewOf(step.text, "end")}</span>
-      )}
-      <LiveStepTime since={step.startedAt} />
-    </p>
+  return isThought(step) ? (
+    <ThoughtSummary step={step} isThinking />
+  ) : (
+    <ActionLine step={step} isStopped={false} />
   );
 }
 
@@ -343,14 +401,50 @@ function summarize(steps: readonly ReplyStep[], names: Names) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+function Summary({ steps }: { steps: readonly ReplyStep[] }) {
+  const names = useNames();
+  const first = steps.find((step): step is ActionStep => !isThought(step));
+  return (
+    <StepLine icon={first ? lookOf(first, names).icon : Brain03Icon}>
+      <span className="truncate">{summarize(steps, names)}</span>
+      <LineCounts {...lineCountsOf(steps.filter(isToolStep))} />
+    </StepLine>
+  );
+}
+
 function keyOf(step: ReplyStep, index: number) {
   if (isToolStep(step)) return step.callId;
   return `${step._tag}-${index}`;
 }
 
-const chrome = "font-sans text-sm text-muted select-none";
+interface TimelineProps {
+  id: string;
+  steps: readonly ReplyStep[];
+  isStreaming: boolean;
+  className?: string;
+}
 
-const openStepIds = new Set<string>();
+function StepTimeline({ id, steps, isStreaming, className }: TimelineProps) {
+  return (
+    <ol className={className}>
+      {steps.map((step, index) => (
+        <li key={keyOf(step, index)} className="group/step timeline-item min-w-0">
+          {isThought(step) ? (
+            <ThoughtLine
+              id={`${id}-${index}`}
+              step={step}
+              isThinking={isStreaming && isStepRunning(step)}
+            />
+          ) : (
+            <ActionLine step={step} isStopped={!isStreaming} />
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const chrome = "font-sans text-sm text-muted select-none";
 
 interface Props {
   id: string;
@@ -359,51 +453,26 @@ interface Props {
 }
 
 export function Steps({ id, steps, isStreaming }: Props) {
-  const names = useNames();
-  const holdTranscript = use(HoldTranscriptContext);
   const active = isStreaming ? steps.findLast(isStepRunning) : undefined;
 
-  if (active) {
-    return (
-      <div className={chrome}>
-        <ActiveStep step={active} />
-      </div>
-    );
-  }
-
-  const [only] = steps;
-  if (steps.length === 1 && only) {
-    return (
-      <ol className={chrome}>
-        <StepLine step={only} isStopped={!isStreaming} />
-      </ol>
-    );
-  }
-
-  function changeOpen(isOpen: boolean) {
-    holdTranscript();
-    if (isOpen) openStepIds.add(id);
-    else openStepIds.delete(id);
+  if (!active && steps.length === 1) {
+    return <StepTimeline id={id} steps={steps} isStreaming={isStreaming} className={chrome} />;
   }
 
   return (
-    <Collapsible.Root
-      defaultOpen={openStepIds.has(id)}
-      onOpenChange={changeOpen}
-      className={chrome}
-    >
-      <Collapsible.Trigger className="-ml-1.5 text-muted">
-        <span className="truncate">{summarize(steps, names)}</span>
-        <LineCounts {...lineCountsOf(steps.filter(isToolStep))} />
-        <HugeiconsIcon icon={ArrowRight01Icon} />
-      </Collapsible.Trigger>
-      <Collapsible.Panel>
-        <ol className="mt-2 grid gap-1 border-l border-edge pl-3">
-          {steps.map((step, index) => (
-            <StepLine key={keyOf(step, index)} step={step} isStopped={!isStreaming} />
-          ))}
-        </ol>
-      </Collapsible.Panel>
-    </Collapsible.Root>
+    <div className={chrome}>
+      <StepToggle
+        id={id}
+        showsArrowWhenOpen
+        line={active ? <ActiveStep step={active} /> : <Summary steps={steps} />}
+      >
+        <StepTimeline
+          id={id}
+          steps={steps}
+          isStreaming={isStreaming}
+          className="mt-1 ml-step-indent"
+        />
+      </StepToggle>
+    </div>
   );
 }

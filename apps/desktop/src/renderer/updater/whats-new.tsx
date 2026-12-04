@@ -34,10 +34,10 @@ export function WhatsNew({ notes: { from, to, features, fixes }, installed = fal
           <ChangeList changes={features} />
           {fixes.length > 0 && (
             <Collapsible.Root>
-              <Collapsible.Trigger className="-ml-1.5">
+              <Collapsible.Summary className="-ml-1.5">
                 {fixes.length} {fixes.length === 1 ? "fix" : "fixes"}
                 <HugeiconsIcon icon={ArrowRight01Icon} />
-              </Collapsible.Trigger>
+              </Collapsible.Summary>
               <Collapsible.Panel>
                 <div className="pt-2">
                   <ChangeList changes={fixes} />
