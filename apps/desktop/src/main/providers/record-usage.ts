@@ -28,7 +28,7 @@ function recordReplies<Request extends ReplyRequest, Event extends ReplyEvent>(
       let saved = false;
       let record: UsageRecord = {
         id: randomUUID(),
-        kind: "reply",
+        kind: request.purpose,
         provider,
         model: request.model,
         upstreamProvider: null,

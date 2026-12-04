@@ -7,7 +7,7 @@ import type {
   ProviderKind,
   providerKinds,
 } from "#bridge/providers.ts";
-import type { FailureReason } from "#bridge/usage.ts";
+import type { FailureReason, UsageKind } from "#bridge/usage.ts";
 import type { Usage } from "#main/usage/usage-store.ts";
 
 export interface ToolCall {
@@ -42,7 +42,10 @@ export type RequestMessage =
       readonly images?: ReadonlyArray<string>;
     };
 
+export type ReplyPurpose = Exclude<UsageKind, "image">;
+
 export interface ReplyRequest extends Pick<ModelChoice, "model" | "effort"> {
+  readonly purpose: ReplyPurpose;
   readonly chatId: string;
   readonly messageId: string;
   readonly messages: ReadonlyArray<RequestMessage>;

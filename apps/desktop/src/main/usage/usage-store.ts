@@ -104,6 +104,7 @@ export class UsageStore extends Context.Service<
             IIF(COUNT(id) = 0, 0, SUM(input_tokens)) AS input_tokens,
             IIF(COUNT(id) = 0, 0, SUM(output_tokens)) AS output_tokens,
             ${costOf("reply")} AS reply_cost,
+            ${costOf("compaction")} AS compaction_cost,
             ${costOf("image")} AS image_cost
           FROM periods
           LEFT JOIN usage

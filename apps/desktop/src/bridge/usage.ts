@@ -22,7 +22,7 @@ export const FailureReason = Schema.Literals([
 ]);
 export type FailureReason = typeof FailureReason.Type;
 
-export const UsageKind = Schema.Literals(["reply", "image"]);
+export const UsageKind = Schema.Literals(["reply", "compaction", "image"]);
 export type UsageKind = typeof UsageKind.Type;
 
 export const UsageOutcome = Schema.Literals(["complete", "stopped", "failed"]);
@@ -33,6 +33,7 @@ export const UsagePeriod = Schema.Struct({
   inputTokens: Schema.NullOr(Schema.Number),
   outputTokens: Schema.NullOr(Schema.Number),
   replyCost: Schema.NullOr(Schema.Number),
+  compactionCost: Schema.NullOr(Schema.Number),
   imageCost: Schema.NullOr(Schema.Number),
 });
 export type UsagePeriod = typeof UsagePeriod.Type;

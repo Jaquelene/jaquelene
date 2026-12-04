@@ -40,6 +40,7 @@ function buildPrompt({ setup, previous, messages, maxTokens, replaceLinks }: Sum
 export function summarize(request: SummaryRequest): Effect.Effect<string, ReplyError> {
   const { provider, choice, chatId, instructions } = request;
   const events: Stream.Stream<ReplyEvent, ReplyError> = provider.reply({
+    purpose: "compaction",
     chatId,
     messageId: randomUUID(),
     model: choice.model,
