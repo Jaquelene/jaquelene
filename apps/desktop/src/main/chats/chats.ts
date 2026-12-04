@@ -43,7 +43,7 @@ const updateInterval = "33 millis";
 const maxEventsPerUpdate = 256;
 const maxToolRounds = 10;
 const paragraphBreak = "\n\n";
-const showsCompactionInReply: Record<ChatKind, boolean> = { campaign: false, agent: true };
+const showsCompactionInReply: Record<ChatKind, boolean> = { campaign: false, assistant: true };
 
 interface NewMessage {
   readonly text: string;

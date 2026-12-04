@@ -23,7 +23,7 @@ export const settingsSections = [
     pages: [
       { to: "/settings/providers", label: "Providers", icon: Plug01Icon },
       { to: "/settings/campaigns", label: "Campaigns", icon: CompassIcon },
-      { to: "/settings/agent", label: "Agent", icon: Navigation03Icon },
+      { to: "/settings/assistant", label: "Assistant", icon: Navigation03Icon },
       { to: "/settings/context", label: "Context", icon: FoldVerticalIcon },
       { to: "/settings/usage", label: "Usage", icon: DashboardSpeed02Icon },
     ],

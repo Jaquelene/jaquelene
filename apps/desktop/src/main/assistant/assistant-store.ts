@@ -1,20 +1,20 @@
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
-import { AgentAttachment } from "#bridge/agent.ts";
+import { AssistantAttachment } from "#bridge/assistant.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
-const AttachmentJson = Schema.fromJsonString(AgentAttachment);
+const AttachmentJson = Schema.fromJsonString(AssistantAttachment);
 const encodeAttachment = Schema.encodeSync(AttachmentJson);
 
-export class AgentStore extends Context.Service<
-  AgentStore,
+export class AssistantStore extends Context.Service<
+  AssistantStore,
   {
-    readonly attachments: (chatId: string) => Effect.Effect<ReadonlyArray<AgentAttachment>>;
-    readonly attach: (chatId: string, attachment: AgentAttachment) => Effect.Effect<void>;
-    readonly chatIdsWith: (attachment: AgentAttachment) => Effect.Effect<ReadonlySet<string>>;
+    readonly attachments: (chatId: string) => Effect.Effect<ReadonlyArray<AssistantAttachment>>;
+    readonly attach: (chatId: string, attachment: AssistantAttachment) => Effect.Effect<void>;
+    readonly chatIdsWith: (attachment: AssistantAttachment) => Effect.Effect<ReadonlySet<string>>;
   }
->()("@jaquelene/desktop/AgentStore") {
-  static readonly layer = Layer.effect(AgentStore)(
+>()("@jaquelene/desktop/AssistantStore") {
+  static readonly layer = Layer.effect(AssistantStore)(
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
 
@@ -22,18 +22,18 @@ export class AgentStore extends Context.Service<
         Request: Schema.String,
         Result: Schema.Struct({ attachment: AttachmentJson }),
         execute: (chatId) => sql`
-          SELECT attachment FROM agent_attachments WHERE chat_id = ${chatId} ORDER BY rowid
+          SELECT attachment FROM assistant_attachments WHERE chat_id = ${chatId} ORDER BY rowid
         `,
       });
 
       const findChatIds = SqlSchema.findAll({
         Request: Schema.String,
-        Result: Schema.Struct({ chat_id: Schema.String }),
+        Result: Schema.Struct({ chatId: Schema.String }),
         execute: (attachment) =>
-          sql`SELECT chat_id FROM agent_attachments WHERE attachment = ${attachment}`,
+          sql`SELECT chat_id FROM assistant_attachments WHERE attachment = ${attachment}`,
       });
 
-      return AgentStore.of({
+      return AssistantStore.of({
         attachments: (chatId) =>
           findAttachments(chatId).pipe(
             Effect.map((rows) => rows.map(({ attachment }) => attachment)),
@@ -41,12 +41,12 @@ export class AgentStore extends Context.Service<
           ),
         attach: (chatId, attachment) =>
           sql`
-            INSERT OR IGNORE INTO agent_attachments (chat_id, attachment)
+            INSERT OR IGNORE INTO assistant_attachments (chat_id, attachment)
             SELECT id, ${encodeAttachment(attachment)} FROM chats WHERE id = ${chatId}
           `.pipe(Effect.asVoid, runQuery),
         chatIdsWith: (attachment) =>
           findChatIds(encodeAttachment(attachment)).pipe(
-            Effect.map((rows) => new Set(rows.map(({ chat_id }) => chat_id))),
+            Effect.map((rows) => new Set(rows.map(({ chatId }) => chatId))),
             runQuery,
           ),
       });
