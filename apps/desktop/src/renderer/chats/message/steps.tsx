@@ -273,10 +273,9 @@ function StepLine({ icon, children }: { icon: IconSvgElement; children: ReactNod
           }
         />
         {inToggle && (
-          <HugeiconsIcon
-            icon={ArrowRight01Icon}
-            className="opacity-0 transition group-hover/toggle:opacity-100 group-focus-visible/toggle:opacity-100 group-data-panel-open/open-arrow:opacity-100 group-data-panel-open/toggle:rotate-90"
-          />
+          <Collapsible.Indicator className="opacity-0 group-hover/toggle:opacity-100 group-focus-visible/toggle:opacity-100 group-data-panel-open/open-arrow:opacity-100">
+            <HugeiconsIcon icon={ArrowRight01Icon} className="size-full" />
+          </Collapsible.Indicator>
         )}
       </span>
       <Line className="flex min-w-0 grow items-baseline gap-2">{children}</Line>
