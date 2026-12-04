@@ -14,7 +14,7 @@ export function createLiveValue<Value, Failure>(
   const failure = createStore<StoreFailure | undefined>(undefined);
   let subscribers = 0;
   let isCurrent = false;
-  let stop = () => {};
+  let stop: () => void;
 
   function start() {
     stop = watchBackend(
@@ -33,9 +33,7 @@ export function createLiveValue<Value, Failure>(
   function retry() {
     if (!failure.get()) return;
     failure.set(undefined);
-    if (subscribers === 0) return;
-    stop();
-    start();
+    if (subscribers > 0) start();
   }
 
   function subscribe(listener: () => void) {

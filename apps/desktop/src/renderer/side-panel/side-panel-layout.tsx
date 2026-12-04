@@ -112,6 +112,7 @@ export function SidePanelLayout({
 
   useAgentHost(toggleAgent);
 
+  const agentKey = attachmentKey(attachment.target);
   const agentInset = isAgentOpen ? `var(${agentWidthProperty})` : "0px";
   const style: CSSProperties & Record<`--${string}`, string> = {
     [agentWidthProperty]: `${width}px`,
@@ -159,13 +160,13 @@ export function SidePanelLayout({
           >
             {hasOpenedAgent && (
               <CatchBoundary
-                getResetKey={() => attachmentKey(attachment.target)}
+                getResetKey={() => agentKey}
                 errorComponent={({ error, reset }) => (
                   <LoadError label="Couldn’t open the agent" error={error} onRetry={reset} />
                 )}
               >
                 <AgentPanel
-                  key={attachmentKey(attachment.target)}
+                  key={agentKey}
                   composer={composer}
                   attachment={attachment}
                   autoFocus={focusesAgent}
