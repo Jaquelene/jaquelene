@@ -6,6 +6,10 @@ import { ReplyStep } from "#bridge/steps.ts";
 export const ChatKind = Schema.Literals(["campaign", "assistant"]);
 export type ChatKind = typeof ChatKind.Type;
 
+export function byChatKind<T>(make: (kind: ChatKind) => T): Record<ChatKind, T> {
+  return { campaign: make("campaign"), assistant: make("assistant") };
+}
+
 interface ModelRule {
   readonly providers: ReadonlyArray<ProviderId>;
   readonly need: Capability | null;

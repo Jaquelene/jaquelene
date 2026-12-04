@@ -1,10 +1,10 @@
 import { Schema } from "effect";
 import { useMemo, useState } from "react";
-import { type ChatKind, modelRules } from "#bridge/chats.ts";
+import { byChatKind, type ChatKind, modelRules } from "#bridge/chats.ts";
 import { type Capability, type Model, ModelChoice, type Provider } from "#bridge/providers.ts";
 import { createPreference, usePreference } from "#renderer/preferences/preference.ts";
 import { providers } from "#renderer/providers/providers.ts";
-import { type Store, useStore } from "#renderer/store.ts";
+import { useStore } from "#renderer/store.ts";
 
 export interface ModelOption {
   provider: Provider;
@@ -12,10 +12,9 @@ export interface ModelOption {
   choice: ModelChoice;
 }
 
-const lastChoices: Record<ChatKind, Store<ModelChoice | null>> = {
-  campaign: createPreference("campaign.modelChoice", Schema.NullOr(ModelChoice), null),
-  assistant: createPreference("assistant.modelChoice", Schema.NullOr(ModelChoice), null),
-};
+const lastChoices = byChatKind((kind) =>
+  createPreference(`${kind}.modelChoice`, Schema.NullOr(ModelChoice), null),
+);
 
 function keepCapable(list: readonly Provider[], need: Capability | null): readonly Provider[] {
   if (!need) return list;

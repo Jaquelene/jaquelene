@@ -1,4 +1,4 @@
-import type { ChatKind } from "#bridge/chats.ts";
+import { byChatKind, type ChatKind } from "#bridge/chats.ts";
 import {
   type CompactionSettings,
   type CompactionThreshold,
@@ -28,10 +28,7 @@ function createCompactionSettings(kind: ChatKind) {
   };
 }
 
-export const compactionSettings: Record<ChatKind, ReturnType<typeof createCompactionSettings>> = {
-  campaign: createCompactionSettings("campaign"),
-  assistant: createCompactionSettings("assistant"),
-};
+export const compactionSettings = byChatKind(createCompactionSettings);
 
 export const thresholdLabels: Record<CompactionThreshold, string> = {
   early: "Half full",
