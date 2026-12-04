@@ -1,6 +1,7 @@
 import RefreshDotIcon from "@hugeicons-pro/core-stroke-rounded/RefreshDotIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
+import { useState } from "react";
 import { UpdateStatus } from "#bridge/updater.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 
@@ -38,6 +39,19 @@ function getAction(status: UpdateStatus): Action | undefined {
   }
 }
 
+function CheckIcon({ checking }: { checking: boolean }) {
+  const [spinning, setSpinning] = useState(checking);
+  if (checking && !spinning) setSpinning(true);
+
+  return (
+    <HugeiconsIcon
+      icon={RefreshDotIcon}
+      className={spinning ? "motion-safe:animate-spin" : undefined}
+      onAnimationIteration={() => setSpinning(checking)}
+    />
+  );
+}
+
 export function UpdateAction({ status }: { status: UpdateStatus }) {
   const action = getAction(status);
   if (!action) return null;
@@ -49,7 +63,7 @@ export function UpdateAction({ status }: { status: UpdateStatus }) {
       onClick={action.run}
       className="tabular-nums"
     >
-      {isCheckable(status) && <HugeiconsIcon icon={RefreshDotIcon} />}
+      {isCheckable(status) && <CheckIcon checking={status._tag === "Checking"} />}
       {action.label}
     </Button>
   );

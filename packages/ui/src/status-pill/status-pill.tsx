@@ -1,11 +1,7 @@
 import { cn } from "cn";
 import type { ComponentProps } from "react";
 
-interface Props extends ComponentProps<"span"> {
-  pulse?: boolean;
-}
-
-export function StatusPill({ pulse, className, children, ...props }: Props) {
+export function StatusPill({ className, children, ...props }: ComponentProps<"span">) {
   return (
     <span
       {...props}
@@ -14,7 +10,7 @@ export function StatusPill({ pulse, className, children, ...props }: Props) {
         className,
       )}
     >
-      <span className={cn("size-1.5 rounded-full bg-current", pulse && "animate-pulse")} />
+      <span className="size-1.5 rounded-full bg-current" />
       {children}
     </span>
   );

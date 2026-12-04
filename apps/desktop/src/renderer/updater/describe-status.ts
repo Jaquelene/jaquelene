@@ -1,4 +1,5 @@
 import type { UpdateStatus } from "#bridge/updater.ts";
+import { formatVersion } from "#renderer/updater/version.ts";
 
 interface StatusDescription {
   color: string;
@@ -16,13 +17,13 @@ export function describeStatus(status: UpdateStatus): StatusDescription {
     case "CheckFailed":
       return { color: "text-danger", label: "Couldn’t check" };
     case "Available":
-      return { color: "text-foreground", label: `${status.version} available` };
+      return { color: "text-foreground", label: `${formatVersion(status.version)} available` };
     case "Downloading":
-      return { color: "text-foreground", label: `Downloading ${status.version}` };
+      return { color: "text-foreground", label: `Downloading ${formatVersion(status.version)}` };
     case "DownloadFailed":
       return { color: "text-danger", label: "Download failed" };
     case "Preparing":
-      return { color: "text-foreground", label: `Preparing ${status.version}` };
+      return { color: "text-foreground", label: `Preparing ${formatVersion(status.version)}` };
     case "Ready":
       return { color: "text-foreground", label: "Ready to restart" };
     case "InstallFailed":

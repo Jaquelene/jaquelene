@@ -11,6 +11,7 @@ import { describeStatus } from "#renderer/updater/describe-status.ts";
 import { useReleaseNotes } from "#renderer/updater/release-notes.ts";
 import { UpdateAction } from "#renderer/updater/update-action.tsx";
 import { updater } from "#renderer/updater/updater.ts";
+import { formatVersion } from "#renderer/updater/version.ts";
 import { WhatsNew } from "#renderer/updater/whats-new.tsx";
 
 const hasFailed = UpdateStatus.isAnyOf(["DownloadFailed", "InstallFailed"]);
@@ -64,7 +65,7 @@ function UpdatePopover({ installedVersion, status }: UpdatePopoverProps) {
         )}
       </div>
       <Popover.Content
-        aria-label={`Jaquelene ${status.version}`}
+        aria-label={`Jaquelene ${formatVersion(status.version)}`}
         className="max-h-[min(28rem,var(--available-height))] w-80 grid-rows-[minmax(0,1fr)_auto]"
       >
         {notes && (
