@@ -1,9 +1,11 @@
+import Delete02Icon from "@hugeicons-pro/core-stroke-rounded/Delete02Icon";
 import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
 import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
 import { toasts } from "@jaquelene/ui/toast";
+import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 import { type Asset, getImageName, type NamedAsset } from "#bridge/assets.ts";
 import type { Filter } from "#bridge/image-query.ts";
@@ -24,17 +26,18 @@ import {
 } from "#renderer/images/image-selection.ts";
 import { NoImages, NoMatchingImages } from "#renderer/images/images-empty.tsx";
 import { renameImageDialog } from "#renderer/images/rename-image-dialog.tsx";
-import { SelectionBar } from "#renderer/images/selection-bar.tsx";
 import { SortMenu } from "#renderer/images/sort-menu.tsx";
 import { imageSorting } from "#renderer/images/sorting.ts";
 import { useImagePage } from "#renderer/images/use-image-page.ts";
 import { DeleteMenuAction } from "#renderer/items/delete-menu-item.tsx";
 import { findItemId } from "#renderer/items/selectable-row.tsx";
+import { SelectionBar } from "#renderer/items/selection-bar.tsx";
 import { useListFocus } from "#renderer/items/use-list-focus.ts";
 import { useStore } from "#renderer/store.ts";
 import { formatCount } from "#renderer/usage/format-usage.ts";
 
 const noImages: readonly Asset[] = [];
+const deleteShortcut = { key: "Backspace" };
 
 function toListItems(images: readonly NamedAsset[]) {
   return images.map((image) => ({ id: image.id, name: getImageName(image) }));
@@ -92,6 +95,7 @@ export function ImagesPage() {
   const selected = shown.filter(({ id }) => isImageSelected(selectionState, id));
   const selectedIds = new Set(selected.map(({ id }) => id));
   const selectedCount = countSelected(selectionState, total);
+  const sole = selectedCount === 1 ? selected[0] : undefined;
   const searchInput = useRef<HTMLInputElement>(null);
   const { listRef, rowRef, createFinalFocus } = useListFocus(shown, searchInput, findTileButton);
 
@@ -204,12 +208,23 @@ export function ImagesPage() {
             }}
           />
           {selectedCount > 0 && (
-            <SelectionBar
-              count={selectedCount}
-              sole={selectedCount === 1 ? selected[0] : undefined}
-              onDelete={() => promptDeleteSelected()}
-              onClear={() => selection.clear()}
-            />
+            <SelectionBar count={selectedCount} onClear={() => selection.clear()}>
+              {sole && (
+                <TooltipButton
+                  label="Rename"
+                  onClick={() => renameImageDialog.openWithPayload(sole)}
+                >
+                  <HugeiconsIcon icon={PencilEdit02Icon} />
+                </TooltipButton>
+              )}
+              <TooltipButton
+                label="Delete"
+                shortcut={deleteShortcut}
+                onClick={() => promptDeleteSelected()}
+              >
+                <HugeiconsIcon icon={Delete02Icon} />
+              </TooltipButton>
+            </SelectionBar>
           )}
         </div>
       ) : (
