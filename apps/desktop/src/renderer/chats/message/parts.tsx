@@ -39,13 +39,15 @@ export function Prompt() {
       <KnowledgeChips knowledge={knowledge} align="end" />
       <div className="ml-auto grid w-fit max-w-[80%] justify-items-end gap-2">
         <AttachedImages imageIds={imageIds} className="justify-end" />
-        <div className="rounded-2xl bg-bubble px-3.5 py-2 chat-text">
-          <Markdown
-            text={text}
-            renderLink={renderDocumentLink}
-            renderCodeAction={renderCopyCodeButton}
-          />
-        </div>
+        {text !== "" && (
+          <div className="rounded-2xl bg-bubble px-3.5 py-2 chat-text">
+            <Markdown
+              text={text}
+              renderLink={renderDocumentLink}
+              renderCodeAction={renderCopyCodeButton}
+            />
+          </div>
+        )}
       </div>
     </>
   );

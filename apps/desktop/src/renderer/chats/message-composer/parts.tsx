@@ -7,16 +7,17 @@ import { toasts } from "@jaquelene/ui/toast";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { createContext, type ReactNode, type Ref, use, useState } from "react";
 import type { ModelChoice } from "#bridge/providers.ts";
+import { assets } from "#renderer/assets/assets.ts";
 import { imagePicker } from "#renderer/assets/image-picker.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import { AttachedImages } from "#renderer/chats/attached-images.tsx";
 import { useComposer } from "#renderer/chats/composer/context.ts";
 import { Composer } from "#renderer/chats/composer/index.ts";
-import { returnToDraft } from "#renderer/chats/drafts.ts";
+import { type Draft, returnToDraft } from "#renderer/chats/drafts.ts";
 import { type StopStatus, useStop } from "#renderer/chats/use-stop.ts";
 import type { ModelSelection } from "#renderer/models/model-choice.ts";
 import { ModelPicker as Picker } from "#renderer/models/model-picker.tsx";
-import { type Store, useStore } from "#renderer/store.ts";
+import { useStore } from "#renderer/store.ts";
 
 const maxImages = 10;
 
@@ -50,7 +51,7 @@ function useMessageComposer() {
 
 interface RootProps {
   ref?: Ref<Composer.Handle>;
-  draft: Store<string>;
+  draft: Draft;
   modelSelection: ModelSelection;
   onSend?: (message: NewMessage) => Promise<unknown>;
   onStop?: () => Promise<unknown>;
@@ -62,17 +63,24 @@ export function Root({ ref, draft, modelSelection, onSend, onStop, children }: R
   const { status: stopStatus, stop } = useStop(onStop);
   const [sending, setSending] = useState(false);
   const [sendFailed, setSendFailed] = useState(false);
-  const [heldImageIds, setImageIds] = useState<readonly string[]>([]);
-  const message = useStore(draft).trim();
-  const canSend =
-    message !== "" && selected !== undefined && onSend !== undefined && !sending && !onStop;
+  const message = useStore(draft.text).trim();
+  const heldImageIds = useStore(draft.imageIds);
+  const knownImages = useStore(assets);
   const canAttachImages =
     onSend !== undefined && selected?.model.capabilities.includes("vision") === true;
-  const imageIds = canAttachImages ? heldImageIds : [];
+  const imageIds = canAttachImages
+    ? heldImageIds.filter((assetId) => knownImages?.some(({ id }) => id === assetId))
+    : [];
+  const canSend =
+    (message !== "" || imageIds.length > 0) &&
+    selected !== undefined &&
+    onSend !== undefined &&
+    !sending &&
+    !onStop;
   const stopReply = onStop && (() => void stop());
 
   function addImages(assetIds: readonly string[]) {
-    setImageIds((current) => [...new Set([...current, ...assetIds])].slice(0, maxImages));
+    draft.imageIds.set([...new Set([...draft.imageIds.get(), ...assetIds])].slice(0, maxImages));
   }
 
   function attachImages(assetIds: readonly string[]) {
@@ -84,20 +92,20 @@ export function Root({ ref, draft, modelSelection, onSend, onStop, children }: R
   }
 
   function removeImage(assetId: string) {
-    setImageIds((current) => current.filter((id) => id !== assetId));
+    draft.imageIds.set(draft.imageIds.get().filter((id) => id !== assetId));
   }
 
   async function send() {
     if (!canSend) return;
     const sentImageIds = imageIds;
-    draft.set("");
-    setImageIds([]);
+    draft.text.set("");
+    draft.imageIds.set([]);
     setSending(true);
     setSendFailed(false);
     try {
       await onSend({ text: message, imageIds: sentImageIds, choice: selected.choice });
     } catch {
-      returnToDraft(draft, message);
+      returnToDraft(draft.text, message);
       addImages(sentImageIds);
       setSendFailed(true);
     } finally {
@@ -119,7 +127,7 @@ export function Root({ ref, draft, modelSelection, onSend, onStop, children }: R
         sendFailed,
       }}
     >
-      <Composer.Root ref={ref} draft={draft} onSubmit={() => void send()} onEscape={stopReply}>
+      <Composer.Root ref={ref} draft={draft.text} onSubmit={() => void send()} onEscape={stopReply}>
         {children}
       </Composer.Root>
     </MessageComposerContext>

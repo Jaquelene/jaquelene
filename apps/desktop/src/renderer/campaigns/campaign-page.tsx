@@ -14,6 +14,7 @@ import type { ChatUsage } from "#renderer/chats/chat-usage.ts";
 import { createOpenChat, type OpenChat } from "#renderer/chats/chats.ts";
 import type { Composer } from "#renderer/chats/composer/index.ts";
 import { DeleteMessagesDialog } from "#renderer/chats/delete-messages-dialog.tsx";
+import type { Draft } from "#renderer/chats/drafts.ts";
 import { MessageActions } from "#renderer/chats/message-actions.tsx";
 import { MessageEditor } from "#renderer/chats/message-editor.tsx";
 import { Message } from "#renderer/chats/message/index.ts";
@@ -24,13 +25,13 @@ import { useModelSelection } from "#renderer/models/model-choice.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
 import { SidePanelLayout } from "#renderer/side-panel/side-panel-layout.tsx";
 import { type LiveChatStatistics, useRecordOpen } from "#renderer/statistics/chat-statistics.ts";
-import { type Store, useStore } from "#renderer/store.ts";
+import { useStore } from "#renderer/store.ts";
 
 const panelPreference = createPreference("campaign.panel", Schema.Boolean, true);
 
 interface Props {
   loadedChat: OpenChat;
-  draft: Store<string>;
+  draft: Draft;
   usage: ChatUsage;
   statistics: LiveChatStatistics;
 }

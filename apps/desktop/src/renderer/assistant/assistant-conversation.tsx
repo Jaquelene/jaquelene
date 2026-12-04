@@ -11,7 +11,7 @@ import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
 import { ChatScrollArea } from "#renderer/chats/chat-scroll-area.tsx";
 import { createOpenChat, type OpenChat } from "#renderer/chats/chats.ts";
 import { Composer } from "#renderer/chats/composer/index.ts";
-import { loadDraft } from "#renderer/chats/drafts.ts";
+import { type Draft, loadDraft } from "#renderer/chats/drafts.ts";
 import { MessageComposer } from "#renderer/chats/message-composer/index.ts";
 import { Message } from "#renderer/chats/message/index.ts";
 import { Transcript } from "#renderer/chats/transcript.tsx";
@@ -20,7 +20,10 @@ import { createPreference } from "#renderer/preferences/preference.ts";
 import { useRecordOpen } from "#renderer/statistics/chat-statistics.ts";
 import { createStore, type ReadableStore, useStore } from "#renderer/store.ts";
 
-const newChatDraft = Promise.resolve(createPreference("assistant.newChatDraft", Schema.String, ""));
+const newChatDraft = Promise.resolve<Draft>({
+  text: createPreference("assistant.newChatDraft", Schema.String, ""),
+  imageIds: createPreference("assistant.newChatDraftImages", Schema.Array(Schema.String), []),
+});
 const noChat = createStore<OpenChat | undefined>(undefined);
 
 function renderMessage(message: ChatMessage) {
