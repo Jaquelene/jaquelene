@@ -45,7 +45,7 @@ export const makeAssistantBriefs = Effect.gen(function* () {
     const attached = (yield* assistantStore.attachments(chatId)).flatMap(describe);
     return {
       providers: modelRules.assistant.providers,
-      showsCompaction: true,
+      showsCompactionInReply: true,
       instructions: [
         assistantInstructions,
         ...(attached.length > 0 ? [[attachedIntro, ...attached].join("\n")] : []),

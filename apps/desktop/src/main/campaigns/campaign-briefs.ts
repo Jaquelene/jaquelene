@@ -14,7 +14,7 @@ export const makeCampaignBriefs = Effect.gen(function* () {
     const narrator = yield* campaignStore.narrator(chatId);
     return {
       providers: modelRules.campaign.providers,
-      showsCompaction: false,
+      showsCompactionInReply: false,
       instructions: replaceLinks(narrator?.text ?? "").trim(),
       replaceLinks,
     } satisfies ChatBrief;

@@ -48,6 +48,7 @@ const updateInterval = "33 millis";
 const maxEventsPerUpdate = 256;
 const maxToolRounds = 10;
 const paragraphBreak = "\n\n";
+
 interface NewMessage {
   readonly text: string;
   readonly imageIds?: ReadonlyArray<string>;
@@ -308,7 +309,7 @@ export class Chats extends Context.Service<
         }
         const { tools } = brief;
         const prepare = compactor.prepare(request, (step) =>
-          brief.showsCompaction
+          brief.showsCompactionInReply
             ? changeReply(chatId, (reply) => withCompaction(reply, step))
             : Effect.void,
         );

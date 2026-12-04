@@ -23,7 +23,7 @@ export interface ChatTools {
 
 export interface ChatBrief {
   readonly providers: ReadonlyArray<ProviderId>;
-  readonly showsCompaction: boolean;
+  readonly showsCompactionInReply: boolean;
   readonly instructions: string;
   readonly replaceLinks: (text: string) => string;
   readonly tools?: ChatTools;
