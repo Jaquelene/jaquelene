@@ -34,11 +34,12 @@ export function createImageSelection() {
   return {
     get,
     subscribe,
-    setLoaded(nextOrder: readonly string[]) {
+    setLoaded(nextOrder: readonly string[], total: number) {
       order = nextOrder;
       const current = get();
       const kept = order.filter((id) => current.ids.has(id));
-      if (kept.length < current.ids.size) update({ ...current, ids: new Set(kept) });
+      if (current.all && total - kept.length <= 0) set(none);
+      else if (kept.length < current.ids.size) update({ ...current, ids: new Set(kept) });
     },
     selectAll() {
       update({ all: true, ids: new Set(), anchor: get().anchor ?? order[0] });

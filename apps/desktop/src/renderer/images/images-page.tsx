@@ -109,8 +109,11 @@ export function ImagesPage() {
   const { dropProps, overlay } = useImageDrop(revealImages, { pastesAnywhere: true });
 
   useLayoutEffect(() => {
-    selection.setLoaded(shown.map(({ id }) => id));
-  }, [selection, shown]);
+    selection.setLoaded(
+      shown.map(({ id }) => id),
+      total,
+    );
+  }, [selection, shown, total]);
 
   function showAll() {
     setQuery("");
