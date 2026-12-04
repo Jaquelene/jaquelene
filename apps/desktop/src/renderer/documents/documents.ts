@@ -25,16 +25,40 @@ export function documentLink(documentId: string) {
   return linkOptions({ to: "/library/documents/$documentId", params: { documentId } });
 }
 
-const unsavedDocuments = new Set<OpenDocument>();
-const changeListeners = new Set<(document: Document) => void>();
+interface ShownDocument {
+  readonly openDocument: OpenDocument;
+  readonly show: (document: Document) => void;
+}
 
-export function onDocumentChange(listener: (document: Document) => void) {
-  changeListeners.add(listener);
-  return () => void changeListeners.delete(listener);
+const unsavedDocuments = new Set<OpenDocument>();
+const shownDocuments = new Set<ShownDocument>();
+
+export function showDocumentChanges(
+  openDocument: OpenDocument,
+  show: (document: Document) => void,
+) {
+  if (openDocument.source !== librarySource) return;
+  const shown = { openDocument, show };
+  shownDocuments.add(shown);
+  return () => void shownDocuments.delete(shown);
 }
 
 export function announceDocumentChange(document: Document) {
-  for (const listener of changeListeners) listener(document);
+  for (const { openDocument, show } of shownDocuments) {
+    if (openDocument.get().id === document.id) show(document);
+  }
+}
+
+export async function refreshShownDocuments() {
+  await Promise.all(
+    Array.from(shownDocuments, async ({ openDocument, show }) => {
+      if (openDocument.saveStatus.get() !== "saved") return;
+      const shown = openDocument.get();
+      const latest = await librarySource.get(shown.id);
+      if (!latest || openDocument.get() !== shown) return;
+      if (latest.name !== shown.name || latest.text !== shown.text) show(latest);
+    }),
+  );
 }
 
 function createOpenDocument(

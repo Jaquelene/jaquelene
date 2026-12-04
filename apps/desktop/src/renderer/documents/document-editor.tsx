@@ -13,11 +13,7 @@ import { defaultDocumentName } from "#bridge/documents.ts";
 import { DocumentLinkMenu } from "#renderer/documents/document-link-menu.tsx";
 import { renderDocumentChip, useFollowDocumentLink } from "#renderer/documents/document-link.tsx";
 import { DocumentSourceContext } from "#renderer/documents/document-source.ts";
-import {
-  librarySource,
-  onDocumentChange,
-  type OpenDocument,
-} from "#renderer/documents/documents.ts";
+import { type OpenDocument, showDocumentChanges } from "#renderer/documents/documents.ts";
 import { EditingDocumentId } from "#renderer/documents/editing-document-id.ts";
 import { imageEmbeds } from "#renderer/editor/image-embeds.tsx";
 import { ImageMenu } from "#renderer/editor/image-menu.tsx";
@@ -66,9 +62,7 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
 
   useEffect(
     () =>
-      onDocumentChange((document) => {
-        if (openDocument.source !== librarySource) return;
-        if (document.id !== openDocument.get().id) return;
+      showDocumentChanges(openDocument, (document) => {
         openDocument.set(document);
         editor.current?.setText(document.text);
         editor.current?.top.set(document.name);
