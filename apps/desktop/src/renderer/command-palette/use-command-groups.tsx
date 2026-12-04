@@ -9,14 +9,13 @@ import { useNavigate } from "@tanstack/react-router";
 import { assistantChatLink, assistantChats } from "#renderer/assistant/assistant-chats.ts";
 import { campaignLink, campaigns } from "#renderer/campaigns/campaigns.ts";
 import type { CommandPaletteMode } from "#renderer/command-palette/command-palette-state.ts";
+import { useCollapsed } from "#renderer/command-palette/use-collapsed.tsx";
 import { toDocumentCommand } from "#renderer/documents/document-command.tsx";
 import { documentLink, documents } from "#renderer/documents/documents.ts";
 import { useOpenNewDocument } from "#renderer/documents/use-open-new-document.ts";
 import { search } from "#renderer/search.ts";
 import { settingsSections } from "#renderer/settings/settings-sections.ts";
 import { useSortedByVisit } from "#renderer/visits.ts";
-
-const recentLimit = 5;
 
 function withItems(groups: CommandGroup[]) {
   return groups.filter(({ items }) => items.length > 0);
@@ -41,6 +40,8 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
     icon: <HugeiconsIcon icon={Navigation03Icon} />,
     run: () => void navigate(assistantChatLink(chat.id)),
   }));
+  const collapsedDocuments = useCollapsed("documents", documentCommands);
+  const collapsedCampaigns = useCollapsed("campaigns", campaignCommands);
   const actions = [
     {
       id: "new-campaign",
@@ -76,14 +77,14 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
   if (query === "" && mode === "campaigns") {
     return withItems([
       { label: "Campaigns", items: campaignCommands },
-      { label: "Recent documents", items: documentCommands.slice(0, recentLimit) },
+      { label: "Documents", items: collapsedDocuments },
       { label: "Actions", items: actions },
     ]);
   }
   if (query === "") {
     return withItems([
-      { label: "Recent documents", items: documentCommands.slice(0, recentLimit) },
-      { label: "Recent campaigns", items: campaignCommands.slice(0, recentLimit) },
+      { label: "Documents", items: collapsedDocuments },
+      { label: "Campaigns", items: collapsedCampaigns },
       { label: "Actions", items: actions },
     ]);
   }
