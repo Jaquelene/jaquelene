@@ -196,7 +196,9 @@ function useNames(): Names {
 
 const longStep = 10 * second;
 
-function StepTime({ ms }: { ms: number | null }) {
+function StepTime({ step, isRunning }: { step: ReplyStep; isRunning: boolean }) {
+  if (isRunning) return <LiveStepTime since={step.startedAt} />;
+  const ms = step.tookMs;
   if (ms === null || ms < second) return null;
   const hidden = ms < longStep;
   return (
@@ -309,7 +311,7 @@ function StepToggle({ id, line, showsArrowWhenOpen = false, children }: TogglePr
   return (
     <Collapsible.Root defaultOpen={openStepIds.has(id)} onOpenChange={changeOpen}>
       <Collapsible.Trigger
-        className={`group/toggle block max-w-full rounded-md text-left select-none ${showsArrowWhenOpen ? "group/open-arrow" : ""}`}
+        className={`group/toggle block max-w-full rounded-md text-left ${showsArrowWhenOpen ? "group/open-arrow" : ""}`}
       >
         <InToggle value>{line}</InToggle>
       </Collapsible.Trigger>
@@ -318,29 +320,27 @@ function StepToggle({ id, line, showsArrowWhenOpen = false, children }: TogglePr
   );
 }
 
-function ThoughtLine({
-  id,
-  step,
-  isThinking,
-}: {
-  id: string;
+interface ThoughtProps {
   step: ThoughtStep;
   isThinking: boolean;
-}) {
+}
+
+function ThoughtSummary({ step, isThinking }: ThoughtProps) {
   return (
-    <StepToggle
-      id={id}
-      line={
-        <StepLine icon={Brain03Icon}>
-          <StepLabel isRunning={isThinking}>{isThinking ? "Thinking" : "Thought"}</StepLabel>
-          <span className="truncate group-data-panel-open/toggle:hidden">
-            {previewOf(step.text, "start")}
-          </span>
-          {!isThinking && <StepTime ms={step.tookMs} />}
-        </StepLine>
-      }
-    >
-      <div className="mt-1 ml-step-indent chat-text text-muted select-text">
+    <StepLine icon={Brain03Icon}>
+      <StepLabel isRunning={isThinking}>{isThinking ? "Thinking…" : "Thought"}</StepLabel>
+      <span className="truncate group-data-panel-open/toggle:hidden">
+        {previewOf(step.text, isThinking ? "end" : "start")}
+      </span>
+      <StepTime step={step} isRunning={isThinking} />
+    </StepLine>
+  );
+}
+
+function ThoughtLine({ id, step, isThinking }: ThoughtProps & { id: string }) {
+  return (
+    <StepToggle id={id} line={<ThoughtSummary step={step} isThinking={isThinking} />}>
+      <div className="mt-1 ml-step-indent chat-text select-text">
         <Markdown text={step.text} renderLink={renderDocumentLink} />
       </div>
     </StepToggle>
@@ -376,30 +376,16 @@ function ActionLine({ step, isStopped }: { step: ActionStep; isStopped: boolean 
           {outcomeLabels[outcome]}
         </span>
       )}
-      {outcome !== "running" && <StepTime ms={step.tookMs} />}
+      <StepTime step={step} isRunning={outcome === "running"} />
     </StepLine>
   );
 }
 
 function ActiveStep({ step }: { step: ReplyStep }) {
-  const names = useNames();
-  if (isThought(step)) {
-    return (
-      <StepLine icon={Brain03Icon}>
-        <span className="shrink-0 shimmer-text">Thinking…</span>
-        <span className="truncate opacity-70 group-data-panel-open/toggle:hidden">
-          {previewOf(step.text, "end")}
-        </span>
-        <LiveStepTime since={step.startedAt} />
-      </StepLine>
-    );
-  }
-  const { icon, doing } = lookOf(step, names);
-  return (
-    <StepLine icon={icon}>
-      <span className="truncate shimmer-text">{doing}…</span>
-      <LiveStepTime since={step.startedAt} />
-    </StepLine>
+  return isThought(step) ? (
+    <ThoughtSummary step={step} isThinking />
+  ) : (
+    <ActionLine step={step} isStopped={false} />
   );
 }
 
@@ -419,9 +405,9 @@ function summarize(steps: readonly ReplyStep[], names: Names) {
 
 function Summary({ steps }: { steps: readonly ReplyStep[] }) {
   const names = useNames();
-  const first = steps.find((step) => !isThought(step));
+  const first = steps.find((step): step is ActionStep => !isThought(step));
   return (
-    <StepLine icon={first && !isThought(first) ? lookOf(first, names).icon : Brain03Icon}>
+    <StepLine icon={first ? lookOf(first, names).icon : Brain03Icon}>
       <span className="truncate">{summarize(steps, names)}</span>
       <LineCounts {...lineCountsOf(steps.filter(isToolStep))} />
     </StepLine>
