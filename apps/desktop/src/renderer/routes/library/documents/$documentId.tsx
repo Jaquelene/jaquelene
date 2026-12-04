@@ -1,14 +1,14 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { DocumentPage } from "#renderer/documents/document-page.tsx";
 import { DocumentTitle } from "#renderer/documents/document-title.tsx";
-import { librarySource, loadDocument } from "#renderer/documents/documents.ts";
+import { loadDocument } from "#renderer/documents/documents.ts";
 
 export const Route = createFileRoute("/library/documents/$documentId")({
   staticData: { title: <DocumentTitle /> },
   preload: false,
   gcTime: 0,
   loader: async ({ params: { documentId }, abortController: { signal } }) => {
-    const document = await loadDocument(librarySource, documentId, signal);
+    const document = await loadDocument(documentId, signal);
     if (!document) throw redirect({ to: "/library", replace: true });
     return document;
   },

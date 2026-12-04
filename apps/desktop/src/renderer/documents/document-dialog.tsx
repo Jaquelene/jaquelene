@@ -63,10 +63,7 @@ function DocumentDialogContent({ openDocument, previous, finalFocus }: ContentPr
     >
       <header className="flex h-12 shrink-0 items-center gap-1 border-b border-line px-3">
         {previous && (
-          <TooltipButton
-            label="Back"
-            onClick={() => void openDocumentDialog(previous.source, previous.get().id)}
-          >
+          <TooltipButton label="Back" onClick={() => void openDocumentDialog(previous.get().id)}>
             <HugeiconsIcon icon={ArrowLeft02Icon} />
           </TooltipButton>
         )}

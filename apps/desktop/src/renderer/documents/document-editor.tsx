@@ -12,7 +12,6 @@ import { flushSync } from "react-dom";
 import { defaultDocumentName } from "#bridge/documents.ts";
 import { DocumentLinkMenu } from "#renderer/documents/document-link-menu.tsx";
 import { renderDocumentChip, useFollowDocumentLink } from "#renderer/documents/document-link.tsx";
-import { DocumentSourceContext } from "#renderer/documents/document-source.ts";
 import { type OpenDocument, showDocumentChanges } from "#renderer/documents/documents.ts";
 import { EditingDocumentId } from "#renderer/documents/editing-document-id.ts";
 import { imageEmbeds } from "#renderer/editor/image-embeds.tsx";
@@ -58,7 +57,7 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
   const { id, name, text } = useStore(openDocument);
   const editor = useRef<MarkdownEditorHandle>(null);
   const nameInput = useRef<HTMLInputElement>(null);
-  const followDocumentLink = useFollowDocumentLink(openDocument.source);
+  const followDocumentLink = useFollowDocumentLink();
 
   useEffect(
     () =>
@@ -101,48 +100,46 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
   }
 
   return (
-    <DocumentSourceContext value={openDocument.source}>
-      <EditingDocumentId value={id}>
-        <div className="flex h-full flex-col">
-          <SaveError autosave={openDocument} />
-          <ScrollArea
-            className="document-viewport flex-1"
-            contentClassName="document flex min-h-full flex-col"
-            data-scroll-restoration-id={scrollId}
-          >
-            <input
-              ref={nameInput}
-              autoFocus={autoFocus === "name"}
-              aria-label="Name"
-              className="document-name bg-transparent font-medium outline-none"
-              placeholder={defaultDocumentName}
-              value={name}
-              onChange={(event) => editor.current?.top.set(event.currentTarget.value)}
-              onKeyDown={handleNameKeyDown}
-              onPaste={handleNamePaste}
-            />
-            <MarkdownEditor
-              ref={editor}
-              autoFocus={autoFocus === "text"}
-              className="flex-1"
-              label="Text"
-              variant="document"
-              placeholder={`Start writing, type ${documentLinkOpener} to link a document or ${slashOpener} for commands…`}
-              triggerMenus={triggerMenus}
-              renderLink={renderDocumentChip}
-              onFollowLink={followDocumentLink}
-              embedRenderer={imageEmbeds}
-              defaultValue={text}
-              onChange={(newText) => edit("text", newText)}
-              top={{
-                defaultValue: name,
-                onChange: (newName) => flushSync(() => edit("name", newName)),
-                onExit: focusName,
-              }}
-            />
-          </ScrollArea>
-        </div>
-      </EditingDocumentId>
-    </DocumentSourceContext>
+    <EditingDocumentId value={id}>
+      <div className="flex h-full flex-col">
+        <SaveError autosave={openDocument} />
+        <ScrollArea
+          className="document-viewport flex-1"
+          contentClassName="document flex min-h-full flex-col"
+          data-scroll-restoration-id={scrollId}
+        >
+          <input
+            ref={nameInput}
+            autoFocus={autoFocus === "name"}
+            aria-label="Name"
+            className="document-name bg-transparent font-medium outline-none"
+            placeholder={defaultDocumentName}
+            value={name}
+            onChange={(event) => editor.current?.top.set(event.currentTarget.value)}
+            onKeyDown={handleNameKeyDown}
+            onPaste={handleNamePaste}
+          />
+          <MarkdownEditor
+            ref={editor}
+            autoFocus={autoFocus === "text"}
+            className="flex-1"
+            label="Text"
+            variant="document"
+            placeholder={`Start writing, type ${documentLinkOpener} to link a document or ${slashOpener} for commands…`}
+            triggerMenus={triggerMenus}
+            renderLink={renderDocumentChip}
+            onFollowLink={followDocumentLink}
+            embedRenderer={imageEmbeds}
+            defaultValue={text}
+            onChange={(newText) => edit("text", newText)}
+            top={{
+              defaultValue: name,
+              onChange: (newName) => flushSync(() => edit("name", newName)),
+              onExit: focusName,
+            }}
+          />
+        </ScrollArea>
+      </div>
+    </EditingDocumentId>
   );
 }
