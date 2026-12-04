@@ -24,7 +24,7 @@ const crashReportPattern = /^Jaquelene( Helper.*)?[-_]/;
 const measureInterval = "10 seconds";
 
 const tableKinds: Record<string, DiskTraceKind | "chats"> = {
-  agent_attachments: "agent",
+  assistant_attachments: "assistant",
   assets: "images",
   chats: "chats",
   messages: "chats",
@@ -45,7 +45,10 @@ const tableKinds: Record<string, DiskTraceKind | "chats"> = {
   effect_sql_migrations: "other",
 };
 
-const chatKinds: Record<ChatKind, DiskTraceKind> = { campaign: "campaigns", agent: "agent" };
+const chatKinds: Record<ChatKind, DiskTraceKind> = {
+  campaign: "campaigns",
+  assistant: "assistant",
+};
 
 interface DatabaseSizes {
   tables: readonly TableSize[];

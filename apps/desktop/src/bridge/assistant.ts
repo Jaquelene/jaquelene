@@ -2,24 +2,24 @@ import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { ChangeError, Chat, NewMessage } from "#bridge/chats.ts";
 
-export const AgentAttachment = Schema.Union([
+export const AssistantAttachment = Schema.Union([
   Schema.TaggedStruct("Document", { id: Schema.String }),
   Schema.TaggedStruct("Campaign", { id: Schema.String }),
 ]);
-export type AgentAttachment = typeof AgentAttachment.Type;
+export type AssistantAttachment = typeof AssistantAttachment.Type;
 
-export class AgentRpcs extends RpcGroup.make(
-  Rpc.make("SendAgentMessage", {
+export class AssistantRpcs extends RpcGroup.make(
+  Rpc.make("SendAssistantMessage", {
     payload: {
       ...NewMessage,
       chatId: Schema.NullOr(Schema.String),
-      attachment: Schema.NullOr(AgentAttachment),
+      attachment: Schema.NullOr(AssistantAttachment),
     },
     success: Schema.String,
     error: ChangeError,
   }),
-  Rpc.make("WatchAgentThreads", {
-    payload: { attachment: AgentAttachment },
+  Rpc.make("WatchAssistantThreads", {
+    payload: { attachment: AssistantAttachment },
     success: Schema.Array(Chat),
     stream: true,
   }),

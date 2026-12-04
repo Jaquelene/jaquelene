@@ -23,7 +23,7 @@ export const defaultCompactionSettings: CompactionSettings = {
   threshold: "balanced",
   recent: "medium",
   model: null,
-  instructions: { campaign: null, agent: null },
+  instructions: { campaign: null, assistant: null },
 };
 
 export const CompactionOutcome = Schema.Struct({
@@ -80,7 +80,7 @@ Unresolved goals, mysteries and plans, including anything the user's character s
 How the story is told: voice, pacing, recurring conventions, and what the user enjoys or avoids.
 
 Be concrete: keep names, numbers and the exact wording of lines that matter. Never invent or guess.`,
-  agent: `You compress the earlier part of a conversation between a user and an AI assistant, so the assistant can continue it without the full transcript. Your summary replaces that transcript.
+  assistant: `You compress the earlier part of a conversation between a user and an AI assistant, so the assistant can continue it without the full transcript. Your summary replaces that transcript.
 
 Keep every fact, decision, name, number, preference, open question and commitment the rest of the conversation may rely on. Drop pleasantries and repetition. Never invent or guess. Write in the transcript's language.`,
 };

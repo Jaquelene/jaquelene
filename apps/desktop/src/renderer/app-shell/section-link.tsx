@@ -6,7 +6,7 @@ import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Link } from "@tanstack/react-router";
 
 interface Props {
-  to: "/agent" | "/images" | "/library" | "/settings";
+  to: "/assistant" | "/images" | "/library" | "/settings";
   label: string;
   icon: IconSvgElement;
   shortcut?: Shortcut;

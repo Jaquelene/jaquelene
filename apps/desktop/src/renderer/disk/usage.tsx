@@ -6,7 +6,7 @@ import { SeriesItem } from "#renderer/series-item.tsx";
 
 const kindDetails: Record<DiskTraceKind, { label: string; description: string; color: string }> = {
   campaigns: { label: "Campaigns", description: "Chats and drafts", color: "bg-series-1" },
-  agent: { label: "Agent", description: "Agent chats", color: "bg-series-4" },
+  assistant: { label: "Assistant", description: "Assistant chats", color: "bg-series-4" },
   documents: { label: "Documents", description: "Your library", color: "bg-series-2" },
   images: { label: "Images", description: "Pictures you added or generated", color: "bg-series-5" },
   caches: { label: "Caches", description: "Faster loading", color: "bg-series-3" },

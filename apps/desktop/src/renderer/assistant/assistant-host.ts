@@ -2,14 +2,14 @@ import { useEffect, useEffectEvent } from "react";
 
 const hosts: (() => void)[] = [];
 
-export function toggleFrontmostAgent() {
+export function toggleFrontmostAssistant() {
   const toggle = hosts.at(-1);
   toggle?.();
   return toggle !== undefined;
 }
 
-export function useAgentHost(toggleAgent: () => void) {
-  const toggle = useEffectEvent(toggleAgent);
+export function useAssistantHost(toggleAssistant: () => void) {
+  const toggle = useEffectEvent(toggleAssistant);
 
   useEffect(() => {
     const host = () => toggle();

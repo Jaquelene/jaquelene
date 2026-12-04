@@ -11,7 +11,7 @@ export interface ModelOption {
   choice: ModelChoice;
 }
 
-export type ModelUse = "campaign" | "agent";
+export type ModelUse = "campaign" | "assistant";
 
 function createLastChoice(key: string) {
   return createPreference(key, Schema.NullOr(ModelChoice), null);
@@ -19,7 +19,7 @@ function createLastChoice(key: string) {
 
 const uses: Record<ModelUse, { lastChoice: Store<ModelChoice | null>; need: Capability | null }> = {
   campaign: { lastChoice: createLastChoice("campaign.modelChoice"), need: null },
-  agent: { lastChoice: createLastChoice("agent.modelChoice"), need: "tools" },
+  assistant: { lastChoice: createLastChoice("assistant.modelChoice"), need: "tools" },
 };
 
 function keepCapable(list: readonly Provider[], need: Capability | null): readonly Provider[] {

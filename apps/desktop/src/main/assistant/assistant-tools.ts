@@ -2,15 +2,15 @@ import { diffLines } from "diff";
 import { Effect, Option, Schema, Stream } from "effect";
 import { Tool } from "effect/ai";
 import { type StepStatus, toolInputs, ToolStep } from "#bridge/steps.ts";
-import { AgentToolServer } from "#main/agent/agent-tool-server.ts";
-import { AgentToolkit } from "#main/agent/agent-toolkit.ts";
+import { AssistantToolServer } from "#main/assistant/assistant-tool-server.ts";
+import { AssistantToolkit } from "#main/assistant/assistant-toolkit.ts";
 import type { ChatTools, ToolResult } from "#main/chats/chat-contexts.ts";
 import type { ToolCall } from "#main/providers/chat-provider.ts";
 import { Approvals } from "#main/tools/approvals.ts";
 import { toToolOutput } from "#main/tools/model-output.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
 
-type AgentToolName = keyof typeof AgentToolkit.tools;
+type AssistantToolName = keyof typeof AssistantToolkit.tools;
 
 const decodeStep = Schema.decodeUnknownOption(ToolStep);
 const failedResult: ToolResult = {
@@ -87,10 +87,10 @@ function toOutput(encoded: unknown) {
   return typeof encoded === "string" ? encoded : JSON.stringify(encoded);
 }
 
-export const makeAgentTools = Effect.gen(function* () {
-  const server = yield* AgentToolServer;
+export const makeAssistantTools = Effect.gen(function* () {
+  const server = yield* AssistantToolServer;
   const approvals = yield* Approvals;
-  const toolkit = yield* AgentToolkit;
+  const toolkit = yield* AssistantToolkit;
 
   const tools: ChatTools = {
     server,
@@ -102,7 +102,7 @@ export const makeAgentTools = Effect.gen(function* () {
     run: ({ name, arguments: json }, chatId) =>
       Effect.gen(function* () {
         const input = yield* Effect.try(() => parseInput(json));
-        const results = yield* toolkit.handle(name as AgentToolName, input);
+        const results = yield* toolkit.handle(name as AssistantToolName, input);
         const result = Option.getOrUndefined(yield* Stream.runLast(results));
         if (!result) return failedResult;
         const { encodedResult, isFailure, modelOutput } = result;
