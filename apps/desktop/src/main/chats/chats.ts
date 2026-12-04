@@ -18,7 +18,6 @@ import {
   type ChatMessage,
   ChatNotFound,
   type KnowledgeSnapshot,
-  modelRules,
 } from "#bridge/chats.ts";
 import type { CompactionOutcome } from "#bridge/compaction.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
@@ -49,7 +48,6 @@ const updateInterval = "33 millis";
 const maxEventsPerUpdate = 256;
 const maxToolRounds = 10;
 const paragraphBreak = "\n\n";
-const showsCompactionInReply: Record<ChatKind, boolean> = { campaign: false, assistant: true };
 
 interface NewMessage {
   readonly text: string;
@@ -301,17 +299,17 @@ export class Chats extends Context.Service<
       ) {
         const chatId = chat.id;
         const { provider, model, effort } = choice;
-        if (!modelRules[chat.kind].providers.includes(provider)) {
+        const request = yield* compactionRequest(chat, choice);
+        const { brief, history } = request;
+        if (!brief.providers.includes(provider)) {
           return yield* new ReplyError({
             reason: "unavailable",
             message: `This chat can’t use ${providers[provider].name}. Choose another model.`,
           });
         }
-        const request = yield* compactionRequest(chat, choice);
-        const { brief, history } = request;
         const { tools } = brief;
         const prepare = compactor.prepare(request, (step) =>
-          showsCompactionInReply[chat.kind]
+          brief.showsCompactionInReply
             ? changeReply(chatId, (reply) => withCompaction(reply, step))
             : Effect.void,
         );
