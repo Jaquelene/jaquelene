@@ -7,15 +7,13 @@ import { loadDraft } from "#renderer/chats/drafts.ts";
 import { documents } from "#renderer/documents/documents.ts";
 import { providers } from "#renderer/providers/providers.ts";
 import { loadChatStatistics } from "#renderer/statistics/chat-statistics.ts";
-import { rememberVisit } from "#renderer/visits.ts";
 
 export const Route = createFileRoute("/_main/campaigns/$campaignId")({
   staticData: { title: <CampaignTitle /> },
-  preload: false,
   gcTime: 0,
-  loader: async ({ params: { campaignId }, abortController: { signal } }) => {
+  loader: async ({ params: { campaignId } }) => {
     const [loadedChat, draft, usage, statistics] = await Promise.all([
-      loadChat(campaignId, signal),
+      loadChat(campaignId),
       loadDraft(campaignId),
       loadChatUsage(campaignId),
       loadChatStatistics(campaignId),
@@ -23,7 +21,6 @@ export const Route = createFileRoute("/_main/campaigns/$campaignId")({
       providers.load(),
     ]);
     if (!loadedChat) throw redirect({ to: "/", replace: true });
-    rememberVisit(campaignId);
     return { loadedChat, draft, usage, statistics };
   },
   component: Campaign,

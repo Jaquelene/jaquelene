@@ -1,12 +1,19 @@
 import type { ChatMessage } from "#bridge/chats.ts";
 import type { ChatUsageRecord } from "#bridge/usage.ts";
-import { loadLiveValue } from "#renderer/backend/live-value.ts";
+import { createLiveValues } from "#renderer/backend/live-value.ts";
 import { sumKnown } from "#renderer/usage/sum.ts";
 
-export type ChatUsage = Awaited<ReturnType<typeof loadChatUsage>>;
+const chatUsage = createLiveValues(
+  (chatId: string) => chatId,
+  (backend, chatId) => backend.WatchChatUsage({ chatId }),
+);
 
-export function loadChatUsage(chatId: string) {
-  return loadLiveValue((backend) => backend.WatchChatUsage({ chatId }));
+export type ChatUsage = ReturnType<typeof chatUsage>;
+
+export async function loadChatUsage(chatId: string) {
+  const usage = chatUsage(chatId);
+  await usage.load();
+  return usage;
 }
 
 export function getContextTokens(

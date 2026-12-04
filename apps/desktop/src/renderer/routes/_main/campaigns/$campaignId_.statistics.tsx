@@ -9,7 +9,6 @@ import { chatStatisticSections } from "#renderer/statistics/statistics.ts";
 
 export const Route = createFileRoute("/_main/campaigns/$campaignId_/statistics")({
   staticData: { title: "Statistics" },
-  preload: false,
   gcTime: 0,
   loader: async ({ params: { campaignId } }) => {
     const [statistics, usage] = await Promise.all([

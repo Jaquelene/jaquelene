@@ -1,6 +1,6 @@
 import { toasts } from "@jaquelene/ui/toast";
 import { Schema } from "effect";
-import { Activity, useMemo, useRef, useState } from "react";
+import { Activity, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { callBackend } from "#renderer/backend/client.ts";
@@ -11,7 +11,7 @@ import { deleteCampaignsPrompt } from "#renderer/campaigns/delete-campaigns-dial
 import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
 import { ChatScrollArea } from "#renderer/chats/chat-scroll-area.tsx";
 import type { ChatUsage } from "#renderer/chats/chat-usage.ts";
-import { createOpenChat, type OpenChat } from "#renderer/chats/chats.ts";
+import { liveChats, type OpenChat } from "#renderer/chats/chats.ts";
 import type { Composer } from "#renderer/chats/composer/index.ts";
 import { DeleteMessagesDialog } from "#renderer/chats/delete-messages-dialog.tsx";
 import type { Draft } from "#renderer/chats/drafts.ts";
@@ -26,6 +26,7 @@ import { createPreference } from "#renderer/preferences/preference.ts";
 import { SidePanelLayout } from "#renderer/side-panel/side-panel-layout.tsx";
 import { type LiveChatStatistics, useRecordOpen } from "#renderer/statistics/chat-statistics.ts";
 import { useStore } from "#renderer/store.ts";
+import { rememberVisit } from "#renderer/visits.ts";
 
 const panelPreference = createPreference("campaign.panel", Schema.Boolean, true);
 
@@ -38,8 +39,7 @@ interface Props {
 
 export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
   const chatId = loadedChat.chat.id;
-  const [openChat] = useState(() => createOpenChat(chatId));
-  const { chat, messages, pendingKnowledge } = useStore(openChat) ?? loadedChat;
+  const { chat, messages, pendingKnowledge } = useStore(liveChats(chatId)) ?? loadedChat;
   const attachment = useMemo(
     () => ({ target: { _tag: "Campaign", id: chatId } as const, name: chat.title }),
     [chatId, chat.title],
@@ -57,6 +57,7 @@ export function CampaignPage({ loadedChat, draft, usage, statistics }: Props) {
   const choice = modelSelection.selected?.choice;
 
   useRecordOpen(chatId);
+  useEffect(() => rememberVisit(chatId), [chatId]);
 
   const regenerate =
     choice &&

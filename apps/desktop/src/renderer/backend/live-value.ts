@@ -1,20 +1,35 @@
 import type { Stream } from "effect";
-import { type BackendClient, readBackend, watchBackend } from "#renderer/backend/client.ts";
+import { type BackendClient, watchBackend } from "#renderer/backend/client.ts";
 import { createStore, type ReadableStore, StoreFailure } from "#renderer/store.ts";
+
+export const loadHoldMs = 30_000;
 
 export interface LiveValue<Value> extends ReadableStore<Value | undefined> {
   failure: () => StoreFailure | undefined;
   load: () => Promise<void>;
 }
 
+interface Waiter {
+  resolve: () => void;
+  reject: (failure: StoreFailure) => void;
+}
+
 export function createLiveValue<Value, Failure>(
   watch: (backend: BackendClient) => Stream.Stream<Value, Failure>,
+  onActiveChange?: (isActive: boolean) => void,
 ): LiveValue<Value> {
   const store = createStore<Value | undefined>(undefined);
   const failure = createStore<StoreFailure | undefined>(undefined);
+  let waiters: Waiter[] = [];
   let subscribers = 0;
   let isCurrent = false;
   let stop: () => void;
+
+  function settle(settleWaiter: (waiter: Waiter) => void) {
+    const settled = waiters;
+    waiters = [];
+    for (const waiter of settled) settleWaiter(waiter);
+  }
 
   function start() {
     stop = watchBackend(
@@ -22,10 +37,13 @@ export function createLiveValue<Value, Failure>(
       (value) => {
         isCurrent = true;
         store.set(value);
+        settle(({ resolve }) => resolve());
       },
       () => {
         isCurrent = false;
-        failure.set(new StoreFailure(retry));
+        const failed = new StoreFailure(retry);
+        failure.set(failed);
+        settle(({ reject }) => reject(failed));
       },
     );
   }
@@ -39,7 +57,10 @@ export function createLiveValue<Value, Failure>(
   function subscribe(listener: () => void) {
     const unsubscribeValue = store.subscribe(listener);
     const unsubscribeFailure = failure.subscribe(listener);
-    if (subscribers++ === 0) start();
+    if (subscribers++ === 0) {
+      start();
+      onActiveChange?.(true);
+    }
     return () => {
       unsubscribeValue();
       unsubscribeFailure();
@@ -47,6 +68,7 @@ export function createLiveValue<Value, Failure>(
       isCurrent = false;
       stop();
       failure.set(undefined);
+      onActiveChange?.(false);
     };
   }
 
@@ -54,20 +76,14 @@ export function createLiveValue<Value, Failure>(
     get: store.get,
     failure: failure.get,
     subscribe,
-    async load() {
-      if (isCurrent) return;
-      const value = await readBackend(watch);
-      if (!isCurrent) store.set(value);
+    load() {
+      const release = subscribe(() => {});
+      setTimeout(release, loadHoldMs);
+      retry();
+      if (isCurrent) return Promise.resolve();
+      return new Promise((resolve, reject) => waiters.push({ resolve, reject }));
     },
   };
-}
-
-export async function loadLiveValue<Value, Failure>(
-  watch: (backend: BackendClient) => Stream.Stream<Value, Failure>,
-) {
-  const value = createLiveValue(watch);
-  await value.load();
-  return value;
 }
 
 export function createLiveValues<Input, Value, Failure>(
@@ -75,12 +91,25 @@ export function createLiveValues<Input, Value, Failure>(
   watch: (backend: BackendClient, input: Input) => Stream.Stream<Value, Failure>,
 ) {
   const values = new Map<string, LiveValue<Value>>();
-  return (input: Input) => {
+
+  function get(input: Input) {
     const key = keyOf(input);
     const existing = values.get(key);
     if (existing) return existing;
-    const value = createLiveValue((backend) => watch(backend, input));
+    const value = createLiveValue(
+      (backend) => watch(backend, input),
+      (isActive) => {
+        if (isActive && !values.has(key)) values.set(key, value);
+        if (!isActive && values.get(key) === value) values.delete(key);
+      },
+    );
     values.set(key, value);
     return value;
-  };
+  }
+
+  function forget(inputs: readonly Input[]) {
+    for (const input of inputs) values.delete(keyOf(input));
+  }
+
+  return Object.assign(get, { forget });
 }

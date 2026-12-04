@@ -3,7 +3,6 @@ import { ContextSettings, loadContextSettings } from "#renderer/compaction/conte
 
 export const Route = createFileRoute("/settings/assistant/context")({
   staticData: { title: "Assistant context" },
-  preload: false,
   loader: () => loadContextSettings("assistant"),
   component: () => <ContextSettings kind="assistant" />,
 });
