@@ -76,12 +76,15 @@ export function createLiveValue<Value, Failure>(
     get: store.get,
     failure: failure.get,
     subscribe,
-    load() {
+    async load() {
       const release = subscribe(() => {});
-      setTimeout(release, loadHoldMs);
       retry();
-      if (current) return Promise.resolve(current.value);
-      return new Promise((resolve, reject) => waiters.push({ resolve, reject }));
+      try {
+        if (current) return current.value;
+        return await new Promise<Value>((resolve, reject) => waiters.push({ resolve, reject }));
+      } finally {
+        setTimeout(release, loadHoldMs);
+      }
     },
   };
 }
