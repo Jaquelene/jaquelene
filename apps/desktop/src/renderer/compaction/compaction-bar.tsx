@@ -1,6 +1,6 @@
 import { Button } from "@jaquelene/ui/button";
 import { toasts } from "@jaquelene/ui/toast";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CompactionActivity, CompactionOutcome } from "#bridge/compaction.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
 import { callBackend } from "#renderer/backend/client.ts";
@@ -9,31 +9,36 @@ import { Composer } from "#renderer/chats/composer/index.ts";
 import { formatTokens } from "#renderer/format-tokens.ts";
 import { useStore } from "#renderer/store.ts";
 
-function useOfferedTokens(chatId: string, choice: ModelChoice | undefined, isReplying: boolean) {
+function useCompactionOffer(chatId: string, choice: ModelChoice | undefined, isReplying: boolean) {
   const [tokens, setTokens] = useState<number | null>(null);
+  const latestCheck = useRef(0);
   const provider = choice?.provider;
   const model = choice?.model;
   const effort = choice?.effort ?? null;
 
   useEffect(() => {
     if (!provider || !model || isReplying) return;
-    let isCurrent = true;
-    const check = () =>
+    const check = () => {
+      const id = ++latestCheck.current;
       void callBackend((backend) =>
         backend.GetCompactionOffer({ chatId, choice: { provider, model, effort } }),
       ).then(
-        (offered) => isCurrent && setTokens(offered),
+        (offered) => id === latestCheck.current && setTokens(offered),
         () => {},
       );
+    };
     check();
     window.addEventListener("focus", check);
-    return () => {
-      isCurrent = false;
-      window.removeEventListener("focus", check);
-    };
+    return () => window.removeEventListener("focus", check);
   }, [chatId, provider, model, effort, isReplying]);
 
-  return provider && model && !isReplying ? tokens : null;
+  return {
+    tokens: provider && model && !isReplying ? tokens : null,
+    clear: () => {
+      latestCheck.current++;
+      setTokens(null);
+    },
+  };
 }
 
 const finishedShownMs = 5_000;
@@ -77,17 +82,24 @@ interface Props {
 export function CompactionBar({ chatId, choice, isReplying }: Props) {
   const activity = useShownActivity(chatId);
   const isRunning = activity?._tag === "Running";
-  const tokens = useOfferedTokens(chatId, choice, isReplying || isRunning);
-  const [isDismissed, setIsDismissed] = useState(false);
-  const offered = isDismissed ? null : tokens;
+  const { tokens: offered, clear: clearOffer } = useCompactionOffer(
+    chatId,
+    choice,
+    isReplying || isRunning,
+  );
   const progress = isRunning || activity?._tag === "Finished" ? activity : null;
 
   function compact() {
     if (!choice) return;
-    setIsDismissed(true);
+    clearOffer();
     callBackend((backend) => backend.CompactChat({ chatId, choice })).catch(() =>
       toasts.add({ title: "Couldn’t compact context" }),
     );
+  }
+
+  function dismiss() {
+    clearOffer();
+    callBackend((backend) => backend.DismissCompactionOffer({ chatId })).catch(() => {});
   }
 
   return (
@@ -100,7 +112,7 @@ export function CompactionBar({ chatId, choice, isReplying }: Props) {
           <span className="mr-auto shrink-0 text-muted tabular-nums">
             {formatTokens(offered)} tokens in context
           </span>
-          <Button variant="ghost" onClick={() => setIsDismissed(true)}>
+          <Button variant="ghost" onClick={dismiss}>
             Not now
           </Button>
           <Button onClick={compact}>Compact</Button>
