@@ -22,7 +22,7 @@ import type { Document } from "#bridge/documents.ts";
 import { logFailure } from "#main/log.ts";
 import { readDataFile, writeDataFile } from "#main/storage/data-file.ts";
 
-const levelFile = "agent-access.json";
+const levelFile = "assistant-access.json";
 const SavedLevel = Schema.fromJsonString(AccessLevel);
 
 export type ApprovalOutcome =
@@ -49,7 +49,7 @@ const restoreLevel = Effect.gen(function* () {
   return file ? yield* Schema.decodeUnknownEffect(SavedLevel)(file.toString()) : defaultAccessLevel;
 }).pipe(
   Effect.catch((error) =>
-    Effect.as(logFailure("Couldn't restore the agent's access", error), defaultAccessLevel),
+    Effect.as(logFailure("Couldn't restore the assistant's access", error), defaultAccessLevel),
   ),
 );
 
@@ -151,7 +151,7 @@ export class Approvals extends Context.Service<
             Effect.andThen(
               writeDataFile(levelFile, JSON.stringify(newLevel)).pipe(Semaphore.withPermit(saving)),
             ),
-            Effect.catch(({ cause }) => logFailure("Couldn't save the agent's access", cause)),
+            Effect.catch(({ cause }) => logFailure("Couldn't save the assistant's access", cause)),
             Effect.uninterruptible,
           ),
         request: (chatId, action, apply) =>

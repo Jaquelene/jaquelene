@@ -9,8 +9,8 @@ import { toasts } from "@jaquelene/ui/toast";
 import { useState } from "react";
 import type { Approval, ApprovalAction } from "#bridge/approvals.ts";
 import { getDocumentName } from "#bridge/documents.ts";
-import { accessLevel, accessLevelLabels } from "#renderer/agent/access-level.ts";
-import { DocumentChanges } from "#renderer/agent/document-changes.tsx";
+import { accessLevel, accessLevelLabels } from "#renderer/assistant/access-level.ts";
+import { DocumentChanges } from "#renderer/assistant/document-changes.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
 import { saveDocuments } from "#renderer/documents/documents.ts";
 

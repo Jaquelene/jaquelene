@@ -1,11 +1,11 @@
 import { Schema } from "effect";
 import { type Ref, Suspense, use, useMemo } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
-import { useAgentDisplay } from "#renderer/agent/agent-display.ts";
-import { ApprovalCard } from "#renderer/agent/approval-card.tsx";
-import { approvals } from "#renderer/agent/approvals.ts";
-import { AttachmentChip } from "#renderer/agent/attachment-chip.tsx";
-import { type Attachment, attachmentKey } from "#renderer/agent/attachment.ts";
+import { ApprovalCard } from "#renderer/assistant/approval-card.tsx";
+import { approvals } from "#renderer/assistant/approvals.ts";
+import { useAssistantDisplay } from "#renderer/assistant/assistant-display.ts";
+import { AttachmentChip } from "#renderer/assistant/attachment-chip.tsx";
+import { type Attachment, attachmentKey } from "#renderer/assistant/attachment.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
 import { ChatScrollArea } from "#renderer/chats/chat-scroll-area.tsx";
@@ -20,7 +20,7 @@ import { createPreference } from "#renderer/preferences/preference.ts";
 import { useRecordOpen } from "#renderer/statistics/chat-statistics.ts";
 import { createStore, type ReadableStore, useStore } from "#renderer/store.ts";
 
-const newChatDraft = Promise.resolve(createPreference("agent.newChatDraft", Schema.String, ""));
+const newChatDraft = Promise.resolve(createPreference("assistant.newChatDraft", Schema.String, ""));
 const noChat = createStore<OpenChat | undefined>(undefined);
 
 function renderMessage(message: ChatMessage) {
@@ -35,7 +35,7 @@ function renderMessage(message: ChatMessage) {
   );
 }
 
-export function useAgentChat(chatId: string | null) {
+export function useAssistantChat(chatId: string | null) {
   const openChat = useMemo<ReadableStore<OpenChat | undefined>>(
     () => (chatId ? createOpenChat(chatId) : noChat),
     [chatId],
@@ -52,7 +52,7 @@ interface Props {
   onStart: (chatId: string) => void;
 }
 
-export function AgentConversation({
+export function AssistantConversation({
   composer,
   chatId,
   conversation,
@@ -62,7 +62,7 @@ export function AgentConversation({
 }: Props) {
   const messages = conversation?.messages ?? [];
   const isReplying = messages.at(-1)?.status === "streaming";
-  const display = useAgentDisplay();
+  const display = useAssistantDisplay();
   useRecordOpen(chatId);
 
   return (
@@ -72,7 +72,7 @@ export function AgentConversation({
         footer={
           <div className="chat-column pb-4">
             <Suspense>
-              <AgentComposer
+              <AssistantComposer
                 composer={composer}
                 chatId={chatId}
                 isReplying={isReplying}
@@ -102,7 +102,7 @@ interface ComposerProps extends Pick<
   isReplying: boolean;
 }
 
-function AgentComposer({
+function AssistantComposer({
   composer,
   chatId,
   isReplying,
@@ -111,7 +111,7 @@ function AgentComposer({
   onStart,
 }: ComposerProps) {
   const draft = use(chatId ? loadDraft(chatId) : newChatDraft);
-  const modelSelection = useModelSelection("agent");
+  const modelSelection = useModelSelection("assistant");
   const waiting = useStore(approvals)?.filter((pending) => pending.chatId === chatId) ?? [];
   const [approval] = waiting;
 
@@ -123,7 +123,11 @@ function AgentComposer({
       onSend={async (message) => {
         await attachment?.persist?.();
         const id = await callBackend((backend) =>
-          backend.SendAgentMessage({ ...message, chatId, attachment: attachment?.target ?? null }),
+          backend.MessageAssistant({
+            ...message,
+            chatId,
+            attachment: attachment?.target ?? null,
+          }),
         );
         if (id !== chatId) onStart(id);
       }}

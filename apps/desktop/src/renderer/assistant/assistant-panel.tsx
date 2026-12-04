@@ -5,9 +5,12 @@ import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { useNavigate } from "@tanstack/react-router";
 import { memo, type Ref, useState } from "react";
 import type { Chat } from "#bridge/chats.ts";
-import { agentChatLink } from "#renderer/agent/agent-chats.ts";
-import { AgentConversation, useAgentChat } from "#renderer/agent/agent-conversation.tsx";
-import type { Attachment } from "#renderer/agent/attachment.ts";
+import { assistantChatLink } from "#renderer/assistant/assistant-chats.ts";
+import {
+  AssistantConversation,
+  useAssistantChat,
+} from "#renderer/assistant/assistant-conversation.tsx";
+import type { Attachment } from "#renderer/assistant/attachment.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 import type { Composer } from "#renderer/chats/composer/index.ts";
 import { useStore } from "#renderer/store.ts";
@@ -18,10 +21,14 @@ interface Props {
   autoFocus: boolean;
 }
 
-export const AgentPanel = memo(function AgentPanel({ composer, attachment, autoFocus }: Props) {
+export const AssistantPanel = memo(function AssistantPanel({
+  composer,
+  attachment,
+  autoFocus,
+}: Props) {
   const navigate = useNavigate();
   const [watchedThreads] = useState(() =>
-    createLiveValue((backend) => backend.WatchAgentThreads({ attachment: attachment.target })),
+    createLiveValue((backend) => backend.WatchAssistantThreads({ attachment: attachment.target })),
   );
   const threads = useStore(watchedThreads);
   const [picked, setPicked] = useState<string | null>();
@@ -32,7 +39,7 @@ export const AgentPanel = memo(function AgentPanel({ composer, attachment, autoF
     if (picked && !isGone(knownThreads) && isGone(threads)) setPicked(undefined);
   }
   const chatId = picked === undefined ? (threads?.[0]?.id ?? null) : picked;
-  const conversation = useAgentChat(chatId);
+  const conversation = useAssistantChat(chatId);
 
   return (
     <>
@@ -44,14 +51,14 @@ export const AgentPanel = memo(function AgentPanel({ composer, attachment, autoF
           </TooltipButton>
           <TooltipButton
             label="Open as page"
-            onClick={() => void navigate(agentChatLink(conversation.chat.id))}
+            onClick={() => void navigate(assistantChatLink(conversation.chat.id))}
           >
             <HugeiconsIcon icon={ArrowExpand01Icon} />
           </TooltipButton>
         </header>
       )}
       {threads && (
-        <AgentConversation
+        <AssistantConversation
           composer={composer}
           chatId={chatId}
           conversation={conversation}

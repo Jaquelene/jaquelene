@@ -3,7 +3,7 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { ModelChoice } from "#bridge/providers.ts";
 import { ReplyStep } from "#bridge/steps.ts";
 
-export const ChatKind = Schema.Literals(["campaign", "agent"]);
+export const ChatKind = Schema.Literals(["campaign", "assistant"]);
 export type ChatKind = typeof ChatKind.Type;
 
 export const Chat = Schema.Struct({

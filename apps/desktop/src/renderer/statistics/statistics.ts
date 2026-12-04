@@ -113,16 +113,16 @@ export const overallStatisticSections: ReadonlyArray<StatisticSection<OverallSta
     ],
   },
   {
-    title: "Agent",
+    title: "Assistant",
     statistics: [
-      count("Conversations", ({ agent }) => agent.chats),
-      within("agent", timePlayed, "Time spent"),
-      within("agent", yourMessages),
-      within("agent", replies),
+      count("Conversations", ({ assistantChats }) => assistantChats.chats),
+      within("assistantChats", timePlayed, "Time spent"),
+      within("assistantChats", yourMessages),
+      within("assistantChats", replies),
     ],
   },
   {
-    title: "Agent tools",
+    title: "Assistant tools",
     statistics: [
       count("Tool calls", ({ tools }) => tools.calls),
       count("Failed", ({ tools }) => tools.failed),

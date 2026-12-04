@@ -5,7 +5,7 @@ import { Context, Effect, Layer } from "effect";
 import { McpProtocol, McpSchema, McpServer } from "effect/ai";
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { app } from "electron";
-import { AgentToolkit } from "#main/agent/agent-toolkit.ts";
+import { AssistantToolkit } from "#main/assistant/assistant-toolkit.ts";
 import type { ToolServer } from "#main/providers/chat-provider.ts";
 import { toMcpContent } from "#main/tools/model-output.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
@@ -15,7 +15,7 @@ const tokenBytes = 32;
 const chatHeader = "x-jaquelene-chat";
 
 const content = Object.fromEntries(
-  Object.values(AgentToolkit.tools).flatMap(({ name, toModelOutput }) =>
+  Object.values(AssistantToolkit.tools).flatMap(({ name, toModelOutput }) =>
     toModelOutput ? [[name, (success: unknown) => toMcpContent(toModelOutput(success))]] : [],
   ),
 );
@@ -27,8 +27,8 @@ const IdentifyCaller = McpServer.middleware<{ provides: ToolCaller }>()((effect,
     : Effect.fail(new McpSchema.InvalidRequest({ message: "Missing the chat header." }));
 });
 
-export class AgentToolServer extends Context.Service<AgentToolServer, ToolServer>()(
-  "@jaquelene/desktop/AgentToolServer",
+export class AssistantToolServer extends Context.Service<AssistantToolServer, ToolServer>()(
+  "@jaquelene/desktop/AssistantToolServer",
 ) {
   static readonly layer = Layer.unwrap(
     Effect.sync(() => {
@@ -39,7 +39,7 @@ export class AgentToolServer extends Context.Service<AgentToolServer, ToolServer
         version: app.getVersion(),
         path,
         protocols: [McpProtocol.v2025_11_25, McpProtocol.v2025_06_18, McpProtocol.v2025_03_26],
-        registrations: McpServer.toolkit(AgentToolkit, { content }).pipe(
+        registrations: McpServer.toolkit(AssistantToolkit, { content }).pipe(
           Layer.provide(IdentifyCaller.layer),
         ),
       });
@@ -55,7 +55,7 @@ export class AgentToolServer extends Context.Service<AgentToolServer, ToolServer
           ),
       });
 
-      const address = Layer.effect(AgentToolServer)(
+      const address = Layer.effect(AssistantToolServer)(
         HttpServer.addressFormattedWith((url) =>
           Effect.succeed({
             url: url + path,
