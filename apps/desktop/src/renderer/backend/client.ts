@@ -32,14 +32,26 @@ export function readBackend<A, E>(
   );
 }
 
-function describeError(error: unknown): string {
-  if (!(error instanceof Error)) return String(error);
-  const own = error.stack ?? `${error.name}: ${error.message}`;
-  return error.cause === undefined ? own : `${own}\nCaused by: ${describeError(error.cause)}`;
+function causeChain(error: unknown) {
+  const chain = [error];
+  let cause = error instanceof Error ? error.cause : undefined;
+  while (cause !== undefined && !chain.includes(cause)) {
+    chain.push(cause);
+    cause = cause instanceof Error ? cause.cause : undefined;
+  }
+  return chain;
 }
 
-function isLoggedCrash(error: unknown): boolean {
-  return error instanceof Error && (error.name === loggedCrashName || isLoggedCrash(error.cause));
+function describeError(error: unknown) {
+  return causeChain(error)
+    .map((link) =>
+      link instanceof Error ? (link.stack ?? `${link.name}: ${link.message}`) : String(link),
+    )
+    .join("\nCaused by: ");
+}
+
+function isLoggedCrash(error: unknown) {
+  return causeChain(error).some((link) => link instanceof Error && link.name === loggedCrashName);
 }
 
 export function logError(error: unknown) {
