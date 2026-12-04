@@ -10,10 +10,19 @@ function findDialog(node: EventTarget | null) {
 }
 
 function isAllowed(event: KeyboardEvent, shortcut: Shortcut, scope?: RefObject<Element | null>) {
+  if (event.repeat || event.isComposing) return false;
   if (scope) return findDialog(event.target) === findDialog(scope.current);
   if (shortcut.command) return true;
   if (event.defaultPrevented) return false;
   return !(event.target instanceof Element && event.target.closest(shortcutExclusions));
+}
+
+export function isPressed(
+  event: KeyboardEvent,
+  shortcut: Shortcut,
+  scope?: RefObject<Element | null>,
+) {
+  return matchesShortcut(event, shortcut) && isAllowed(event, shortcut, scope);
 }
 
 export function useShortcuts(
@@ -22,11 +31,8 @@ export function useShortcuts(
   scope?: RefObject<Element | null>,
 ) {
   useWindowKeyDown((event) => {
-    if (event.repeat || event.isComposing) return;
-    const index = shortcuts.findIndex((shortcut) => matchesShortcut(event, shortcut));
-    const shortcut = shortcuts[index];
-    if (!shortcut) return;
-    if (!isAllowed(event, shortcut, scope)) return;
+    const index = shortcuts.findIndex((shortcut) => isPressed(event, shortcut, scope));
+    if (index < 0) return;
     event.preventDefault();
     onPress(index, event);
   });

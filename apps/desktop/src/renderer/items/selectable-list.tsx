@@ -91,8 +91,6 @@ export function SelectableList<Item extends ListItem>({
           createFinalFocus(target.id),
         );
       }
-    } else if (event.key === "Escape" && hasSelection) {
-      selection.clear();
     } else {
       return;
     }

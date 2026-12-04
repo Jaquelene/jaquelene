@@ -3,13 +3,12 @@ import DragDropVerticalIcon from "@hugeicons-pro/core-stroke-rounded/DragDropVer
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Dock } from "@jaquelene/ui/dock";
 import { FloatingBar } from "@jaquelene/ui/floating-bar";
+import { escapeShortcut } from "@jaquelene/ui/keyboard";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { Schema } from "effect";
 import type { ReactNode } from "react";
 import { createPreference, usePreference } from "#renderer/preferences/preference.ts";
 import { formatCount } from "#renderer/usage/format-usage.ts";
-
-const clearShortcut = { key: "Escape" };
 
 const selectionBarPosition = createPreference(
   "selectionBar.position",
@@ -35,7 +34,7 @@ export function SelectionBar({ count, onClear, children }: Props) {
         <FloatingBar.Separator />
         {children}
         <FloatingBar.Separator />
-        <TooltipButton label="Clear selection" shortcut={clearShortcut} onClick={onClear}>
+        <TooltipButton label="Clear selection" shortcut={escapeShortcut} onClick={onClear}>
           <HugeiconsIcon icon={Cancel01Icon} />
         </TooltipButton>
       </FloatingBar.Root>

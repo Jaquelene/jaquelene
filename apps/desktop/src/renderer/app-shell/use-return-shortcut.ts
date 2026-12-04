@@ -1,12 +1,11 @@
-import { escapeShortcut } from "@jaquelene/ui/keyboard";
 import { useRouter } from "@tanstack/react-router";
 import { getReturnHref } from "#renderer/app-shell/section-pages.ts";
-import { useShortcut } from "#renderer/use-shortcut.ts";
+import { useEscape } from "#renderer/escape.ts";
 
 export function useReturnShortcut() {
   const router = useRouter();
 
-  useShortcut(escapeShortcut, () => {
+  useEscape(true, () => {
     void router.navigate({ href: getReturnHref() });
   });
 }
