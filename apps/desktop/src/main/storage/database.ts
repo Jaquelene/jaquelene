@@ -449,6 +449,10 @@ const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE compactions ADD COLUMN run_id TEXT`;
   }),
+  "0027_included_codex_usage": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`UPDATE usage SET cost = 0 WHERE provider = 'codex' AND cost IS NULL`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

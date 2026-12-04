@@ -1,5 +1,6 @@
 import { Item } from "@jaquelene/ui/item";
 import { useId } from "react";
+import type { Model } from "#bridge/providers.ts";
 import type { FailureReason, ModelUsage, UsageKind } from "#bridge/usage.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
 import { findOption } from "#renderer/models/model-choice.ts";
@@ -14,12 +15,17 @@ const tables: Record<UsageKind, { title: string; count: string }> = {
   image: { title: "Image models", count: "Images" },
 };
 
-function getCells({ requests, inputTokens, outputTokens, cost }: ModelUsage) {
+function formatSpend(cost: number | null, model: Model | undefined) {
+  if (cost !== 0) return formatCost(cost);
+  return model?.pricing._tag === "Subscription" ? "Included" : "Free";
+}
+
+function getCells({ requests, inputTokens, outputTokens, cost }: ModelUsage, model?: Model) {
   return [
     formatCount(requests),
     formatTokenCount(inputTokens),
     formatTokenCount(outputTokens),
-    cost === 0 ? "Free" : formatCost(cost),
+    formatSpend(cost, model),
   ];
 }
 
@@ -86,7 +92,7 @@ function ModelTable({ kind, models }: { kind: UsageKind; models: readonly ModelU
                       </div>
                     </div>
                   </th>
-                  {getCells(usage).map((cell, index) => (
+                  {getCells(usage, model).map((cell, index) => (
                     <td key={columns[index]} className="py-3 pl-5 whitespace-nowrap">
                       {cell}
                     </td>

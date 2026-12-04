@@ -108,10 +108,14 @@ function toConversation(messages: ReadonlyArray<RequestMessage>) {
   };
 }
 
-function toReplyEvents(event: HarnessEvent): ReadonlyArray<HarnessReplyEvent> {
+function charged<U extends { readonly cost?: number | null }>(usage: U, isIncluded: boolean) {
+  return { ...usage, cost: isIncluded ? 0 : (usage.cost ?? null) };
+}
+
+function toReplyEvents(event: HarnessEvent, isIncluded: boolean): ReadonlyArray<HarnessReplyEvent> {
   switch (event._tag) {
     case "Usage":
-      return [{ _tag: "Usage", usage: { ...event.usage, cost: event.usage.cost ?? null } }];
+      return [{ _tag: "Usage", usage: charged(event.usage, isIncluded) }];
     case "ToolStarted":
     case "ToolFinished": {
       if (event.server !== toolServerName) return [];
@@ -163,6 +167,14 @@ export const makeHarnessProvider = <Client extends HarnessClient<Reason>, Reason
       }),
     );
 
+    const isIncluded = (model: string) =>
+      Effect.map(
+        SubscriptionRef.get(state),
+        (loaded) =>
+          loaded._tag === "Ready" &&
+          loaded.models.some(({ id, pricing }) => id === model && pricing._tag === "Subscription"),
+      );
+
     const toReplyError = ({ reason, detail }: HarnessError<Reason>) =>
       makeReplyError(
         harness.failures[reason],
@@ -181,7 +193,7 @@ export const makeHarnessProvider = <Client extends HarnessClient<Reason>, Reason
       ),
       reply: ({ chatId, model, effort, messages, toolServer, session }) =>
         Stream.unwrap(
-          Effect.map(client, ({ streamChat }) =>
+          Effect.map(Effect.all([client, isIncluded(model)]), ([{ streamChat }, included]) =>
             streamChat({
               conversation: session
                 ? { id: chatId, seed: Effect.map(session.seed, toConversation) }
@@ -196,16 +208,28 @@ export const makeHarnessProvider = <Client extends HarnessClient<Reason>, Reason
                   }
                 : null,
               ...toConversation(messages),
-            }),
+            }).pipe(
+              Stream.mapError(toReplyError),
+              Stream.flatMap((event) => Stream.fromIterable(toReplyEvents(event, included))),
+            ),
           ),
-        ).pipe(
-          Stream.mapError(toReplyError),
-          Stream.flatMap((event) => Stream.fromIterable(toReplyEvents(event))),
         ),
       images: generator && {
         canGenerate: (model) => Effect.flatMap(generator, (images) => images.canGenerate(model)),
         generate: (request) =>
-          Stream.unwrap(Effect.map(generator, (images) => images.generate(request))),
+          Stream.unwrap(
+            Effect.map(Effect.all([generator, isIncluded(request.model)]), ([images, included]) =>
+              images
+                .generate(request)
+                .pipe(
+                  Stream.map((event) =>
+                    event._tag === "Usage"
+                      ? { ...event, usage: charged(event.usage, included) }
+                      : event,
+                  ),
+                ),
+            ),
+          ),
       },
     };
     return provider;
