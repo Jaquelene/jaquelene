@@ -53,6 +53,10 @@ function topOf(state: EditorState) {
   return state.field(topField).value;
 }
 
+export function topChange(state: EditorState, value: string) {
+  return state.field(topField, false) && topOf(state) !== value ? [setTop.of(value)] : [];
+}
+
 function hasAtomic(view: EditorView, from: number, to: number) {
   return view.state.facet(EditorView.atomicRanges).some((rangesOf) => {
     let found = false;

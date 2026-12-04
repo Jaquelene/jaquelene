@@ -63,8 +63,7 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
     () =>
       showDocumentChanges(openDocument, (document) => {
         openDocument.receive(document);
-        editor.current?.setText(document.text);
-        editor.current?.top.set(document.name);
+        editor.current?.receive(document.text, document.name);
       }),
     [openDocument],
   );
