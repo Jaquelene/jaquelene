@@ -9,13 +9,7 @@ import { useSearch } from "@tanstack/react-router";
 import { type KeyboardEvent, useRef, useState } from "react";
 import type { Asset } from "#bridge/assets.ts";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
-import {
-  assets,
-  assetUsage,
-  getImageName,
-  importImages,
-  searchImages,
-} from "#renderer/assets/assets.ts";
+import { assets, assetUsage, getImageName, searchImages } from "#renderer/assets/assets.ts";
 import { findTileButton, ImageGrid } from "#renderer/assets/image-grid.tsx";
 import { imageViewer } from "#renderer/assets/image-viewer.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
@@ -94,7 +88,7 @@ function ImagesFooter({ total, selected, onDelete }: FooterProps) {
 }
 
 export function ImagesPage() {
-  const filter = findImageFilter(useSearch({ from: "/images", select: ({ used }) => used }));
+  const filter = findImageFilter(useSearch({ from: "/images", select: (search) => search.usage }));
   const images = useStore(assets) ?? [];
   const usage = useStore(assetUsage);
   const [query, setQuery] = useState("");
@@ -157,7 +151,7 @@ export function ImagesPage() {
                 onChange={(event) => setQuery(event.currentTarget.value)}
               />
             </label>
-            {!filter && <ImageFilterButton images={images} usage={usage} filter={filter} />}
+            {!filter && <ImageFilterButton images={images} usage={usage} />}
           </div>
         </HeaderActions>
       )}
@@ -184,7 +178,7 @@ export function ImagesPage() {
       ) : (
         !isLoading &&
         (images.length === 0 ? (
-          <NoImages onImport={() => void importImages().then(revealImages)} />
+          <NoImages />
         ) : (
           <NoMatchingImages
             onShowAll={() => {

@@ -21,7 +21,7 @@ const segment =
 
 export function useSetImageFilter() {
   const navigate = useNavigate({ from: "/images" });
-  return (used: ImageFilterId | undefined) => void navigate({ search: used ? { used } : {} });
+  return (usage: ImageFilterId | undefined) => void navigate({ search: usage ? { usage } : {} });
 }
 
 interface Props {
@@ -64,10 +64,11 @@ function FilterMenu({ trigger, ...props }: Props & { trigger: ReactElement }) {
   );
 }
 
-export function ImageFilterButton(props: Props) {
+export function ImageFilterButton(props: Omit<Props, "filter">) {
   return (
     <FilterMenu
       {...props}
+      filter={undefined}
       trigger={
         <Button variant="ghost" className="shrink-0 interactive-quiet">
           <HugeiconsIcon icon={FilterHorizontalIcon} />

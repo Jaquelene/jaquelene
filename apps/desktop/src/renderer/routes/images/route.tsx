@@ -7,9 +7,9 @@ import { ImagesSidebar } from "#renderer/images/images-sidebar.tsx";
 
 export const Route = createFileRoute("/images")({
   staticData: { sidebar: <ImagesSidebar />, title: "Images" },
-  validateSearch: (search): { used?: ImageFilterId } => {
-    const filter = findImageFilter(search.used);
-    return filter ? { used: filter.id } : {};
+  validateSearch: (search): { usage?: ImageFilterId } => {
+    const filter = findImageFilter(search.usage);
+    return filter ? { usage: filter.id } : {};
   },
   loader: assets.load,
   component: ImagesSection,

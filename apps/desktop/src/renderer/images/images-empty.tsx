@@ -4,6 +4,7 @@ import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import type { ReactNode } from "react";
+import { useImportImages } from "#renderer/images/image-reveal.ts";
 
 interface Props {
   icon: IconSvgElement;
@@ -25,14 +26,15 @@ function EmptyState({ icon, title, hint, children }: Props) {
   );
 }
 
-export function NoImages({ onImport }: { onImport: () => void }) {
+export function NoImages() {
+  const importImages = useImportImages();
   return (
     <EmptyState
       icon={Image01Icon}
       title="No images yet"
       hint="Import images or drop them anywhere on this page."
     >
-      <Button onClick={onImport}>
+      <Button onClick={importImages}>
         <HugeiconsIcon icon={FolderOpenIcon} />
         Import images…
       </Button>
