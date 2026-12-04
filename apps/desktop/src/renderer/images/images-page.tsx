@@ -149,7 +149,7 @@ export function ImagesPage() {
   function handleKeyDown(event: KeyboardEvent) {
     const isOwn = event.target instanceof Node && event.currentTarget.contains(event.target);
     if (!isOwn || event.target instanceof HTMLInputElement) return;
-    if (isCommandKey(event) && event.key.toLowerCase() === "a") {
+    if (isCommandKey(event) && event.key.toLowerCase() === "a" && total > 0) {
       selection.selectAll();
     } else if (event.key === "Escape" && selectedCount > 0) {
       selection.clear();
