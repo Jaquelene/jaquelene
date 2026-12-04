@@ -43,21 +43,26 @@ export const imageFilters: readonly ImageFilter[] = [
   },
 ];
 
-export function parseImageFilters(value: unknown): ImageFilterId[] {
-  const ids = Array.isArray(value) ? value : [];
-  return imageFilters.flatMap(({ id }) => (ids.includes(id) ? [id] : []));
+export type UsageByAsset = Readonly<Record<string, AssetUsage>>;
+
+export function findImageFilters(ids: readonly unknown[]) {
+  return imageFilters.filter(({ id }) => ids.includes(id));
 }
 
-export function usageOf(usage: Readonly<Record<string, AssetUsage>>, assetId: string) {
+export function parseImageFilters(value: unknown) {
+  return findImageFilters(Array.isArray(value) ? value : []).map(({ id }) => id);
+}
+
+export function usageOf(usage: UsageByAsset, assetId: string) {
   return usage[assetId] ?? noUsage;
 }
 
 export function filterImages(
   images: readonly Asset[],
-  usage: Readonly<Record<string, AssetUsage>>,
+  usage: UsageByAsset,
   ids: readonly ImageFilterId[],
 ) {
   if (ids.length === 0) return images;
-  const active = imageFilters.filter(({ id }) => ids.includes(id));
+  const active = findImageFilters(ids);
   return images.filter(({ id }) => active.some(({ matches }) => matches(usageOf(usage, id))));
 }

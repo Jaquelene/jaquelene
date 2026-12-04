@@ -6,11 +6,15 @@ import { Button } from "@jaquelene/ui/button";
 import { Chip } from "@jaquelene/ui/chip";
 import { Menu } from "@jaquelene/ui/menu";
 import { useNavigate } from "@tanstack/react-router";
-import type { Asset, AssetUsage } from "#bridge/assets.ts";
-import { filterImages, type ImageFilterId, imageFilters } from "#renderer/images/image-filters.ts";
+import type { Asset } from "#bridge/assets.ts";
+import {
+  filterImages,
+  findImageFilters,
+  type ImageFilterId,
+  imageFilters,
+  type UsageByAsset,
+} from "#renderer/images/image-filters.ts";
 import { formatCount } from "#renderer/usage/format-usage.ts";
-
-type UsageByAsset = Readonly<Record<string, AssetUsage>>;
 
 interface OptionsProps {
   images: readonly Asset[];
@@ -51,25 +55,23 @@ export function ImageFilterControls(props: Omit<OptionsProps, "onToggle">) {
 
   return (
     <>
-      {imageFilters
-        .filter(({ id }) => active.includes(id))
-        .map(({ id, label, icon }) => (
-          <Chip
-            key={id}
-            icon={<HugeiconsIcon icon={icon} />}
-            label={label}
-            className="h-6 shrink-0 pr-0.5"
+      {findImageFilters(active).map(({ id, label, icon }) => (
+        <Chip
+          key={id}
+          icon={<HugeiconsIcon icon={icon} />}
+          label={label}
+          className="h-6 shrink-0 pr-0.5"
+        >
+          <button
+            type="button"
+            aria-label={`Remove ${label} filter`}
+            className="interactive-quiet grid size-5 place-items-center rounded-sm"
+            onClick={() => toggle(id, false)}
           >
-            <button
-              type="button"
-              aria-label={`Remove ${label} filter`}
-              className="interactive-quiet grid size-5 place-items-center rounded-sm"
-              onClick={() => toggle(id, false)}
-            >
-              <HugeiconsIcon icon={Cancel01Icon} className="size-3" />
-            </button>
-          </Chip>
-        ))}
+            <HugeiconsIcon icon={Cancel01Icon} className="size-3" />
+          </button>
+        </Chip>
+      ))}
       <Menu.Root>
         <Menu.Trigger render={<Button variant="ghost" className="shrink-0 interactive-quiet" />}>
           <HugeiconsIcon icon={FilterHorizontalIcon} />
