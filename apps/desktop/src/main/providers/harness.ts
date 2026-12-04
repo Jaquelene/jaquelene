@@ -5,9 +5,9 @@ import { Effect, FiberHandle, Schedule, Scope, Stream, SubscriptionRef } from "e
 import { ChildProcessSpawner } from "effect/process";
 import { type Capability, Effort, type Model, type ModelsState } from "#bridge/providers.ts";
 import {
-  type ChatProvider,
+  type HarnessProvider,
+  type HarnessReplyEvent,
   makeReplyError,
-  type ReplyEvent,
   type ReplyFailure,
   type RequestMessage,
 } from "#main/providers/chat-provider.ts";
@@ -84,7 +84,7 @@ export function toHarnessModel(
     name,
     contextLength: null,
     pricing,
-    capabilities: [...capabilities, ...reasoning, "tools", "agent"],
+    capabilities: [...capabilities, ...reasoning, "tools"],
     efforts: supported,
   };
 }
@@ -106,7 +106,7 @@ function toConversation(messages: ReadonlyArray<RequestMessage>) {
   };
 }
 
-function toReplyEvents(event: HarnessEvent): ReadonlyArray<ReplyEvent> {
+function toReplyEvents(event: HarnessEvent): ReadonlyArray<HarnessReplyEvent> {
   switch (event._tag) {
     case "Usage":
       return [{ _tag: "Usage", usage: { ...event.usage, cost: event.usage.cost ?? null } }];
@@ -169,29 +169,30 @@ export const makeHarnessProvider = <Client extends HarnessClient<Reason>, Reason
       );
 
     const generator = harness.images && Effect.map(client, harness.images);
-    const provider: ChatProvider = {
+    const provider: HarnessProvider = {
       name: harness.name,
-      kind: "session",
+      kind: "harness",
       models: Stream.unwrap(
         FiberHandle.run(updating, keepUpdated, { onlyIfMissing: true }).pipe(
           Effect.as(SubscriptionRef.changes(state)),
         ),
       ),
-      reply: ({ chatId, model, effort, messages, tools, session }) =>
+      reply: ({ chatId, model, effort, messages, toolServer, session }) =>
         Stream.unwrap(
           Effect.map(client, ({ streamChat }) =>
             streamChat({
-              conversation: session && {
-                id: chatId,
-                seed: Effect.map(session.seed, toConversation),
-              },
+              conversation: session
+                ? { id: chatId, seed: Effect.map(session.seed, toConversation) }
+                : null,
               model,
               effort,
-              toolServer: tools && {
-                name: toolServerName,
-                url: tools.server.url,
-                headers: tools.server.headersFor(chatId),
-              },
+              toolServer: toolServer
+                ? {
+                    name: toolServerName,
+                    url: toolServer.url,
+                    headers: toolServer.headersFor(chatId),
+                  }
+                : null,
               ...toConversation(messages),
             }),
           ),
