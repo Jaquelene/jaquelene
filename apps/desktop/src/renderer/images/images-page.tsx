@@ -92,7 +92,12 @@ export function ImagesPage() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>([]);
   const sorting = useStore(imageSorting);
-  const { page, query: imageQuery, loadMore } = useImagePage({ filter, sorting, search: query });
+  const reveal = useImageReveal(showAll);
+  const {
+    page,
+    query: imageQuery,
+    loadMore,
+  } = useImagePage({ filter, sorting, search: query, reveal: reveal?.assetId });
   const shown = page?.images ?? noImages;
   const total = page?.total ?? 0;
   const isLibraryEmpty = total === 0 && page !== undefined && !query && filter.length === 0;
@@ -101,7 +106,6 @@ export function ImagesPage() {
   const selected = shown.filter(({ id }) => isImageSelected(selectionState, id));
   const selectedIds = new Set(selected.map(({ id }) => id));
   const selectedCount = countSelected(selectionState, total);
-  const reveal = useImageReveal(showAll);
   const searchInput = useRef<HTMLInputElement>(null);
   const { listRef, rowRef, createFinalFocus } = useListFocus(shown, searchInput, findTileButton);
 

@@ -16,7 +16,12 @@ interface Request {
   search: string;
 }
 
-export function useImagePage({ filter, sorting, search }: Request) {
+export function useImagePage({
+  filter,
+  sorting,
+  search,
+  reveal,
+}: Request & { reveal: string | undefined }) {
   const [today] = useState(startOfToday);
   const [paging, setPaging] = useState({ filter, sorting, search, limit: pageSize });
   const limit = isSameQuery(paging) ? paging.limit : pageSize;
@@ -33,18 +38,23 @@ export function useImagePage({ filter, sorting, search }: Request) {
   useEffect(
     () =>
       watchBackend(
-        (backend) => backend.WatchImagePage({ query: { filter, sorting, search, today }, limit }),
+        (backend) =>
+          backend.WatchImagePage({
+            query: { filter, sorting, search, today },
+            limit,
+            reveal: reveal ?? null,
+          }),
         (page) => setResult({ filter, sorting, search, limit, page }),
         () => setFailure(new StoreFailure(() => setFailure(undefined))),
       ),
-    [filter, sorting, search, today, limit],
+    [filter, sorting, search, today, limit, reveal],
   );
 
   if (failure) throw failure;
 
   function loadMore() {
     if (!isCurrent || result.page.images.length >= result.page.total) return;
-    setPaging({ filter, sorting, search, limit: limit + pageSize });
+    setPaging({ filter, sorting, search, limit: result.page.images.length + pageSize });
   }
 
   return { page: result?.page, query, loadMore };
