@@ -5,7 +5,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { Menu } from "@jaquelene/ui/menu";
 import { useNavigate } from "@tanstack/react-router";
-import type { ReactElement } from "react";
+import type { ComponentProps, ReactElement } from "react";
 import type { Asset } from "#bridge/assets.ts";
 import {
   filterImages,
@@ -53,11 +53,15 @@ function FilterOptions({ images, usage, filter }: Props) {
   );
 }
 
-function FilterMenu({ trigger, ...props }: Props & { trigger: ReactElement }) {
+interface MenuProps extends Props, Pick<ComponentProps<typeof Menu.Content>, "align"> {
+  trigger: ReactElement;
+}
+
+function FilterMenu({ trigger, align, ...props }: MenuProps) {
   return (
     <Menu.Root>
       <Menu.Trigger render={trigger} />
-      <Menu.Content align="end">
+      <Menu.Content align={align}>
         <FilterOptions {...props} />
       </Menu.Content>
     </Menu.Root>
@@ -69,6 +73,7 @@ export function ImageFilterButton(props: Omit<Props, "filter">) {
     <FilterMenu
       {...props}
       filter={undefined}
+      align="end"
       trigger={
         <Button variant="ghost" className="shrink-0 interactive-quiet">
           <HugeiconsIcon icon={FilterHorizontalIcon} />
