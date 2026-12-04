@@ -21,6 +21,8 @@ import { filterImages } from "#renderer/images/filters/match.ts";
 import { useImageReveal, useRevealImages } from "#renderer/images/image-reveal.ts";
 import { NoImages, NoMatchingImages } from "#renderer/images/images-empty.tsx";
 import { renameImageDialog } from "#renderer/images/rename-image-dialog.tsx";
+import { SortMenu } from "#renderer/images/sort-menu.tsx";
+import { imageSorting, sortImages } from "#renderer/images/sorting.ts";
 import { DeleteMenuItem } from "#renderer/items/delete-menu-item.tsx";
 import { findItemId } from "#renderer/items/selectable-row.tsx";
 import { useListFocus } from "#renderer/items/use-list-focus.ts";
@@ -90,7 +92,10 @@ export function ImagesPage() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>([]);
   const isLoading = filter.length > 0 && !usage;
-  const shown = isLoading ? [] : searchImages(filterImages(images, usage ?? {}, filter), query);
+  const sorting = useStore(imageSorting);
+  const shown = isLoading
+    ? []
+    : sortImages(searchImages(filterImages(images, usage ?? {}, filter), query), sorting);
   const selection = useSelection(shown, undefined);
   const selectedIds = useStoreSelection(selection, ({ ids }) => ids);
   const selected = shown.filter(({ id }) => selectedIds.has(id));
@@ -155,6 +160,7 @@ export function ImagesPage() {
             {filter.length === 0 && (
               <AddFilter filter={filter} onChange={setFilter} compact={false} />
             )}
+            <SortMenu />
           </div>
         </HeaderActions>
       )}
