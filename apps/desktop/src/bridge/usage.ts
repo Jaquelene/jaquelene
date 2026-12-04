@@ -32,9 +32,7 @@ export const UsagePeriod = Schema.Struct({
   start: Schema.Number,
   inputTokens: Schema.NullOr(Schema.Number),
   outputTokens: Schema.NullOr(Schema.Number),
-  replyCost: Schema.NullOr(Schema.Number),
-  compactionCost: Schema.NullOr(Schema.Number),
-  imageCost: Schema.NullOr(Schema.Number),
+  costs: Schema.Record(UsageKind, Schema.NullOr(Schema.Number)),
 });
 export type UsagePeriod = typeof UsagePeriod.Type;
 
