@@ -32,13 +32,17 @@ function useCompactionOffer(chatId: string, choice: ModelChoice | undefined, isR
     return () => window.removeEventListener("focus", check);
   }, [chatId, provider, model, effort, isReplying]);
 
-  return {
-    tokens: provider && model && !isReplying ? tokens : null,
-    clear: () => {
-      latestCheck.current++;
-      setTokens(null);
-    },
-  };
+  function clear() {
+    latestCheck.current++;
+    setTokens(null);
+  }
+
+  function dismiss() {
+    clear();
+    callBackend((backend) => backend.DismissCompactionOffer({ chatId })).catch(() => {});
+  }
+
+  return { tokens: provider && model && !isReplying ? tokens : null, clear, dismiss };
 }
 
 const finishedShownMs = 5_000;
@@ -82,37 +86,28 @@ interface Props {
 export function CompactionBar({ chatId, choice, isReplying }: Props) {
   const activity = useShownActivity(chatId);
   const isRunning = activity?._tag === "Running";
-  const { tokens: offered, clear: clearOffer } = useCompactionOffer(
-    chatId,
-    choice,
-    isReplying || isRunning,
-  );
+  const offer = useCompactionOffer(chatId, choice, isReplying || isRunning);
   const progress = isRunning || activity?._tag === "Finished" ? activity : null;
 
   function compact() {
     if (!choice) return;
-    clearOffer();
+    offer.clear();
     callBackend((backend) => backend.CompactChat({ chatId, choice })).catch(() =>
       toasts.add({ title: "Couldn’t compact context" }),
     );
   }
 
-  function dismiss() {
-    clearOffer();
-    callBackend((backend) => backend.DismissCompactionOffer({ chatId })).catch(() => {});
-  }
-
   return (
-    <Composer.Tray contentKey={progress?._tag ?? (offered === null ? null : "Offer")}>
+    <Composer.Tray contentKey={progress?._tag ?? (offer.tokens === null ? null : "Offer")}>
       {progress?._tag === "Running" && <span className="shimmer-text">Compacting context…</span>}
       {progress?._tag === "Finished" && <Finished outcome={progress.outcome} />}
-      {!progress && offered !== null && (
+      {!progress && offer.tokens !== null && (
         <>
           <span className="min-w-0 truncate">Compact to save usage?</span>
           <span className="mr-auto shrink-0 text-muted tabular-nums">
-            {formatTokens(offered)} tokens in context
+            {formatTokens(offer.tokens)} tokens in context
           </span>
-          <Button variant="ghost" onClick={dismiss}>
+          <Button variant="ghost" onClick={offer.dismiss}>
             Not now
           </Button>
           <Button onClick={compact}>Compact</Button>
