@@ -69,6 +69,7 @@ export class Compactor extends Context.Service<
     ) => Effect.Effect<CompactedHistory>;
     readonly compact: (request: CompactionRequest) => Effect.Effect<CompactionOutcome | null>;
     readonly offer: (request: CompactionRequest) => Effect.Effect<number | null>;
+    readonly dismissOffer: (chatId: string) => Effect.Effect<void>;
     readonly activity: (chatId: string) => Stream.Stream<CompactionActivity>;
     readonly edit: (chatId: string, throughId: string, summary: string) => Effect.Effect<void>;
     readonly undo: (chatId: string, throughId: string) => Effect.Effect<void>;
@@ -89,6 +90,7 @@ export class Compactor extends Context.Service<
       const locks = new Map<string, Semaphore.Semaphore>();
       const forgetting = yield* FiberSet.make();
       const running = new Set<string>();
+      const dismissedAt = new Map<string, number>();
       const activities = yield* PubSub.unbounded<{
         chatId: string;
         activity: CompactionActivity;
@@ -308,7 +310,8 @@ export class Compactor extends Context.Service<
         const tokens = sizeOf(loaded.instructionTokens, loaded.resumed);
         if (!isWorthOffering(loaded.budget, tokens)) return null;
         const lastReplyAt = yield* usageStore.lastReplyAt(request.chatId);
-        if (lastReplyAt !== null && Date.now() - lastReplyAt < cacheExpiryMs) return null;
+        const activeAt = Math.max(lastReplyAt ?? 0, dismissedAt.get(request.chatId) ?? 0);
+        if (Date.now() - activeAt < cacheExpiryMs) return null;
         return loaded.plan(true) ? tokens : null;
       });
 
@@ -336,6 +339,7 @@ export class Compactor extends Context.Service<
         prepare,
         compact,
         offer,
+        dismissOffer: (chatId) => Effect.sync(() => dismissedAt.set(chatId, Date.now())),
         activity,
         edit: (chatId, throughId, summary) =>
           exclusively(chatId, store.rewrite(throughId, summary)),

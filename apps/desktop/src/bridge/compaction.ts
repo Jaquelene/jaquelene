@@ -98,6 +98,7 @@ export class CompactionRpcs extends RpcGroup.make(
     success: Schema.NullOr(Schema.Number),
     error: ChatNotFound,
   }),
+  Rpc.make("DismissCompactionOffer", { payload: { chatId: Schema.String } }),
   Rpc.make("CompactChat", {
     payload: { chatId: Schema.String, choice: ModelChoice },
     success: Schema.NullOr(CompactionOutcome),

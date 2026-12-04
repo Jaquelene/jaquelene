@@ -133,6 +133,7 @@ const layerHandlers = BackendRpcs.toLayer(
       WatchCompactionSettings: ({ kind }) => compactionSettings[kind].changes,
       SetCompactionSettings: ({ kind, settings }) => compactionSettings[kind].set(settings),
       GetCompactionOffer: ({ chatId, choice }) => chats.offerCompaction(chatId, choice),
+      DismissCompactionOffer: ({ chatId }) => compactor.dismissOffer(chatId),
       CompactChat: ({ chatId, choice }) => chats.compact(chatId, choice),
       WatchCompactions: ({ chatId }) => compactionStore.changes(chatId),
       WatchCompactionActivity: ({ chatId }) => compactor.activity(chatId),
