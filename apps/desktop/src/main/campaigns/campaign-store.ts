@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
-import { CampaignCovers } from "#bridge/campaigns.ts";
+import type { CampaignScenarios } from "#bridge/campaigns.ts";
 import { Document } from "#bridge/documents.ts";
 import { getScenarioTitle } from "#bridge/scenarios.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
@@ -23,7 +23,7 @@ export class CampaignStore extends Context.Service<
     readonly titlesNarratedBy: (
       documentIds: ReadonlyArray<string>,
     ) => Effect.Effect<ReadonlyArray<string>>;
-    readonly covers: Effect.Effect<CampaignCovers>;
+    readonly scenarioIds: Effect.Effect<CampaignScenarios>;
     readonly scenarioOf: (chatId: string) => Effect.Effect<TitledItem | null>;
     readonly playedFrom: (scenarioId: string) => Effect.Effect<ReadonlyArray<TitledItem>>;
   }
@@ -33,14 +33,12 @@ export class CampaignStore extends Context.Service<
       const sql = yield* SqlClient.SqlClient;
       const narratorCount = yield* SubscriptionRef.make(0);
 
-      const decodeCovers = decodeRows(
-        Schema.Struct({ chatId: Schema.String, assetId: Schema.String }),
+      const decodeScenarioIds = decodeRows(
+        Schema.Struct({ chatId: Schema.String, scenarioId: Schema.String }),
       );
-      const findCovers = sql`
-        SELECT campaigns.chat_id, scenarios.cover_id AS asset_id
-        FROM campaigns JOIN scenarios ON scenarios.id = campaigns.scenario_id
-        WHERE scenarios.cover_id IS NOT NULL
-      `.pipe(decodeCovers);
+      const findScenarioIds = sql`
+        SELECT chat_id, scenario_id FROM campaigns WHERE scenario_id IS NOT NULL
+      `.pipe(decodeScenarioIds);
 
       const decodeNarrators = decodeRows(Document);
       const findNarrator = (chatId: string) =>
@@ -110,8 +108,8 @@ export class CampaignStore extends Context.Service<
             Effect.map((rows) => rows.map(({ title }) => title)),
             runQuery,
           ),
-        covers: findCovers.pipe(
-          Effect.map((rows) => Object.fromEntries(rows.map((row) => [row.chatId, row.assetId]))),
+        scenarioIds: findScenarioIds.pipe(
+          Effect.map((rows) => Object.fromEntries(rows.map((row) => [row.chatId, row.scenarioId]))),
           runQuery,
         ),
         create: (chatId, scenarioId, narratorId) =>

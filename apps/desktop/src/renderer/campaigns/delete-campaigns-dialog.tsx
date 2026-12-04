@@ -16,7 +16,7 @@ export function DeleteCampaignsDialog() {
   async function deleteCampaigns(campaignIds: string[]) {
     if (openId !== undefined && campaignIds.includes(openId)) {
       const next = await findCampaignToOpen(campaignIds);
-      await router.navigate({ ...(next ?? { to: "/scenarios" }), replace: true });
+      await router.navigate({ ...(next ?? { to: "/" }), replace: true });
     }
     await deleteChats(campaignIds);
     forgetSectionPages((href) => {

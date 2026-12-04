@@ -10,7 +10,7 @@ export const Route = createFileRoute("/_main/scenarios/$scenarioId")({
   loader: async ({ params: { scenarioId } }) => {
     const [list] = await Promise.all([scenarios.load(), documents.load()]);
     const scenario = list.find(({ id }) => id === scenarioId);
-    if (!scenario) throw redirect({ to: "/scenarios", replace: true });
+    if (!scenario) throw redirect({ to: "/", replace: true });
     return scenario;
   },
   component: Scenario,
