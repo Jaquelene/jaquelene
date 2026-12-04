@@ -1,6 +1,5 @@
 import BookOpen01Icon from "@hugeicons-pro/core-stroke-rounded/BookOpen01Icon";
 import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
-import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
 import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
 import Navigation03Icon from "@hugeicons-pro/core-stroke-rounded/Navigation03Icon";
 import PanelLeftIcon from "@hugeicons-pro/core-stroke-rounded/PanelLeftIcon";
@@ -25,6 +24,7 @@ import { ImageViewer } from "#renderer/assets/image-viewer.tsx";
 import { DeleteAssistantChatsDialog } from "#renderer/assistant/delete-assistant-chats-dialog.tsx";
 import { useAppliedChanges } from "#renderer/assistant/use-applied-changes.ts";
 import { useAssistantShortcut } from "#renderer/assistant/use-assistant-shortcut.ts";
+import { campaignIcon } from "#renderer/campaigns/campaign-icon.ts";
 import { DeleteCampaignsDialog } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
 import { KnowledgeDialog } from "#renderer/chats/knowledge-dialog.tsx";
 import { CommandPalette } from "#renderer/command-palette/command-palette.tsx";
@@ -60,7 +60,7 @@ export function AppShell() {
           <Shell.SidebarContentSlot />
           <Shell.SidebarFooter>
             <Nav.Root aria-label="App" className="flex">
-              <SectionLink to="/" section="/_main" label="Campaigns" icon={CompassIcon} />
+              <SectionLink to="/" section="/_main" label="Campaigns" icon={campaignIcon} />
               <SectionLink to="/library" label="Library" icon={BookOpen01Icon} />
               <SectionLink to="/images" label="Images" icon={Image01Icon} />
               <SectionLink to="/assistant" label="Assistant" icon={Navigation03Icon} />

@@ -1,7 +1,6 @@
 import AiBrain03Icon from "@hugeicons-pro/core-stroke-rounded/AiBrain03Icon";
 import AiImageIcon from "@hugeicons-pro/core-stroke-rounded/AiImageIcon";
 import ArrowRight01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowRight01Icon";
-import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
 import FilePlusIcon from "@hugeicons-pro/core-stroke-rounded/FilePlusIcon";
 import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import FoldVerticalIcon from "@hugeicons-pro/core-stroke-rounded/FoldVerticalIcon";
@@ -24,6 +23,7 @@ import {
   type ToolStep,
 } from "#bridge/steps.ts";
 import { assets } from "#renderer/assets/assets.ts";
+import { campaignIcon } from "#renderer/campaigns/campaign-icon.ts";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
@@ -102,7 +102,7 @@ function lookOf(step: ActionStep, names: Names): Look {
     }
     case "ListCampaigns":
       return {
-        icon: CompassIcon,
+        icon: campaignIcon,
         doing: "Listing campaigns",
         did: "Listed campaigns",
         summarize: (count) => `listed campaigns${times(count)}`,
@@ -110,7 +110,7 @@ function lookOf(step: ActionStep, names: Names): Look {
     case "ReadCampaign": {
       const name = names.campaign(step.id);
       return {
-        icon: CompassIcon,
+        icon: campaignIcon,
         doing: `Reading ${name}`,
         did: `Read ${name}`,
         summarize: (count) => `read ${countOf(count, "campaign")}`,
@@ -120,7 +120,7 @@ function lookOf(step: ActionStep, names: Names): Look {
       const which = step.before === undefined ? "the latest" : "earlier";
       const name = names.campaign(step.id);
       return {
-        icon: CompassIcon,
+        icon: campaignIcon,
         doing: `Reading ${which} messages in ${name}`,
         did: `Read ${which} messages in ${name}`,
         summarize: (count) => `read ${countOf(count, "page")} of messages`,

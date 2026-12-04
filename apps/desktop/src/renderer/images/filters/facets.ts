@@ -1,7 +1,6 @@
 import AspectRatioIcon from "@hugeicons-pro/core-stroke-rounded/AspectRatioIcon";
 import BubbleChatIcon from "@hugeicons-pro/core-stroke-rounded/BubbleChatIcon";
 import Calendar03Icon from "@hugeicons-pro/core-stroke-rounded/Calendar03Icon";
-import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
 import FileImageIcon from "@hugeicons-pro/core-stroke-rounded/FileImageIcon";
 import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
@@ -23,6 +22,7 @@ import {
   type Shape,
   shapes,
 } from "#bridge/image-query.ts";
+import { campaignIcon } from "#renderer/campaigns/campaign-icon.ts";
 
 export interface Choice {
   value: string;
@@ -79,7 +79,7 @@ const facets: Record<FacetKey, Facet> = {
   campaign: {
     label: "Campaign",
     noun: "campaigns",
-    icon: CompassIcon,
+    icon: campaignIcon,
     multiple: true,
     choices: [],
     lookup: "campaigns",
