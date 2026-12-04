@@ -1,8 +1,9 @@
 import type { Stream } from "effect";
 import { type BackendClient, readBackend, watchBackend } from "#renderer/backend/client.ts";
-import { createStore, type ReadableStore } from "#renderer/store.ts";
+import { createStore, type ReadableStore, StoreFailure } from "#renderer/store.ts";
 
 export interface LiveValue<Value> extends ReadableStore<Value | undefined> {
+  failure: () => StoreFailure | undefined;
   load: () => Promise<void>;
 }
 
@@ -10,28 +11,48 @@ export function createLiveValue<Value, Failure>(
   watch: (backend: BackendClient) => Stream.Stream<Value, Failure>,
 ): LiveValue<Value> {
   const store = createStore<Value | undefined>(undefined);
+  const failure = createStore<StoreFailure | undefined>(undefined);
   let subscribers = 0;
   let isCurrent = false;
   let stop: () => void;
 
-  function subscribe(listener: () => void) {
-    const unsubscribe = store.subscribe(listener);
-    if (subscribers++ === 0) {
-      stop = watchBackend(watch, (value) => {
+  function start() {
+    stop = watchBackend(
+      watch,
+      (value) => {
         isCurrent = true;
         store.set(value);
-      });
-    }
+      },
+      () => {
+        isCurrent = false;
+        failure.set(new StoreFailure(retry));
+      },
+    );
+  }
+
+  function retry() {
+    if (!failure.get()) return;
+    failure.set(undefined);
+    if (subscribers > 0) start();
+  }
+
+  function subscribe(listener: () => void) {
+    const unsubscribeValue = store.subscribe(listener);
+    const unsubscribeFailure = failure.subscribe(listener);
+    if (subscribers++ === 0) start();
     return () => {
-      unsubscribe();
+      unsubscribeValue();
+      unsubscribeFailure();
       if (--subscribers > 0) return;
       isCurrent = false;
       stop();
+      failure.set(undefined);
     };
   }
 
   return {
     get: store.get,
+    failure: failure.get,
     subscribe,
     async load() {
       if (isCurrent) return;

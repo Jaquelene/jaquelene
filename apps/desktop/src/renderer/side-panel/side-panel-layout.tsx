@@ -1,6 +1,7 @@
 import Navigation03Icon from "@hugeicons-pro/core-stroke-rounded/Navigation03Icon";
 import PanelRightIcon from "@hugeicons-pro/core-stroke-rounded/PanelRightIcon";
 import { ResizeHandle } from "@jaquelene/ui/resize-handle";
+import { CatchBoundary } from "@tanstack/react-router";
 import { Schema } from "effect";
 import {
   type CSSProperties,
@@ -12,6 +13,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
+import { LoadError } from "#renderer/app-shell/load-error.tsx";
 import { useAssistantHost } from "#renderer/assistant/assistant-host.ts";
 import { AssistantPanel } from "#renderer/assistant/assistant-panel.tsx";
 import { type Attachment, attachmentKey } from "#renderer/assistant/attachment.ts";
@@ -114,6 +116,7 @@ export function SidePanelLayout({
 
   useAssistantHost(toggleAssistant);
 
+  const assistantKey = attachmentKey(attachment.target);
   const assistantInset = isAssistantOpen ? `var(${assistantWidthProperty})` : "0px";
   const style: CSSProperties & Record<`--${string}`, string> = {
     [assistantWidthProperty]: `${width}px`,
@@ -160,12 +163,19 @@ export function SidePanelLayout({
             className={`absolute inset-y-0 right-0 z-20 flex w-(--assistant-pane-width) max-w-full flex-col transition-transform ${motion} ${isAssistantOpen ? "" : "translate-x-full"} border-l border-line bg-(--current-surface)`}
           >
             {hasOpenedAssistant && (
-              <AssistantPanel
-                key={attachmentKey(attachment.target)}
-                composer={composer}
-                attachment={attachment}
-                autoFocus={focusesAssistant}
-              />
+              <CatchBoundary
+                getResetKey={() => assistantKey}
+                errorComponent={({ error, reset }) => (
+                  <LoadError label="Couldn’t open the assistant" error={error} onRetry={reset} />
+                )}
+              >
+                <AssistantPanel
+                  key={assistantKey}
+                  composer={composer}
+                  attachment={attachment}
+                  autoFocus={focusesAssistant}
+                />
+              </CatchBoundary>
             )}
             <ResizeHandle
               label="Resize assistant"
