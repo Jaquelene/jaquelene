@@ -25,6 +25,7 @@ import {
   type ToolStep,
 } from "#bridge/steps.ts";
 import { assets } from "#renderer/assets/assets.ts";
+import { useAwaitsApproval } from "#renderer/assistant/approvals.ts";
 import { campaignIcon } from "#renderer/campaigns/campaign-icon.ts";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
@@ -39,7 +40,7 @@ interface Look {
   doing: string;
   did: string;
   summarize: (count: number) => string;
-  asksForOk?: boolean;
+  waiting?: string;
 }
 
 type ActionStep = ToolStep | CompactionStep;
@@ -89,20 +90,20 @@ function lookOf(step: ActionStep, names: Names): Look {
       const name = names.document(step.id);
       return {
         icon: PencilEdit02Icon,
-        doing: `Waiting for your OK to edit ${name}`,
+        doing: `Editing ${name}`,
         did: step.status === "done" ? `Edited ${name}` : `Edit to ${name}`,
         summarize: (count) => `proposed ${countOf(count, "edit")}`,
-        asksForOk: true,
+        waiting: `Waiting for your OK to edit ${name}`,
       };
     }
     case "CreateDocument": {
       const name = `“${getDocumentName(step)}”`;
       return {
         icon: FilePlusIcon,
-        doing: `Waiting for your OK to create ${name}`,
+        doing: `Creating ${name}`,
         did: step.status === "done" ? `Created ${name}` : `New document ${name}`,
         summarize: (count) => `proposed ${countOf(count, "new document")}`,
-        asksForOk: true,
+        waiting: `Waiting for your OK to create ${name}`,
       };
     }
     case "ListCampaigns":
@@ -377,21 +378,26 @@ const statusLooks: Partial<Record<Status, StatusLook>> = {
   stopped: { label: "Stopped" },
 };
 
-function statusOf(step: ActionStep, look: Look, isStopped: boolean): Status {
+function statusOf(step: ActionStep, isStopped: boolean, awaitsApproval: boolean): Status {
   if (step.status !== "running") return step.status;
   if (isStopped) return "stopped";
-  return look.asksForOk ? "waiting" : "running";
+  return awaitsApproval ? "waiting" : "running";
+}
+
+function textOf(look: Look, status: Status) {
+  if (status === "running") return `${look.doing}…`;
+  if (status === "waiting") return `${look.waiting ?? look.doing}…`;
+  return look.did;
 }
 
 function ActionLine({ step, isStopped }: { step: ActionStep; isStopped: boolean }) {
   const look = lookOf(step, useNames());
-  const status = statusOf(step, look, isStopped);
+  const status = statusOf(step, isStopped, useAwaitsApproval(step));
   const { icon, iconColor, label, isEmphasized } = statusLooks[status] ?? {};
-  const isPending = status === "running" || status === "waiting";
   return (
     <StepLine icon={icon ?? look.icon} iconColor={iconColor} isEmphasized={isEmphasized}>
       <span className={`truncate ${status === "running" ? "shimmer-text" : ""}`}>
-        {isPending ? `${look.doing}…` : look.did}
+        {textOf(look, status)}
       </span>
       <StepDetail step={step} />
       {label && <span className={icon ? "sr-only" : "shrink-0"}>{label}</span>}
