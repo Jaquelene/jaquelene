@@ -5,6 +5,7 @@ import { Menu } from "@jaquelene/ui/menu";
 import { Nav } from "@jaquelene/ui/nav";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { type ComponentProps, memo, type MouseEvent, type Ref } from "react";
+import type { ItemView } from "#renderer/items/list-item.ts";
 import type { Selection } from "#renderer/items/selection.ts";
 import { useStoreSelection } from "#renderer/store.ts";
 
@@ -22,6 +23,7 @@ interface Props {
   id: string;
   name: string;
   detail: string | undefined;
+  view: ItemView | undefined;
   selection: Selection;
   isOpen: boolean;
   menu: ComponentProps<typeof Menu.Trigger>["handle"];
@@ -34,6 +36,7 @@ export const SelectableRow = memo(function SelectableRow({
   id,
   name,
   detail,
+  view,
   selection,
   isOpen,
   menu,
@@ -58,8 +61,13 @@ export const SelectableRow = memo(function SelectableRow({
 
   return (
     <Nav.Row ref={ref} active={menuOpen} data-item-id={id}>
-      <Nav.Item render={<Link {...getLink(id)} />} selected={selected} onClick={handleClick}>
-        <span className="truncate">{name}</span>
+      <Nav.Item
+        render={<Link {...getLink(id)} />}
+        selected={selected}
+        className={view?.className}
+        onClick={handleClick}
+      >
+        {view?.content ?? <span className="truncate">{name}</span>}
       </Nav.Item>
       {detail && (
         <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-xs text-muted tabular-nums transition-opacity parent-engaged:opacity-0">
