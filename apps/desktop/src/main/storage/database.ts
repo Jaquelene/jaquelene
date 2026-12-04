@@ -32,11 +32,15 @@ export const countChanges = Effect.flatMap(SqlClient.SqlClient, (sql) =>
 
 interface SearchSource {
   readonly table: string;
-  readonly columns: ReadonlyArray<string>;
+  readonly indexedColumns: ReadonlyArray<string>;
   readonly entry: (row: string) => { kind: string; title: string; body: string };
 }
 
-const indexForSearch = Effect.fnUntraced(function* ({ table, columns, entry }: SearchSource) {
+const indexForSearch = Effect.fnUntraced(function* ({
+  table,
+  indexedColumns,
+  entry,
+}: SearchSource) {
   const sql = yield* SqlClient.SqlClient;
   const keyOf = (row: string) =>
     `(SELECT key FROM search_entries WHERE kind = ${entry(row).kind} AND id = ${row}.id)`;
@@ -49,7 +53,7 @@ const indexForSearch = Effect.fnUntraced(function* ({ table, columns, entry }: S
     END
   `);
   yield* sql.unsafe(`
-    CREATE TRIGGER search_${table}_update AFTER UPDATE OF ${columns.join(", ")} ON ${table} BEGIN
+    CREATE TRIGGER search_${table}_update AFTER UPDATE OF ${indexedColumns.join(", ")} ON ${table} BEGIN
       UPDATE search_index SET title = ${added.title}, body = ${added.body}
       WHERE rowid = ${keyOf("new")};
     END
@@ -306,12 +310,12 @@ const migrations = Migrator.fromRecord({
     `;
     yield* indexForSearch({
       table: "documents",
-      columns: ["name", "text"],
+      indexedColumns: ["name", "text"],
       entry: (row) => ({ kind: "'document'", title: `${row}.name`, body: `${row}.text` }),
     });
     yield* indexForSearch({
       table: "chats",
-      columns: ["title"],
+      indexedColumns: ["title"],
       entry: (row) => ({ kind: `${row}.kind`, title: `${row}.title`, body: "''" }),
     });
   }),

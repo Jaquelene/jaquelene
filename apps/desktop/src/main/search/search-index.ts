@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlClient } from "effect/sql";
-import { SearchKind, type SearchResult } from "#bridge/search-index.ts";
+import { SearchResult } from "#bridge/search-index.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
@@ -10,12 +10,7 @@ const matchStart = "\u0002";
 const matchEnd = "\u0003";
 const termPattern = /[\p{L}\p{M}\p{N}]+/gu;
 
-const Hit = Schema.Struct({
-  kind: SearchKind,
-  id: Schema.String,
-  title: Schema.String,
-  snippet: Schema.String,
-});
+const Hit = Schema.Struct({ ...SearchResult.fields, snippet: Schema.String });
 
 function toMatchQuery(query: string) {
   const terms = Array.from(query.matchAll(termPattern), ([term]) => `"${term}"*`);
@@ -23,8 +18,9 @@ function toMatchQuery(query: string) {
 }
 
 function toSnippet(snippet: string) {
-  if (!snippet.includes(matchStart)) return null;
-  return snippet.replaceAll(matchStart, "").replaceAll(matchEnd, "").replace(/\s+/g, " ").trim();
+  return snippet.includes(matchStart)
+    ? snippet.replaceAll(matchStart, "").replaceAll(matchEnd, "")
+    : null;
 }
 
 export class SearchIndex extends Context.Service<
