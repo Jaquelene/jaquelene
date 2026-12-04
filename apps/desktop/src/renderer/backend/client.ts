@@ -34,14 +34,14 @@ export function readBackend<A, E>(
 export function watchBackend<A, E>(
   watch: (backend: BackendClient) => Stream.Stream<A, E>,
   onValue: (value: A) => void,
-  onFailure?: () => void,
+  onFailure: () => void,
 ) {
   const fiber = runtime.runFork(
     Effect.flatMap(Backend, (backend) =>
       Stream.runForEach(watch(backend), (value) => Effect.sync(() => onValue(value))),
     ).pipe(
       Effect.tapCause((cause) =>
-        Cause.hasInterruptsOnly(cause) ? Effect.void : Effect.sync(() => onFailure?.()),
+        Cause.hasInterruptsOnly(cause) ? Effect.void : Effect.sync(onFailure),
       ),
     ),
   );
