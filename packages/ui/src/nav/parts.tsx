@@ -31,7 +31,7 @@ export function GroupLabel({ className, ...props }: Omit<ComponentProps<"div">, 
   );
 }
 
-type LinkProps = useRender.ComponentProps<"a">;
+type LinkProps = useRender.ComponentProps<"a"> & { "data-selected"?: "" };
 
 function useLink({ render, className, ...props }: LinkProps, baseClassName: string) {
   return useRender({
@@ -56,6 +56,7 @@ export function Item({ selected, className, ...props }: ItemProps) {
   return useLink(
     {
       "aria-description": selected ? "Selected" : undefined,
+      "data-selected": selected ? "" : undefined,
       ...props,
       className: cn(
         selected && "bg-selected text-foreground",
