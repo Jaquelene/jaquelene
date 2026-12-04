@@ -11,7 +11,13 @@ interface Props {
   align: "start" | "end";
 }
 
-function KnowledgeChip({ snapshot, isReused }: { snapshot: KnowledgeSnapshot; isReused: boolean }) {
+function KnowledgeChip({
+  snapshot,
+  isReused,
+}: {
+  snapshot: KnowledgeSnapshot;
+  isReused?: boolean;
+}) {
   return (
     <Chip
       icon={<HugeiconsIcon icon={FileTextIcon} />}
@@ -28,11 +34,7 @@ export function KnowledgeChips({ knowledge, reused = [], align }: Props) {
   return (
     <div className={`mb-1.5 flex flex-wrap gap-1 ${align === "end" ? "justify-end" : ""}`}>
       {knowledge.map((snapshot, index) => (
-        <KnowledgeChip
-          key={`${index}:${snapshot.documentId}`}
-          snapshot={snapshot}
-          isReused={false}
-        />
+        <KnowledgeChip key={`${index}:${snapshot.documentId}`} snapshot={snapshot} />
       ))}
       {reused.map((snapshot) => (
         <KnowledgeChip key={`reused:${snapshot.documentId}`} snapshot={snapshot} isReused />
