@@ -10,28 +10,31 @@ const tileSize = 64;
 
 interface Props {
   imageIds: readonly string[];
+  label: string;
+  isNumbered?: boolean;
   onRemove?: (assetId: string) => void;
   className?: string;
 }
 
-export function AttachedImages(props: Props) {
-  return props.imageIds.length > 0 && <ImageTiles {...props} />;
+export function ImageTiles(props: Props) {
+  return props.imageIds.length > 0 && <Tiles {...props} />;
 }
 
-function ImageTiles({ imageIds, onRemove, className = "" }: Props) {
+function Tiles({ imageIds, label, isNumbered = false, onRemove, className = "" }: Props) {
   const images = useStore(assets);
   const shown = imageIds.flatMap((assetId) => images?.find(({ id }) => id === assetId) ?? []);
   if (shown.length === 0) return null;
 
   return (
-    <ul aria-label="Attached images" className={`flex flex-wrap gap-2 ${className}`}>
+    <ul aria-label={label} className={`flex flex-wrap gap-2 ${className}`}>
       {shown.map((image) => {
-        const label = imageLabel(imageIds.indexOf(image.id));
+        const name = `“${getImageName(image)}”`;
+        const number = isNumbered ? imageLabel(imageIds.indexOf(image.id)) : null;
         return (
           <li key={image.id} className="relative size-16">
             <button
               type="button"
-              aria-label={`Open ${label}, “${getImageName(image)}”`}
+              aria-label={`Open ${number ? `${number}, ${name}` : name}`}
               className="block size-full cursor-zoom-in overflow-hidden rounded-md bg-fill"
               onClick={() => imageViewer.openWithPayload(image)}
             >
@@ -42,12 +45,14 @@ function ImageTiles({ imageIds, onRemove, className = "" }: Props) {
                 className="size-full object-cover"
               />
             </button>
-            <span className="pointer-events-none absolute bottom-1 left-1 rounded surface-raised px-1 text-xs">
-              {label}
-            </span>
+            {number && (
+              <span className="pointer-events-none absolute bottom-1 left-1 rounded surface-raised px-1 text-xs">
+                {number}
+              </span>
+            )}
             {onRemove && (
               <TooltipButton
-                label={`Remove ${label}`}
+                label={`Remove ${number ?? name}`}
                 className="absolute -top-1.5 -right-1.5 size-5 rounded-full surface-raised [&_svg]:size-3"
                 onClick={() => onRemove(image.id)}
               >

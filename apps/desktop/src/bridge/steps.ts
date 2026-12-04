@@ -46,6 +46,7 @@ export const ToolStep = Schema.Union([
   Schema.TaggedStruct("SearchCampaign", { ...toolInputs.SearchCampaign, ...progress }),
   Schema.TaggedStruct("GenerateImage", {
     name: Schema.String,
+    references: toolInputs.GenerateImage.references,
     assetId: Schema.optionalKey(Schema.String),
     ...progress,
   }),

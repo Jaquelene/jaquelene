@@ -9,8 +9,8 @@ import { createContext, type ReactNode, type Ref, use, useState } from "react";
 import type { ModelChoice } from "#bridge/providers.ts";
 import { assets } from "#renderer/assets/assets.ts";
 import { imagePicker } from "#renderer/assets/image-picker.tsx";
+import { ImageTiles } from "#renderer/assets/image-tiles.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
-import { AttachedImages } from "#renderer/chats/attached-images.tsx";
 import { useComposer } from "#renderer/chats/composer/context.ts";
 import { Composer } from "#renderer/chats/composer/index.ts";
 import { type Draft, returnToDraft } from "#renderer/chats/drafts.ts";
@@ -148,7 +148,9 @@ export function Form({ children }: { children: ReactNode }) {
 
 export function Images() {
   const { imageIds, removeImage } = useMessageComposer();
-  return <AttachedImages imageIds={imageIds} onRemove={removeImage} />;
+  return (
+    <ImageTiles imageIds={imageIds} label="Attached images" isNumbered onRemove={removeImage} />
+  );
 }
 
 export function AttachImages() {
