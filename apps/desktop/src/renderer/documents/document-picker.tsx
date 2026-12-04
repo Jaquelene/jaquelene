@@ -11,8 +11,8 @@ import {
   getDocumentName,
   type LibraryDocumentSummary,
 } from "#bridge/documents.ts";
-import { DocumentOptions } from "#renderer/campaigns/document-options.tsx";
 import { openDocumentDialog } from "#renderer/documents/document-dialog-state.ts";
+import { DocumentOptions } from "#renderer/documents/document-options.tsx";
 import { createDraftDocument } from "#renderer/documents/documents.ts";
 
 interface Props {

@@ -39,10 +39,6 @@ export async function createScenario() {
   return id;
 }
 
-export function playScenario(scenarioId: string) {
-  return callBackend((backend) => backend.PlayScenario({ scenarioId }));
-}
-
 export function deleteScenarios(scenarioIds: string[]) {
   return callBackend((backend) => backend.DeleteScenarios({ scenarioIds }));
 }

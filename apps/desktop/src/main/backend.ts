@@ -216,6 +216,7 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
   Layer.provide(layerAssistantToolHandlers),
   Layer.provide(layerChatProviders),
   Layer.provide(Approvals.layer),
+  Layer.provide(ScenarioStore.layer),
   Layer.provide([
     AssistantStore.layer,
     Assets.layer,
@@ -224,7 +225,6 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
     CompactionStore.layer,
     RecallSettingsStore.layer,
     DocumentStore.layer,
-    ScenarioStore.layer,
   ]),
   Layer.provide(ChatStore.layer),
   Layer.provide([OpenRouter.layer, UsageStore.layer]),

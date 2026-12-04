@@ -1,47 +1,40 @@
 import { Button } from "@jaquelene/ui/button";
 import { Item } from "@jaquelene/ui/item";
-import { toasts } from "@jaquelene/ui/toast";
-import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { Equal } from "effect";
+import { useEffect, useState } from "react";
 import type { Scenario } from "#bridge/scenarios.ts";
 import { ItemPage } from "#renderer/app-shell/item-page.tsx";
 import { createAutosavedStore } from "#renderer/autosave.ts";
-import { campaignLink } from "#renderer/campaigns/campaigns.ts";
-import { DocumentPicker } from "#renderer/campaigns/document-picker.tsx";
+import { DocumentPicker } from "#renderer/documents/document-picker.tsx";
 import { documents, saveDocuments } from "#renderer/documents/documents.ts";
-import {
-  playScenario,
-  saveScenario,
-  scenarioPieces,
-  scenarios,
-} from "#renderer/scenarios/scenarios.ts";
+import { saveScenario, scenarioPieces, scenarios } from "#renderer/scenarios/scenarios.ts";
+import { usePlayScenario } from "#renderer/scenarios/use-play-scenario.ts";
 import { useStore } from "#renderer/store.ts";
 
 export function ScenarioPage({ loadedScenario }: { loadedScenario: Scenario }) {
-  const navigate = useNavigate();
   const [store] = useState(() => createAutosavedStore(loadedScenario, saveScenario));
   const scenario = useStore(store);
-  const others = (useStore(scenarios) ?? []).filter(({ id }) => id !== scenario.id);
+  const allScenarios = useStore(scenarios) ?? [];
+  const saved = allScenarios.find(({ id }) => id === scenario.id);
+  const others = allScenarios.filter(({ id }) => id !== scenario.id);
   const allDocuments = useStore(documents) ?? [];
   const chosenIds = scenarioPieces.map(({ key }) => scenario[key]);
-  const [isStarting, setIsStarting] = useState(false);
+  const { isStarting, play } = usePlayScenario();
+
+  useEffect(() => {
+    if (saved && store.saveStatus.get() === "saved" && !Equal.equals(saved, store.get())) {
+      store.receive(saved);
+    }
+  }, [saved, store]);
 
   function update(changes: Partial<Scenario>) {
     store.set({ ...store.get(), ...changes });
   }
 
-  async function play() {
-    setIsStarting(true);
-    try {
-      await saveDocuments();
-      if (store.saveStatus.get() !== "saved") await store.save();
-      if (store.saveStatus.get() === "failed") throw new Error("The scenario couldn’t be saved");
-      const campaign = await playScenario(scenario.id);
-      await navigate(campaignLink(campaign.id));
-    } catch {
-      setIsStarting(false);
-      toasts.add({ title: "Couldn’t start the campaign. Try again." });
-    }
+  async function saveAll() {
+    await saveDocuments();
+    if (store.saveStatus.get() !== "saved") await store.save();
+    if (store.saveStatus.get() === "failed") throw new Error("The scenario couldn’t be saved");
   }
 
   return (
@@ -85,7 +78,7 @@ export function ScenarioPage({ loadedScenario }: { loadedScenario: Scenario }) {
           variant="accent"
           className="justify-self-start"
           disabled={isStarting}
-          onClick={() => void play()}
+          onClick={() => void play(scenario.id, saveAll)}
         >
           Play
         </Button>

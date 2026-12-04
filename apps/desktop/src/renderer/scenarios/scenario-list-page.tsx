@@ -4,30 +4,19 @@ import { toasts } from "@jaquelene/ui/toast";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { getScenarioTitle } from "#bridge/scenarios.ts";
 import { ItemPage } from "#renderer/app-shell/item-page.tsx";
-import { campaignLink } from "#renderer/campaigns/campaigns.ts";
-import {
-  createScenario,
-  playScenario,
-  scenarioLink,
-  scenarios,
-} from "#renderer/scenarios/scenarios.ts";
+import { createScenario, scenarioLink, scenarios } from "#renderer/scenarios/scenarios.ts";
+import { usePlayScenario } from "#renderer/scenarios/use-play-scenario.ts";
 import { useStore } from "#renderer/store.ts";
 
 export function ScenarioListPage() {
   const navigate = useNavigate();
   const list = useStore(scenarios) ?? [];
+  const { isStarting, play } = usePlayScenario();
 
   function openNew() {
     createScenario().then(
       (id) => navigate(scenarioLink(id)),
       () => toasts.add({ title: "Couldn’t create the scenario" }),
-    );
-  }
-
-  function play(scenarioId: string) {
-    playScenario(scenarioId).then(
-      (campaign) => navigate(campaignLink(campaign.id)),
-      () => toasts.add({ title: "Couldn’t start the campaign. Try again." }),
     );
   }
 
@@ -51,7 +40,9 @@ export function ScenarioListPage() {
                   )}
                 </Link>
                 <Item.Control>
-                  <Button onClick={() => play(scenario.id)}>Play</Button>
+                  <Button disabled={isStarting} onClick={() => void play(scenario.id)}>
+                    Play
+                  </Button>
                 </Item.Control>
               </Item.Root>
             ))}

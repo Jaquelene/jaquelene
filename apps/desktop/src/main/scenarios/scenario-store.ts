@@ -1,6 +1,7 @@
 import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
 import { getScenarioTitle, Scenario } from "#bridge/scenarios.ts";
+import { DocumentStore } from "#main/documents/document-store.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
@@ -19,6 +20,7 @@ export class ScenarioStore extends Context.Service<
   static readonly layer = Layer.effect(ScenarioStore)(
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
+      const documentStore = yield* DocumentStore;
       const changeCount = yield* SubscriptionRef.make(0);
 
       const decodeScenarios = decodeRows(Scenario);
@@ -48,8 +50,9 @@ export class ScenarioStore extends Context.Service<
         );
 
       return ScenarioStore.of({
-        changes: SubscriptionRef.changes(changeCount).pipe(
+        changes: Stream.merge(SubscriptionRef.changes(changeCount), documentStore.changes).pipe(
           Stream.mapEffect(() => runQuery(findScenarios)),
+          Stream.changes,
         ),
         get: (id) =>
           findScenario(id).pipe(
