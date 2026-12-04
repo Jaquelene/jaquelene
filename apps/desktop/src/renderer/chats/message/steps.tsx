@@ -51,6 +51,10 @@ interface Names {
   image: (id: string) => string;
 }
 
+function quote(text: string) {
+  return `“${text}”`;
+}
+
 function countOf(count: number, noun: string) {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
@@ -69,7 +73,7 @@ function lookOf(step: ActionStep, names: Names): Look {
         summarize: () => "compacted context",
       };
     case "SearchDocuments": {
-      const what = step.query ? `documents for “${step.query}”` : null;
+      const what = step.query ? `documents for ${quote(step.query)}` : null;
       return {
         icon: Search01Icon,
         doing: what ? `Searching ${what}` : "Listing documents",
@@ -97,7 +101,7 @@ function lookOf(step: ActionStep, names: Names): Look {
       };
     }
     case "CreateDocument": {
-      const name = `“${getDocumentName(step)}”`;
+      const name = quote(getDocumentName(step));
       return {
         icon: FilePlusIcon,
         doing: `Creating ${name}`,
@@ -133,7 +137,7 @@ function lookOf(step: ActionStep, names: Names): Look {
       };
     }
     case "SearchCampaign": {
-      const what = `${names.campaign(step.id)} for “${step.query}”`;
+      const what = `${names.campaign(step.id)} for ${quote(step.query)}`;
       return {
         icon: Search01Icon,
         doing: `Searching ${what}`,
@@ -151,7 +155,7 @@ function lookOf(step: ActionStep, names: Names): Look {
       };
     }
     case "GenerateImage": {
-      const name = `“${step.name}”`;
+      const name = quote(step.name);
       return {
         icon: AiImageIcon,
         doing: `Making ${name}`,
@@ -178,15 +182,7 @@ function nameAmong<Item extends { id: string }>(
 ) {
   if (!list) return `${article} ${noun}`;
   const item = list.find((known) => known.id === id);
-  return item ? nameOf(item) : `a deleted ${noun}`;
-}
-
-function getCampaignName({ title }: { title: string }) {
-  return title;
-}
-
-function getImageName({ name }: { name: string }) {
-  return `“${name}”`;
+  return item ? quote(nameOf(item)) : `a deleted ${noun}`;
 }
 
 function useNames(): Names {
@@ -195,8 +191,8 @@ function useNames(): Names {
   const imageList = useStore(assets);
   return {
     document: (id) => nameAmong(documentList, id, getDocumentName, "document"),
-    campaign: (id) => nameAmong(campaignList, id, getCampaignName, "campaign"),
-    image: (id) => nameAmong(imageList, id, getImageName, "image", "an"),
+    campaign: (id) => nameAmong(campaignList, id, ({ title }) => title, "campaign"),
+    image: (id) => nameAmong(imageList, id, ({ name }) => name, "image", "an"),
   };
 }
 
