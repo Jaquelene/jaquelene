@@ -13,6 +13,8 @@ import { decodeRows, SqlSchema } from "#main/storage/sql-schema.ts";
 import { nullIfMissing, tryStorage } from "#main/storage/storage-error.ts";
 import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 
+const decodeIds = decodeRows(Schema.Struct({ id: Schema.String }));
+
 export const assetDirectory = "assets";
 const strayGrace = Duration.toMillis("1 day");
 const renditionCacheLimit = 1024 ** 3;
@@ -73,9 +75,7 @@ export class Assets extends Context.Service<
       });
 
       const removeStrayFiles = Effect.gen(function* () {
-        const rows = yield* sql`SELECT id FROM assets`.pipe(
-          decodeRows(Schema.Struct({ id: Schema.String })),
-        );
+        const rows = yield* sql`SELECT id FROM assets`.pipe(decodeIds);
         const knownIds = new Set(rows.map(({ id }) => id));
         const stray = yield* tryStorage(() => findStrayFiles(knownIds, Date.now() - strayGrace));
         yield* tryStorage(() => Promise.all(stray.map((file) => rm(file, { force: true }))));

@@ -18,6 +18,8 @@ import { decodeRows, SqlSchema } from "#main/storage/sql-schema.ts";
 import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 import { getPeriodStarts } from "#main/usage/period-starts.ts";
 
+const decodeCreatedAts = decodeRows(Schema.Struct({ createdAt: Schema.NullOr(Schema.Number) }));
+
 export interface Usage {
   readonly inputTokens: number | null;
   readonly cachedInputTokens: number | null;
@@ -193,7 +195,7 @@ export class UsageStore extends Context.Service<
             SELECT MAX(created_at) AS created_at FROM usage
             WHERE chat_id = ${chatId} AND kind = 'reply'
           `.pipe(
-            decodeRows(Schema.Struct({ createdAt: Schema.NullOr(Schema.Number) })),
+            decodeCreatedAts,
             Effect.map(([row]) => row?.createdAt ?? null),
             runQuery,
           ),

@@ -49,7 +49,12 @@ export function withThread(sql: SqlClient.SqlClient, chatId: string) {
   return withThreads(sql, sql`chats.id = ${chatId}`);
 }
 
-const IdRow = Schema.Struct({ id: Schema.String });
+const decodeIds = decodeRows(Schema.Struct({ id: Schema.String }));
+const decodeParentIds = decodeRows(Schema.Struct({ parentId: Schema.String }));
+const decodeChatIds = decodeRows(Schema.Struct({ chatId: Schema.String }));
+const decodeLastMessageIds = decodeRows(
+  Schema.Struct({ lastMessageId: Schema.NullOr(Schema.String) }),
+);
 
 const ChatContentSize = Schema.Struct({ kind: ChatKind, bytes: Schema.Number });
 export type ChatContentSize = typeof ChatContentSize.Type;
@@ -262,7 +267,7 @@ export class ChatStore extends Context.Service<
           Effect.gen(function* () {
             const [chat] = yield* sql`
               SELECT last_message_id FROM chats WHERE id = ${chatId}
-            `.pipe(decodeRows(Schema.Struct({ lastMessageId: Schema.NullOr(Schema.String) })));
+            `.pipe(decodeLastMessageIds);
             if (!chat) return yield* Effect.die(new Error(`Chat ${chatId} does not exist`));
             yield* continueChat(chatId, chat.lastMessageId, messages, choice);
           }).pipe(sql.withTransaction, runQuery),
@@ -285,7 +290,7 @@ export class ChatStore extends Context.Service<
               JOIN messages ON messages.chat_id = chats.id
               WHERE chats.id = ${chatId} AND chats.last_message_id = ${lastId}
                 AND messages.id = ${firstId} AND messages.parent_id IS NOT NULL
-            `.pipe(decodeRows(Schema.Struct({ parentId: Schema.String })));
+            `.pipe(decodeParentIds);
             if (!first) {
               return yield* Effect.die(
                 new Error(`Can't delete messages ${firstId} to ${lastId} from chat ${chatId}`),
@@ -310,11 +315,11 @@ export class ChatStore extends Context.Service<
               JOIN messages AS prompt
                 ON prompt.id = IIF(latest.role = 'user', latest.id, latest.parent_id)
               WHERE chats.id = ${chatId}
-            `.pipe(decodeRows(IdRow));
+            `.pipe(decodeIds);
             if (!prompt) return yield* Effect.die(new Error(`Chat ${chatId} has no prompt`));
             const versions = yield* sql`
               SELECT id FROM messages WHERE parent_id = ${prompt.id} ORDER BY created_at, rowid
-            `.pipe(decodeRows(IdRow));
+            `.pipe(decodeIds);
             yield* continueChat(chatId, prompt.id, [reply], choice);
             return { ...reply, versionIds: [...versions.map(({ id }) => id), reply.id] };
           }).pipe(sql.withTransaction, runQuery),
@@ -337,7 +342,7 @@ export class ChatStore extends Context.Service<
                 text = ${text}, error = ${error}, ended_at = ${endedAt}, waited_ms = ${waitedMs}
               WHERE id = ${id} AND status = 'streaming'
               RETURNING chat_id
-            `.pipe(decodeRows(Schema.Struct({ chatId: Schema.String })));
+            `.pipe(decodeChatIds);
             if (saved && endedAt !== null) {
               yield* sql`UPDATE chats SET updated_at = ${endedAt} WHERE id = ${saved.chatId}`;
             }

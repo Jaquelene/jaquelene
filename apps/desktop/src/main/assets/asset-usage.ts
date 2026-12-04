@@ -8,7 +8,10 @@ import { decodeRows } from "#main/storage/sql-schema.ts";
 const mayEmbedAsset = `%](${getAssetLink("")}%`;
 const imageStepTag = "GenerateImage";
 
-const AssetTitle = Schema.Struct({ assetId: Schema.String, title: Schema.String });
+const decodeAssetTitles = decodeRows(
+  Schema.Struct({ assetId: Schema.String, title: Schema.String }),
+);
+const decodeNamedTexts = decodeRows(Schema.Struct({ name: Schema.String, text: Schema.String }));
 
 type Appearance = [place: keyof AssetUsage, assetId: string, name: string];
 
@@ -19,12 +22,12 @@ export const findAssetUsage = Effect.gen(function* () {
       sql`
         SELECT campaign_covers.asset_id, chats.title
         FROM campaign_covers JOIN chats ON chats.id = campaign_covers.chat_id
-      `.pipe(decodeRows(AssetTitle)),
+      `.pipe(decodeAssetTitles),
       sql`
         SELECT name, text FROM documents WHERE text LIKE ${mayEmbedAsset}
         UNION ALL
         SELECT name, text FROM message_knowledge WHERE text LIKE ${mayEmbedAsset}
-      `.pipe(decodeRows(Schema.Struct({ name: Schema.String, text: Schema.String }))),
+      `.pipe(decodeNamedTexts),
       sql`
         SELECT DISTINCT step.value ->> '$.assetId' AS asset_id, chats.title
         FROM messages
@@ -39,7 +42,7 @@ export const findAssetUsage = Effect.gen(function* () {
         JOIN chats ON chats.id = messages.chat_id
         JOIN json_each(messages.image_ids) AS image
         WHERE messages.image_ids <> '[]'
-      `.pipe(decodeRows(AssetTitle)),
+      `.pipe(decodeAssetTitles),
     ]),
   );
 
