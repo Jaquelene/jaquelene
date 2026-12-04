@@ -85,10 +85,17 @@ function SearchResults({ query, ...props }: AddProps & { query: string }) {
   );
 }
 
+function FilterOptions({ query, onAdd }: Pick<AddProps, "onAdd"> & { query: string }) {
+  const choicesOf = useChoicesOf();
+  return query ? (
+    <SearchResults query={query} onAdd={onAdd} choicesOf={choicesOf} />
+  ) : (
+    <FacetMenus keys={facetKeys} onAdd={onAdd} choicesOf={choicesOf} />
+  );
+}
+
 export function AddFilter({ filter, onChange, compact }: FilterEditor & { compact: boolean }) {
   const [query, setQuery] = useState("");
-  const trimmed = query.trim();
-  const choicesOf = useChoicesOf();
 
   function add(facetKey: FacetKey, value: string) {
     onChange([...filter, newRule(facetKey, value)]);
@@ -118,11 +125,7 @@ export function AddFilter({ filter, onChange, compact }: FilterEditor & { compac
         <Menu.Content align={compact ? "start" : "end"} className="w-64">
           <Menu.Input aria-label="Filter by" placeholder="Filter by…" />
           <Menu.List>
-            {trimmed ? (
-              <SearchResults query={trimmed} onAdd={add} choicesOf={choicesOf} />
-            ) : (
-              <FacetMenus keys={facetKeys} onAdd={add} choicesOf={choicesOf} />
-            )}
+            <FilterOptions query={query.trim()} onAdd={add} />
           </Menu.List>
         </Menu.Content>
       </Menu.Root>

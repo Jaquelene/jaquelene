@@ -15,9 +15,9 @@ const imageStepTag = "GenerateImage";
 const campaignKind = "campaign";
 
 const campaignId = Schema.NullOr(Schema.String);
-const decodeAssetTitles = decodeRows(
-  Schema.Struct({ assetId: Schema.String, title: Schema.String, campaignId }),
-);
+const AssetTitle = Schema.Struct({ assetId: Schema.String, title: Schema.String, campaignId });
+type AssetTitle = typeof AssetTitle.Type;
+const decodeAssetTitles = decodeRows(AssetTitle);
 const decodeNamedTexts = decodeRows(
   Schema.Struct({ name: Schema.String, text: Schema.String, campaignId }),
 );
@@ -27,6 +27,15 @@ interface Appearance {
   assetId: string;
   name: string;
   campaignId: string | null;
+}
+
+function appearAs(place: AssetPlace) {
+  return ({ assetId, title, campaignId }: AssetTitle): Appearance => ({
+    place,
+    assetId,
+    name: title,
+    campaignId,
+  });
 }
 
 export const findAssetUsage = Effect.gen(function* () {
@@ -64,12 +73,7 @@ export const findAssetUsage = Effect.gen(function* () {
   );
 
   const appearances: Appearance[] = [
-    ...covers.map(({ assetId, title, campaignId }) => ({
-      place: "covers" as const,
-      assetId,
-      name: title,
-      campaignId,
-    })),
+    ...covers.map(appearAs("covers")),
     ...documents.flatMap((document) =>
       findEmbeddedAssetIds(document.text).map((assetId) => ({
         place: "documents" as const,
@@ -78,12 +82,7 @@ export const findAssetUsage = Effect.gen(function* () {
         campaignId: document.campaignId,
       })),
     ),
-    ...chats.map(({ assetId, title, campaignId }) => ({
-      place: "chats" as const,
-      assetId,
-      name: title,
-      campaignId,
-    })),
+    ...chats.map(appearAs("chats")),
   ];
   const usage: Record<string, { -readonly [Key in keyof AssetUsage]: string[] }> = {};
   for (const { place, assetId, name, campaignId } of appearances) {
