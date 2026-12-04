@@ -84,6 +84,7 @@ export const NewMessage = {
 
 export const ChatDraft = Schema.Struct({ text: Schema.String, imageIds: ImageIds });
 export type ChatDraft = typeof ChatDraft.Type;
+
 const ChatTarget = { chatId: Schema.String };
 export const ChangeError = Schema.Union([ChatNotFound, ChatBusy]);
 

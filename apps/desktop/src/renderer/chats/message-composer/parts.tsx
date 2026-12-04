@@ -64,12 +64,12 @@ export function Root({ ref, draft, modelSelection, onSend, onStop, children }: R
   const [sending, setSending] = useState(false);
   const [sendFailed, setSendFailed] = useState(false);
   const message = useStore(draft.text).trim();
-  const heldImageIds = useStore(draft.imageIds);
+  const draftImageIds = useStore(draft.imageIds);
   const knownImages = useStore(assets);
   const canAttachImages =
     onSend !== undefined && selected?.model.capabilities.includes("vision") === true;
   const imageIds = canAttachImages
-    ? heldImageIds.filter((assetId) => knownImages?.some(({ id }) => id === assetId))
+    ? draftImageIds.filter((assetId) => knownImages?.some(({ id }) => id === assetId))
     : [];
   const canSend =
     (message !== "" || imageIds.length > 0) &&

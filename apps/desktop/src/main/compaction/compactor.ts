@@ -17,7 +17,7 @@ import {
   type CompactionTrigger,
   defaultInstructions,
 } from "#bridge/compaction.ts";
-import type { ModelChoice } from "#bridge/providers.ts";
+import { type ModelChoice, providerKinds } from "#bridge/providers.ts";
 import type { CompactionStep } from "#bridge/steps.ts";
 import type { ChatContext } from "#main/chats/chat-contexts.ts";
 import { countMessageTokens, countTokens } from "#main/chats/count-tokens.ts";
@@ -265,10 +265,14 @@ export class Compactor extends Context.Service<
           }),
         );
 
+      const keepsOwnContext = ({ choice }: CompactionRequest) =>
+        providerKinds[choice.provider] === "harness";
+
       const compact = (request: CompactionRequest) =>
         exclusively(
           request.chatId,
           Effect.gen(function* () {
+            if (keepsOwnContext(request)) return null;
             const loaded = yield* load(request);
             const plan = loaded.plan(true);
             if (!plan) return null;
@@ -281,6 +285,7 @@ export class Compactor extends Context.Service<
         );
 
       const offer = Effect.fnUntraced(function* (request: CompactionRequest) {
+        if (keepsOwnContext(request)) return null;
         const loaded = yield* load(request);
         const tokens = sizeOf(loaded.backgroundTokens, loaded.resumed);
         if (!isWorthOffering(loaded.budget, tokens)) return null;

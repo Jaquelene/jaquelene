@@ -9,7 +9,7 @@ const restrictedImports = [
 function forbidImports(
   modules: string[],
   message: string,
-  ...patterns: { group: string[]; message: string }[]
+  ...patterns: { group: string[]; importNames?: string[]; message: string }[]
 ): OxlintOverride["rules"] {
   const regex = `^(${modules.join("|")})([/:]|$)`;
   return {
@@ -19,6 +19,19 @@ function forbidImports(
     ],
   };
 }
+
+const mainImports: [string[], string] = [
+  [
+    "#preload",
+    "#renderer",
+    "@jaquelene/markdown",
+    "@jaquelene/port-rpc/client",
+    "@jaquelene/ui",
+    "react",
+    "react-dom",
+  ],
+  "The main process cannot depend on the UI or preload.",
+];
 
 export default defineConfig({
   staged: {
@@ -44,18 +57,15 @@ export default defineConfig({
     overrides: [
       {
         files: ["apps/desktop/src/main/**"],
-        rules: forbidImports(
-          [
-            "#preload",
-            "#renderer",
-            "@jaquelene/markdown",
-            "@jaquelene/port-rpc/client",
-            "@jaquelene/ui",
-            "react",
-            "react-dom",
-          ],
-          "The main process cannot depend on the UI or preload.",
-        ),
+        rules: forbidImports(...mainImports, {
+          group: ["effect/sql"],
+          importNames: ["SqlSchema"],
+          message: "Use SqlSchema from #main/storage/sql-schema.ts.",
+        }),
+      },
+      {
+        files: ["apps/desktop/src/main/storage/sql-schema.ts"],
+        rules: forbidImports(...mainImports),
       },
       {
         files: ["apps/desktop/src/preload/**"],

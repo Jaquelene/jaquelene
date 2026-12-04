@@ -1,8 +1,9 @@
 import { Context, Effect, Layer, Option, Schema, Struct } from "effect";
-import { SqlClient, type SqlError, SqlSchema, type Statement } from "effect/sql";
+import { SqlClient, type SqlError, type Statement } from "effect/sql";
 import { Chat, type ChatKind, ChatMessage, KnowledgeSnapshot } from "#bridge/chats.ts";
 import { ModelChoice } from "#bridge/providers.ts";
 import { runQuery } from "#main/storage/run-query.ts";
+import { SqlSchema } from "#main/storage/sql-schema.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
 
 const ChatRow = Schema.Struct({
@@ -18,8 +19,8 @@ export type ChatHead = typeof ChatHead.Type;
 
 const StepsJson = Schema.fromJsonString(ChatMessage.fields.steps);
 const encodeSteps = Schema.encodeSync(StepsJson);
-const ImageIdsJson = Schema.fromJsonString(ChatMessage.fields.imageIds);
-const encodeImageIds = Schema.encodeSync(ImageIdsJson);
+export const ImageIdsJson = Schema.fromJsonString(ChatMessage.fields.imageIds);
+export const encodeImageIds = Schema.encodeSync(ImageIdsJson);
 
 const MessageRow = Schema.Struct({
   ...ChatMessage.fields,

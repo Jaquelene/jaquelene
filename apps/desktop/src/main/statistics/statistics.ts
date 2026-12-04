@@ -1,5 +1,5 @@
 import { Context, Duration, Effect, Layer, PubSub, Schema, Stream, Struct } from "effect";
-import { SqlClient, SqlSchema } from "effect/sql";
+import { SqlClient } from "effect/sql";
 import { ChatKind, ChatMessage } from "#bridge/chats.ts";
 import {
   ChatStatistics,
@@ -10,6 +10,7 @@ import {
 import { withThreads } from "#main/chats/chat-store.ts";
 import { type ChatActivity, Chats } from "#main/chats/chats.ts";
 import { logFailure } from "#main/log.ts";
+import { SqlSchema } from "#main/storage/sql-schema.ts";
 import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 
 const sessionTimeout = Duration.toMillis("30 minutes");

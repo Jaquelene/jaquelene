@@ -1,11 +1,11 @@
 import { Context, Effect, Layer, Schema } from "effect";
-import { SqlClient, SqlSchema } from "effect/sql";
-import { ChatDraft } from "#bridge/chats.ts";
+import { SqlClient } from "effect/sql";
+import type { ChatDraft } from "#bridge/chats.ts";
+import { encodeImageIds, ImageIdsJson } from "#main/chats/chat-store.ts";
 import { runQuery } from "#main/storage/run-query.ts";
+import { SqlSchema } from "#main/storage/sql-schema.ts";
 
-const ImageIdsJson = Schema.fromJsonString(ChatDraft.fields.imageIds);
-const encodeImageIds = Schema.encodeSync(ImageIdsJson);
-const DraftRow = Schema.Struct({ ...ChatDraft.fields, imageIds: ImageIdsJson });
+const DraftRow = Schema.Struct({ text: Schema.String, imageIds: ImageIdsJson });
 
 const emptyDraft: ChatDraft = { text: "", imageIds: [] };
 

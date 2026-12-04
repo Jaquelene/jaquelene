@@ -233,8 +233,6 @@ export class Chats extends Context.Service<
       const prepareChange = (chatId: string) =>
         Effect.tap(findIdleChat(chatId), () => replies.save(chatId));
 
-      const keepsOwnContext = ({ provider }: ModelChoice) => providers[provider].kind === "harness";
-
       const readPromptImages = (history: ReadonlyArray<ChatMessage>) =>
         Effect.forEach(
           history.findLast(({ role }) => role === "user")?.imageIds ?? [],
@@ -515,19 +513,15 @@ export class Chats extends Context.Service<
           yield* publishActivity(chatId, "selectVersion");
         }, runExclusively),
         offerCompaction: (chatId, choice) =>
-          keepsOwnContext(choice)
-            ? Effect.succeed(null)
-            : findChat(chatId).pipe(
-                Effect.flatMap((chat) => compactionRequest(chat, choice)),
-                Effect.flatMap(compactor.offer),
-              ),
+          findChat(chatId).pipe(
+            Effect.flatMap((chat) => compactionRequest(chat, choice)),
+            Effect.flatMap(compactor.offer),
+          ),
         compact: (chatId, choice) =>
-          keepsOwnContext(choice)
-            ? Effect.succeed(null)
-            : findIdleChat(chatId).pipe(
-                Effect.flatMap((chat) => compactionRequest(chat, choice)),
-                Effect.flatMap(compactor.compact),
-              ),
+          findIdleChat(chatId).pipe(
+            Effect.flatMap((chat) => compactionRequest(chat, choice)),
+            Effect.flatMap(compactor.compact),
+          ),
         stop: (chatId) => FiberMap.remove(running, chatId).pipe(Semaphore.withPermit(lock)),
         delete: Effect.fnUntraced(function* (chatIds) {
           yield* Effect.forEach(chatIds, (chatId) => FiberMap.remove(running, chatId), {
