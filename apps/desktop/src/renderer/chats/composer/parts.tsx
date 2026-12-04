@@ -64,6 +64,16 @@ function useLastShown(contentKey: string | null, children: ReactNode) {
   return shown;
 }
 
+function FadingContent({ className = "", children }: { className?: string; children: ReactNode }) {
+  return (
+    <div
+      className={`flex flex-wrap items-center gap-x-3 gap-y-1 transition-opacity duration-150 motion-reduce:transition-none starting:opacity-0 ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
 interface TrayProps {
   contentKey: string | null;
   children: ReactNode;
@@ -80,12 +90,7 @@ export function Tray({ contentKey, children }: TrayProps) {
       className={isOpen ? "mx-chat-gutter -mb-1" : "mx-chat-gutter h-0 overflow-clip"}
     >
       <div className="rounded-t-xl border border-b-0 border-line bg-fill/40 px-3 pt-1.5 pb-2">
-        <div
-          key={shown.key}
-          className="flex flex-wrap items-center gap-x-3 gap-y-1 transition-opacity duration-150 motion-reduce:transition-none starting:opacity-0"
-        >
-          {shown.children}
-        </div>
+        <FadingContent key={shown.key}>{shown.children}</FadingContent>
       </div>
     </SmoothHeight>
   );
@@ -111,12 +116,12 @@ export function Shell({ contentKey, header, children }: ShellProps) {
         inert={!isOpen}
         className={isOpen ? undefined : "h-0 overflow-clip"}
       >
-        <div
+        <FadingContent
           key={shown.key}
-          className={`flex flex-wrap items-center gap-x-3 gap-y-1 pb-1.5 transition-opacity [&>*]:inner-rounded-1.5 duration-150 motion-reduce:transition-none starting:opacity-0 ${isOpen ? "" : "opacity-0"}`}
+          className={`pb-1.5 [&>*]:inner-rounded-1.5 ${isOpen ? "" : "opacity-0"}`}
         >
           {shown.children}
-        </div>
+        </FadingContent>
       </SmoothHeight>
       {children}
     </div>
