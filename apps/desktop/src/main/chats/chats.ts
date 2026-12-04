@@ -27,7 +27,7 @@ import { buildRequestMessages } from "#main/chats/build-request-messages.ts";
 import { ChatBriefs, type ChatTools } from "#main/chats/chat-briefs.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { createMessage } from "#main/chats/create-message.ts";
-import { makeMentionSnapshots } from "#main/chats/message-knowledge.ts";
+import { makeMentionSnapshots, type MentionSnapshots } from "#main/chats/message-knowledge.ts";
 import { makePendingReplies } from "#main/chats/pending-replies.ts";
 import { type CompactionRequest, Compactor, uncompacted } from "#main/compaction/compactor.ts";
 import {
@@ -54,11 +54,7 @@ interface NewMessage {
   readonly choice: ModelChoice;
 }
 
-function createPrompt(
-  text: string,
-  imageIds: ReadonlyArray<string>,
-  mentions: Pick<ChatMessage, "knowledge" | "reusedKnowledge">,
-) {
+function createPrompt(text: string, imageIds: ReadonlyArray<string>, mentions: MentionSnapshots) {
   return createMessage({ role: "user", status: "complete", text, imageIds, ...mentions });
 }
 

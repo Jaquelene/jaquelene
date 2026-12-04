@@ -4,6 +4,8 @@ import { type Document, findLinkedDocumentIds, getDocumentName } from "#bridge/d
 import { DocumentStore } from "#main/documents/document-store.ts";
 import { formatDocument } from "#main/documents/format-document.ts";
 
+export type MentionSnapshots = Pick<ChatMessage, "knowledge" | "reusedKnowledge">;
+
 export function formatKnowledge(
   knowledge: ReadonlyArray<KnowledgeSnapshot>,
   replaceLinks: (text: string) => string,
@@ -32,23 +34,20 @@ export const makeMentionSnapshots = Effect.gen(function* () {
         (snapshot) =>
           snapshot.documentId === id && snapshot.name === name && snapshot.text === text,
       );
-    return Effect.map(
-      Effect.forEach(ids, documentStore.get),
-      (documents): Pick<ChatMessage, "knowledge" | "reusedKnowledge"> => {
-        const knowledge: KnowledgeSnapshot[] = [];
-        const reusedKnowledge: KnowledgeSnapshot[] = [];
-        for (const document of documents) {
-          if (!document) continue;
-          const { id: documentId, name, text } = document;
-          (isShown(document) ? reusedKnowledge : knowledge).push({
-            documentId,
-            role: null,
-            name,
-            text,
-          });
-        }
-        return { knowledge, reusedKnowledge };
-      },
-    );
+    return Effect.map(Effect.forEach(ids, documentStore.get), (documents): MentionSnapshots => {
+      const knowledge: KnowledgeSnapshot[] = [];
+      const reusedKnowledge: KnowledgeSnapshot[] = [];
+      for (const document of documents) {
+        if (!document) continue;
+        const { id: documentId, name, text } = document;
+        (isShown(document) ? reusedKnowledge : knowledge).push({
+          documentId,
+          role: null,
+          name,
+          text,
+        });
+      }
+      return { knowledge, reusedKnowledge };
+    });
   };
 });

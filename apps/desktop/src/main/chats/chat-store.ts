@@ -2,6 +2,7 @@ import { Context, Effect, Layer, Schema, Struct } from "effect";
 import { SqlClient, type SqlError, type Statement } from "effect/sql";
 import { Chat, ChatKind, ChatMessage, KnowledgeSnapshot } from "#bridge/chats.ts";
 import { ModelChoice } from "#bridge/providers.ts";
+import type { MentionSnapshots } from "#main/chats/message-knowledge.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
@@ -92,7 +93,7 @@ export class ChatStore extends Context.Service<
       chatId: string,
       messageId: string,
       text: string,
-      mentions: Pick<ChatMessage, "knowledge" | "reusedKnowledge">,
+      mentions: MentionSnapshots,
     ) => Effect.Effect<void>;
     readonly deleteMessages: (
       chatId: string,
