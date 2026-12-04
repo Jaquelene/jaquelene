@@ -55,10 +55,25 @@ export type ModelsState = typeof ModelsState.Type;
 export const ProviderKind = Schema.Literals(["api", "harness"]);
 export type ProviderKind = typeof ProviderKind.Type;
 
+export const providerKinds = {
+  openrouter: "api",
+  codex: "harness",
+  claude: "harness",
+} as const satisfies Record<ProviderId, ProviderKind>;
+
+export type ProviderIdOf<Kind extends ProviderKind> = {
+  [Id in ProviderId]: (typeof providerKinds)[Id] extends Kind ? Id : never;
+}[ProviderId];
+
+export function providerIdsOf<Kind extends ProviderKind>(
+  kind: Kind,
+): ReadonlyArray<ProviderIdOf<Kind>> {
+  return ProviderId.literals.filter((id): id is ProviderIdOf<Kind> => providerKinds[id] === kind);
+}
+
 export const Provider = Schema.Struct({
   id: ProviderId,
   name: Schema.String,
-  kind: ProviderKind,
   models: ModelsState,
 });
 export type Provider = typeof Provider.Type;
