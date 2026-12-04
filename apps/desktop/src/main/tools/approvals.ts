@@ -31,6 +31,18 @@ export type ApprovalOutcome =
   | { readonly _tag: "Blocked" }
   | { readonly _tag: "Failed"; readonly message: string };
 
+export const ChangeOutcome = Schema.Literals(["applied", "declined", "blocked"]);
+
+const outcomeNames = { Applied: "applied", Declined: "declined", Blocked: "blocked" } as const;
+
+export function settleOutcome(outcome: ApprovalOutcome) {
+  return outcome._tag === "Failed"
+    ? Effect.fail(outcome.message)
+    : Effect.succeed(outcomeNames[outcome._tag]);
+}
+
+type ChangedDocuments = Effect.Effect<ReadonlyArray<Document>, string>;
+
 type Decision = "allow" | "decline" | "block";
 
 function verdictOn(level: AccessLevel): Decision | "ask" {
@@ -40,7 +52,7 @@ function verdictOn(level: AccessLevel): Decision | "ask" {
 
 interface Pending {
   readonly approval: Approval;
-  readonly apply: Effect.Effect<Document, string>;
+  readonly apply: ChangedDocuments;
   readonly outcome: Deferred.Deferred<ApprovalOutcome>;
 }
 
@@ -64,7 +76,7 @@ export class Approvals extends Context.Service<
     readonly request: (
       chatId: string,
       action: ApprovalAction,
-      apply: Effect.Effect<Document, string>,
+      apply: ChangedDocuments,
     ) => Effect.Effect<ApprovalOutcome>;
     readonly answer: (id: string, allow: boolean) => Effect.Effect<void, ApprovalFailed>;
     readonly cancel: (chatId: string) => Effect.Effect<void>;
@@ -89,17 +101,17 @@ export class Approvals extends Context.Service<
           list.filter(({ approval }) => approval.chatId !== chatId),
         ]);
 
-      const applyNow = (apply: Effect.Effect<Document, string>) =>
+      const applyNow = (apply: ChangedDocuments) =>
         Effect.gen(function* () {
           const result = yield* Effect.result(apply);
           if (Result.isFailure(result)) {
             return { _tag: "Failed", message: result.failure } satisfies ApprovalOutcome;
           }
-          yield* PubSub.publish(applied, result.success);
+          yield* PubSub.publishAll(applied, result.success);
           return { _tag: "Applied" } satisfies ApprovalOutcome;
         });
 
-      const outcomeOf = (decision: Decision, apply: Effect.Effect<Document, string>) => {
+      const outcomeOf = (decision: Decision, apply: ChangedDocuments) => {
         if (decision === "allow") return applyNow(apply);
         return Effect.succeed<ApprovalOutcome>({
           _tag: decision === "block" ? "Blocked" : "Declined",
@@ -117,11 +129,7 @@ export class Approvals extends Context.Service<
         );
       };
 
-      const ask = (
-        chatId: string,
-        action: ApprovalAction,
-        apply: Effect.Effect<Document, string>,
-      ) =>
+      const ask = (chatId: string, action: ApprovalAction, apply: ChangedDocuments) =>
         Effect.gen(function* () {
           const outcome = yield* Deferred.make<ApprovalOutcome>();
           const approval: Approval = { id: randomUUID(), chatId, action };

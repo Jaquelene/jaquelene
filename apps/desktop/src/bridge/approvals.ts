@@ -10,6 +10,13 @@ export const ApprovalAction = Schema.Union([
     after: Schema.String,
   }),
   Schema.TaggedStruct("CreateDocument", { name: Schema.String, text: Schema.String }),
+  Schema.TaggedStruct("EditScenario", {
+    scenarioId: Schema.String,
+    title: Schema.String,
+    before: Schema.String,
+    after: Schema.String,
+  }),
+  Schema.TaggedStruct("CreateScenario", { title: Schema.String, text: Schema.String }),
 ]);
 export type ApprovalAction = typeof ApprovalAction.Type;
 

@@ -10,6 +10,7 @@ const role = ChatMessage.fields.role;
 
 export const CampaignOverview = Schema.Struct({
   title: Schema.String,
+  scenario: Schema.NullOr(Schema.Struct({ id: Schema.String, title: Schema.String })),
   narrator: Schema.NullOr(
     Schema.Struct({
       id: Schema.String,
@@ -69,6 +70,7 @@ function pageBefore(transcript: readonly TranscriptMessage[], before?: number): 
 
 interface OpenCampaign {
   readonly title: string;
+  readonly scenario: CampaignOverview["scenario"];
   readonly narrator: Document | null;
   readonly knowledge: ReadonlyArray<KnowledgeSnapshot & { readonly messageIndex: number | null }>;
   readonly replaceLinks: (text: string) => string;
@@ -77,6 +79,7 @@ interface OpenCampaign {
 
 function toOverview({
   title,
+  scenario,
   narrator,
   knowledge,
   replaceLinks,
@@ -91,6 +94,7 @@ function toOverview({
   }
   return {
     title,
+    scenario,
     narrator: narrator && {
       id: narrator.id,
       name: getDocumentName(narrator),
@@ -133,7 +137,8 @@ export const makeCampaignReader = Effect.gen(function* () {
       })),
     ];
     const narrator = yield* campaignStore.narrator(campaignId);
-    return { title: campaign.title, narrator, knowledge, replaceLinks, transcript };
+    const scenario = yield* campaignStore.scenarioOf(campaignId);
+    return { title: campaign.title, scenario, narrator, knowledge, replaceLinks, transcript };
   });
 
   return {

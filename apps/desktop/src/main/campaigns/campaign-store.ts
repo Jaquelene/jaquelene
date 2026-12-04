@@ -2,8 +2,12 @@ import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect"
 import { SqlClient, type SqlError } from "effect/sql";
 import { CampaignCovers } from "#bridge/campaigns.ts";
 import { Document } from "#bridge/documents.ts";
+import { getScenarioTitle } from "#bridge/scenarios.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
+
+const TitledItem = Schema.Struct({ id: Schema.String, title: Schema.String });
+type TitledItem = typeof TitledItem.Type;
 
 export class CampaignStore extends Context.Service<
   CampaignStore,
@@ -20,6 +24,8 @@ export class CampaignStore extends Context.Service<
       documentIds: ReadonlyArray<string>,
     ) => Effect.Effect<ReadonlyArray<string>>;
     readonly covers: Effect.Effect<CampaignCovers>;
+    readonly scenarioOf: (chatId: string) => Effect.Effect<TitledItem | null>;
+    readonly playedFrom: (scenarioId: string) => Effect.Effect<ReadonlyArray<TitledItem>>;
   }
 >()("@jaquelene/desktop/CampaignStore") {
   static readonly layer = Layer.effect(CampaignStore)(
@@ -59,7 +65,30 @@ export class CampaignStore extends Context.Service<
           ORDER BY chats.updated_at DESC
         `.pipe(decodeTitles);
 
+      const decodeTitledItems = decodeRows(TitledItem);
+      const findScenarioOf = (chatId: string) =>
+        sql`
+          SELECT scenarios.id, scenarios.title
+          FROM campaigns JOIN scenarios ON scenarios.id = campaigns.scenario_id
+          WHERE campaigns.chat_id = ${chatId}
+        `.pipe(decodeTitledItems);
+      const findPlayedFrom = (scenarioId: string) =>
+        sql`
+          SELECT chats.id, chats.title
+          FROM campaigns JOIN chats ON chats.id = campaigns.chat_id
+          WHERE campaigns.scenario_id = ${scenarioId}
+          ORDER BY chats.updated_at DESC
+        `.pipe(decodeTitledItems);
+
       return CampaignStore.of({
+        scenarioOf: (chatId) =>
+          findScenarioOf(chatId).pipe(
+            Effect.map(([scenario]) =>
+              scenario ? { ...scenario, title: getScenarioTitle(scenario) } : null,
+            ),
+            runQuery,
+          ),
+        playedFrom: (scenarioId) => runQuery(findPlayedFrom(scenarioId)),
         narrator: (chatId) =>
           findNarrator(chatId).pipe(
             Effect.map(([narrator]) => narrator ?? null),

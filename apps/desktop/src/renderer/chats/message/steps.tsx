@@ -15,6 +15,7 @@ import { Markdown } from "@jaquelene/markdown";
 import { Collapsible } from "@jaquelene/ui/collapsible";
 import { createContext, type ReactNode, use, useEffect, useState } from "react";
 import { getDocumentName } from "#bridge/documents.ts";
+import { getScenarioTitle } from "#bridge/scenarios.ts";
 import {
   type CompactionStep,
   isStepRunning,
@@ -33,6 +34,8 @@ import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
 import { documents } from "#renderer/documents/documents.ts";
 import { formatDuration, second } from "#renderer/format-time.ts";
 import { formatTokens } from "#renderer/format-tokens.ts";
+import { scenarioIcon } from "#renderer/scenarios/scenario-icon.ts";
+import { scenarios } from "#renderer/scenarios/scenarios.ts";
 import { useStore } from "#renderer/store.ts";
 
 interface Look {
@@ -47,6 +50,7 @@ type ActionStep = ToolStep | CompactionStep;
 
 interface Names {
   document: (id: string) => string;
+  scenario: (id: string) => string;
   campaign: (id: string) => string;
   image: (id: string) => string;
 }
@@ -107,6 +111,42 @@ function lookOf(step: ActionStep, names: Names): Look {
         doing: `Creating ${name}`,
         did: step.status === "done" ? `Created ${name}` : `New document ${name}`,
         summarize: (count) => `proposed ${countOf(count, "new document")}`,
+        waiting: `Waiting for your OK to create ${name}`,
+      };
+    }
+    case "ListScenarios":
+      return {
+        icon: scenarioIcon,
+        doing: "Listing scenarios",
+        did: "Listed scenarios",
+        summarize: (count) => `listed scenarios${times(count)}`,
+      };
+    case "ReadScenario": {
+      const name = names.scenario(step.id);
+      return {
+        icon: scenarioIcon,
+        doing: `Reading ${name}`,
+        did: `Read ${name}`,
+        summarize: (count) => `read ${countOf(count, "scenario")}`,
+      };
+    }
+    case "EditScenario": {
+      const name = names.scenario(step.id);
+      return {
+        icon: PencilEdit02Icon,
+        doing: `Editing ${name}`,
+        did: step.status === "done" ? `Edited ${name}` : `Edit to ${name}`,
+        summarize: (count) => `proposed ${countOf(count, "scenario edit")}`,
+        waiting: `Waiting for your OK to edit ${name}`,
+      };
+    }
+    case "CreateScenario": {
+      const name = quote(getScenarioTitle(step));
+      return {
+        icon: scenarioIcon,
+        doing: `Creating ${name}`,
+        did: step.status === "done" ? `Created ${name}` : `New scenario ${name}`,
+        summarize: (count) => `proposed ${countOf(count, "new scenario")}`,
         waiting: `Waiting for your OK to create ${name}`,
       };
     }
@@ -187,10 +227,12 @@ function nameAmong<Item extends { id: string }>(
 
 function useNames(): Names {
   const documentList = useStore(documents);
+  const scenarioList = useStore(scenarios);
   const campaignList = useStore(campaigns);
   const imageList = useStore(assets);
   return {
     document: (id) => nameAmong(documentList, id, getDocumentName, "document"),
+    scenario: (id) => nameAmong(scenarioList, id, getScenarioTitle, "scenario"),
     campaign: (id) => nameAmong(campaignList, id, ({ title }) => title, "campaign"),
     image: (id) => nameAmong(imageList, id, ({ name }) => name, "image", "an"),
   };

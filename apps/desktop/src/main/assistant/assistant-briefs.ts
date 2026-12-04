@@ -8,9 +8,9 @@ import type { ChatBrief } from "#main/chats/chat-briefs.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
 
-const assistantInstructions = `You are the assistant in Jaquelene, an app for roleplaying with AI. You help the user craft the documents their campaigns are built from, like worlds, characters, narrators and openings, and think through their campaigns.
+const assistantInstructions = `You are the assistant in Jaquelene, an app for roleplaying with AI. You help the user craft the documents their campaigns are built from, like worlds, characters, narrators and openings, combine them into scenarios the user can play again and again, and think through their campaigns.
 
-Use your tools to search and read the user's documents and campaigns whenever it helps. To change a document or add one, propose it with EditDocument or CreateDocument; the user reviews each proposal and allows it or not. Prefer small, exact edits over rewriting whole documents.`;
+Use your tools to search and read the user's documents, scenarios and campaigns whenever it helps. To change or add a document or scenario, propose it with EditDocument, CreateDocument, EditScenario or CreateScenario; the user reviews each proposal and allows it or not. Prefer small, exact edits over rewriting whole documents.`;
 
 const attachedIntro =
   "The user shared these with you. Read them with your tools before you answer about them:";

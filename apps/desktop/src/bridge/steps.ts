@@ -1,5 +1,13 @@
 import { Schema } from "effect";
 
+const pieceChoice = Schema.optionalKey(Schema.NullOr(Schema.String));
+const scenarioPieceChoices = {
+  worldId: pieceChoice,
+  characterId: pieceChoice,
+  narratorId: pieceChoice,
+  openingId: pieceChoice,
+};
+
 export const toolInputs = {
   SearchDocuments: { query: Schema.String },
   ReadDocument: { id: Schema.String },
@@ -11,6 +19,18 @@ export const toolInputs = {
   ReadCampaign: { id: Schema.String },
   ReadCampaignMessages: { id: Schema.String, before: Schema.optionalKey(Schema.Number) },
   SearchCampaign: { id: Schema.String, query: Schema.String },
+  ReadScenario: { id: Schema.String },
+  CreateScenario: {
+    title: Schema.String,
+    description: Schema.optionalKey(Schema.String),
+    ...scenarioPieceChoices,
+  },
+  EditScenario: {
+    id: Schema.String,
+    title: Schema.optionalKey(Schema.String),
+    description: Schema.optionalKey(Schema.String),
+    ...scenarioPieceChoices,
+  },
   GenerateImage: {
     name: Schema.String,
     prompt: Schema.String,
@@ -44,6 +64,10 @@ export const ToolStep = Schema.Union([
   Schema.TaggedStruct("ReadCampaign", { ...toolInputs.ReadCampaign, ...progress }),
   Schema.TaggedStruct("ReadCampaignMessages", { ...toolInputs.ReadCampaignMessages, ...progress }),
   Schema.TaggedStruct("SearchCampaign", { ...toolInputs.SearchCampaign, ...progress }),
+  Schema.TaggedStruct("ListScenarios", progress),
+  Schema.TaggedStruct("ReadScenario", { ...toolInputs.ReadScenario, ...progress }),
+  Schema.TaggedStruct("CreateScenario", { title: Schema.String, ...progress }),
+  Schema.TaggedStruct("EditScenario", { id: Schema.String, ...progress }),
   Schema.TaggedStruct("GenerateImage", {
     name: Schema.String,
     references: toolInputs.GenerateImage.references,

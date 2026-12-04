@@ -10,6 +10,7 @@ import { runQuery } from "#main/storage/run-query.ts";
 export class ScenarioStore extends Context.Service<
   ScenarioStore,
   {
+    readonly list: Effect.Effect<ReadonlyArray<Scenario>>;
     readonly changes: Stream.Stream<ReadonlyArray<Scenario>>;
     readonly get: (id: string) => Effect.Effect<Scenario | null>;
     readonly save: (scenario: Scenario) => Effect.Effect<void>;
@@ -58,9 +59,12 @@ export class ScenarioStore extends Context.Service<
         idSetChanges(assets.changes),
       ];
 
+      const list = runQuery(findScenarios);
+
       return ScenarioStore.of({
+        list,
         changes: Stream.mergeAll(triggers, { concurrency: "unbounded" }).pipe(
-          Stream.mapEffect(() => runQuery(findScenarios)),
+          Stream.mapEffect(() => list),
           Stream.changes,
         ),
         get: (id) =>
