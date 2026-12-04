@@ -10,7 +10,9 @@ import { search } from "#bridge/search.ts";
 import { assistantChatLink, assistantChats } from "#renderer/assistant/assistant-chats.ts";
 import { campaignIcon } from "#renderer/campaigns/campaign-icon.ts";
 import { campaignLink, campaigns } from "#renderer/campaigns/campaigns.ts";
+import { searchKinds } from "#renderer/command-palette/search-kinds.ts";
 import { useCollapsed } from "#renderer/command-palette/use-collapsed.tsx";
+import { useSearchResults } from "#renderer/command-palette/use-search-results.ts";
 import { toDocumentCommand } from "#renderer/documents/document-command.tsx";
 import { documentLink, documents } from "#renderer/documents/documents.ts";
 import { useOpenNewDocument } from "#renderer/documents/use-open-new-document.ts";
@@ -25,9 +27,27 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
   const navigate = useNavigate();
   const openNewDocument = useOpenNewDocument();
 
-  const documentCommands = useSortedByVisit(documents).map((document) =>
+  const documentList = useSortedByVisit(documents);
+  const documentCommands = documentList.map((document) =>
     toDocumentCommand(document, () => void navigate(documentLink(document.id))),
   );
+  const folders = new Map(documentList.map(({ id, folder }) => [id, folder]));
+  const results = useSearchResults(mode === "create" ? "" : query);
+  const found = Object.entries(searchKinds).map(([kind, view]) => ({
+    label: view.group,
+    items: results
+      .filter((result) => result.kind === kind)
+      .map(({ id, title, snippet }) => {
+        const detail = snippet ?? folders.get(id);
+        return {
+          id,
+          label: view.label(title),
+          ...(detail && { detail }),
+          icon: <HugeiconsIcon icon={view.icon} />,
+          run: () => view.open(navigate, id),
+        };
+      }),
+  }));
   const campaignCommands = useSortedByVisit(campaigns).map((campaign) => ({
     id: campaign.id,
     label: campaign.title,
@@ -92,9 +112,7 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
     ]);
   }
   return withItems([
-    { label: "Documents", items: search(documentCommands, query) },
-    { label: "Campaigns", items: search(campaignCommands, query) },
-    { label: "Assistant", items: search(assistantChatCommands, query) },
+    ...found,
     { label: "Actions", items: search(actions, query) },
     { label: "Settings", items: search(settings, query) },
   ]);

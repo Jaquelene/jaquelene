@@ -40,6 +40,7 @@ import { layerChatProviders, watchProviders } from "#main/providers/providers.ts
 import { RecallSettingsStore } from "#main/recall/recall-settings.ts";
 import { Recaller } from "#main/recall/recaller.ts";
 import { ScenarioStore } from "#main/scenarios/scenario-store.ts";
+import { SearchIndex } from "#main/search/search-index.ts";
 import { Statistics } from "#main/statistics/statistics.ts";
 import { layerDatabase } from "#main/storage/database.ts";
 import { Theme } from "#main/theme.ts";
@@ -83,6 +84,7 @@ const layerHandlers = BackendRpcs.toLayer(
     const compactor = yield* Compactor;
     const recallSettings = yield* RecallSettingsStore;
     const scenarioStore = yield* ScenarioStore;
+    const searchIndex = yield* SearchIndex;
     const statistics = yield* Statistics;
     const theme = yield* Theme;
     const updater = yield* Updater;
@@ -159,6 +161,7 @@ const layerHandlers = BackendRpcs.toLayer(
         }),
       DeleteDocuments: ({ documentIds }) => documentStore.delete(documentIds),
       MoveDocuments: ({ documentIds, folder }) => documentStore.move(documentIds, folder),
+      Search: ({ query }) => searchIndex.search(query),
       WatchDiskTraces: () => diskTraces,
       ShowDiskTrace: ({ path }) => showDiskTrace(path),
       GetReleaseNotes: ({ from, to }) => changelog.getReleaseNotes(from, to),
@@ -223,6 +226,7 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
     CompactionStore.layer,
     RecallSettingsStore.layer,
     DocumentStore.layer,
+    SearchIndex.layer,
   ]),
   Layer.provide(ChatStore.layer),
   Layer.provide([OpenRouter.layer, UsageStore.layer]),

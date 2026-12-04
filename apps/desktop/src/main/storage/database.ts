@@ -30,6 +30,46 @@ export const countChanges = Effect.flatMap(SqlClient.SqlClient, (sql) =>
   ),
 );
 
+interface SearchSource {
+  readonly table: string;
+  readonly columns: ReadonlyArray<string>;
+  readonly entry: (row: string) => { kind: string; title: string; body: string };
+}
+
+const indexForSearch = Effect.fnUntraced(function* ({ table, columns, entry }: SearchSource) {
+  const sql = yield* SqlClient.SqlClient;
+  const keyOf = (row: string) =>
+    `(SELECT key FROM search_entries WHERE kind = ${entry(row).kind} AND id = ${row}.id)`;
+  const added = entry("new");
+  yield* sql.unsafe(`
+    CREATE TRIGGER search_${table}_insert AFTER INSERT ON ${table} BEGIN
+      INSERT INTO search_entries (kind, id) VALUES (${added.kind}, new.id);
+      INSERT INTO search_index (rowid, title, body)
+      VALUES (${keyOf("new")}, ${added.title}, ${added.body});
+    END
+  `);
+  yield* sql.unsafe(`
+    CREATE TRIGGER search_${table}_update AFTER UPDATE OF ${columns.join(", ")} ON ${table} BEGIN
+      UPDATE search_index SET title = ${added.title}, body = ${added.body}
+      WHERE rowid = ${keyOf("new")};
+    END
+  `);
+  yield* sql.unsafe(`
+    CREATE TRIGGER search_${table}_delete AFTER DELETE ON ${table} BEGIN
+      DELETE FROM search_index WHERE rowid = ${keyOf("old")};
+      DELETE FROM search_entries WHERE kind = ${entry("old").kind} AND id = old.id;
+    END
+  `);
+  const existing = entry(table);
+  yield* sql.unsafe(
+    `INSERT INTO search_entries (kind, id) SELECT ${existing.kind}, id FROM ${table}`,
+  );
+  yield* sql.unsafe(`
+    INSERT INTO search_index (rowid, title, body)
+    SELECT ${keyOf(table)}, ${existing.title}, ${existing.body} FROM ${table}
+  `);
+});
+
 const migrations = Migrator.fromRecord({
   "0001_schema": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
@@ -245,6 +285,35 @@ const migrations = Migrator.fromRecord({
       ALTER TABLE scenarios ADD COLUMN cover_id TEXT REFERENCES assets (id) ON DELETE SET NULL
     `;
     yield* sql`DROP TABLE campaign_covers`;
+  }),
+  "0004_search": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE search_entries (
+        key INTEGER PRIMARY KEY,
+        kind TEXT NOT NULL,
+        id TEXT NOT NULL,
+        UNIQUE (kind, id)
+      )
+    `;
+    yield* sql`
+      CREATE VIRTUAL TABLE search_index USING fts5(
+        title,
+        body,
+        tokenize = 'unicode61 remove_diacritics 2',
+        prefix = '1 2 3'
+      )
+    `;
+    yield* indexForSearch({
+      table: "documents",
+      columns: ["name", "text"],
+      entry: (row) => ({ kind: "'document'", title: `${row}.name`, body: `${row}.text` }),
+    });
+    yield* indexForSearch({
+      table: "chats",
+      columns: ["title"],
+      entry: (row) => ({ kind: `${row}.kind`, title: `${row}.title`, body: "''" }),
+    });
   }),
 });
 
