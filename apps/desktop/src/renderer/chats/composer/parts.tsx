@@ -82,7 +82,7 @@ export function Tray({ contentKey, children }: TrayProps) {
       <div className="rounded-t-xl border border-b-0 border-line bg-fill/40 px-3 pt-1.5 pb-2">
         <div
           key={shown.key}
-          className="flex flex-wrap items-center gap-x-3 gap-y-1 transition-opacity duration-150 starting:opacity-0"
+          className="flex flex-wrap items-center gap-x-3 gap-y-1 transition-opacity duration-150 motion-reduce:transition-none starting:opacity-0"
         >
           {shown.children}
         </div>
@@ -104,7 +104,7 @@ export function Shell({ contentKey, header, children }: ShellProps) {
   return (
     <div
       data-open={isOpen ? "" : undefined}
-      className="grid outer-rounded-2xl inset-ring inset-ring-transparent transition-[padding,background-color,box-shadow] duration-200 ease-out data-open:bg-sunken data-open:p-1.5 data-open:inset-ring-line [&>form]:transition-[margin,border-radius] [&>form]:duration-200 [&>form]:ease-out data-open:[&>form]:mx-0 data-open:[&>form]:inner-rounded-1.5"
+      className="grid outer-rounded-2xl inset-ring inset-ring-transparent transition-[padding,background-color,box-shadow] duration-200 ease-out motion-reduce:transition-none data-open:bg-sunken data-open:p-1.5 data-open:inset-ring-line [&>form]:transition-[margin,border-radius] [&>form]:duration-200 [&>form]:ease-out motion-reduce:[&>form]:transition-none data-open:[&>form]:mx-0 data-open:[&>form]:inner-rounded-1.5"
     >
       <SmoothHeight
         trigger={contentKey}
@@ -113,7 +113,7 @@ export function Shell({ contentKey, header, children }: ShellProps) {
       >
         <div
           key={shown.key}
-          className={`flex flex-wrap items-center gap-x-3 gap-y-1 pb-1.5 transition-opacity [&>*]:inner-rounded-1.5 duration-150 starting:opacity-0 ${isOpen ? "" : "opacity-0"}`}
+          className={`flex flex-wrap items-center gap-x-3 gap-y-1 pb-1.5 transition-opacity [&>*]:inner-rounded-1.5 duration-150 motion-reduce:transition-none starting:opacity-0 ${isOpen ? "" : "opacity-0"}`}
         >
           {shown.children}
         </div>
