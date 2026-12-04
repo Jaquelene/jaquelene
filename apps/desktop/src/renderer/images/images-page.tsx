@@ -5,55 +5,58 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
-import { type KeyboardEvent, useRef, useState } from "react";
-import { type Asset, getImageName } from "#bridge/assets.ts";
+import { toasts } from "@jaquelene/ui/toast";
+import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
+import { type Asset, getImageName, type NamedAsset } from "#bridge/assets.ts";
 import type { Filter } from "#bridge/image-query.ts";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
 import { findTileButton, ImageGrid } from "#renderer/assets/image-grid.tsx";
 import { imageViewer } from "#renderer/assets/image-viewer.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
+import { callBackend } from "#renderer/backend/client.ts";
 import type { FinalFocus } from "#renderer/final-focus.ts";
 import { deleteImagesPrompt } from "#renderer/images/delete-images-dialog.tsx";
 import { AddFilter } from "#renderer/images/filters/add-filter.tsx";
 import { FilterBar } from "#renderer/images/filters/filter-bar.tsx";
 import { useImageReveal, useRevealImages } from "#renderer/images/image-reveal.ts";
+import {
+  countSelected,
+  createImageSelection,
+  isImageSelected,
+} from "#renderer/images/image-selection.ts";
 import { NoImages, NoMatchingImages } from "#renderer/images/images-empty.tsx";
 import { renameImageDialog } from "#renderer/images/rename-image-dialog.tsx";
 import { SortMenu } from "#renderer/images/sort-menu.tsx";
 import { imageSorting } from "#renderer/images/sorting.ts";
 import { useImagePage } from "#renderer/images/use-image-page.ts";
-import { DeleteMenuItem } from "#renderer/items/delete-menu-item.tsx";
+import { DeleteMenuAction } from "#renderer/items/delete-menu-item.tsx";
 import { findItemId } from "#renderer/items/selectable-row.tsx";
 import { useListFocus } from "#renderer/items/use-list-focus.ts";
-import { useSelection } from "#renderer/items/use-selection.ts";
-import { useStore, useStoreSelection } from "#renderer/store.ts";
+import { useStore } from "#renderer/store.ts";
 import { formatCount } from "#renderer/usage/format-usage.ts";
 
-function toListItems(images: readonly Asset[]) {
+const noImages: readonly Asset[] = [];
+
+function toListItems(images: readonly NamedAsset[]) {
   return images.map((image) => ({ id: image.id, name: getImageName(image) }));
 }
 
-function ImageActions({
-  images,
-  finalFocus,
-}: {
-  images: readonly Asset[];
-  finalFocus: FinalFocus;
-}) {
-  const [sole] = images;
+interface ActionsProps {
+  count: number;
+  sole: Asset | undefined;
+  onDelete: () => void;
+}
+
+function ImageActions({ count, sole, onDelete }: ActionsProps) {
   return (
     <>
-      {sole && images.length === 1 && (
+      {sole && (
         <Menu.Item onClick={() => renameImageDialog.openWithPayload(sole)}>
           <HugeiconsIcon icon={PencilEdit02Icon} />
           Rename…
         </Menu.Item>
       )}
-      <DeleteMenuItem
-        deletePrompt={deleteImagesPrompt}
-        items={toListItems(images)}
-        finalFocus={finalFocus}
-      />
+      <DeleteMenuAction deletePrompt={deleteImagesPrompt} count={count} onClick={onDelete} />
     </>
   );
 }
@@ -64,16 +67,16 @@ function countImages(count: number) {
 
 interface FooterProps {
   total: number;
-  selected: readonly Asset[];
+  selectedCount: number;
   onDelete: () => void;
 }
 
-function ImagesFooter({ total, selected, onDelete }: FooterProps) {
-  const hasSelection = selected.length > 0;
+function ImagesFooter({ total, selectedCount, onDelete }: FooterProps) {
+  const hasSelection = selectedCount > 0;
   return (
     <footer className="flex h-9 shrink-0 items-center justify-between gap-4 border-t border-line pr-1 pl-3.5 text-muted tabular-nums">
       {hasSelection
-        ? `${formatCount(selected.length)} of ${countImages(total)} selected`
+        ? `${formatCount(selectedCount)} of ${countImages(total)} selected`
         : countImages(total)}
       {hasSelection && (
         <Button variant="ghost" onClick={onDelete}>
@@ -89,18 +92,28 @@ export function ImagesPage() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>([]);
   const sorting = useStore(imageSorting);
-  const { page, loadMore } = useImagePage({ filter, sorting, search: query });
-  const shown = page?.images ?? [];
-  const isLibraryEmpty = page?.total === 0 && !query && filter.length === 0;
-  const selection = useSelection(shown, undefined);
-  const selectedIds = useStoreSelection(selection, ({ ids }) => ids);
-  const selected = shown.filter(({ id }) => selectedIds.has(id));
+  const { page, query: imageQuery, loadMore } = useImagePage({ filter, sorting, search: query });
+  const shown = page?.images ?? noImages;
+  const total = page?.total ?? 0;
+  const isLibraryEmpty = total === 0 && page !== undefined && !query && filter.length === 0;
+  const [selection] = useState(createImageSelection);
+  const selectionState = useStore(selection);
+  const selected = shown.filter(({ id }) => isImageSelected(selectionState, id));
+  const selectedIds = new Set(selected.map(({ id }) => id));
+  const selectedCount = countSelected(selectionState, total);
   const reveal = useImageReveal(showAll);
   const searchInput = useRef<HTMLInputElement>(null);
   const { listRef, rowRef, createFinalFocus } = useListFocus(shown, searchInput, findTileButton);
 
   const revealImages = useRevealImages();
   const { dropProps, overlay } = useImageDrop(revealImages, { pastesAnywhere: true });
+
+  useLayoutEffect(() => {
+    selection.setLoaded(
+      shown.map(({ id }) => id),
+      total,
+    );
+  }, [selection, shown, total]);
 
   function showAll() {
     setQuery("");
@@ -117,19 +130,31 @@ export function ImagesPage() {
     return () => (listRef.current && findTileButton(listRef.current, assetId)) ?? fallback();
   }
 
-  function promptDelete(images: readonly Asset[], focusId = images[0]?.id) {
-    if (focusId !== undefined) deleteImagesPrompt.open(toListItems(images), finalFocusOn(focusId));
+  function promptDelete(images: readonly NamedAsset[], focusId = images[0]?.id) {
+    if (images.length === 0) return;
+    deleteImagesPrompt.open(
+      toListItems(images),
+      focusId === undefined ? undefined : finalFocusOn(focusId),
+    );
+  }
+
+  function promptDeleteSelected(focusId = selected[0]?.id) {
+    const { all, ids } = selection.get();
+    if (!all) return promptDelete(selected, focusId);
+    callBackend((backend) => backend.ResolveImages({ query: imageQuery, except: [...ids] }))
+      .then((images) => promptDelete(images, focusId))
+      .catch(() => toasts.add({ title: "Couldn’t find the selected images. Try again." }));
   }
 
   function handleKeyDown(event: KeyboardEvent) {
     const isOwn = event.target instanceof Node && event.currentTarget.contains(event.target);
     if (!isOwn || event.target instanceof HTMLInputElement) return;
-    if (isCommandKey(event) && event.key.toLowerCase() === "a") {
+    if (isCommandKey(event) && event.key.toLowerCase() === "a" && total > 0) {
       selection.selectAll();
-    } else if (event.key === "Escape" && selected.length > 0) {
+    } else if (event.key === "Escape" && selectedCount > 0) {
       selection.clear();
-    } else if ((event.key === "Backspace" || event.key === "Delete") && selected.length > 0) {
-      promptDelete(selected, findItemId(event.target));
+    } else if ((event.key === "Backspace" || event.key === "Delete") && selectedCount > 0) {
+      promptDeleteSelected(findItemId(event.target));
     } else {
       return;
     }
@@ -168,26 +193,33 @@ export function ImagesPage() {
           reveal={reveal}
           selectedIds={selectedIds}
           onSelect={(id, options) => selection.select(id, options)}
-          onDeselect={selection.clear}
+          onDeselect={() => selection.clear()}
           onOpen={open}
           listRef={listRef}
           tileRef={rowRef}
           onEndReached={loadMore}
-          renderMenu={(image) => (
-            <ImageActions
-              images={selectedIds.has(image.id) ? selected : [image]}
-              finalFocus={finalFocusOn(image.id)}
-            />
-          )}
+          renderMenu={(image) => {
+            const isSelected = selectedIds.has(image.id);
+            const count = isSelected ? selectedCount : 1;
+            return (
+              <ImageActions
+                count={count}
+                sole={count === 1 ? image : undefined}
+                onDelete={() =>
+                  isSelected ? promptDeleteSelected(image.id) : promptDelete([image])
+                }
+              />
+            );
+          }}
         />
       ) : (
         page && (isLibraryEmpty ? <NoImages /> : <NoMatchingImages onShowAll={showAll} />)
       )}
       {shown.length > 0 && (
         <ImagesFooter
-          total={page?.total ?? 0}
-          selected={selected}
-          onDelete={() => promptDelete(selected)}
+          total={total}
+          selectedCount={selectedCount}
+          onDelete={() => promptDeleteSelected()}
         />
       )}
       {overlay}
