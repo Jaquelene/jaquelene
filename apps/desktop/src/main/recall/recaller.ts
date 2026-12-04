@@ -7,8 +7,8 @@ import { formatTranscript } from "#main/chats/format-transcript.ts";
 import type { CompactedHistory } from "#main/compaction/compactor.ts";
 import { pickPassages, toSearchQuery } from "#main/recall/pick-passages.ts";
 import { RecallSettingsStore } from "#main/recall/recall-settings.ts";
+import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
-import { SqlSchema } from "#main/storage/sql-schema.ts";
 
 const maxHits = 40;
 const passageSeparator = "\n\n---\n\n";
@@ -18,8 +18,6 @@ const recallTokens: Record<RecallAmount, number> = {
   medium: 3_000,
   large: 6_000,
 };
-
-const SearchRequest = Schema.Struct({ query: Schema.String, ids: Schema.String });
 
 export interface RecallRequest {
   readonly kind: ChatKind;
@@ -37,10 +35,9 @@ export class Recaller extends Context.Service<
       const sql = yield* SqlClient.SqlClient;
       const settingsStore = yield* RecallSettingsStore;
 
-      const search = SqlSchema.findAll({
-        Request: SearchRequest,
-        Result: Schema.Struct({ id: Schema.String }),
-        execute: ({ query, ids }) => sql`
+      const decodeHits = decodeRows(Schema.Struct({ id: Schema.String }));
+      const search = ({ query, ids }: { query: string; ids: string }) =>
+        sql`
           SELECT messages.id
           FROM message_search
           JOIN messages ON messages.rowid = message_search.rowid
@@ -48,8 +45,7 @@ export class Recaller extends Context.Service<
             AND messages.id IN (SELECT value FROM json_each(${ids}))
           ORDER BY bm25(message_search)
           LIMIT ${maxHits}
-        `,
-      });
+        `.pipe(decodeHits);
 
       const recall = Effect.fnUntraced(function* ({
         kind,

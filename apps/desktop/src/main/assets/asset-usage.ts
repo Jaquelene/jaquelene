@@ -2,8 +2,8 @@ import { Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { type AssetUsage, findEmbeddedAssetIds, getAssetLink } from "#bridge/assets.ts";
 import { getDocumentName } from "#bridge/documents.ts";
+import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
-import { decodeRows } from "#main/storage/sql-schema.ts";
 
 const mayEmbedAsset = `%](${getAssetLink("")}%`;
 const imageStepTag = "GenerateImage";

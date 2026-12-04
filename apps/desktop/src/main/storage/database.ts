@@ -2,7 +2,7 @@ import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-node";
 import { Effect, Layer, Schema, String } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { dataPath } from "#main/storage/data-file.ts";
-import { decodeRows } from "#main/storage/sql-schema.ts";
+import { decodeRows } from "#main/storage/decode-rows.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
 
 const databaseName = "jaquelene.db";

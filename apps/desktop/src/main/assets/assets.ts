@@ -8,8 +8,8 @@ import { Asset, maxAssetBytes, UnsupportedAsset } from "#bridge/assets.ts";
 import { listFiles } from "#main/disk/files.ts";
 import { logFailure } from "#main/log.ts";
 import { dataPath, readDataFile, removeDataFile, writeDataFile } from "#main/storage/data-file.ts";
+import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
-import { decodeRows, SqlSchema } from "#main/storage/sql-schema.ts";
 import { nullIfMissing, tryStorage } from "#main/storage/storage-error.ts";
 import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 
@@ -55,11 +55,9 @@ export class Assets extends Context.Service<
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
 
-      const findMime = SqlSchema.findAll({
-        Request: Schema.String,
-        Result: Schema.Struct({ mime: Schema.String }),
-        execute: (assetId) => sql`SELECT mime FROM assets WHERE id = ${assetId}`,
-      });
+      const decodeMimes = decodeRows(Schema.Struct({ mime: Schema.String }));
+      const findMime = (assetId: string) =>
+        sql`SELECT mime FROM assets WHERE id = ${assetId}`.pipe(decodeMimes);
 
       const changeCount = yield* SubscriptionRef.make(0);
       const announceChange = SubscriptionRef.update(changeCount, (count) => count + 1);
@@ -68,12 +66,11 @@ export class Assets extends Context.Service<
         limitBytes: renditionCacheLimit,
       });
 
-      const findAssets = SqlSchema.findAll({
-        Request: Schema.Void,
-        Result: Asset,
-        execute: () =>
-          sql`SELECT id, name, mime, width, height, created_at FROM assets ORDER BY created_at DESC`,
-      });
+      const decodeAssets = decodeRows(Asset);
+      const findAssets =
+        sql`SELECT id, name, mime, width, height, created_at FROM assets ORDER BY created_at DESC`.pipe(
+          decodeAssets,
+        );
 
       const removeStrayFiles = Effect.gen(function* () {
         const rows = yield* sql`SELECT id FROM assets`.pipe(decodeIds);
@@ -102,7 +99,7 @@ export class Assets extends Context.Service<
 
       return Assets.of({
         changes: SubscriptionRef.changes(changeCount).pipe(
-          Stream.mapEffect(() => runQuery(findAssets(undefined))),
+          Stream.mapEffect(() => runQuery(findAssets)),
         ),
         add: Effect.fnUntraced(function* (bytes, name) {
           if (bytes.length > maxAssetBytes) return yield* new UnsupportedAsset();

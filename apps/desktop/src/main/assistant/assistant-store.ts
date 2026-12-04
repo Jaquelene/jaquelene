@@ -1,8 +1,8 @@
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { AssistantAttachment } from "#bridge/assistant.ts";
+import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
-import { SqlSchema } from "#main/storage/sql-schema.ts";
 
 const AttachmentJson = Schema.fromJsonString(AssistantAttachment);
 const encodeAttachment = Schema.encodeSync(AttachmentJson);
@@ -19,20 +19,17 @@ export class AssistantStore extends Context.Service<
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
 
-      const findAttachments = SqlSchema.findAll({
-        Request: Schema.String,
-        Result: Schema.Struct({ attachment: AttachmentJson }),
-        execute: (chatId) => sql`
+      const decodeAttachments = decodeRows(Schema.Struct({ attachment: AttachmentJson }));
+      const findAttachments = (chatId: string) =>
+        sql`
           SELECT attachment FROM assistant_attachments WHERE chat_id = ${chatId} ORDER BY rowid
-        `,
-      });
+        `.pipe(decodeAttachments);
 
-      const findChatIds = SqlSchema.findAll({
-        Request: Schema.String,
-        Result: Schema.Struct({ chatId: Schema.String }),
-        execute: (attachment) =>
-          sql`SELECT chat_id FROM assistant_attachments WHERE attachment = ${attachment}`,
-      });
+      const decodeChatIds = decodeRows(Schema.Struct({ chatId: Schema.String }));
+      const findChatIds = (attachment: string) =>
+        sql`SELECT chat_id FROM assistant_attachments WHERE attachment = ${attachment}`.pipe(
+          decodeChatIds,
+        );
 
       return AssistantStore.of({
         attachments: (chatId) =>
