@@ -36,10 +36,14 @@ export function createStore<Value>(initialValue: Value): Store<Value> {
   };
 }
 
+const neverFails = () => () => {};
 const noFailure = () => undefined;
 
 function useFailure(store: ReadableStore<unknown>) {
-  const failure = useSyncExternalStore(store.subscribe, store.failure ?? noFailure);
+  const failure = useSyncExternalStore(
+    store.failure ? store.subscribe : neverFails,
+    store.failure ?? noFailure,
+  );
   if (failure) throw failure;
 }
 
