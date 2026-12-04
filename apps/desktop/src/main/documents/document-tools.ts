@@ -5,16 +5,19 @@ import { Document } from "#bridge/documents.ts";
 import { toolInputs } from "#bridge/steps.ts";
 import { applyEdits } from "#main/documents/apply-edits.ts";
 import { DocumentMatch, DocumentStore } from "#main/documents/document-store.ts";
-import { type ApprovalOutcome, Approvals } from "#main/tools/approvals.ts";
+import {
+  Approvals,
+  ChangeOutcome,
+  changeOutcomeHelp,
+  settleOutcome,
+} from "#main/tools/approvals.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
 import { cutText } from "#main/tools/tool-text.ts";
 
 const notFound = "No document has this id.";
 
-const ChangeOutcome = Schema.Literals(["applied", "declined", "blocked"]);
-
 const EditDocument = Tool.make("EditDocument", {
-  description: `Propose an edit to a document as exact find-and-replace pairs. Each find must match the current text exactly once, so include enough surrounding text. outcome tells whether it was applied, declined by the user, or blocked because changes are turned off; when blocked, tell the user what you would change instead.`,
+  description: `Propose an edit to a document as exact find-and-replace pairs. Each find must match the current text exactly once, so include enough surrounding text. ${changeOutcomeHelp}`,
   parameters: Schema.Struct(toolInputs.EditDocument),
   success: Schema.Struct({ outcome: ChangeOutcome }),
   failure: Schema.String,
@@ -23,22 +26,13 @@ const EditDocument = Tool.make("EditDocument", {
 });
 
 const CreateDocument = Tool.make("CreateDocument", {
-  description:
-    "Propose a new document with a name and Markdown text. outcome tells whether it was applied, declined by the user, or blocked because changes are turned off; id is the new document's id when it was applied.",
+  description: `Propose a new document with a name and Markdown text. ${changeOutcomeHelp} id is the new document's id when it was applied.`,
   parameters: Schema.Struct(toolInputs.CreateDocument),
   success: Schema.Struct({ outcome: ChangeOutcome, id: Schema.NullOr(Schema.String) }),
   failure: Schema.String,
   failureMode: "return",
   dependencies: [ToolCaller],
 });
-
-const outcomeNames = { Applied: "applied", Declined: "declined", Blocked: "blocked" } as const;
-
-function settle(outcome: ApprovalOutcome) {
-  return outcome._tag === "Failed"
-    ? Effect.fail(outcome.message)
-    : Effect.succeed(outcomeNames[outcome._tag]);
-}
 
 const SearchDocuments = Tool.make("SearchDocuments", {
   description:
@@ -78,7 +72,7 @@ export const makeDocumentToolHandlers = Effect.gen(function* () {
       }
       const edited = { ...latest, text: text.success };
       yield* store.save(edited);
-      return edited;
+      return [edited];
     });
 
   return DocumentToolkit.of({
@@ -107,7 +101,7 @@ export const makeDocumentToolHandlers = Effect.gen(function* () {
           },
           editLatest(id, edits),
         );
-        return { outcome: yield* settle(outcome) };
+        return { outcome: yield* settleOutcome(outcome) };
       }),
     CreateDocument: ({ name, text }) =>
       Effect.gen(function* () {
@@ -116,9 +110,9 @@ export const makeDocumentToolHandlers = Effect.gen(function* () {
         const outcome = yield* approvals.request(
           chatId,
           { _tag: "CreateDocument", name, text },
-          Effect.as(store.create(document), document),
+          Effect.as(store.create(document), [document]),
         );
-        const settled = yield* settle(outcome);
+        const settled = yield* settleOutcome(outcome);
         return { outcome: settled, id: settled === "applied" ? document.id : null };
       }),
   });

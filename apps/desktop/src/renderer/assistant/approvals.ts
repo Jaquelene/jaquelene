@@ -1,4 +1,5 @@
 import type { ApprovalAction } from "#bridge/approvals.ts";
+import { getScenarioTitle } from "#bridge/scenarios.ts";
 import type { ReplyStep } from "#bridge/steps.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 import { useStoreSelection } from "#renderer/store.ts";
@@ -11,6 +12,10 @@ function isActionOf(step: ReplyStep, action: ApprovalAction) {
       return step._tag === "EditDocument" && step.id === action.documentId;
     case "CreateDocument":
       return step._tag === "CreateDocument" && step.name === action.name;
+    case "EditScenario":
+      return step._tag === "EditScenario" && step.id === action.scenarioId;
+    case "CreateScenario":
+      return step._tag === "CreateScenario" && getScenarioTitle(step) === action.title;
   }
 }
 
