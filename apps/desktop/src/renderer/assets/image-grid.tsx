@@ -4,23 +4,30 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { ContextMenu } from "@jaquelene/ui/context-menu";
 import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
+import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import {
+  type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
-  type Ref,
+  type RefObject,
+  useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
-import type { Asset, NamedAsset } from "#bridge/assets.ts";
-import { assetUrl, getImageName } from "#renderer/assets/assets.ts";
+import { type Asset, getImageName, type NamedAsset } from "#bridge/assets.ts";
+import { assetUrl } from "#renderer/assets/assets.ts";
 import { type Box, findNeighbor, justify } from "#renderer/assets/justify.ts";
 import { findItemId } from "#renderer/items/selectable-row.tsx";
 import type { SelectOptions } from "#renderer/items/selection.ts";
 import { useElementWidth } from "#renderer/use-element-width.ts";
 
 const captionHeight = 28;
+const contentPadding = 12;
+const overscanRows = 2;
+const endThresholdRows = 3;
 const tileGap = 12;
 const spacing = { gap: tileGap, rowGap: tileGap + captionHeight };
 const tileSizes = {
@@ -39,6 +46,12 @@ export function findTileButton(container: Element, assetId: string) {
 
 export interface Reveal {
   assetId: string;
+}
+
+interface PendingTile {
+  assetId: string;
+  focus: boolean;
+  block: ScrollLogicalPosition;
 }
 
 export function useRevealAdded(beforeReveal: () => void) {
@@ -62,9 +75,10 @@ interface Props {
   onDeselect?: () => void;
   onOpen?: (assetId: string) => void;
   renderMenu?: (image: Asset) => ReactNode;
-  listRef?: Ref<HTMLDivElement>;
+  listRef?: RefObject<HTMLDivElement | null>;
   tileRef?: (tile: HTMLDivElement) => () => void;
   tileSize: keyof typeof tileSizes;
+  onEndReached?: () => void;
 }
 
 export function ImageGrid({
@@ -78,33 +92,74 @@ export function ImageGrid({
   listRef,
   tileRef,
   tileSize,
+  onEndReached,
 }: Props) {
+  const scroller = useRef<HTMLDivElement>(null);
   const container = useRef<HTMLDivElement>(null);
   const width = useElementWidth(container);
-  const { boxes, height } = justify(images.map(aspectOf), {
-    width,
-    ...spacing,
-    ...tileSizes[tileSize],
-  });
+  const { boxes, rows, height } = useMemo(
+    () => justify(images.map(aspectOf), { width, ...spacing, ...tileSizes[tileSize] }),
+    [images, width, tileSize],
+  );
   const revealed = useRef<Reveal>(undefined);
   const hasScrolledToSelection = useRef(false);
+  const [pending, setPending] = useState<PendingTile>();
+  const [focusedId, setFocusedId] = useState<string>();
+
+  function rowOf(assetId: string | undefined) {
+    const index = images.findIndex(({ id }) => id === assetId);
+    return index < 0 ? -1 : rows.findIndex(({ end }) => index < end);
+  }
+
+  const pinnedRows = [rowOf(pending?.assetId), rowOf(focusedId)].filter((row) => row >= 0);
+  const virtualizer = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => scroller.current,
+    estimateSize: (index) => (rows[index]?.height ?? 0) + spacing.rowGap,
+    paddingStart: contentPadding,
+    overscan: overscanRows,
+    rangeExtractor: (range) =>
+      [...new Set([...defaultRangeExtractor(range), ...pinnedRows])].sort((a, b) => a - b),
+  });
+  const lastVisibleRow = virtualizer.range?.endIndex ?? -1;
 
   useLayoutEffect(() => {
-    if (!reveal || reveal === revealed.current || !container.current) return;
-    const button = findTileButton(container.current, reveal.assetId);
-    if (!button) return;
-    revealed.current = reveal;
-    button.focus();
-    onSelect(reveal.assetId, only);
+    virtualizer.measure();
+  }, [virtualizer, rows]);
+
+  useEffect(() => {
+    if (rows.length > 0 && lastVisibleRow >= rows.length - endThresholdRows) onEndReached?.();
   });
 
   useLayoutEffect(() => {
-    if (hasScrolledToSelection.current || width === 0 || !container.current) return;
+    if (!pending || !container.current) return;
+    const button = findTileButton(container.current, pending.assetId);
+    if (!button) return;
+    button.scrollIntoView({ block: pending.block });
+    if (pending.focus) button.focus({ preventScroll: true });
+    setPending(undefined);
+  }, [pending, rows]);
+
+  useLayoutEffect(() => {
+    if (!reveal || reveal === revealed.current) return;
+    if (!images.some(({ id }) => id === reveal.assetId)) return;
+    revealed.current = reveal;
+    setPending({ assetId: reveal.assetId, focus: true, block: "nearest" });
+    onSelect(reveal.assetId, only);
+  }, [reveal, images, onSelect]);
+
+  useLayoutEffect(() => {
+    if (hasScrolledToSelection.current || width === 0) return;
     hasScrolledToSelection.current = true;
     const [selectedId] = selectedIds;
-    if (selectedId === undefined) return;
-    findTileButton(container.current, selectedId)?.scrollIntoView({ block: "center" });
-  });
+    if (selectedId !== undefined)
+      setPending({ assetId: selectedId, focus: false, block: "center" });
+  }, [width, selectedIds]);
+
+  function setScroller(element: HTMLDivElement | null) {
+    scroller.current = element;
+    if (listRef) listRef.current = element;
+  }
 
   function handleKeyDown(event: KeyboardEvent) {
     const assetId = findItemId(event.target);
@@ -119,7 +174,7 @@ export function ImageGrid({
     const target = neighbor === undefined ? undefined : images[neighbor];
     if (!target) return;
     event.preventDefault();
-    if (container.current) findTileButton(container.current, target.id)?.focus();
+    setPending({ assetId: target.id, focus: true, block: "nearest" });
     onSelect(target.id, { extend: event.shiftKey, toggle: false });
   }
 
@@ -130,18 +185,32 @@ export function ImageGrid({
     if (isBackground && !event.shiftKey && !isCommandKey(event)) onDeselect?.();
   }
 
+  function handleFocus(event: FocusEvent) {
+    setFocusedId(findItemId(event.target));
+  }
+
+  const visibleIndexes = virtualizer.getVirtualItems().flatMap(({ index }) => {
+    const row = rows[index];
+    return row
+      ? Array.from({ length: row.end - row.start }, (_, offset) => row.start + offset)
+      : [];
+  });
+
   return (
     <ScrollArea
-      ref={listRef}
+      ref={setScroller}
       className="min-h-0 flex-1"
       contentClassName="p-3"
       onKeyDown={handleKeyDown}
       onClick={handleClick}
+      onFocus={handleFocus}
     >
       <div ref={container} className="relative" style={{ height: height + captionHeight }}>
-        {images.map((image, index) => {
+        {visibleIndexes.map((index) => {
+          const image = images[index];
           const box = boxes[index];
           return (
+            image &&
             box && (
               <ImageTile
                 key={image.id}

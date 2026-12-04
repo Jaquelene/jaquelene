@@ -6,9 +6,9 @@ import { Button } from "@jaquelene/ui/button";
 import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
 import { type KeyboardEvent, useRef, useState } from "react";
-import type { Asset } from "#bridge/assets.ts";
+import { type Asset, getImageName } from "#bridge/assets.ts";
+import type { Filter } from "#bridge/image-query.ts";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
-import { assets, assetUsage, getImageName, searchImages } from "#renderer/assets/assets.ts";
 import { findTileButton, ImageGrid } from "#renderer/assets/image-grid.tsx";
 import { imageViewer } from "#renderer/assets/image-viewer.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
@@ -16,13 +16,12 @@ import type { FinalFocus } from "#renderer/final-focus.ts";
 import { deleteImagesPrompt } from "#renderer/images/delete-images-dialog.tsx";
 import { AddFilter } from "#renderer/images/filters/add-filter.tsx";
 import { FilterBar } from "#renderer/images/filters/filter-bar.tsx";
-import type { Filter } from "#renderer/images/filters/filter.ts";
-import { filterImages } from "#renderer/images/filters/match.ts";
 import { useImageReveal, useRevealImages } from "#renderer/images/image-reveal.ts";
 import { NoImages, NoMatchingImages } from "#renderer/images/images-empty.tsx";
 import { renameImageDialog } from "#renderer/images/rename-image-dialog.tsx";
 import { SortMenu } from "#renderer/images/sort-menu.tsx";
-import { imageSorting, sortImages } from "#renderer/images/sorting.ts";
+import { imageSorting } from "#renderer/images/sorting.ts";
+import { useImagePage } from "#renderer/images/use-image-page.ts";
 import { DeleteMenuItem } from "#renderer/items/delete-menu-item.tsx";
 import { findItemId } from "#renderer/items/selectable-row.tsx";
 import { useListFocus } from "#renderer/items/use-list-focus.ts";
@@ -87,15 +86,12 @@ function ImagesFooter({ total, selected, onDelete }: FooterProps) {
 }
 
 export function ImagesPage() {
-  const images = useStore(assets) ?? [];
-  const usage = useStore(assetUsage);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>([]);
-  const isLoading = filter.length > 0 && !usage;
   const sorting = useStore(imageSorting);
-  const shown = isLoading
-    ? []
-    : sortImages(searchImages(filterImages(images, usage ?? {}, filter), query), sorting);
+  const { page, loadMore } = useImagePage({ filter, sorting, search: query });
+  const shown = page?.images ?? [];
+  const isLibraryEmpty = page?.total === 0 && !query && filter.length === 0;
   const selection = useSelection(shown, undefined);
   const selectedIds = useStoreSelection(selection, ({ ids }) => ids);
   const selected = shown.filter(({ id }) => selectedIds.has(id));
@@ -112,7 +108,7 @@ export function ImagesPage() {
   }
 
   function open(assetId: string) {
-    const image = images.find(({ id }) => id === assetId);
+    const image = shown.find(({ id }) => id === assetId);
     if (image) imageViewer.openWithPayload(image);
   }
 
@@ -142,7 +138,7 @@ export function ImagesPage() {
 
   return (
     <div className="relative flex h-full flex-col" onKeyDown={handleKeyDown} {...dropProps}>
-      {images.length > 0 && (
+      {page && !isLibraryEmpty && (
         <HeaderActions>
           <div className="flex items-center gap-1">
             <label className="flex h-7 w-52 items-center gap-2 rounded-lg bg-fill px-2.5">
@@ -164,7 +160,7 @@ export function ImagesPage() {
           </div>
         </HeaderActions>
       )}
-      {images.length > 0 && filter.length > 0 && <FilterBar filter={filter} onChange={setFilter} />}
+      {!isLibraryEmpty && filter.length > 0 && <FilterBar filter={filter} onChange={setFilter} />}
       {shown.length > 0 ? (
         <ImageGrid
           tileSize="large"
@@ -176,6 +172,7 @@ export function ImagesPage() {
           onOpen={open}
           listRef={listRef}
           tileRef={rowRef}
+          onEndReached={loadMore}
           renderMenu={(image) => (
             <ImageActions
               images={selectedIds.has(image.id) ? selected : [image]}
@@ -184,12 +181,11 @@ export function ImagesPage() {
           )}
         />
       ) : (
-        !isLoading &&
-        (images.length === 0 ? <NoImages /> : <NoMatchingImages onShowAll={showAll} />)
+        page && (isLibraryEmpty ? <NoImages /> : <NoMatchingImages onShowAll={showAll} />)
       )}
       {shown.length > 0 && (
         <ImagesFooter
-          total={shown.length}
+          total={page?.total ?? 0}
           selected={selected}
           onDelete={() => promptDelete(selected)}
         />

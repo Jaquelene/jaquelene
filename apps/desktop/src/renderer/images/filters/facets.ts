@@ -11,13 +11,18 @@ import RectangleVerticalIcon from "@hugeicons-pro/core-stroke-rounded/RectangleV
 import Square01Icon from "@hugeicons-pro/core-stroke-rounded/Square01Icon";
 import Unlink02Icon from "@hugeicons-pro/core-stroke-rounded/Unlink02Icon";
 import type { IconSvgElement } from "@hugeicons/react";
-import type { Asset, AssetPlace, AssetUsage } from "#bridge/assets.ts";
-
-export interface ImageFacts {
-  image: Asset;
-  usage: AssetUsage;
-  today: number;
-}
+import type { AssetPlace } from "#bridge/assets.ts";
+import {
+  type FacetKey,
+  type Format,
+  formats,
+  nowhere,
+  type Period,
+  periodDays,
+  places,
+  type Shape,
+  shapes,
+} from "#bridge/image-query.ts";
 
 export interface Choice {
   value: string;
@@ -32,61 +37,44 @@ export interface Facet {
   multiple: boolean;
   choices: readonly Choice[];
   lookup?: "campaigns";
-  matches: (value: string, facts: ImageFacts) => boolean;
 }
 
-const dayMs = 24 * 60 * 60 * 1000;
-const squareTolerance = 0.05;
+const placeChoices: Record<AssetPlace, Omit<Choice, "value">> = {
+  covers: { label: "Campaign covers", icon: Image01Icon },
+  documents: { label: "Documents", icon: FileTextIcon },
+  chats: { label: "Chats", icon: BubbleChatIcon },
+};
 
-const places: readonly (Choice & { value: AssetPlace })[] = [
-  { value: "covers", label: "Campaign covers", icon: Image01Icon },
-  { value: "documents", label: "Documents", icon: FileTextIcon },
-  { value: "chats", label: "Chats", icon: BubbleChatIcon },
-];
-const nowhere = "nowhere";
+const formatLabels: Record<Format, string> = {
+  "image/png": "PNG",
+  "image/jpeg": "JPEG",
+  "image/webp": "WebP",
+  "image/gif": "GIF",
+};
 
-function isPlace(value: string): value is AssetPlace {
-  return places.some((place) => place.value === value);
-}
+const shapeChoices: Record<Shape, Omit<Choice, "value">> = {
+  landscape: { label: "Landscape", icon: RectangleHorizontalIcon },
+  portrait: { label: "Portrait", icon: RectangleVerticalIcon },
+  square: { label: "Square", icon: Square01Icon },
+};
 
-const formats = [
-  { value: "image/png", label: "PNG" },
-  { value: "image/jpeg", label: "JPEG" },
-  { value: "image/webp", label: "WebP" },
-  { value: "image/gif", label: "GIF" },
-];
+const periodLabels: Record<Period, string> = {
+  "1d": "Today",
+  "7d": "Last 7 days",
+  "30d": "Last 30 days",
+  "365d": "Last year",
+};
 
-const shapes = [
-  { value: "landscape", label: "Landscape", icon: RectangleHorizontalIcon },
-  { value: "portrait", label: "Portrait", icon: RectangleVerticalIcon },
-  { value: "square", label: "Square", icon: Square01Icon },
-];
-
-function shapeOf({ width, height }: Asset) {
-  if (width <= 0 || height <= 0) return undefined;
-  const ratio = width / height;
-  if (Math.abs(ratio - 1) <= squareTolerance) return "square";
-  return ratio > 1 ? "landscape" : "portrait";
-}
-
-const periods = [
-  { value: "1d", label: "Today", days: 1 },
-  { value: "7d", label: "Last 7 days", days: 7 },
-  { value: "30d", label: "Last 30 days", days: 30 },
-  { value: "365d", label: "Last year", days: 365 },
-];
-
-const facets = {
+const facets: Record<FacetKey, Facet> = {
   usedIn: {
     label: "Used in",
     noun: "places",
     icon: Link01Icon,
     multiple: true,
-    choices: [...places, { value: nowhere, label: "Nowhere", icon: Unlink02Icon }],
-    matches: (value, { usage }) =>
-      isPlace(value)
-        ? usage[value].length > 0
-        : value === nowhere && places.every((place) => usage[place.value].length === 0),
+    choices: [
+      ...places.map((value) => ({ value, ...placeChoices[value] })),
+      { value: nowhere, label: "Nowhere", icon: Unlink02Icon },
+    ],
   },
   campaign: {
     label: "Campaign",
@@ -95,41 +83,33 @@ const facets = {
     multiple: true,
     choices: [],
     lookup: "campaigns",
-    matches: (value, { usage }) => usage.campaignIds.includes(value),
   },
   format: {
     label: "Format",
     noun: "formats",
     icon: FileImageIcon,
     multiple: true,
-    choices: formats,
-    matches: (value, { image }) => image.mime === value,
+    choices: formats.map((value) => ({ value, label: formatLabels[value] })),
   },
   shape: {
     label: "Shape",
     noun: "shapes",
     icon: AspectRatioIcon,
     multiple: true,
-    choices: shapes,
-    matches: (value, { image }) => shapeOf(image) === value,
+    choices: shapes.map((value) => ({ value, ...shapeChoices[value] })),
   },
   added: {
     label: "Added",
     noun: "dates",
     icon: Calendar03Icon,
     multiple: false,
-    choices: periods,
-    matches: (value, { image, today }) => {
-      const period = periods.find((choice) => choice.value === value);
-      return period !== undefined && image.createdAt >= today - (period.days - 1) * dayMs;
-    },
+    choices: (Object.keys(periodDays) as Period[]).map((value) => ({
+      value,
+      label: periodLabels[value],
+    })),
   },
-} satisfies Record<string, Facet>;
+};
 
-export type FacetKey = keyof typeof facets;
-
-export const facetKeys = Object.keys(facets) as FacetKey[];
-
-export function facetOf(key: FacetKey): Facet {
+export function facetOf(key: FacetKey) {
   return facets[key];
 }

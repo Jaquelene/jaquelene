@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
+import { search } from "#bridge/search.ts";
 
 export const assetScheme = "asset";
 export const maxAssetBytes = 20 * 1024 * 1024;
@@ -51,6 +52,24 @@ export const AssetUsage = Schema.Struct({
 });
 export type AssetUsage = typeof AssetUsage.Type;
 export type AssetPlace = Exclude<keyof AssetUsage, "campaignIds">;
+
+export type UsageByAsset = Readonly<Record<string, AssetUsage>>;
+
+const noUsage: AssetUsage = { covers: [], documents: [], chats: [], campaignIds: [] };
+
+export function usageOf(usage: UsageByAsset, assetId: string) {
+  return usage[assetId] ?? noUsage;
+}
+
+export function getImageName({ name }: Pick<NamedAsset, "name">) {
+  return name.trim() || "Untitled image";
+}
+
+export function searchImages<Image extends NamedAsset>(images: readonly Image[], query: string) {
+  if (!query) return images;
+  const labeled = images.map((image) => ({ label: image.name, image }));
+  return search(labeled, query, Infinity).map(({ image }) => image);
+}
 
 export class UnsupportedAsset extends Schema.TaggedError<UnsupportedAsset>()(
   "UnsupportedAsset",

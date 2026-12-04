@@ -6,6 +6,7 @@ import { ChatRpcs } from "#bridge/chats.ts";
 import { CompactionRpcs } from "#bridge/compaction.ts";
 import { DiskRpcs } from "#bridge/disk.ts";
 import { DocumentRpcs } from "#bridge/documents.ts";
+import { ImageQueryRpcs } from "#bridge/image-query.ts";
 import { LogCrashes, LogRpcs } from "#bridge/log.ts";
 import { OpenRouterRpcs } from "#bridge/openrouter.ts";
 import { ProviderRpcs } from "#bridge/providers.ts";
@@ -26,6 +27,7 @@ export class BackendRpcs extends OpenRouterRpcs.merge(
   CompactionRpcs,
   DiskRpcs,
   DocumentRpcs,
+  ImageQueryRpcs,
   LogRpcs,
   RecallRpcs,
   ReleaseNotesRpcs,

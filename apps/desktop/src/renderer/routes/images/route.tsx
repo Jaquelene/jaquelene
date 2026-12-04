@@ -1,12 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SectionLayout } from "#renderer/app-shell/section-layout.tsx";
-import { assets } from "#renderer/assets/assets.ts";
 import { ImagesPage } from "#renderer/images/images-page.tsx";
 import { ImagesSidebar } from "#renderer/images/images-sidebar.tsx";
 
 export const Route = createFileRoute("/images")({
   staticData: { sidebar: <ImagesSidebar />, title: "Images" },
-  loader: assets.load,
   component: ImagesSection,
 });
 

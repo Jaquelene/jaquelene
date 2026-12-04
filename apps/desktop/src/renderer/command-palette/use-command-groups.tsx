@@ -7,13 +7,13 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { CommandGroup } from "@jaquelene/ui/command-list";
 import { useNavigate } from "@tanstack/react-router";
 import type { CommandPaletteMode } from "#bridge/command-palette.ts";
+import { search } from "#bridge/search.ts";
 import { assistantChatLink, assistantChats } from "#renderer/assistant/assistant-chats.ts";
 import { campaignLink, campaigns } from "#renderer/campaigns/campaigns.ts";
 import { useCollapsed } from "#renderer/command-palette/use-collapsed.tsx";
 import { toDocumentCommand } from "#renderer/documents/document-command.tsx";
 import { documentLink, documents } from "#renderer/documents/documents.ts";
 import { useOpenNewDocument } from "#renderer/documents/use-open-new-document.ts";
-import { search } from "#renderer/search.ts";
 import { settingsSections } from "#renderer/settings/settings-sections.ts";
 import { useSortedByVisit } from "#renderer/visits.ts";
 
