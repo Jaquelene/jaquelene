@@ -1,7 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useOpenAssistantChatId } from "#renderer/assistant/use-open-assistant-chat-id.ts";
-import { callBackend } from "#renderer/backend/client.ts";
-import { forgetDrafts } from "#renderer/chats/drafts.ts";
+import { deleteChats } from "#renderer/chats/chats.ts";
 import { DeleteDialog } from "#renderer/items/delete-dialog.tsx";
 import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
 
@@ -15,8 +14,7 @@ export function DeleteAssistantChatsDialog() {
     if (openId !== undefined && chatIds.includes(openId)) {
       await navigate({ to: "/assistant/new", replace: true });
     }
-    await callBackend((backend) => backend.DeleteChats({ chatIds }));
-    forgetDrafts(chatIds);
+    await deleteChats(chatIds);
   }
 
   return <DeleteDialog deletePrompt={deleteAssistantChatsPrompt} onDelete={deleteAssistantChats} />;

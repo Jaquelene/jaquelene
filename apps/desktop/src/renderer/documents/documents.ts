@@ -5,6 +5,7 @@ import { type AutosavedStore, createAutosavedStore } from "#renderer/autosave.ts
 import { callBackend, readBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 import type { DocumentSource } from "#renderer/documents/document-source.ts";
+import { forgetVisits } from "#renderer/visits.ts";
 
 export interface OpenDocument extends AutosavedStore<Document> {
   readonly source: DocumentSource;
@@ -153,4 +154,5 @@ export async function deleteDocuments(documentIds: string[]) {
     const unsaved = findUnsaved(librarySource, documentId);
     if (unsaved) unsavedDocuments.delete(unsaved);
   }
+  forgetVisits(documentIds);
 }
