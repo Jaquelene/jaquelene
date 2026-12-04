@@ -12,16 +12,16 @@ import { findAssetUsage } from "#main/assets/asset-usage.ts";
 import { Assets } from "#main/assets/assets.ts";
 import { copyAsset, saveAsset } from "#main/assets/export-assets.ts";
 import { importAssets } from "#main/assets/import-assets.ts";
-import { makeAssistantContexts } from "#main/assistant/assistant-contexts.ts";
+import { makeAssistantBriefs } from "#main/assistant/assistant-briefs.ts";
 import { AssistantStore } from "#main/assistant/assistant-store.ts";
 import { AssistantToolServer } from "#main/assistant/assistant-tool-server.ts";
 import { layerAssistantToolHandlers } from "#main/assistant/assistant-toolkit.ts";
 import { Assistant } from "#main/assistant/assistant.ts";
-import { makeCampaignContexts } from "#main/campaigns/campaign-contexts.ts";
+import { makeCampaignBriefs } from "#main/campaigns/campaign-briefs.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { Campaigns } from "#main/campaigns/campaigns.ts";
 import { Changelog } from "#main/changelog/changelog.ts";
-import { ChatContexts } from "#main/chats/chat-contexts.ts";
+import { ChatBriefs } from "#main/chats/chat-briefs.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { Chats } from "#main/chats/chats.ts";
 import { DraftStore } from "#main/chats/draft-store.ts";
@@ -48,8 +48,8 @@ const layerChildProcesses = NodeChildProcessSpawner.layer.pipe(
   Layer.provide([NodeFileSystem.layer, NodePath.layer]),
 );
 
-const layerChatContexts = Layer.effect(ChatContexts)(
-  Effect.all({ campaign: makeCampaignContexts, assistant: makeAssistantContexts }),
+const layerChatBriefs = Layer.effect(ChatBriefs)(
+  Effect.all({ campaign: makeCampaignBriefs, assistant: makeAssistantBriefs }),
 );
 
 function listenForPorts(accept: (port: ServerPort) => void) {
@@ -189,7 +189,7 @@ export const layerBackend = layerServer.pipe(
   ]),
   Layer.provide(Chats.layer),
   Layer.provide([Compactor.layer, Recaller.layer]),
-  Layer.provide(layerChatContexts),
+  Layer.provide(layerChatBriefs),
   Layer.provide(AssistantToolServer.layer),
   Layer.provide(layerAssistantToolHandlers),
   Layer.provide(layerChatProviders),
