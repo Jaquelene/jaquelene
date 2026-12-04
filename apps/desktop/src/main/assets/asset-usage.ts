@@ -1,11 +1,14 @@
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { type AssetUsage, findEmbeddedAssetIds, getAssetLink } from "#bridge/assets.ts";
 import { getDocumentName } from "#bridge/documents.ts";
 import { runQuery } from "#main/storage/run-query.ts";
+import { decodeRows } from "#main/storage/sql-schema.ts";
 
 const mayEmbedAsset = `%](${getAssetLink("")}%`;
 const imageStepTag = "GenerateImage";
+
+const AssetTitle = Schema.Struct({ assetId: Schema.String, title: Schema.String });
 
 type Appearance = [place: keyof AssetUsage, assetId: string, name: string];
 
@@ -13,16 +16,16 @@ export const findAssetUsage = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const [covers, documents, chats] = yield* runQuery(
     Effect.all([
-      sql<{ assetId: string; title: string }>`
+      sql`
         SELECT campaign_covers.asset_id, chats.title
         FROM campaign_covers JOIN chats ON chats.id = campaign_covers.chat_id
-      `,
-      sql<{ name: string; text: string }>`
+      `.pipe(decodeRows(AssetTitle)),
+      sql`
         SELECT name, text FROM documents WHERE text LIKE ${mayEmbedAsset}
         UNION ALL
         SELECT name, text FROM message_knowledge WHERE text LIKE ${mayEmbedAsset}
-      `,
-      sql<{ assetId: string; title: string }>`
+      `.pipe(decodeRows(Schema.Struct({ name: Schema.String, text: Schema.String }))),
+      sql`
         SELECT DISTINCT step.value ->> '$.assetId' AS asset_id, chats.title
         FROM messages
         JOIN chats ON chats.id = messages.chat_id
@@ -36,7 +39,7 @@ export const findAssetUsage = Effect.gen(function* () {
         JOIN chats ON chats.id = messages.chat_id
         JOIN json_each(messages.image_ids) AS image
         WHERE messages.image_ids <> '[]'
-      `,
+      `.pipe(decodeRows(AssetTitle)),
     ]),
   );
 

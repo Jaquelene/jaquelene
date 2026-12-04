@@ -1,6 +1,7 @@
-import { Context, Effect, FiberHandle, Layer, Schedule } from "effect";
+import { Context, Effect, FiberHandle, Layer, Schedule, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { logFailure } from "#main/log.ts";
+import { decodeRows } from "#main/storage/sql-schema.ts";
 
 const retryInterval = "1 second";
 
@@ -13,7 +14,8 @@ export class WriteAheadLog extends Context.Service<
       const sql = yield* SqlClient.SqlClient;
       const retrying = yield* FiberHandle.make();
 
-      const tryTruncate = sql<{ busy: number }>`PRAGMA wal_checkpoint(TRUNCATE)`.pipe(
+      const tryTruncate = sql`PRAGMA wal_checkpoint(TRUNCATE)`.pipe(
+        decodeRows(Schema.Struct({ busy: Schema.Number })),
         Effect.flatMap(([{ busy }]) => (busy ? Effect.fail("The database is busy") : Effect.void)),
       );
 

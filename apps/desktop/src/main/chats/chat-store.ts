@@ -1,9 +1,9 @@
 import { Context, Effect, Layer, Option, Schema, Struct } from "effect";
 import { SqlClient, type SqlError, type Statement } from "effect/sql";
-import { Chat, type ChatKind, ChatMessage, KnowledgeSnapshot } from "#bridge/chats.ts";
+import { Chat, ChatKind, ChatMessage, KnowledgeSnapshot } from "#bridge/chats.ts";
 import { ModelChoice } from "#bridge/providers.ts";
 import { runQuery } from "#main/storage/run-query.ts";
-import { SqlSchema } from "#main/storage/sql-schema.ts";
+import { decodeRows, SqlSchema } from "#main/storage/sql-schema.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
 
 const ChatRow = Schema.Struct({
@@ -49,21 +49,20 @@ export function withThread(sql: SqlClient.SqlClient, chatId: string) {
   return withThreads(sql, sql`chats.id = ${chatId}`);
 }
 
-export interface ChatContentSize {
-  readonly kind: ChatKind;
-  readonly bytes: number;
-}
+const IdRow = Schema.Struct({ id: Schema.String });
 
-export const measureChatContent = Effect.flatMap(
-  SqlClient.SqlClient,
-  (sql) => sql<ChatContentSize>`
+const ChatContentSize = Schema.Struct({ kind: ChatKind, bytes: Schema.Number });
+export type ChatContentSize = typeof ChatContentSize.Type;
+
+export const measureChatContent = Effect.flatMap(SqlClient.SqlClient, (sql) =>
+  sql`
     SELECT
       chats.kind,
       total(octet_length(messages.text) + octet_length(messages.steps)) AS bytes
     FROM chats
     LEFT JOIN messages ON messages.chat_id = chats.id
     GROUP BY chats.kind
-  `,
+  `.pipe(decodeRows(ChatContentSize)),
 );
 
 export class ChatStore extends Context.Service<
@@ -261,9 +260,9 @@ export class ChatStore extends Context.Service<
           }).pipe(sql.withTransaction, runQuery),
         append: (chatId, messages, choice) =>
           Effect.gen(function* () {
-            const [chat] = yield* sql<{ lastMessageId: string | null }>`
+            const [chat] = yield* sql`
               SELECT last_message_id FROM chats WHERE id = ${chatId}
-            `;
+            `.pipe(decodeRows(Schema.Struct({ lastMessageId: Schema.NullOr(Schema.String) })));
             if (!chat) return yield* Effect.die(new Error(`Chat ${chatId} does not exist`));
             yield* continueChat(chatId, chat.lastMessageId, messages, choice);
           }).pipe(sql.withTransaction, runQuery),
@@ -280,13 +279,13 @@ export class ChatStore extends Context.Service<
           }).pipe(sql.withTransaction, runQuery),
         deleteMessages: (chatId, firstId, lastId) =>
           Effect.gen(function* () {
-            const [first] = yield* sql<{ parentId: string }>`
+            const [first] = yield* sql`
               SELECT messages.parent_id
               FROM chats
               JOIN messages ON messages.chat_id = chats.id
               WHERE chats.id = ${chatId} AND chats.last_message_id = ${lastId}
                 AND messages.id = ${firstId} AND messages.parent_id IS NOT NULL
-            `;
+            `.pipe(decodeRows(Schema.Struct({ parentId: Schema.String })));
             if (!first) {
               return yield* Effect.die(
                 new Error(`Can't delete messages ${firstId} to ${lastId} from chat ${chatId}`),
@@ -304,18 +303,18 @@ export class ChatStore extends Context.Service<
           }).pipe(sql.withTransaction, Effect.andThen(writeAheadLog.truncate), runQuery),
         addReply: (chatId, reply, choice) =>
           Effect.gen(function* () {
-            const [prompt] = yield* sql<{ id: string }>`
+            const [prompt] = yield* sql`
               SELECT prompt.id
               FROM chats
               JOIN messages AS latest ON latest.id = chats.last_message_id
               JOIN messages AS prompt
                 ON prompt.id = IIF(latest.role = 'user', latest.id, latest.parent_id)
               WHERE chats.id = ${chatId}
-            `;
+            `.pipe(decodeRows(IdRow));
             if (!prompt) return yield* Effect.die(new Error(`Chat ${chatId} has no prompt`));
-            const versions = yield* sql<{ id: string }>`
+            const versions = yield* sql`
               SELECT id FROM messages WHERE parent_id = ${prompt.id} ORDER BY created_at, rowid
-            `;
+            `.pipe(decodeRows(IdRow));
             yield* continueChat(chatId, prompt.id, [reply], choice);
             return { ...reply, versionIds: [...versions.map(({ id }) => id), reply.id] };
           }).pipe(sql.withTransaction, runQuery),
@@ -332,13 +331,13 @@ export class ChatStore extends Context.Service<
           `.pipe(Effect.asVoid, runQuery),
         trySaveReply: ({ id, status, steps, text, error, endedAt, waitedMs }) =>
           Effect.gen(function* () {
-            const [saved] = yield* sql<{ chatId: string }>`
+            const [saved] = yield* sql`
               UPDATE messages
               SET status = ${status}, steps = ${encodeSteps(steps)},
                 text = ${text}, error = ${error}, ended_at = ${endedAt}, waited_ms = ${waitedMs}
               WHERE id = ${id} AND status = 'streaming'
               RETURNING chat_id
-            `;
+            `.pipe(decodeRows(Schema.Struct({ chatId: Schema.String })));
             if (saved && endedAt !== null) {
               yield* sql`UPDATE chats SET updated_at = ${endedAt} WHERE id = ${saved.chatId}`;
             }
