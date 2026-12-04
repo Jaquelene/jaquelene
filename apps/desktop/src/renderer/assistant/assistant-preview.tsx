@@ -2,10 +2,10 @@ import type { ChatMessage } from "#bridge/chats.ts";
 import { useAssistantDisplay } from "#renderer/assistant/assistant-display.ts";
 import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
 import { Composer } from "#renderer/chats/composer/index.ts";
+import { createDraft } from "#renderer/chats/drafts.ts";
 import { MessageComposer } from "#renderer/chats/message-composer/index.ts";
 import { Message } from "#renderer/chats/message/index.ts";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
-import { createStore } from "#renderer/store.ts";
 
 const completed = {
   versionIds: [],
@@ -37,7 +37,7 @@ const reply: ChatMessage = {
 This drops the reader into the scene **before** they know who is knocking.`,
 };
 
-const draft = createStore("");
+const draft = createDraft();
 
 export function AssistantPreview() {
   const modelSelection = useModelSelection("assistant");

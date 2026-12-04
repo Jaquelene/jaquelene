@@ -15,6 +15,8 @@ interface AssistantPrompt {
   readonly attachment: AssistantAttachment | null;
 }
 
+const imageChatTitle = "Image";
+
 export class Assistant extends Context.Service<
   Assistant,
   {
@@ -37,7 +39,7 @@ export class Assistant extends Context.Service<
         attachment: AssistantAttachment | null,
       ) {
         const replaceLinks = createDocumentLinkReplacer(yield* documentStore.list);
-        const title = replaceLinks(text.trim().split("\n", 1)[0] ?? "");
+        const title = replaceLinks(text.trim().split("\n", 1)[0] ?? "") || imageChatTitle;
         const chat: Chat = {
           id: randomUUID(),
           kind: "assistant",

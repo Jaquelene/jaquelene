@@ -1,4 +1,5 @@
 import { getAssetLink } from "#bridge/assets.ts";
+import { imageLabel } from "#bridge/chats.ts";
 import type { ChatBrief } from "#main/chats/chat-briefs.ts";
 import { formatKnowledge } from "#main/chats/message-knowledge.ts";
 import type { CompactedHistory } from "#main/compaction/compactor.ts";
@@ -10,8 +11,10 @@ const recalledIntro =
   "These passages from earlier in the conversation may be relevant. They are context, not part of the message that follows.";
 
 function withImageLinks(content: string, imageIds: ReadonlyArray<string>) {
-  const links = imageIds.map((assetId) => `![Attached image](${getAssetLink(assetId)})`);
-  return [content, ...links].join("\n\n");
+  const links = imageIds.map(
+    (assetId, index) => `![${imageLabel(index)}](${getAssetLink(assetId)})`,
+  );
+  return [content, ...links].filter((part) => part !== "").join("\n\n");
 }
 
 function withRecalled(content: string, recalled: string) {
