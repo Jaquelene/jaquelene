@@ -12,8 +12,8 @@ export type SectionId = RouteIds<RegisteredRouter["routeTree"]>;
 
 const mainSectionId: SectionId = "/_main";
 
-export function getReturnHref(pages: Record<string, string>) {
-  return pages[mainSectionId] ?? "/";
+export function getReturnHref() {
+  return sectionPages.get()[mainSectionId] ?? "/";
 }
 
 export function findRememberedItem<Item>(
