@@ -19,7 +19,7 @@ export const assetUsage = createLiveValue((backend) =>
 
 export type UsageByAsset = Readonly<Record<string, AssetUsage>>;
 
-const noUsage: AssetUsage = { covers: [], documents: [], chats: [] };
+const noUsage: AssetUsage = { covers: [], documents: [], chats: [], campaignIds: [] };
 
 export function usageOf(usage: UsageByAsset, assetId: string) {
   return usage[assetId] ?? noUsage;

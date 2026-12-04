@@ -7,19 +7,27 @@ import { IconButton } from "@jaquelene/ui/icon-button";
 import { Menu } from "@jaquelene/ui/menu";
 import { useState } from "react";
 import { ChoiceLabel } from "#renderer/images/filters/choice-label.tsx";
-import { type Choice, type FacetKey, facetKeys, facetOf } from "#renderer/images/filters/facets.ts";
+import {
+  type Choice,
+  type Facet,
+  type FacetKey,
+  facetKeys,
+  facetOf,
+} from "#renderer/images/filters/facets.ts";
 import { type FilterEditor, newRule } from "#renderer/images/filters/filter.ts";
+import { useChoicesOf } from "#renderer/images/filters/use-choices.ts";
 import { search } from "#renderer/search.ts";
 
 interface AddProps {
   onAdd: (facetKey: FacetKey, value: string) => void;
+  choicesOf: (facet: Facet) => readonly Choice[];
 }
 
 function ChoiceItems({
   facetKey,
   choices,
   onAdd,
-}: AddProps & {
+}: Pick<AddProps, "onAdd"> & {
   facetKey: FacetKey;
   choices: readonly Choice[];
 }) {
@@ -30,9 +38,11 @@ function ChoiceItems({
   ));
 }
 
-function FacetMenus({ keys, onAdd }: AddProps & { keys: readonly FacetKey[] }) {
+function FacetMenus({ keys, onAdd, choicesOf }: AddProps & { keys: readonly FacetKey[] }) {
   return keys.map((key) => {
-    const { icon, label, choices } = facetOf(key);
+    const facet = facetOf(key);
+    const { icon, label, noun } = facet;
+    const choices = choicesOf(facet);
     return (
       <Menu.SubmenuRoot key={key}>
         <Menu.SubmenuTrigger>
@@ -41,30 +51,34 @@ function FacetMenus({ keys, onAdd }: AddProps & { keys: readonly FacetKey[] }) {
           <HugeiconsIcon icon={ArrowRight01Icon} className="ml-auto" />
         </Menu.SubmenuTrigger>
         <Menu.Content>
-          <ChoiceItems facetKey={key} choices={choices} onAdd={onAdd} />
+          {choices.length > 0 ? (
+            <ChoiceItems facetKey={key} choices={choices} onAdd={onAdd} />
+          ) : (
+            <Menu.Empty>No {noun}</Menu.Empty>
+          )}
         </Menu.Content>
       </Menu.SubmenuRoot>
     );
   });
 }
 
-function SearchResults({ query, onAdd }: AddProps & { query: string }) {
+function SearchResults({ query, ...props }: AddProps & { query: string }) {
   const facets = search(
     facetKeys.map((key) => ({ key, label: facetOf(key).label })),
     query,
   ).map(({ key }) => key);
   const matches = facetKeys.flatMap((key) => {
-    const choices = search(facetOf(key).choices, query);
+    const choices = search(props.choicesOf(facetOf(key)), query);
     return choices.length > 0 ? [{ key, choices }] : [];
   });
   if (facets.length === 0 && matches.length === 0) return <Menu.Empty>No filters</Menu.Empty>;
   return (
     <>
-      <FacetMenus keys={facets} onAdd={onAdd} />
+      <FacetMenus keys={facets} {...props} />
       {matches.map(({ key, choices }) => (
         <Menu.Group key={key}>
           <Menu.GroupLabel>{facetOf(key).label}</Menu.GroupLabel>
-          <ChoiceItems facetKey={key} choices={choices} onAdd={onAdd} />
+          <ChoiceItems facetKey={key} choices={choices} onAdd={props.onAdd} />
         </Menu.Group>
       ))}
     </>
@@ -74,6 +88,7 @@ function SearchResults({ query, onAdd }: AddProps & { query: string }) {
 export function AddFilter({ filter, onChange, compact }: FilterEditor & { compact: boolean }) {
   const [query, setQuery] = useState("");
   const trimmed = query.trim();
+  const choicesOf = useChoicesOf();
 
   function add(facetKey: FacetKey, value: string) {
     onChange([...filter, newRule(facetKey, value)]);
@@ -104,9 +119,9 @@ export function AddFilter({ filter, onChange, compact }: FilterEditor & { compac
           <Menu.Input aria-label="Filter by" placeholder="Filter by…" />
           <Menu.List>
             {trimmed ? (
-              <SearchResults query={trimmed} onAdd={add} />
+              <SearchResults query={trimmed} onAdd={add} choicesOf={choicesOf} />
             ) : (
-              <FacetMenus keys={facetKeys} onAdd={add} />
+              <FacetMenus keys={facetKeys} onAdd={add} choicesOf={choicesOf} />
             )}
           </Menu.List>
         </Menu.Content>

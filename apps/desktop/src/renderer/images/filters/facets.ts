@@ -4,13 +4,14 @@ import Calendar03Icon from "@hugeicons-pro/core-stroke-rounded/Calendar03Icon";
 import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
 import FileImageIcon from "@hugeicons-pro/core-stroke-rounded/FileImageIcon";
 import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
+import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
 import Link01Icon from "@hugeicons-pro/core-stroke-rounded/Link01Icon";
 import RectangleHorizontalIcon from "@hugeicons-pro/core-stroke-rounded/RectangleHorizontalIcon";
 import RectangleVerticalIcon from "@hugeicons-pro/core-stroke-rounded/RectangleVerticalIcon";
 import Square01Icon from "@hugeicons-pro/core-stroke-rounded/Square01Icon";
 import Unlink02Icon from "@hugeicons-pro/core-stroke-rounded/Unlink02Icon";
 import type { IconSvgElement } from "@hugeicons/react";
-import type { Asset, AssetUsage } from "#bridge/assets.ts";
+import type { Asset, AssetPlace, AssetUsage } from "#bridge/assets.ts";
 
 export interface ImageFacts {
   image: Asset;
@@ -30,20 +31,21 @@ export interface Facet {
   icon: IconSvgElement;
   multiple: boolean;
   choices: readonly Choice[];
+  lookup?: "campaigns";
   matches: (value: string, facts: ImageFacts) => boolean;
 }
 
 const dayMs = 24 * 60 * 60 * 1000;
 const squareTolerance = 0.05;
 
-const places: readonly (Choice & { value: keyof AssetUsage })[] = [
-  { value: "covers", label: "Campaign covers", icon: CompassIcon },
+const places: readonly (Choice & { value: AssetPlace })[] = [
+  { value: "covers", label: "Campaign covers", icon: Image01Icon },
   { value: "documents", label: "Documents", icon: FileTextIcon },
   { value: "chats", label: "Chats", icon: BubbleChatIcon },
 ];
 const nowhere = "nowhere";
 
-function isPlace(value: string): value is keyof AssetUsage {
+function isPlace(value: string): value is AssetPlace {
   return places.some((place) => place.value === value);
 }
 
@@ -84,7 +86,16 @@ const facets = {
     matches: (value, { usage }) =>
       isPlace(value)
         ? usage[value].length > 0
-        : value === nowhere && Object.values(usage).every((names) => names.length === 0),
+        : value === nowhere && places.every((place) => usage[place.value].length === 0),
+  },
+  campaign: {
+    label: "Campaign",
+    noun: "campaigns",
+    icon: CompassIcon,
+    multiple: true,
+    choices: [],
+    lookup: "campaigns",
+    matches: (value, { usage }) => usage.campaignIds.includes(value),
   },
   format: {
     label: "Format",
@@ -121,8 +132,4 @@ export const facetKeys = Object.keys(facets) as FacetKey[];
 
 export function facetOf(key: FacetKey): Facet {
   return facets[key];
-}
-
-export function labelOf(facet: Facet, value: string) {
-  return facet.choices.find((choice) => choice.value === value)?.label ?? value;
 }

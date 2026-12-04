@@ -1,35 +1,52 @@
 import { Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
-import { type AssetUsage, findEmbeddedAssetIds, getAssetLink } from "#bridge/assets.ts";
+import {
+  type AssetPlace,
+  type AssetUsage,
+  findEmbeddedAssetIds,
+  getAssetLink,
+} from "#bridge/assets.ts";
 import { getDocumentName } from "#bridge/documents.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 import { decodeRows } from "#main/storage/sql-schema.ts";
 
 const mayEmbedAsset = `%](${getAssetLink("")}%`;
 const imageStepTag = "GenerateImage";
+const campaignKind = "campaign";
 
+const campaignId = Schema.NullOr(Schema.String);
 const decodeAssetTitles = decodeRows(
-  Schema.Struct({ assetId: Schema.String, title: Schema.String }),
+  Schema.Struct({ assetId: Schema.String, title: Schema.String, campaignId }),
 );
-const decodeNamedTexts = decodeRows(Schema.Struct({ name: Schema.String, text: Schema.String }));
+const decodeNamedTexts = decodeRows(
+  Schema.Struct({ name: Schema.String, text: Schema.String, campaignId }),
+);
 
-type Appearance = [place: keyof AssetUsage, assetId: string, name: string];
+interface Appearance {
+  place: AssetPlace;
+  assetId: string;
+  name: string;
+  campaignId: string | null;
+}
 
 export const findAssetUsage = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
+  const campaignOf = sql`CASE WHEN chats.kind = ${campaignKind} THEN chats.id END`;
   const [covers, documents, chats] = yield* runQuery(
     Effect.all([
       sql`
-        SELECT campaign_covers.asset_id, chats.title
+        SELECT campaign_covers.asset_id, chats.title, chats.id AS campaign_id
         FROM campaign_covers JOIN chats ON chats.id = campaign_covers.chat_id
       `.pipe(decodeAssetTitles),
       sql`
-        SELECT name, text FROM documents WHERE text LIKE ${mayEmbedAsset}
+        SELECT name, text, NULL AS campaign_id FROM documents WHERE text LIKE ${mayEmbedAsset}
         UNION ALL
-        SELECT name, text FROM message_knowledge WHERE text LIKE ${mayEmbedAsset}
+        SELECT message_knowledge.name, message_knowledge.text, ${campaignOf} AS campaign_id
+        FROM message_knowledge JOIN chats ON chats.id = message_knowledge.chat_id
+        WHERE message_knowledge.text LIKE ${mayEmbedAsset}
       `.pipe(decodeNamedTexts),
       sql`
-        SELECT DISTINCT step.value ->> '$.assetId' AS asset_id, chats.title
+        SELECT DISTINCT step.value ->> '$.assetId' AS asset_id, chats.title, ${campaignOf} AS campaign_id
         FROM messages
         JOIN chats ON chats.id = messages.chat_id
         JOIN json_each(messages.steps) AS step
@@ -37,7 +54,7 @@ export const findAssetUsage = Effect.gen(function* () {
           AND step.value ->> '$._tag' = ${imageStepTag}
           AND step.value ->> '$.assetId' IS NOT NULL
         UNION
-        SELECT image.value, chats.title
+        SELECT image.value, chats.title, ${campaignOf} AS campaign_id
         FROM messages
         JOIN chats ON chats.id = messages.chat_id
         JOIN json_each(messages.image_ids) AS image
@@ -47,20 +64,34 @@ export const findAssetUsage = Effect.gen(function* () {
   );
 
   const appearances: Appearance[] = [
-    ...covers.map(({ assetId, title }): Appearance => ["covers", assetId, title]),
+    ...covers.map(({ assetId, title, campaignId }) => ({
+      place: "covers" as const,
+      assetId,
+      name: title,
+      campaignId,
+    })),
     ...documents.flatMap((document) =>
-      findEmbeddedAssetIds(document.text).map((assetId): Appearance => [
-        "documents",
+      findEmbeddedAssetIds(document.text).map((assetId) => ({
+        place: "documents" as const,
         assetId,
-        getDocumentName(document),
-      ]),
+        name: getDocumentName(document),
+        campaignId: document.campaignId,
+      })),
     ),
-    ...chats.map(({ assetId, title }): Appearance => ["chats", assetId, title]),
+    ...chats.map(({ assetId, title, campaignId }) => ({
+      place: "chats" as const,
+      assetId,
+      name: title,
+      campaignId,
+    })),
   ];
-  const usage: Record<string, { -readonly [Place in keyof AssetUsage]: string[] }> = {};
-  for (const [place, assetId, name] of appearances) {
-    const names = (usage[assetId] ??= { covers: [], documents: [], chats: [] })[place];
-    if (!names.includes(name)) names.push(name);
+  const usage: Record<string, { -readonly [Key in keyof AssetUsage]: string[] }> = {};
+  for (const { place, assetId, name, campaignId } of appearances) {
+    const found = (usage[assetId] ??= { covers: [], documents: [], chats: [], campaignIds: [] });
+    if (!found[place].includes(name)) found[place].push(name);
+    if (campaignId !== null && !found.campaignIds.includes(campaignId)) {
+      found.campaignIds.push(campaignId);
+    }
   }
   return usage;
 });
