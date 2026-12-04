@@ -23,6 +23,12 @@ export function Item({ className, ...props }: WithClassName<Menu.Item.Props>) {
   return <Menu.Item {...props} className={cn(popupItem, className)} />;
 }
 
+export function CheckboxItem({ className, ...props }: WithClassName<Menu.CheckboxItem.Props>) {
+  return <Menu.CheckboxItem {...props} className={cn(popupItem, className)} />;
+}
+
+export const CheckboxItemIndicator = Menu.CheckboxItemIndicator;
+
 export const SubmenuRoot = Menu.SubmenuRoot;
 
 export function SubmenuTrigger({ className, ...props }: WithClassName<Menu.SubmenuTrigger.Props>) {

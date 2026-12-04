@@ -1,65 +1,51 @@
 import BubbleChatIcon from "@hugeicons-pro/core-stroke-rounded/BubbleChatIcon";
 import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
 import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
-import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
 import Unlink02Icon from "@hugeicons-pro/core-stroke-rounded/Unlink02Icon";
 import type { IconSvgElement } from "@hugeicons/react";
 import type { Asset, AssetUsage } from "#bridge/assets.ts";
 
+export type ImageFilterId = "covers" | "documents" | "chats" | "unused";
+
 interface ImageFilter {
-  show: "covers" | "documents" | "chats" | "unused" | undefined;
+  id: ImageFilterId;
   label: string;
-  emptyLabel: string;
   icon: IconSvgElement;
   matches: (usage: AssetUsage) => boolean;
 }
 
-export type ImageFilterId = ImageFilter["show"];
-
 const noUsage: AssetUsage = { covers: [], documents: [], chats: [] };
 
-const allImages: ImageFilter = {
-  show: undefined,
-  label: "All",
-  emptyLabel: "No images yet",
-  icon: Image01Icon,
-  matches: () => true,
-};
-
 export const imageFilters: readonly ImageFilter[] = [
-  allImages,
   {
-    show: "covers",
+    id: "covers",
     label: "Covers",
-    emptyLabel: "No campaign covers",
     icon: CompassIcon,
     matches: ({ covers }) => covers.length > 0,
   },
   {
-    show: "documents",
+    id: "documents",
     label: "In documents",
-    emptyLabel: "No images in documents",
     icon: FileTextIcon,
     matches: ({ documents }) => documents.length > 0,
   },
   {
-    show: "chats",
+    id: "chats",
     label: "In chats",
-    emptyLabel: "No images in chats",
     icon: BubbleChatIcon,
     matches: ({ chats }) => chats.length > 0,
   },
   {
-    show: "unused",
+    id: "unused",
     label: "Unused",
-    emptyLabel: "No unused images",
     icon: Unlink02Icon,
     matches: (usage) => Object.values(usage).every((places) => places.length === 0),
   },
 ];
 
-export function findImageFilter(show: unknown) {
-  return imageFilters.find((filter) => filter.show === show) ?? allImages;
+export function parseImageFilters(value: unknown): ImageFilterId[] {
+  const ids = Array.isArray(value) ? value : [];
+  return imageFilters.flatMap(({ id }) => (ids.includes(id) ? [id] : []));
 }
 
 export function usageOf(usage: Readonly<Record<string, AssetUsage>>, assetId: string) {
@@ -69,7 +55,9 @@ export function usageOf(usage: Readonly<Record<string, AssetUsage>>, assetId: st
 export function filterImages(
   images: readonly Asset[],
   usage: Readonly<Record<string, AssetUsage>>,
-  { matches }: ImageFilter,
+  ids: readonly ImageFilterId[],
 ) {
-  return images.filter(({ id }) => matches(usageOf(usage, id)));
+  if (ids.length === 0) return [...images];
+  const active = imageFilters.filter(({ id }) => ids.includes(id));
+  return images.filter(({ id }) => active.some(({ matches }) => matches(usageOf(usage, id))));
 }

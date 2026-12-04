@@ -14,7 +14,8 @@ import { imageViewer } from "#renderer/assets/image-viewer.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import type { FinalFocus } from "#renderer/final-focus.ts";
 import { deleteImagesPrompt } from "#renderer/images/delete-images-dialog.tsx";
-import { filterImages, findImageFilter } from "#renderer/images/image-filters.ts";
+import { ImageFilterControls } from "#renderer/images/image-filter-controls.tsx";
+import { filterImages, type ImageFilterId } from "#renderer/images/image-filters.ts";
 import { useImageReveal, useRevealImages } from "#renderer/images/image-reveal.ts";
 import { renameImageDialog } from "#renderer/images/rename-image-dialog.tsx";
 import { DeleteMenuItem } from "#renderer/items/delete-menu-item.tsx";
@@ -53,6 +54,14 @@ function ImageActions({
   );
 }
 
+const noFilters: readonly ImageFilterId[] = [];
+
+function emptyLabel(total: number, query: string, used: readonly ImageFilterId[]) {
+  if (total === 0) return "No images yet";
+  if (query) return "No images match that search";
+  return used.length > 0 ? "No images match these filters" : "No images yet";
+}
+
 function countImages(count: number) {
   return `${formatCount(count)} ${count === 1 ? "image" : "images"}`;
 }
@@ -81,12 +90,12 @@ function ImagesFooter({ total, selected, onDelete }: FooterProps) {
 }
 
 export function ImagesPage() {
-  const filter = findImageFilter(useSearch({ from: "/images", select: ({ show }) => show }));
+  const used = useSearch({ from: "/images", select: (search) => search.used }) ?? noFilters;
   const images = useStore(assets) ?? [];
   const usage = useStore(assetUsage);
   const [query, setQuery] = useState("");
-  const isLoading = filter.show !== undefined && !usage;
-  const shown = isLoading ? [] : searchImages(filterImages(images, usage ?? {}, filter), query);
+  const isLoading = used.length > 0 && !usage;
+  const shown = isLoading ? [] : searchImages(filterImages(images, usage ?? {}, used), query);
   const selection = useSelection(shown, undefined);
   const selectedIds = useStoreSelection(selection, ({ ids }) => ids);
   const selected = shown.filter(({ id }) => selectedIds.has(id));
@@ -129,18 +138,21 @@ export function ImagesPage() {
   return (
     <div className="relative flex h-full flex-col" onKeyDown={handleKeyDown} {...dropProps}>
       {images.length > 0 && (
-        <label className="flex h-10 shrink-0 items-center gap-3 border-b border-line px-3.5">
-          <HugeiconsIcon icon={Search01Icon} className="size-4.5 shrink-0 text-muted" />
-          <input
-            ref={searchInput}
-            type="search"
-            aria-label="Search images"
-            placeholder="Search images"
-            className="min-w-0 flex-1 appearance-none bg-transparent outline-none placeholder:text-placeholder"
-            value={query}
-            onChange={(event) => setQuery(event.currentTarget.value)}
-          />
-        </label>
+        <div className="flex h-10 shrink-0 items-center gap-1.5 border-b border-line pr-1.5 pl-3.5">
+          <label className="flex min-w-0 flex-1 items-center gap-3 self-stretch">
+            <HugeiconsIcon icon={Search01Icon} className="size-4.5 shrink-0 text-muted" />
+            <input
+              ref={searchInput}
+              type="search"
+              aria-label="Search images"
+              placeholder="Search images"
+              className="min-w-0 flex-1 appearance-none bg-transparent outline-none placeholder:text-placeholder"
+              value={query}
+              onChange={(event) => setQuery(event.currentTarget.value)}
+            />
+          </label>
+          <ImageFilterControls images={images} usage={usage} active={used} />
+        </div>
       )}
       {shown.length > 0 ? (
         <ImageGrid
@@ -162,7 +174,7 @@ export function ImagesPage() {
       ) : (
         !isLoading && (
           <p className="grid flex-1 place-content-center text-muted">
-            {query ? "No images match that search" : filter.emptyLabel}
+            {emptyLabel(images.length, query, used)}
           </p>
         )
       )}
