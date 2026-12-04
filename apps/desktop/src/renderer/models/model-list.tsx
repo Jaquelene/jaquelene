@@ -159,7 +159,11 @@ export function ModelList({
 function ModelDetails({ model }: { model: Model }) {
   return (
     <footer className="flex h-10 shrink-0 items-center justify-between gap-4 border-t border-edge px-3.5 text-muted">
-      <span className="truncate">{model.maker.name}</span>
+      <span className="truncate">
+        {model.capabilities.includes("agent")
+          ? `${model.maker.name} · Runs its own agent`
+          : model.maker.name}
+      </span>
       <span className="shrink-0 tabular-nums">{formatModelDetails(model)}</span>
     </footer>
   );
