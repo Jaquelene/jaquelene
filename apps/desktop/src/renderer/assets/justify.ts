@@ -40,17 +40,17 @@ export function justify(aspects: readonly number[], options: JustifyOptions) {
   while (index < aspects.length) {
     const aspect = aspects[index] ?? 1;
     const count = index - rowStart + 1;
-    const height = fit(count, aspectSum + aspect);
-    if (height > targetHeight) {
+    const heightWith = fit(count, aspectSum + aspect);
+    if (heightWith > targetHeight) {
       aspectSum += aspect;
       index++;
       continue;
     }
-    const shorter = count > 1 ? fit(count - 1, aspectSum) : Infinity;
-    if (shorter <= maxHeight && shorter - targetHeight < targetHeight - height) {
-      placeRow(index, shorter);
+    const heightWithout = count > 1 ? fit(count - 1, aspectSum) : Infinity;
+    if (heightWithout <= maxHeight && heightWithout - targetHeight < targetHeight - heightWith) {
+      placeRow(index, heightWithout);
     } else {
-      placeRow(index + 1, Math.min(height, maxHeight));
+      placeRow(index + 1, heightWith);
       index++;
     }
     aspectSum = 0;
