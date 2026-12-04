@@ -42,6 +42,7 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
   }));
   const collapsedDocuments = useCollapsed("documents", documentCommands);
   const collapsedCampaigns = useCollapsed("campaigns", campaignCommands);
+  const collapsedAssistantChats = useCollapsed("assistant-chats", assistantChatCommands);
   const actions = [
     {
       id: "new-campaign",
@@ -78,6 +79,7 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
     return withItems([
       { label: "Campaigns", items: campaignCommands },
       { label: "Documents", items: collapsedDocuments },
+      { label: "Assistant", items: collapsedAssistantChats },
       { label: "Actions", items: actions },
     ]);
   }
@@ -85,13 +87,14 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
     return withItems([
       { label: "Documents", items: collapsedDocuments },
       { label: "Campaigns", items: collapsedCampaigns },
+      { label: "Assistant", items: collapsedAssistantChats },
       { label: "Actions", items: actions },
     ]);
   }
   return withItems([
     { label: "Documents", items: search(documentCommands, query) },
     { label: "Campaigns", items: search(campaignCommands, query) },
-    { label: "Assistant chats", items: search(assistantChatCommands, query) },
+    { label: "Assistant", items: search(assistantChatCommands, query) },
     { label: "Actions", items: search(actions, query) },
     { label: "Settings", items: search(settings, query) },
   ]);
