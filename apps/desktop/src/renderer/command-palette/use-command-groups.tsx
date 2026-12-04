@@ -1,5 +1,4 @@
 import Add01Icon from "@hugeicons-pro/core-stroke-rounded/Add01Icon";
-import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
 import FilePlusIcon from "@hugeicons-pro/core-stroke-rounded/FilePlusIcon";
 import Navigation03Icon from "@hugeicons-pro/core-stroke-rounded/Navigation03Icon";
 import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
@@ -9,6 +8,7 @@ import { useNavigate } from "@tanstack/react-router";
 import type { CommandPaletteMode } from "#bridge/command-palette.ts";
 import { search } from "#bridge/search.ts";
 import { assistantChatLink, assistantChats } from "#renderer/assistant/assistant-chats.ts";
+import { campaignIcon } from "#renderer/campaigns/campaign-icon.ts";
 import { campaignLink, campaigns } from "#renderer/campaigns/campaigns.ts";
 import { useCollapsed } from "#renderer/command-palette/use-collapsed.tsx";
 import { toDocumentCommand } from "#renderer/documents/document-command.tsx";
@@ -31,7 +31,7 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
   const campaignCommands = useSortedByVisit(campaigns).map((campaign) => ({
     id: campaign.id,
     label: campaign.title,
-    icon: <HugeiconsIcon icon={CompassIcon} />,
+    icon: <HugeiconsIcon icon={campaignIcon} />,
     run: () => void navigate(campaignLink(campaign.id)),
   }));
   const assistantChatCommands = useSortedByVisit(assistantChats).map((chat) => ({

@@ -1,7 +1,7 @@
 import Add01Icon from "@hugeicons-pro/core-stroke-rounded/Add01Icon";
-import CompassIcon from "@hugeicons-pro/core-stroke-rounded/CompassIcon";
 import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
 import { type CommandPaletteMode, commandPaletteShortcuts } from "#bridge/command-palette.ts";
+import { campaignIcon } from "#renderer/campaigns/campaign-icon.ts";
 import { createStore } from "#renderer/store.ts";
 
 export const commandPaletteModes = {
@@ -21,7 +21,7 @@ export const commandPaletteModes = {
     shortcut: commandPaletteShortcuts.campaigns,
     label: "Go to campaign",
     placeholder: "Search or jump to…",
-    icon: CompassIcon,
+    icon: campaignIcon,
   },
 } as const satisfies Record<CommandPaletteMode, object>;
 
