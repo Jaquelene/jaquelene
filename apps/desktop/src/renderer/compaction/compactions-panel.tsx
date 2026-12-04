@@ -5,14 +5,16 @@ import { toasts } from "@jaquelene/ui/toast";
 import { useState } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import type { CompactionRecord, CompactionTrigger } from "#bridge/compaction.ts";
+import type { ChatUsageRecord } from "#bridge/usage.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import type { LiveValue } from "#renderer/backend/live-value.ts";
+import { formatUsageTotal } from "#renderer/chats/chat-usage.ts";
 import { formatMoment, useToday } from "#renderer/format-time.ts";
 import { formatTokens } from "#renderer/format-tokens.ts";
 import { providers } from "#renderer/providers/providers.ts";
 import { PanelRow } from "#renderer/side-panel/panel-card.tsx";
 import { useStore } from "#renderer/store.ts";
-import { formatCount } from "#renderer/usage/format-usage.ts";
+import { formatCost, formatCount } from "#renderer/usage/format-usage.ts";
 
 export type LiveCompactions = LiveValue<readonly CompactionRecord[]>;
 
@@ -41,6 +43,20 @@ function formatChange({ tokensBefore, tokensAfter }: CompactionRecord) {
   return `${formatTokens(tokensBefore)} → ${formatTokens(tokensAfter)}`;
 }
 
+function formatRunCosts(records: readonly ChatUsageRecord[]) {
+  const runs = new Map<string, ChatUsageRecord[]>();
+  for (const record of records) {
+    if (record.kind !== "compaction") continue;
+    const run = runs.get(record.messageId);
+    if (run) run.push(record);
+    else runs.set(record.messageId, [record]);
+  }
+  return ({ runId }: CompactionRecord) => {
+    const run = runId === null ? undefined : runs.get(runId);
+    return run ? formatUsageTotal(run, "cost", formatCost) : null;
+  };
+}
+
 export function CompactionsSummary({ compactions }: { compactions: readonly CompactionRecord[] }) {
   return formatCount(compactions.length);
 }
@@ -48,10 +64,12 @@ export function CompactionsSummary({ compactions }: { compactions: readonly Comp
 interface DetailsProps {
   chatId: string;
   compactions: readonly CompactionRecord[];
+  usageRecords: readonly ChatUsageRecord[];
 }
 
-export function CompactionsDetails({ chatId, compactions }: DetailsProps) {
+export function CompactionsDetails({ chatId, compactions, usageRecords }: DetailsProps) {
   const [openId, setOpenId] = useState<string>();
+  const costOf = formatRunCosts(usageRecords);
   const index = compactions.findIndex(({ throughId }) => throughId === openId);
   const open = compactions[index];
 
@@ -61,6 +79,7 @@ export function CompactionsDetails({ chatId, compactions }: DetailsProps) {
         key={open.throughId}
         chatId={chatId}
         compaction={open}
+        cost={costOf(open)}
         isInUse={index === 0}
         onBack={() => setOpenId(undefined)}
       />
@@ -75,6 +94,7 @@ export function CompactionsDetails({ chatId, compactions }: DetailsProps) {
         <li key={compaction.throughId}>
           <CompactionRow
             compaction={compaction}
+            cost={costOf(compaction)}
             isInUse={position === 0}
             onOpen={() => setOpenId(compaction.throughId)}
           />
@@ -86,11 +106,12 @@ export function CompactionsDetails({ chatId, compactions }: DetailsProps) {
 
 interface RowProps {
   compaction: CompactionRecord;
+  cost: string | null;
   isInUse: boolean;
   onOpen: () => void;
 }
 
-function CompactionRow({ compaction, isInUse, onOpen }: RowProps) {
+function CompactionRow({ compaction, cost, isInUse, onOpen }: RowProps) {
   const time = formatMoment(compaction.createdAt, useToday());
   return (
     <Button variant="ghost" className="h-auto w-full justify-between py-1.5" onClick={onOpen}>
@@ -98,7 +119,10 @@ function CompactionRow({ compaction, isInUse, onOpen }: RowProps) {
         <span className="truncate">{time}</span>
         <span className="truncate text-muted">{isInUse ? "In use" : "Earlier"}</span>
       </span>
-      <span className="shrink-0 text-muted tabular-nums">{formatChange(compaction)}</span>
+      <span className="grid shrink-0 text-right text-muted tabular-nums">
+        <span>{formatChange(compaction)}</span>
+        {cost && <span>{cost}</span>}
+      </span>
     </Button>
   );
 }
@@ -106,11 +130,12 @@ function CompactionRow({ compaction, isInUse, onOpen }: RowProps) {
 interface DetailProps {
   chatId: string;
   compaction: CompactionRecord;
+  cost: string | null;
   isInUse: boolean;
   onBack: () => void;
 }
 
-function CompactionDetail({ chatId, compaction, isInUse, onBack }: DetailProps) {
+function CompactionDetail({ chatId, compaction, cost, isInUse, onBack }: DetailProps) {
   const { throughId, summary, trigger, covered } = compaction;
   const [draft, setDraft] = useState(summary);
   const time = formatMoment(compaction.createdAt, useToday());
@@ -138,6 +163,7 @@ function CompactionDetail({ chatId, compaction, isInUse, onBack }: DetailProps) 
       </Button>
       <dl className="grid gap-1.5">
         <PanelRow label="Tokens">{formatChange(compaction)}</PanelRow>
+        {cost && <PanelRow label="Cost">{cost}</PanelRow>}
         <PanelRow label="Covers">{formatCount(covered)} messages</PanelRow>
         <PanelRow label="How">{triggerLabels[trigger]}</PanelRow>
         <PanelRow label="Written by">{model}</PanelRow>
