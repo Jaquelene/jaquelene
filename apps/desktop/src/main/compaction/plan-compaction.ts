@@ -1,6 +1,6 @@
 import type { ChatMessage } from "#bridge/chats.ts";
 import type { CompactionThreshold, RecentLength } from "#bridge/compaction.ts";
-import { countMessageTokens } from "#main/chats/count-tokens.ts";
+import type { TokenCounter } from "#main/chats/count-tokens.ts";
 
 const fallbackContextLength = 128_000;
 const minFoldShare = 0.1;
@@ -51,12 +51,12 @@ export interface Plan {
   readonly before: number;
 }
 
-function findCut(messages: ReadonlyArray<ChatMessage>, keepTokens: number) {
+function findCut(count: TokenCounter, messages: ReadonlyArray<ChatMessage>, keepTokens: number) {
   let start = messages.length;
   let kept = 0;
   while (start > 1 && kept < keepTokens) {
     start--;
-    kept += countMessageTokens(messages.slice(start, start + 1));
+    kept += count.messages(messages.slice(start, start + 1));
   }
   const isPrompt = (index: number) => messages[index]?.role === "user";
   for (let index = start; index > 0; index--) if (isPrompt(index)) return index;
@@ -70,23 +70,28 @@ export function isWorthOffering(budget: Budget, tokens: number) {
 
 export function planCompaction(
   budget: Budget,
+  count: TokenCounter,
   fixedTokens: number,
   messages: ReadonlyArray<ChatMessage>,
   force = false,
 ): Plan | null {
-  const before = fixedTokens + countMessageTokens(messages);
+  const before = fixedTokens + count.messages(messages);
   if (!force && before <= budget.limit) return null;
-  const cut = findCut(messages, budget.keepTokens);
+  const cut = findCut(count, messages, budget.keepTokens);
   const fold = messages.slice(0, cut);
-  if (fold.length === 0 || countMessageTokens(fold) < budget.limit * minFoldShare) return null;
+  if (fold.length === 0 || count.messages(fold) < budget.limit * minFoldShare) return null;
   return { fold, keep: messages.slice(cut), before };
 }
 
-export function splitForSummary(messages: ReadonlyArray<ChatMessage>, maxTokens: number) {
+export function splitForSummary(
+  count: TokenCounter,
+  messages: ReadonlyArray<ChatMessage>,
+  maxTokens: number,
+) {
   const chunks: ChatMessage[][] = [];
   let size = Infinity;
   for (const message of messages) {
-    const tokens = countMessageTokens([message]);
+    const tokens = count.messages([message]);
     const last = chunks.at(-1);
     if (last && size + tokens <= maxTokens) {
       last.push(message);

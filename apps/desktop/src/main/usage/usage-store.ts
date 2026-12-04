@@ -19,6 +19,13 @@ import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 import { getPeriodStarts } from "#main/usage/period-starts.ts";
 
 const decodeCreatedAts = decodeRows(Schema.Struct({ createdAt: Schema.NullOr(Schema.Number) }));
+const decodeInputSizes = decodeRows(
+  Schema.Struct({
+    characters: Schema.NullOr(Schema.Number),
+    tokens: Schema.NullOr(Schema.Number),
+  }),
+);
+const calibrationSamples = 20;
 
 export interface Usage {
   readonly inputTokens: number | null;
@@ -36,6 +43,7 @@ export interface UsageRecord extends Pick<ModelChoice, "provider" | "model"> {
   readonly generationId: string | null;
   readonly chatId: string;
   readonly messageId: string;
+  readonly inputCharacters: number | null;
   readonly usage: Usage | null;
   readonly outcome: UsageOutcome | null;
   readonly failureReason: FailureReason | null;
@@ -64,6 +72,10 @@ export class UsageStore extends Context.Service<
     readonly watch: (filter: UsageFilter) => Stream.Stream<UsageSummary | null>;
     readonly watchChat: (chatId: string) => Stream.Stream<ReadonlyArray<ChatUsageRecord> | null>;
     readonly lastReplyAt: (chatId: string) => Effect.Effect<number | null>;
+    readonly charactersPerToken: (
+      chatId: string,
+      choice: Pick<ModelChoice, "provider" | "model">,
+    ) => Effect.Effect<number | null>;
   }
 >()("@jaquelene/desktop/UsageStore") {
   static readonly layer = Layer.effect(UsageStore)(
@@ -199,6 +211,23 @@ export class UsageStore extends Context.Service<
           `.pipe(
             decodeCreatedAts,
             Effect.map(([row]) => row?.createdAt ?? null),
+            runQuery,
+          ),
+        charactersPerToken: (chatId, { provider, model }) =>
+          sql`
+            SELECT SUM(input_characters) AS characters, SUM(input_tokens) AS tokens
+            FROM (
+              SELECT input_characters, input_tokens FROM usage
+              WHERE provider = ${provider} AND model = ${model}
+                AND input_characters IS NOT NULL AND input_tokens > 0
+              ORDER BY chat_id = ${chatId} DESC, created_at DESC
+              LIMIT ${calibrationSamples}
+            )
+          `.pipe(
+            decodeInputSizes,
+            Effect.map(([row]) =>
+              row?.characters && row.tokens ? row.characters / row.tokens : null,
+            ),
             runQuery,
           ),
       });

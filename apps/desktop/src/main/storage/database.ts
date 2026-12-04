@@ -453,6 +453,11 @@ const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`UPDATE usage SET cost = 0 WHERE provider = 'codex' AND cost IS NULL`;
   }),
+  "0028_input_characters": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE usage ADD COLUMN input_characters INTEGER`;
+    yield* sql`CREATE INDEX usage_model ON usage (provider, model)`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

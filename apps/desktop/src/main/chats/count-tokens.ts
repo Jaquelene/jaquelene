@@ -1,17 +1,23 @@
 import type { ChatMessage } from "#bridge/chats.ts";
 
-const charsPerToken = 3.5;
+const defaultCharactersPerToken = 3.5;
 
-export function countTokens(...texts: ReadonlyArray<string>) {
-  return texts.reduce((total, text) => total + Math.ceil(text.length / charsPerToken), 0);
+export interface TokenCounter {
+  readonly text: (...texts: ReadonlyArray<string>) => number;
+  readonly messages: (messages: ReadonlyArray<Pick<ChatMessage, "text" | "knowledge">>) => number;
 }
 
-export function countMessageTokens(
-  messages: ReadonlyArray<Pick<ChatMessage, "text" | "knowledge">>,
-) {
-  return messages.reduce(
-    (total, { text, knowledge }) =>
-      total + countTokens(text, ...knowledge.map((snapshot) => snapshot.text)),
-    0,
-  );
+export function makeTokenCounter(charactersPerToken: number | null): TokenCounter {
+  const perToken = charactersPerToken ?? defaultCharactersPerToken;
+  const text = (...texts: ReadonlyArray<string>) =>
+    texts.reduce((total, text) => total + Math.ceil(text.length / perToken), 0);
+  return {
+    text,
+    messages: (messages) =>
+      messages.reduce(
+        (total, message) =>
+          total + text(message.text, ...message.knowledge.map((snapshot) => snapshot.text)),
+        0,
+      ),
+  };
 }

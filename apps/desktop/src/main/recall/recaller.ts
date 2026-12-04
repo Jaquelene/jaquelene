@@ -1,14 +1,17 @@
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import type { ChatKind, ChatMessage } from "#bridge/chats.ts";
+import type { ModelChoice } from "#bridge/providers.ts";
 import type { RecallAmount } from "#bridge/recall.ts";
 import type { ChatBrief } from "#main/chats/chat-briefs.ts";
+import { makeTokenCounter } from "#main/chats/count-tokens.ts";
 import { formatTranscript } from "#main/chats/format-transcript.ts";
 import type { CompactedHistory } from "#main/compaction/compactor.ts";
 import { pickPassages, toSearchQuery } from "#main/recall/pick-passages.ts";
 import { RecallSettingsStore } from "#main/recall/recall-settings.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
+import { UsageStore } from "#main/usage/usage-store.ts";
 
 const maxHits = 40;
 const passageSeparator = "\n\n---\n\n";
@@ -21,6 +24,8 @@ const recallTokens: Record<RecallAmount, number> = {
 
 export interface RecallRequest {
   readonly kind: ChatKind;
+  readonly chatId: string;
+  readonly choice: ModelChoice;
   readonly brief: ChatBrief;
   readonly history: ReadonlyArray<ChatMessage>;
   readonly compacted: CompactedHistory;
@@ -34,6 +39,7 @@ export class Recaller extends Context.Service<
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       const settingsStore = yield* RecallSettingsStore;
+      const usageStore = yield* UsageStore;
 
       const decodeHits = decodeRows(Schema.Struct({ id: Schema.String }));
       const search = ({ query, ids }: { query: string; ids: string }) =>
@@ -49,6 +55,8 @@ export class Recaller extends Context.Service<
 
       const recall = Effect.fnUntraced(function* ({
         kind,
+        chatId,
+        choice,
         brief,
         history,
         compacted,
@@ -67,6 +75,7 @@ export class Recaller extends Context.Service<
           ids: JSON.stringify(omitted.map(({ id }) => id)),
         }).pipe(runQuery);
         const passages = pickPassages(
+          makeTokenCounter(yield* usageStore.charactersPerToken(chatId, choice)),
           omitted,
           hits.map(({ id }) => id),
           recallTokens[settings.amount],

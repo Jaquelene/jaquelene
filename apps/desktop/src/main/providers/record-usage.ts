@@ -9,6 +9,7 @@ import type { ProviderId } from "#bridge/providers.ts";
 import type { FailureReason } from "#bridge/usage.ts";
 import {
   type ApiProvider,
+  type ApiReplyRequest,
   type ChatProvider,
   getReplyResult,
   type HarnessProvider,
@@ -18,10 +19,24 @@ import {
 } from "#main/providers/chat-provider.ts";
 import type { Usage, UsageRecord, UsageStore } from "#main/usage/usage-store.ts";
 
+function countRequestCharacters({ messages, tools }: ApiReplyRequest) {
+  if (messages.some((message) => "images" in message && message.images?.length)) return null;
+  return messages.reduce(
+    (total, message) =>
+      total +
+      message.content.length +
+      (message.role === "assistant" && message.toolCalls
+        ? JSON.stringify(message.toolCalls).length
+        : 0),
+    tools ? JSON.stringify(tools).length : 0,
+  );
+}
+
 function recordReplies<Request extends ReplyRequest, Event extends ReplyEvent>(
   store: UsageStore["Service"],
   provider: ProviderId,
   reply: (request: Request) => Stream.Stream<Event, ReplyError>,
+  countCharacters: (request: Request) => number | null,
 ) {
   return (request: Request) =>
     Stream.suspend(() => {
@@ -35,6 +50,7 @@ function recordReplies<Request extends ReplyRequest, Event extends ReplyEvent>(
         generationId: null,
         chatId: request.chatId,
         messageId: request.messageId,
+        inputCharacters: countCharacters(request),
         usage: null,
         outcome: null,
         failureReason: null,
@@ -87,8 +103,11 @@ export function recordUsage(
   chatProvider: ChatProvider,
 ): ChatProvider {
   return chatProvider.kind === "api"
-    ? { ...chatProvider, reply: recordReplies(store, provider, chatProvider.reply) }
-    : { ...chatProvider, reply: recordReplies(store, provider, chatProvider.reply) };
+    ? {
+        ...chatProvider,
+        reply: recordReplies(store, provider, chatProvider.reply, countRequestCharacters),
+      }
+    : { ...chatProvider, reply: recordReplies(store, provider, chatProvider.reply, () => null) };
 }
 
 const imageFailureReasons: Record<ImageGenerationErrorReason, FailureReason> = {
@@ -133,6 +152,7 @@ export function recordImageUsage(
             kind: "image",
             upstreamProvider: null,
             generationId: null,
+            inputCharacters: null,
             usage,
             ...imageOutcome(exit),
             createdAt,
