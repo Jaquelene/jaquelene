@@ -8,7 +8,7 @@ import { runQuery } from "#main/storage/run-query.ts";
 export class CampaignStore extends Context.Service<
   CampaignStore,
   {
-    readonly setups: Effect.Effect<ReadonlyArray<CampaignSetup>>;
+    readonly setups: Stream.Stream<ReadonlyArray<CampaignSetup>>;
     readonly create: (chatId: string, setup: CampaignSetup) => Effect.Effect<void>;
     readonly narrator: (chatId: string) => Effect.Effect<Document | null>;
     readonly narratorChanges: (chatId: string) => Stream.Stream<string | null>;
@@ -26,6 +26,7 @@ export class CampaignStore extends Context.Service<
       const sql = yield* SqlClient.SqlClient;
       const coverCount = yield* SubscriptionRef.make(0);
       const narratorCount = yield* SubscriptionRef.make(0);
+      const setupCount = yield* SubscriptionRef.make(0);
 
       const decodeCovers = decodeRows(
         Schema.Struct({ chatId: Schema.String, assetId: Schema.String }),
@@ -109,10 +110,13 @@ export class CampaignStore extends Context.Service<
             Effect.andThen(announce(coverCount)),
             runQuery,
           ),
-        setups: runQuery(findSetups),
+        setups: SubscriptionRef.changes(setupCount).pipe(
+          Stream.mapEffect(() => runQuery(findSetups)),
+        ),
         create: (chatId, setup) =>
           sql`INSERT INTO campaign_setups ${sql.insert(setup)}`.pipe(
             Effect.andThen(writeNarrator(chatId, setup.narratorId)),
+            Effect.andThen(announce(setupCount)),
             sql.withTransaction,
             runQuery,
           ),

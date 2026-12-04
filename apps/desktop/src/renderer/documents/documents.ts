@@ -137,8 +137,8 @@ export async function saveDocuments() {
   }
 }
 
-export function loadDocumentSummaries(signal?: AbortSignal) {
-  return readBackend((backend) => backend.WatchDocuments(), signal);
+export function loadDocumentSummaries() {
+  return readBackend((backend) => backend.WatchDocuments());
 }
 
 export function createDocument(name: string) {

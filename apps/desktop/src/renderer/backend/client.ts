@@ -22,13 +22,9 @@ export function callBackend<A, E>(
   return runtime.runPromise(Effect.flatMap(Backend, call), { signal });
 }
 
-export function readBackend<A, E>(
-  watch: (backend: BackendClient) => Stream.Stream<A, E>,
-  signal?: AbortSignal,
-) {
-  return callBackend(
-    (backend) => Effect.flatMap(Stream.runHead(watch(backend)), (head) => Effect.fromOption(head)),
-    signal,
+export function readBackend<A, E>(watch: (backend: BackendClient) => Stream.Stream<A, E>) {
+  return callBackend((backend) =>
+    Effect.flatMap(Stream.runHead(watch(backend)), (head) => Effect.fromOption(head)),
   );
 }
 
