@@ -7,7 +7,9 @@ export interface Autosave {
   save: () => Promise<void>;
 }
 
-export interface AutosavedStore<Value> extends Store<Value>, Autosave {}
+export interface AutosavedStore<Value> extends Store<Value>, Autosave {
+  receive: (value: Value) => void;
+}
 
 export function createAutosavedStore<Value>(
   initialValue: Value,
@@ -44,6 +46,10 @@ export function createAutosavedStore<Value>(
     set(value) {
       store.set(value);
       void save();
+    },
+    receive(value) {
+      store.set(value);
+      if (!saving && saveStatus.get() !== "saved") saveStatus.set("saved");
     },
     saveStatus,
     save,
