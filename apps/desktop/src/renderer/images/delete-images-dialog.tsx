@@ -1,6 +1,5 @@
 import type { AssetUsage } from "#bridge/assets.ts";
-import { assetUsage, deleteImages } from "#renderer/assets/assets.ts";
-import { usageOf } from "#renderer/images/image-filters.ts";
+import { assetUsage, deleteImages, usageOf } from "#renderer/assets/assets.ts";
 import { DeleteDialog, quoteNames } from "#renderer/items/delete-dialog.tsx";
 import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
 import type { ListItem } from "#renderer/items/list-item.ts";

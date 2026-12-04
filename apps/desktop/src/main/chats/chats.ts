@@ -26,7 +26,7 @@ import { type CompactionStep, isToolStep, type ReplyStep, type ToolStep } from "
 import { Assets } from "#main/assets/assets.ts";
 import { detailSize, toImageUrl } from "#main/assets/model-images.ts";
 import { buildRequestMessages } from "#main/chats/build-request-messages.ts";
-import { ChatContexts, type ChatTools } from "#main/chats/chat-contexts.ts";
+import { ChatBriefs, type ChatTools } from "#main/chats/chat-briefs.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { createMessage } from "#main/chats/create-message.ts";
 import { makeMentionSnapshots } from "#main/chats/message-knowledge.ts";
@@ -188,7 +188,7 @@ export class Chats extends Context.Service<
       const providers = yield* ChatProviders;
       const assets = yield* Assets;
       const store = yield* ChatStore;
-      const contexts = yield* ChatContexts;
+      const briefs = yield* ChatBriefs;
       const compactor = yield* Compactor;
       const recaller = yield* Recaller;
       const snapshotMentions = yield* makeMentionSnapshots;
@@ -248,8 +248,8 @@ export class Chats extends Context.Service<
         { id: chatId, kind }: Chat,
         choice: ModelChoice,
       ): Effect.fn.Return<CompactionRequest> {
-        const context = yield* contexts[kind](chatId);
-        return { kind, chatId, choice, context, history: yield* store.messages(chatId) };
+        const brief = yield* briefs[kind](chatId);
+        return { kind, chatId, choice, brief, history: yield* store.messages(chatId) };
       });
 
       const openChat = Effect.fnUntraced(function* (chatId: string) {
@@ -308,8 +308,8 @@ export class Chats extends Context.Service<
           });
         }
         const request = yield* compactionRequest(chat, choice);
-        const { context, history } = request;
-        const { tools } = context;
+        const { brief, history } = request;
+        const { tools } = brief;
         const prepare = compactor.prepare(request, (step) =>
           showsCompactionInReply[chat.kind]
             ? changeReply(chatId, (reply) => withCompaction(reply, step))
@@ -359,7 +359,7 @@ export class Chats extends Context.Service<
         const replyWithApi = Effect.fnUntraced(function* (api: ApiProvider) {
           const compacted = yield* prepare;
           const recalled = yield* recaller.recall({ ...request, compacted });
-          let messages = buildRequestMessages(context, compacted, recalled, promptImages);
+          let messages = buildRequestMessages(brief, compacted, recalled, promptImages);
           for (let round = 1; ; round++) {
             const calls: ToolCall[] = [];
             let text = "";
@@ -398,10 +398,10 @@ export class Chats extends Context.Service<
               messageId,
               model,
               effort,
-              messages: buildRequestMessages(context, uncompacted(history), null, promptImages),
+              messages: buildRequestMessages(brief, uncompacted(history), null, promptImages),
               toolServer: tools?.server,
               session: {
-                seed: Effect.map(prepare, (seed) => buildRequestMessages(context, seed, null)),
+                seed: Effect.map(prepare, (seed) => buildRequestMessages(brief, seed, null)),
               },
             }),
             (event) => (tools && isToolEvent(event) ? followTool(tools, event) : Effect.void),

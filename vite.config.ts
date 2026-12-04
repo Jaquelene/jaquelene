@@ -44,10 +44,14 @@ export default defineConfig({
   lint: {
     ignorePatterns: ["**/routeTree.gen.ts"],
     plugins: ["typescript", "oxc"],
-    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
+    jsPlugins: [
+      { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
+      { name: "jaquelene", specifier: "./lint/plugin.js" },
+    ],
     rules: {
       "no-restricted-imports": ["error", { patterns: restrictedImports }],
       "vite-plus/prefer-vite-plus-imports": "error",
+      "jaquelene/no-typed-sql": "error",
       "sort-imports": ["error", { ignoreCase: true, ignoreDeclarationSort: true }],
     },
     options: {

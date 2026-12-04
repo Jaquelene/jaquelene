@@ -20,13 +20,13 @@ export interface ChatTools {
   readonly waiting: (chatId: string) => Stream.Stream<boolean>;
 }
 
-export interface ChatContext {
-  readonly background: string;
+export interface ChatBrief {
+  readonly instructions: string;
   readonly replaceLinks: (text: string) => string;
   readonly tools?: ChatTools;
 }
 
-export class ChatContexts extends Context.Service<
-  ChatContexts,
-  Record<ChatKind, (chatId: string) => Effect.Effect<ChatContext>>
->()("@jaquelene/desktop/ChatContexts") {}
+export class ChatBriefs extends Context.Service<
+  ChatBriefs,
+  Record<ChatKind, (chatId: string) => Effect.Effect<ChatBrief>>
+>()("@jaquelene/desktop/ChatBriefs") {}

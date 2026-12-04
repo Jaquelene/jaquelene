@@ -3,18 +3,18 @@ import type { AssistantAttachment } from "#bridge/assistant.ts";
 import { createDocumentLinkReplacer, getDocumentName } from "#bridge/documents.ts";
 import { AssistantStore } from "#main/assistant/assistant-store.ts";
 import { makeAssistantTools } from "#main/assistant/assistant-tools.ts";
-import type { ChatContext } from "#main/chats/chat-contexts.ts";
+import type { ChatBrief } from "#main/chats/chat-briefs.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
 
-const instructions = `You are the assistant in Jaquelene, an app for roleplaying with AI. You help the user craft the documents their campaigns are built from, like worlds, characters, narrators and openings, and think through their campaigns.
+const assistantInstructions = `You are the assistant in Jaquelene, an app for roleplaying with AI. You help the user craft the documents their campaigns are built from, like worlds, characters, narrators and openings, and think through their campaigns.
 
 Use your tools to search and read the user's documents and campaigns whenever it helps. To change a document or add one, propose it with EditDocument or CreateDocument; the user reviews each proposal and allows it or not. Prefer small, exact edits over rewriting whole documents.`;
 
 const attachedIntro =
   "The user shared these with you. Read them with your tools before you answer about them:";
 
-export const makeAssistantContexts = Effect.gen(function* () {
+export const makeAssistantBriefs = Effect.gen(function* () {
   const assistantStore = yield* AssistantStore;
   const chatStore = yield* ChatStore;
   const documentStore = yield* DocumentStore;
@@ -42,14 +42,13 @@ export const makeAssistantContexts = Effect.gen(function* () {
       }
     };
     const attached = (yield* assistantStore.attachments(chatId)).flatMap(describe);
-    const context: ChatContext = {
-      background: [
-        instructions,
+    return {
+      instructions: [
+        assistantInstructions,
         ...(attached.length > 0 ? [[attachedIntro, ...attached].join("\n")] : []),
       ].join("\n\n"),
       replaceLinks: createDocumentLinkReplacer(documents),
       tools,
-    };
-    return context;
+    } satisfies ChatBrief;
   });
 });

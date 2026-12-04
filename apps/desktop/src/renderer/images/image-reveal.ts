@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { NamedAsset } from "#bridge/assets.ts";
+import { importImages } from "#renderer/assets/assets.ts";
 import type { Reveal } from "#renderer/assets/image-grid.tsx";
 import { createStore, useStore } from "#renderer/store.ts";
 
@@ -13,8 +14,13 @@ export function useRevealImages() {
     const last = added.at(-1);
     if (!last) return;
     imageReveal.set({ assetId: last.id });
-    void navigate({ to: "/images", search: {}, replace: true });
+    void navigate({ to: "/images", replace: true });
   };
+}
+
+export function useImportImages() {
+  const revealImages = useRevealImages();
+  return () => void importImages().then(revealImages);
 }
 
 export function useImageReveal(beforeReveal: () => void) {

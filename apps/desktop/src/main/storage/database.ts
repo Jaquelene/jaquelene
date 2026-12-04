@@ -1,7 +1,8 @@
 import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-node";
-import { Effect, Layer, String } from "effect";
+import { Effect, Layer, Schema, String } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { dataPath } from "#main/storage/data-file.ts";
+import { decodeRows } from "#main/storage/sql-schema.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
 
 const databaseName = "jaquelene.db";
@@ -10,23 +11,23 @@ export function isDatabaseFile(name: string) {
   return name === databaseName || name.startsWith(`${databaseName}-`);
 }
 
-export interface TableSize {
-  name: string;
-  bytes: number;
-}
+const TableSize = Schema.Struct({ name: Schema.String, bytes: Schema.Number });
+export type TableSize = typeof TableSize.Type;
 
-export const measureTables = Effect.flatMap(
-  SqlClient.SqlClient,
-  (sql) => sql<TableSize>`
+export const measureTables = Effect.flatMap(SqlClient.SqlClient, (sql) =>
+  sql`
     SELECT schema.tbl_name AS name, sum(stat.pgsize) AS bytes
     FROM dbstat AS stat JOIN sqlite_schema AS schema ON schema.name = stat.name
     WHERE stat.aggregate = TRUE
     GROUP BY schema.tbl_name
-  `,
+  `.pipe(decodeRows(TableSize)),
 );
 
 export const countChanges = Effect.flatMap(SqlClient.SqlClient, (sql) =>
-  Effect.map(sql<{ count: number }>`SELECT total_changes() AS count`, ([{ count }]) => count),
+  sql`SELECT total_changes() AS count`.pipe(
+    decodeRows(Schema.Struct({ count: Schema.Number })),
+    Effect.map(([{ count }]) => count),
+  ),
 );
 
 const migrations = Migrator.fromRecord({

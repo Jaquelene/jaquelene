@@ -63,12 +63,17 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
   useEffect(
     () =>
       showDocumentChanges(openDocument, (document) => {
-        openDocument.set(document);
+        openDocument.receive(document);
         editor.current?.setText(document.text);
         editor.current?.top.set(document.name);
       }),
     [openDocument],
   );
+
+  function edit(field: "name" | "text", value: string) {
+    const current = openDocument.get();
+    if (current[field] !== value) openDocument.set({ ...current, [field]: value });
+  }
 
   function handleNameKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     const top = editor.current?.top;
@@ -128,11 +133,10 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
               onFollowLink={followDocumentLink}
               embedRenderer={imageEmbeds}
               defaultValue={text}
-              onChange={(newText) => openDocument.set({ ...openDocument.get(), text: newText })}
+              onChange={(newText) => edit("text", newText)}
               top={{
                 defaultValue: name,
-                onChange: (newName) =>
-                  flushSync(() => openDocument.set({ ...openDocument.get(), name: newName })),
+                onChange: (newName) => flushSync(() => edit("name", newName)),
                 onExit: focusName,
               }}
             />

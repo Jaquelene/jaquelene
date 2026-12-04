@@ -4,7 +4,7 @@ import { Tool } from "effect/ai";
 import { type StepStatus, toolInputs, ToolStep } from "#bridge/steps.ts";
 import { AssistantToolServer } from "#main/assistant/assistant-tool-server.ts";
 import { AssistantToolkit } from "#main/assistant/assistant-toolkit.ts";
-import type { ChatTools, ToolResult } from "#main/chats/chat-contexts.ts";
+import type { ChatTools, ToolResult } from "#main/chats/chat-briefs.ts";
 import type { ToolCall } from "#main/providers/chat-provider.ts";
 import { Approvals } from "#main/tools/approvals.ts";
 import { toToolOutput } from "#main/tools/model-output.ts";
