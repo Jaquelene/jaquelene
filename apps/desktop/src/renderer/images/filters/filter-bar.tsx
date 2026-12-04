@@ -41,11 +41,7 @@ function ChoiceLabel({ icon, label }: Choice) {
   );
 }
 
-const checkmark = (
-  <span className="ml-auto flex pl-4">
-    <HugeiconsIcon icon={Tick02Icon} className="text-foreground" />
-  </span>
-);
+const tick = <HugeiconsIcon icon={Tick02Icon} />;
 
 export function AddFilter({ filter, onChange, compact }: FilterProps & { compact: boolean }) {
   return (
@@ -124,9 +120,8 @@ function RuleValues({
     return (
       <Menu.RadioGroup value={selected[0] ?? null} onValueChange={(value) => onSelect([value])}>
         {facet.choices.map((choice) => (
-          <Menu.RadioItem key={choice.value} value={choice.value} closeOnClick>
+          <Menu.RadioItem key={choice.value} value={choice.value} indicator={tick} closeOnClick>
             <ChoiceLabel {...choice} />
-            <Menu.RadioItemIndicator render={checkmark} />
           </Menu.RadioItem>
         ))}
       </Menu.RadioGroup>
@@ -136,10 +131,10 @@ function RuleValues({
     <Menu.CheckboxItem
       key={choice.value}
       checked={selected.includes(choice.value)}
+      indicator={tick}
       onCheckedChange={() => onSelect(toggleValue(selected, choice.value))}
     >
       <ChoiceLabel {...choice} />
-      <Menu.CheckboxItemIndicator render={checkmark} />
     </Menu.CheckboxItem>
   ));
 }
@@ -167,13 +162,11 @@ function RuleChip({ rule, onChange }: RuleProps) {
             value={rule.negated}
             onValueChange={(negated: boolean) => onChange({ ...rule, negated })}
           >
-            <Menu.RadioItem value={false} closeOnClick>
+            <Menu.RadioItem value={false} indicator={tick} closeOnClick>
               is
-              <Menu.RadioItemIndicator render={checkmark} />
             </Menu.RadioItem>
-            <Menu.RadioItem value closeOnClick>
+            <Menu.RadioItem value indicator={tick} closeOnClick>
               is not
-              <Menu.RadioItemIndicator render={checkmark} />
             </Menu.RadioItem>
           </Menu.RadioGroup>
         </Menu.Content>
