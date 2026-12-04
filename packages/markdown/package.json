@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/markdown.tsx",
     "./editor": "./src/editor/editor.tsx",
+    "./plain-text": "./src/plain-text.ts",
     "./styles.css": "./src/styles.css"
   },
   "dependencies": {
