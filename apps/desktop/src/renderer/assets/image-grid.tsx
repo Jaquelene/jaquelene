@@ -22,7 +22,11 @@ import { useElementWidth } from "#renderer/use-element-width.ts";
 
 const captionHeight = 28;
 const tileGap = 12;
-const layout = { targetHeight: 130, maxHeight: 190, gap: tileGap, rowGap: tileGap + captionHeight };
+const spacing = { gap: tileGap, rowGap: tileGap + captionHeight };
+const tileSizes = {
+  small: { targetHeight: 130, maxHeight: 190 },
+  large: { targetHeight: 200, maxHeight: 320 },
+};
 const only: SelectOptions = { extend: false, toggle: false };
 
 function aspectOf({ width, height }: Asset) {
@@ -60,6 +64,7 @@ interface Props {
   renderMenu?: (image: Asset) => ReactNode;
   listRef?: Ref<HTMLDivElement>;
   tileRef?: (tile: HTMLDivElement) => () => void;
+  tileSize: keyof typeof tileSizes;
 }
 
 export function ImageGrid({
@@ -72,10 +77,15 @@ export function ImageGrid({
   renderMenu,
   listRef,
   tileRef,
+  tileSize,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const width = useElementWidth(container);
-  const { boxes, height } = justify(images.map(aspectOf), { width, ...layout });
+  const { boxes, height } = justify(images.map(aspectOf), {
+    width,
+    ...spacing,
+    ...tileSizes[tileSize],
+  });
   const revealed = useRef<Reveal>(undefined);
   const hasScrolledToSelection = useRef(false);
 

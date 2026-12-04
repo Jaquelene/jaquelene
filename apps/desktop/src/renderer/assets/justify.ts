@@ -31,15 +31,29 @@ export function justify(aspects: readonly number[], options: JustifyOptions) {
     rowStart = end;
   }
 
+  function fit(count: number, aspectSum: number) {
+    return (width - gap * (count - 1)) / aspectSum;
+  }
+
   let aspectSum = 0;
-  for (let index = 0; index < aspects.length; index++) {
-    aspectSum += aspects[index] ?? 1;
+  let index = 0;
+  while (index < aspects.length) {
+    const aspect = aspects[index] ?? 1;
     const count = index - rowStart + 1;
-    const height = (width - gap * (count - 1)) / aspectSum;
-    if (height <= targetHeight) {
-      placeRow(index + 1, Math.min(height, maxHeight));
-      aspectSum = 0;
+    const height = fit(count, aspectSum + aspect);
+    if (height > targetHeight) {
+      aspectSum += aspect;
+      index++;
+      continue;
     }
+    const shorter = count > 1 ? fit(count - 1, aspectSum) : Infinity;
+    if (shorter <= maxHeight && shorter - targetHeight < targetHeight - height) {
+      placeRow(index, shorter);
+    } else {
+      placeRow(index + 1, Math.min(height, maxHeight));
+      index++;
+    }
+    aspectSum = 0;
   }
   if (rowStart < aspects.length) placeRow(aspects.length, targetHeight);
 
