@@ -3,7 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
 import { Link } from "@tanstack/react-router";
 import { useRef } from "react";
-import { BackLink } from "#renderer/app-shell/back-link.tsx";
+import { useReturnShortcut } from "#renderer/app-shell/use-return-shortcut.ts";
 import {
   assistantChatLink,
   assistantChats,
@@ -16,13 +16,13 @@ import { SelectableList } from "#renderer/items/selectable-list.tsx";
 import { useStore } from "#renderer/store.ts";
 
 export function AssistantSidebar() {
+  useReturnShortcut();
   const newChat = useRef<HTMLAnchorElement>(null);
   const list = useStore(assistantChats) ?? [];
   const chatAge = useChatAge();
 
   return (
     <Nav.Root aria-label="Assistant">
-      <BackLink />
       <Nav.Item render={<Link ref={newChat} to="/assistant/new" />}>
         <HugeiconsIcon icon={PencilEdit02Icon} />
         {newChatTitle}
