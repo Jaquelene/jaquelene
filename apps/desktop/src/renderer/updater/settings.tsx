@@ -1,11 +1,11 @@
 import { Item } from "@jaquelene/ui/item";
-import { StatusPill } from "@jaquelene/ui/status-pill";
 import { useStore } from "#renderer/store.ts";
 import { describeStatus } from "#renderer/updater/describe-status.ts";
 import { useReleaseNotes } from "#renderer/updater/release-notes.ts";
 import { UpdateAction } from "#renderer/updater/update-action.tsx";
 import { previousVersion } from "#renderer/updater/update-announcement.ts";
 import { updater } from "#renderer/updater/updater.ts";
+import { formatVersion } from "#renderer/updater/version.ts";
 import { WhatsNew } from "#renderer/updater/whats-new.tsx";
 
 export function UpdaterSettings() {
@@ -20,16 +20,16 @@ export function UpdaterSettings() {
     <Item.Sections>
       <Item.Group>
         <Item.Root>
-          <Item.Content className="gap-2">
-            <Item.Title>Jaquelene</Item.Title>
-            <div className="flex items-center gap-2">
+          <Item.Content>
+            <Item.Title className="flex items-baseline gap-2">
+              Jaquelene
               {status._tag !== "Disabled" && (
-                <span className="text-muted tabular-nums select-text">{installedVersion}</span>
+                <span className="font-normal text-muted tabular-nums select-text">
+                  {formatVersion(installedVersion)}
+                </span>
               )}
-              <StatusPill className={color} pulse={status._tag === "Checking"}>
-                {label}
-              </StatusPill>
-            </div>
+            </Item.Title>
+            <p className={color}>{label}</p>
           </Item.Content>
           <Item.Control>
             <UpdateAction status={status} />

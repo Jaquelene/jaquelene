@@ -6,6 +6,7 @@ import { createPreference } from "#renderer/preferences/preference.ts";
 import { useStore } from "#renderer/store.ts";
 import { getReleaseNotes } from "#renderer/updater/release-notes.ts";
 import { updater } from "#renderer/updater/updater.ts";
+import { formatVersion } from "#renderer/updater/version.ts";
 
 const currentVersion = createPreference("updater.currentVersion", Schema.String, "");
 export const previousVersion = createPreference("updater.previousVersion", Schema.String, "");
@@ -25,7 +26,7 @@ export function UpdateAnnouncement() {
     void getReleaseNotes(previous, installed).then((notes) => {
       if (!notes) return;
       const toast = toasts.add({
-        title: `Updated to ${installed}`,
+        title: `Updated to ${formatVersion(installed)}`,
         actionProps: {
           children: "See what’s new",
           onClick: () => {
