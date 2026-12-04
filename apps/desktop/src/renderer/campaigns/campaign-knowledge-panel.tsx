@@ -1,18 +1,21 @@
 import { Button } from "@jaquelene/ui/button";
-import type { ChatKnowledge, KnowledgeRole, KnowledgeSnapshot } from "#bridge/chats.ts";
+import type { KnowledgeRole, KnowledgeSnapshot } from "#bridge/chats.ts";
 import { getDocumentName } from "#bridge/documents.ts";
+import type { LiveChatKnowledge } from "#renderer/chats/chat-knowledge.ts";
 import { knowledgeDialog } from "#renderer/chats/knowledge-dialog.tsx";
+import { useStore } from "#renderer/store.ts";
 import { formatCount } from "#renderer/usage/format-usage.ts";
 
 const roleLabels: Record<KnowledgeRole, string> = { world: "World", pc: "Your character" };
 const mentionLabel = "Mentioned";
 
 interface Props {
-  knowledge: ChatKnowledge | undefined;
+  knowledge: LiveChatKnowledge;
 }
 
 export function CampaignKnowledgeSummary({ knowledge }: Props) {
-  return knowledge && formatCount(knowledge.shared.length + knowledge.pending.length);
+  const current = useStore(knowledge);
+  return current && formatCount(current.shared.length + current.pending.length);
 }
 
 function KnowledgeList({
@@ -47,10 +50,11 @@ function KnowledgeList({
 }
 
 export function CampaignKnowledgeDetails({ knowledge }: Props) {
+  const current = useStore(knowledge);
   return (
     <>
-      <KnowledgeList label="Shared with your next message" knowledge={knowledge?.pending ?? []} />
-      <KnowledgeList label="Shared" knowledge={knowledge?.shared ?? []} />
+      <KnowledgeList label="Shared with your next message" knowledge={current?.pending ?? []} />
+      <KnowledgeList label="Shared" knowledge={current?.shared ?? []} />
       <p className="text-muted">Mention a document with @ to share it as it is now</p>
     </>
   );

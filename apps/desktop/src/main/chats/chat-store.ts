@@ -42,17 +42,25 @@ const MessageRow = Schema.Struct({
 const noChoice = { provider: null, model: null, effort: null };
 const messagePageSize = 40;
 
-export function withThreads(sql: SqlClient.SqlClient, chats: Statement.Fragment) {
+function walkThread(
+  sql: SqlClient.SqlClient,
+  start: Statement.Fragment,
+  continues: Statement.Fragment = sql`TRUE`,
+) {
   return sql`
     WITH RECURSIVE thread (id, depth) AS (
-      SELECT last_message_id, 0 FROM chats WHERE ${chats}
+      ${start}
       UNION ALL
       SELECT messages.parent_id, thread.depth + 1
       FROM thread
       JOIN messages ON messages.id = thread.id
-      WHERE messages.parent_id IS NOT NULL
+      WHERE messages.parent_id IS NOT NULL AND ${continues}
     )
   `;
+}
+
+export function withThreads(sql: SqlClient.SqlClient, chats: Statement.Fragment) {
+  return walkThread(sql, sql`SELECT last_message_id, 0 FROM chats WHERE ${chats}`);
 }
 
 export function withThread(sql: SqlClient.SqlClient, chatId: string) {
@@ -170,17 +178,6 @@ export class ChatStore extends Context.Service<
         )
       `;
 
-      const threadFrom = (start: Statement.Fragment, continues: Statement.Fragment) => sql`
-        WITH RECURSIVE thread (id, depth) AS (
-          ${start}
-          UNION ALL
-          SELECT messages.parent_id, thread.depth + 1
-          FROM thread
-          JOIN messages ON messages.id = thread.id
-          WHERE messages.parent_id IS NOT NULL AND ${continues}
-        )
-      `;
-
       const decodeMessages = decodeRows(MessageRow);
       const selectMessages = (thread: Statement.Fragment) =>
         sql`
@@ -203,7 +200,8 @@ export class ChatStore extends Context.Service<
 
       const findPage = (chatId: string, beforeId: string | null) =>
         selectMessages(
-          threadFrom(
+          walkThread(
+            sql,
             beforeId === null
               ? sql`SELECT last_message_id, 0 FROM chats WHERE id = ${chatId}`
               : sql`SELECT parent_id, 0 FROM messages WHERE id = ${beforeId} AND chat_id = ${chatId}`,
@@ -218,7 +216,8 @@ export class ChatStore extends Context.Service<
 
       const findMessagesAfter = (chatId: string, afterId: string | null) =>
         selectMessages(
-          threadFrom(
+          walkThread(
+            sql,
             sql`
               SELECT last_message_id, 0 FROM chats
               WHERE id = ${chatId} AND last_message_id IS NOT ${afterId}

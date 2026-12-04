@@ -46,7 +46,6 @@ export function CampaignDetails({
     createLiveValue((backend) => backend.WatchCompactions({ chatId: campaignId })),
   );
   const compactions = useStore(liveCompactions) ?? [];
-  const sharedKnowledge = useStore(knowledge);
   const [narratorId] = useState(() =>
     createLiveValue((backend) => backend.WatchCampaignNarrator({ chatId: campaignId })),
   );
@@ -94,9 +93,9 @@ export function CampaignDetails({
         {
           id: "knowledge",
           label: "Knowledge",
-          summary: <CampaignKnowledgeSummary knowledge={sharedKnowledge} />,
+          summary: <CampaignKnowledgeSummary knowledge={knowledge} />,
           title: "Knowledge",
-          content: <CampaignKnowledgeDetails knowledge={sharedKnowledge} />,
+          content: <CampaignKnowledgeDetails knowledge={knowledge} />,
         },
         {
           id: "compactions",
