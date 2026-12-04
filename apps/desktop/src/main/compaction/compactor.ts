@@ -72,6 +72,11 @@ export class Compactor extends Context.Service<
     readonly edit: (chatId: string, throughId: string, summary: string) => Effect.Effect<void>;
     readonly undo: (chatId: string, throughId: string) => Effect.Effect<void>;
     readonly forgetCovering: (chatId: string, messageId: string) => Effect.Effect<void>;
+    readonly shown: (
+      kind: ChatKind,
+      chatId: string,
+      history: ReadonlyArray<ChatMessage>,
+    ) => Effect.Effect<ReadonlyArray<ChatMessage>>;
   }
 >()("@jaquelene/desktop/Compactor") {
   static readonly layer = Layer.effect(Compactor)(
@@ -115,6 +120,17 @@ export class Compactor extends Context.Service<
           : { summary: null, history: written };
       });
 
+      const resumeFor = Effect.fnUntraced(function* (
+        kind: ChatKind,
+        chatId: string,
+        history: ReadonlyArray<ChatMessage>,
+      ) {
+        const settings = yield* settingsStore[kind].get;
+        const written = uncompacted(history);
+        const resumed = settings.enabled ? yield* resume(chatId, written.history) : written;
+        return { settings, written, resumed };
+      });
+
       const load = Effect.fnUntraced(function* ({
         kind,
         chatId,
@@ -122,9 +138,7 @@ export class Compactor extends Context.Service<
         brief,
         history,
       }: CompactionRequest) {
-        const settings = yield* settingsStore[kind].get;
-        const written = uncompacted(history);
-        const resumed = settings.enabled ? yield* resume(chatId, written.history) : written;
+        const { settings, written, resumed } = yield* resumeFor(kind, chatId, history);
         const budget = makeBudget(
           yield* contextLengthOf(choice),
           settings.threshold,
@@ -323,6 +337,8 @@ export class Compactor extends Context.Service<
           exclusively(chatId, store.rewrite(throughId, summary)),
         undo: (chatId, throughId) => exclusively(chatId, store.remove(throughId)),
         forgetCovering,
+        shown: (kind, chatId, history) =>
+          Effect.map(resumeFor(kind, chatId, history), ({ resumed }) => resumed.history),
       });
     }),
   );
