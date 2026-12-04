@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import type { AssistantAttachment } from "#bridge/assistant.ts";
+import { modelRules } from "#bridge/chats.ts";
 import { createDocumentLinkReplacer, getDocumentName } from "#bridge/documents.ts";
 import { AssistantStore } from "#main/assistant/assistant-store.ts";
 import { makeAssistantTools } from "#main/assistant/assistant-tools.ts";
@@ -43,6 +44,8 @@ export const makeAssistantBriefs = Effect.gen(function* () {
     };
     const attached = (yield* assistantStore.attachments(chatId)).flatMap(describe);
     return {
+      providers: modelRules.assistant.providers,
+      showsCompactionInReply: true,
       instructions: [
         assistantInstructions,
         ...(attached.length > 0 ? [[attachedIntro, ...attached].join("\n")] : []),
