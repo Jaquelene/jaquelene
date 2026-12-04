@@ -6,6 +6,8 @@ import { runQuery } from "#main/storage/run-query.ts";
 
 const resultLimit = 50;
 const snippetTokens = 12;
+const titleWeight = 8;
+const bodyWeight = 1;
 const matchStart = "\u0002";
 const matchEnd = "\u0003";
 const termPattern = /[\p{L}\p{M}\p{N}]+/gu;
@@ -40,7 +42,7 @@ export class SearchIndex extends Context.Service<
           FROM search_index
           JOIN search_entries ON search_entries.key = search_index.rowid
           WHERE search_index MATCH ${match}
-          ORDER BY bm25(search_index, 8.0, 1.0)
+          ORDER BY bm25(search_index, ${titleWeight}, ${bodyWeight})
           LIMIT ${resultLimit}
         `.pipe(decodeHits);
 
