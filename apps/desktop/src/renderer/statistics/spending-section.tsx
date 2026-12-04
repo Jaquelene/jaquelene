@@ -16,6 +16,7 @@ function averageReplyCost(replies: readonly ReplyUsage[]) {
 export function SpendingSection({ usage }: { usage: ChatUsage }) {
   const records = useStore(usage) ?? [];
   const replies = records.filter(({ kind }) => kind === "reply");
+  const compactions = records.filter(({ kind }) => kind === "compaction");
   const images = records.filter(({ kind }) => kind === "image");
 
   return (
@@ -25,6 +26,7 @@ export function SpendingSection({ usage }: { usage: ChatUsage }) {
         { label: "Cost", value: formatUsageTotal(records, "cost", formatCost) },
         { label: "Reply cost", value: formatUsageTotal(replies, "cost", formatCost) },
         { label: "Average reply cost", value: averageReplyCost(replies) },
+        { label: "Compaction cost", value: formatUsageTotal(compactions, "cost", formatCost) },
         { label: "Image cost", value: formatUsageTotal(images, "cost", formatCost) },
         {
           label: "Images generated",

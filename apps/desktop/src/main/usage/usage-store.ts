@@ -86,7 +86,14 @@ export class UsageStore extends Context.Service<
           SELECT created_at FROM usage WHERE ${settledFrom(source)} ORDER BY created_at LIMIT 1
         `.pipe(decodeFirstUses);
 
-      const decodePeriods = decodeRows(UsagePeriod);
+      const costsByKind = sql.csv(UsageKind.literals.map((kind) => sql`${kind}, ${costOf(kind)}`));
+
+      const decodePeriods = decodeRows(
+        Schema.Struct({
+          ...UsagePeriod.fields,
+          costs: Schema.fromJsonString(UsagePeriod.fields.costs),
+        }),
+      );
       const findPeriods = ({
         source,
         starts,
@@ -103,8 +110,7 @@ export class UsageStore extends Context.Service<
             start,
             IIF(COUNT(id) = 0, 0, SUM(input_tokens)) AS input_tokens,
             IIF(COUNT(id) = 0, 0, SUM(output_tokens)) AS output_tokens,
-            ${costOf("reply")} AS reply_cost,
-            ${costOf("image")} AS image_cost
+            json_object(${costsByKind}) AS costs
           FROM periods
           LEFT JOIN usage
             ON created_at >= start AND created_at < next_start AND ${settledFrom(source)}

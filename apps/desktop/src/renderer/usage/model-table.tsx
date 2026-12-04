@@ -1,14 +1,16 @@
 import { Item } from "@jaquelene/ui/item";
 import { useId } from "react";
-import { type FailureReason, type ModelUsage, UsageKind } from "#bridge/usage.ts";
+import type { FailureReason, ModelUsage, UsageKind } from "#bridge/usage.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
 import { findOption } from "#renderer/models/model-choice.ts";
 import { providers } from "#renderer/providers/providers.ts";
 import { useStore } from "#renderer/store.ts";
 import { formatCost, formatCount, formatTokenCount } from "#renderer/usage/format-usage.ts";
+import { groupByKind } from "#renderer/usage/usage-kinds.ts";
 
 const tables: Record<UsageKind, { title: string; count: string }> = {
   reply: { title: "Models", count: "Replies" },
+  compaction: { title: "Compaction models", count: "Summaries" },
   image: { title: "Image models", count: "Images" },
 };
 
@@ -39,10 +41,9 @@ function describeOutcomes({ failures, stopped }: ModelUsage) {
 }
 
 export function ModelTables({ models }: { models: readonly ModelUsage[] }) {
-  return UsageKind.literals.map((kind) => {
-    const ofKind = models.filter((model) => model.kind === kind);
-    return ofKind.length > 0 && <ModelTable key={kind} kind={kind} models={ofKind} />;
-  });
+  return groupByKind(models).map(({ kind, records }) => (
+    <ModelTable key={kind} kind={kind} models={records} />
+  ));
 }
 
 function ModelTable({ kind, models }: { kind: UsageKind; models: readonly ModelUsage[] }) {

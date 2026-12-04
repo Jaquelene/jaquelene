@@ -1,6 +1,7 @@
-import { type ModelUsage, UsageKind } from "#bridge/usage.ts";
+import type { ModelUsage } from "#bridge/usage.ts";
 import { formatTokens } from "#renderer/format-tokens.ts";
 import { sum } from "#renderer/usage/sum.ts";
+import { groupByKind, usageKinds } from "#renderer/usage/usage-kinds.ts";
 
 const oneCent = 0.01;
 
@@ -23,19 +24,14 @@ export function formatCount(count: number) {
   return countFormat.format(count);
 }
 
-const kindUnits: Record<UsageKind, readonly [one: string, many: string]> = {
-  reply: ["reply", "replies"],
-  image: ["image", "images"],
-};
-
 export function formatRequests(
   models: readonly ModelUsage[],
   select: (model: ModelUsage) => number,
 ) {
-  return UsageKind.literals
-    .flatMap((kind) => {
-      const count = sum(models.filter((model) => model.kind === kind).map(select));
-      const [one, many] = kindUnits[kind];
+  return groupByKind(models)
+    .flatMap(({ kind, records }) => {
+      const count = sum(records.map(select));
+      const [one, many] = usageKinds[kind].units;
       return count === 0 ? [] : [`${formatCount(count)} ${count === 1 ? one : many}`];
     })
     .join(" · ");

@@ -1,29 +1,13 @@
-import { UsageKind, type UsageSummary } from "#bridge/usage.ts";
+import type { UsageSummary } from "#bridge/usage.ts";
 import { SeriesItem } from "#renderer/series-item.tsx";
 import { formatCost, formatRequests } from "#renderer/usage/format-usage.ts";
 import { sumKnown } from "#renderer/usage/sum.ts";
 import { UsageCard } from "#renderer/usage/usage-card.tsx";
-import { UsageChart, type UsageSeries } from "#renderer/usage/usage-chart.tsx";
-
-const series: Record<UsageKind, UsageSeries & { description: string }> = {
-  reply: {
-    label: "Replies",
-    description: "Writing replies, including tool use",
-    color: "bg-accent",
-    getValue: ({ replyCost }) => replyCost,
-  },
-  image: {
-    label: "Images",
-    description: "Generating images",
-    color: "bg-series-4",
-    getValue: ({ imageCost }) => imageCost,
-  },
-};
+import { UsageChart } from "#renderer/usage/usage-chart.tsx";
+import { groupByKind, usageKinds } from "#renderer/usage/usage-kinds.ts";
 
 export function CostCard({ range, periods, models }: UsageSummary) {
-  const costOf = (kind: UsageKind) =>
-    sumKnown(models.filter((model) => model.kind === kind).map(({ cost }) => cost));
-  const kinds = UsageKind.literals.filter((kind) => models.some((model) => model.kind === kind));
+  const groups = groupByKind(models);
 
   return (
     <UsageCard
@@ -37,19 +21,22 @@ export function CostCard({ range, periods, models }: UsageSummary) {
           label="Cost"
           range={range}
           periods={periods}
-          series={kinds.map((kind) => series[kind])}
+          series={groups.map(({ kind }) => ({
+            ...usageKinds[kind],
+            getValue: ({ costs }) => costs[kind],
+          }))}
           format={formatCost}
         />
       }
     >
-      {kinds.length > 1 &&
-        kinds.map((kind) => (
+      {groups.length > 1 &&
+        groups.map(({ kind, records }) => (
           <SeriesItem
             key={kind}
-            label={series[kind].label}
-            description={series[kind].description}
-            color={series[kind].color}
-            value={formatCost(costOf(kind))}
+            label={usageKinds[kind].label}
+            description={usageKinds[kind].description}
+            color={usageKinds[kind].color}
+            value={formatCost(sumKnown(records.map(({ cost }) => cost)))}
           />
         ))}
     </UsageCard>

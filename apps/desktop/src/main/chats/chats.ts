@@ -370,7 +370,15 @@ export class Chats extends Context.Service<
             const calls: ToolCall[] = [];
             let text = "";
             yield* streamReply(
-              api.reply({ chatId, messageId, model, effort, messages, tools: tools?.definitions }),
+              api.reply({
+                purpose: "reply",
+                chatId,
+                messageId,
+                model,
+                effort,
+                messages,
+                tools: tools?.definitions,
+              }),
               (event) =>
                 Effect.sync(() => {
                   if (event._tag === "ToolCall") calls.push(event.call);
@@ -400,6 +408,7 @@ export class Chats extends Context.Service<
         const replyWithHarness = (harness: HarnessProvider) =>
           streamReply(
             harness.reply({
+              purpose: "reply",
               chatId,
               messageId,
               model,

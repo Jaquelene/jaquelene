@@ -5,7 +5,7 @@ export function PanelCard({ children }: { children: ReactNode }) {
 }
 
 interface RowProps {
-  label: string;
+  label: ReactNode;
   className?: string;
   children: ReactNode;
 }
