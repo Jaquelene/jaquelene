@@ -1,9 +1,9 @@
-import { Context, Effect, Layer, Option, Schema, Struct } from "effect";
+import { Context, Effect, Layer, Schema, Struct } from "effect";
 import { SqlClient, type SqlError, type Statement } from "effect/sql";
 import { Chat, ChatKind, ChatMessage, KnowledgeSnapshot } from "#bridge/chats.ts";
 import { ModelChoice } from "#bridge/providers.ts";
+import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
-import { decodeRows, SqlSchema } from "#main/storage/sql-schema.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
 
 const ChatRow = Schema.Struct({
@@ -122,28 +122,22 @@ export class ChatStore extends Context.Service<
         ) AS choice
       `;
 
-      const findChats = SqlSchema.findAll({
-        Request: Schema.Void,
-        Result: ChatRow,
-        execute: () => sql`
-          SELECT id, kind, title, ${choiceColumn}, updated_at
-          FROM chats
-          ORDER BY updated_at DESC
-        `,
-      });
+      const decodeChats = decodeRows(ChatRow);
+      const findChats = sql`
+        SELECT id, kind, title, ${choiceColumn}, updated_at
+        FROM chats
+        ORDER BY updated_at DESC
+      `.pipe(decodeChats);
 
-      const findChatHead = SqlSchema.findOneOption({
-        Request: Schema.String,
-        Result: ChatHead,
-        execute: (chatId) => sql`
+      const decodeChatHeads = decodeRows(ChatHead);
+      const findChatHead = (chatId: string) =>
+        sql`
           SELECT ${choiceColumn}, last_message_id FROM chats WHERE id = ${chatId}
-        `,
-      });
+        `.pipe(decodeChatHeads);
 
-      const findMessages = SqlSchema.findAll({
-        Request: Schema.String,
-        Result: MessageRow,
-        execute: (chatId) => sql`
+      const decodeMessages = decodeRows(MessageRow);
+      const findMessages = (chatId: string) =>
+        sql`
           ${withThread(sql, chatId)}
           SELECT
             messages.id, messages.role, messages.status, messages.steps,
@@ -168,19 +162,16 @@ export class ChatStore extends Context.Service<
           LEFT JOIN messages AS version ON version.parent_id = messages.parent_id
           GROUP BY thread.id
           ORDER BY thread.depth DESC
-        `,
-      });
+        `.pipe(decodeMessages);
 
-      const findPendingKnowledge = SqlSchema.findAll({
-        Request: Schema.String,
-        Result: KnowledgeSnapshot,
-        execute: (chatId) => sql`
+      const decodeKnowledge = decodeRows(KnowledgeSnapshot);
+      const findPendingKnowledge = (chatId: string) =>
+        sql`
           SELECT document_id, role, name, text
           FROM message_knowledge
           WHERE chat_id = ${chatId} AND message_id IS NULL
           ORDER BY position
-        `,
-      });
+        `.pipe(decodeKnowledge);
 
       const insertKnowledge = (
         chatId: string,
@@ -244,8 +235,12 @@ export class ChatStore extends Context.Service<
       });
 
       return ChatStore.of({
-        list: runQuery(findChats(undefined)),
-        findHead: (chatId) => findChatHead(chatId).pipe(Effect.map(Option.getOrNull), runQuery),
+        list: runQuery(findChats),
+        findHead: (chatId) =>
+          findChatHead(chatId).pipe(
+            Effect.map(([head]) => head ?? null),
+            runQuery,
+          ),
         messages: (chatId) => findMessages(chatId).pipe(runQuery),
         pendingKnowledge: (chatId) => findPendingKnowledge(chatId).pipe(runQuery),
         create: ({ id, kind, title, choice, updatedAt }, messages, pendingKnowledge) =>

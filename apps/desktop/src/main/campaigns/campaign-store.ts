@@ -2,8 +2,8 @@ import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect"
 import { SqlClient } from "effect/sql";
 import { CampaignCovers, CampaignSetup } from "#bridge/campaigns.ts";
 import { Document } from "#bridge/documents.ts";
+import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
-import { SqlSchema } from "#main/storage/sql-schema.ts";
 
 export class CampaignStore extends Context.Service<
   CampaignStore,
@@ -27,49 +27,40 @@ export class CampaignStore extends Context.Service<
       const coverCount = yield* SubscriptionRef.make(0);
       const narratorCount = yield* SubscriptionRef.make(0);
 
-      const findCovers = SqlSchema.findAll({
-        Request: Schema.Void,
-        Result: Schema.Struct({ chatId: Schema.String, assetId: Schema.String }),
-        execute: () => sql`SELECT chat_id, asset_id FROM campaign_covers`,
-      });
+      const decodeCovers = decodeRows(
+        Schema.Struct({ chatId: Schema.String, assetId: Schema.String }),
+      );
+      const findCovers = sql`SELECT chat_id, asset_id FROM campaign_covers`.pipe(decodeCovers);
 
-      const findSetups = SqlSchema.findAll({
-        Request: Schema.Void,
-        Result: CampaignSetup,
-        execute: () => sql`
-          SELECT world_id, pc_id, narrator_id, opening_id
-          FROM campaign_setups
-          ORDER BY id DESC
-        `,
-      });
+      const decodeSetups = decodeRows(CampaignSetup);
+      const findSetups = sql`
+        SELECT world_id, pc_id, narrator_id, opening_id
+        FROM campaign_setups
+        ORDER BY id DESC
+      `.pipe(decodeSetups);
 
-      const findNarrator = SqlSchema.findAll({
-        Request: Schema.String,
-        Result: Document,
-        execute: (chatId) => sql`
+      const decodeNarrators = decodeRows(Document);
+      const findNarrator = (chatId: string) =>
+        sql`
           SELECT documents.id, documents.name, documents.text
           FROM campaign_narrators JOIN documents ON documents.id = campaign_narrators.narrator_id
           WHERE campaign_narrators.chat_id = ${chatId}
-        `,
-      });
+        `.pipe(decodeNarrators);
 
-      const findNarratorId = SqlSchema.findAll({
-        Request: Schema.String,
-        Result: Schema.Struct({ narratorId: Schema.String }),
-        execute: (chatId) =>
-          sql`SELECT narrator_id FROM campaign_narrators WHERE chat_id = ${chatId}`,
-      });
+      const decodeNarratorIds = decodeRows(Schema.Struct({ narratorId: Schema.String }));
+      const findNarratorId = (chatId: string) =>
+        sql`SELECT narrator_id FROM campaign_narrators WHERE chat_id = ${chatId}`.pipe(
+          decodeNarratorIds,
+        );
 
-      const findNarratedTitles = SqlSchema.findAll({
-        Request: Schema.fromJsonString(Schema.Array(Schema.String)),
-        Result: Schema.Struct({ title: Schema.String }),
-        execute: (documentIds) => sql`
+      const decodeTitles = decodeRows(Schema.Struct({ title: Schema.String }));
+      const findNarratedTitles = (documentIds: ReadonlyArray<string>) =>
+        sql`
           SELECT chats.title
           FROM campaign_narrators JOIN chats ON chats.id = campaign_narrators.chat_id
-          WHERE campaign_narrators.narrator_id IN (SELECT value FROM json_each(${documentIds}))
+          WHERE campaign_narrators.narrator_id IN (SELECT value FROM json_each(${JSON.stringify(documentIds)}))
           ORDER BY chats.updated_at DESC
-        `,
-      });
+        `.pipe(decodeTitles);
 
       const announce = (counter: SubscriptionRef.SubscriptionRef<number>) =>
         SubscriptionRef.update(counter, (count) => count + 1);
@@ -102,7 +93,7 @@ export class CampaignStore extends Context.Service<
             runQuery,
           ),
         covers: SubscriptionRef.changes(coverCount).pipe(
-          Stream.mapEffect(() => runQuery(findCovers(undefined))),
+          Stream.mapEffect(() => runQuery(findCovers)),
           Stream.map((rows) => Object.fromEntries(rows.map((row) => [row.chatId, row.assetId]))),
         ),
         setCover: (chatId, assetId) =>
@@ -118,7 +109,7 @@ export class CampaignStore extends Context.Service<
             Effect.andThen(announce(coverCount)),
             runQuery,
           ),
-        setups: runQuery(findSetups(undefined)),
+        setups: runQuery(findSetups),
         create: (chatId, setup) =>
           sql`INSERT INTO campaign_setups ${sql.insert(setup)}`.pipe(
             Effect.andThen(writeNarrator(chatId, setup.narratorId)),
