@@ -1,8 +1,9 @@
 import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
-import { SqlClient, SqlSchema } from "effect/sql";
+import { SqlClient } from "effect/sql";
 import { CompactionRecord } from "#bridge/compaction.ts";
 import { withThread } from "#main/chats/chat-store.ts";
 import { runQuery } from "#main/storage/run-query.ts";
+import { SqlSchema } from "#main/storage/sql-schema.ts";
 
 const LatestCompaction = CompactionRecord.mapFields((fields) => ({
   throughId: fields.throughId,

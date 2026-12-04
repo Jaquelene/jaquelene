@@ -1,8 +1,9 @@
 import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
-import { SqlClient, SqlSchema } from "effect/sql";
+import { SqlClient } from "effect/sql";
 import { CampaignCovers, CampaignSetup } from "#bridge/campaigns.ts";
 import { Document } from "#bridge/documents.ts";
 import { runQuery } from "#main/storage/run-query.ts";
+import { SqlSchema } from "#main/storage/sql-schema.ts";
 
 export class CampaignStore extends Context.Service<
   CampaignStore,
