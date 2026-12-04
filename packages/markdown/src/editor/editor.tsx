@@ -90,6 +90,20 @@ function toDocument(text: string) {
   return Text.of(text.split(/\r\n?|\n/));
 }
 
+function changedSpan(current: string, next: string) {
+  let from = 0;
+  while (from < current.length && current[from] === next[from]) from++;
+  const maxSuffix = Math.min(current.length, next.length) - from;
+  let suffix = 0;
+  while (
+    suffix < maxSuffix &&
+    current[current.length - 1 - suffix] === next[next.length - 1 - suffix]
+  ) {
+    suffix++;
+  }
+  return { from, to: current.length - suffix, insert: next.slice(from, next.length - suffix) };
+}
+
 export interface MarkdownEditorHandle {
   getElement: () => HTMLElement | null;
   focus: () => void;
@@ -232,23 +246,13 @@ export function MarkdownEditor({
     if (!view) return;
     const current = view.state.doc.toString();
     const next = toDocument(text).toString();
-    let from = 0;
-    while (from < current.length && current[from] === next[from]) from++;
-    let end = 0;
-    while (
-      end < current.length - from &&
-      end < next.length - from &&
-      current[current.length - 1 - end] === next[next.length - 1 - end]
-    ) {
-      end++;
-    }
-    const changes =
-      current === next
-        ? []
-        : { from, to: current.length - end, insert: next.slice(from, next.length - end) };
     const effects = top === undefined ? [] : topChange(view.state, top);
     if (current === next && effects.length === 0) return;
-    view.dispatch({ changes, effects, annotations: Transaction.addToHistory.of(false) });
+    view.dispatch({
+      changes: changedSpan(current, next),
+      effects,
+      annotations: Transaction.addToHistory.of(false),
+    });
   }
 
   useImperativeHandle(
