@@ -1,5 +1,5 @@
 import type { ChatMessage } from "#bridge/chats.ts";
-import { useAgentDisplay } from "#renderer/agent/agent-display.ts";
+import { useAssistantDisplay } from "#renderer/assistant/assistant-display.ts";
 import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
 import { Composer } from "#renderer/chats/composer/index.ts";
 import { MessageComposer } from "#renderer/chats/message-composer/index.ts";
@@ -38,9 +38,9 @@ This drops the reader into the scene **before** they know who is knocking.`,
 
 const draft = createStore("");
 
-export function AgentPreview() {
-  const modelSelection = useModelSelection("agent");
-  const display = useAgentDisplay();
+export function AssistantPreview() {
+  const modelSelection = useModelSelection("assistant");
+  const display = useAssistantDisplay();
 
   return (
     <ChatDisplayScope display={display} inert className="rounded-xl border border-line p-4">

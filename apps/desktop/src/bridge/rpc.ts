@@ -1,6 +1,6 @@
-import { AgentRpcs } from "#bridge/agent.ts";
 import { ApprovalRpcs } from "#bridge/approvals.ts";
 import { AssetRpcs } from "#bridge/assets.ts";
+import { AssistantRpcs } from "#bridge/assistant.ts";
 import { CampaignRpcs } from "#bridge/campaigns.ts";
 import { ChatRpcs } from "#bridge/chats.ts";
 import { CompactionRpcs } from "#bridge/compaction.ts";
@@ -17,7 +17,7 @@ import { UsageRpcs } from "#bridge/usage.ts";
 
 export class BackendRpcs extends OpenRouterRpcs.merge(
   ProviderRpcs,
-  AgentRpcs,
+  AssistantRpcs,
   ApprovalRpcs,
   AssetRpcs,
   CampaignRpcs,

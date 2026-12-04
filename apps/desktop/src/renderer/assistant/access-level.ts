@@ -13,9 +13,9 @@ export const accessLevelLabels: Record<AccessLevel, string> = {
 };
 
 export const accessLevelDescriptions: Record<AccessLevel, string> = {
-  read: "The agent reads your library but can’t change it",
-  ask: "The agent asks before it edits or creates a document",
-  edit: "The agent edits and creates documents without asking",
+  read: "The assistant reads your library but can’t change it",
+  ask: "The assistant asks before it edits or creates a document",
+  edit: "The assistant edits and creates documents without asking",
 };
 
 export const loadAccessLevel = savedLevel.load;
@@ -25,6 +25,6 @@ export const accessLevel: Store<AccessLevel> = {
   subscribe: savedLevel.subscribe,
   set: (level) =>
     void callBackend((backend) => backend.SetAccessLevel({ level })).catch(() =>
-      toasts.add({ title: "Couldn’t change the agent’s access" }),
+      toasts.add({ title: "Couldn’t change the assistant’s access" }),
     ),
 };

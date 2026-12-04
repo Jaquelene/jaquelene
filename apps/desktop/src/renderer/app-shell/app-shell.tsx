@@ -14,9 +14,6 @@ import { Toaster } from "@jaquelene/ui/toast";
 import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Outlet } from "@tanstack/react-router";
 import { settingsShortcut } from "#bridge/shortcuts.ts";
-import { DeleteAgentChatsDialog } from "#renderer/agent/delete-agent-chats-dialog.tsx";
-import { useAgentShortcut } from "#renderer/agent/use-agent-shortcut.ts";
-import { useAppliedChanges } from "#renderer/agent/use-applied-changes.ts";
 import { HistoryControls } from "#renderer/app-shell/history-controls.tsx";
 import { PageTitle } from "#renderer/app-shell/page-title.tsx";
 import { SectionLink } from "#renderer/app-shell/section-link.tsx";
@@ -24,6 +21,9 @@ import { useAnnounceReady } from "#renderer/app-shell/use-announce-ready.ts";
 import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
 import { ImagePicker } from "#renderer/assets/image-picker.tsx";
 import { ImageViewer } from "#renderer/assets/image-viewer.tsx";
+import { DeleteAssistantChatsDialog } from "#renderer/assistant/delete-assistant-chats-dialog.tsx";
+import { useAppliedChanges } from "#renderer/assistant/use-applied-changes.ts";
+import { useAssistantShortcut } from "#renderer/assistant/use-assistant-shortcut.ts";
 import { DeleteCampaignsDialog } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
 import { KnowledgeDialog } from "#renderer/chats/knowledge-dialog.tsx";
 import { CommandPalette } from "#renderer/command-palette/command-palette.tsx";
@@ -40,7 +40,7 @@ import { UpdateButton } from "#renderer/updater/update-button.tsx";
 
 export function AppShell() {
   useAnnounceReady();
-  useAgentShortcut();
+  useAssistantShortcut();
   useAppliedChanges();
   useConfineHeldPress();
   useApplyInterfaceSize();
@@ -67,7 +67,7 @@ export function AppShell() {
               />
               <SectionLink to="/library" label="Library" icon={BookOpen01Icon} />
               <SectionLink to="/images" label="Images" icon={Image01Icon} />
-              <SectionLink to="/agent" label="Agent" icon={Navigation03Icon} />
+              <SectionLink to="/assistant" label="Assistant" icon={Navigation03Icon} />
             </Nav.Root>
             <UpdateButton />
           </Shell.SidebarFooter>
@@ -105,7 +105,7 @@ export function AppShell() {
       <KnowledgeDialog />
       <ImagePicker />
       <ImageViewer />
-      <DeleteAgentChatsDialog />
+      <DeleteAssistantChatsDialog />
       <DeleteCampaignsDialog />
       <DeleteDocumentsDialog />
       <DeleteImagesDialog />

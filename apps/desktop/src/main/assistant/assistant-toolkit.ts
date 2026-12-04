@@ -4,9 +4,9 @@ import { ImageToolkit, makeImageToolHandlers } from "#main/assets/image-tools.ts
 import { CampaignToolkit, makeCampaignToolHandlers } from "#main/campaigns/campaign-tools.ts";
 import { DocumentToolkit, makeDocumentToolHandlers } from "#main/documents/document-tools.ts";
 
-export const AgentToolkit = Toolkit.merge(DocumentToolkit, CampaignToolkit, ImageToolkit);
+export const AssistantToolkit = Toolkit.merge(DocumentToolkit, CampaignToolkit, ImageToolkit);
 
-export const layerAgentToolHandlers = AgentToolkit.toLayer(
+export const layerAssistantToolHandlers = AssistantToolkit.toLayer(
   Effect.gen(function* () {
     return {
       ...(yield* makeDocumentToolHandlers),

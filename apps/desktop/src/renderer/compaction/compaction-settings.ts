@@ -38,7 +38,7 @@ export function setInstructions(kind: ChatKind, text: string | null) {
 
 export const chatKindLabels: Record<ChatKind, string> = {
   campaign: "Campaigns",
-  agent: "Agent",
+  assistant: "Assistant",
 };
 
 export const thresholdLabels: Record<CompactionThreshold, string> = {

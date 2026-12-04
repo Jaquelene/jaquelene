@@ -7,16 +7,16 @@ import { SqlClient } from "effect/sql";
 import { ipcMain, type IpcMainEvent } from "electron";
 import { connectChannel } from "#bridge/channel.ts";
 import { BackendRpcs } from "#bridge/rpc.ts";
-import { makeAgentContexts } from "#main/agent/agent-contexts.ts";
-import { AgentStore } from "#main/agent/agent-store.ts";
-import { AgentToolServer } from "#main/agent/agent-tool-server.ts";
-import { layerAgentToolHandlers } from "#main/agent/agent-toolkit.ts";
-import { Agent } from "#main/agent/agent.ts";
 import { layerAssetProtocol } from "#main/assets/asset-protocol.ts";
 import { findAssetUsage } from "#main/assets/asset-usage.ts";
 import { Assets } from "#main/assets/assets.ts";
 import { copyAsset, saveAsset } from "#main/assets/export-assets.ts";
 import { importAssets } from "#main/assets/import-assets.ts";
+import { makeAssistantContexts } from "#main/assistant/assistant-contexts.ts";
+import { AssistantStore } from "#main/assistant/assistant-store.ts";
+import { AssistantToolServer } from "#main/assistant/assistant-tool-server.ts";
+import { layerAssistantToolHandlers } from "#main/assistant/assistant-toolkit.ts";
+import { Assistant } from "#main/assistant/assistant.ts";
 import { makeCampaignContexts } from "#main/campaigns/campaign-contexts.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { Campaigns } from "#main/campaigns/campaigns.ts";
@@ -49,7 +49,7 @@ const layerChildProcesses = NodeChildProcessSpawner.layer.pipe(
 );
 
 const layerChatContexts = Layer.effect(ChatContexts)(
-  Effect.all({ campaign: makeCampaignContexts, agent: makeAgentContexts }),
+  Effect.all({ campaign: makeCampaignContexts, assistant: makeAssistantContexts }),
 );
 
 function listenForPorts(accept: (port: ServerPort) => void) {
@@ -60,7 +60,7 @@ function listenForPorts(accept: (port: ServerPort) => void) {
 
 const layerHandlers = BackendRpcs.toLayer(
   Effect.gen(function* () {
-    const agent = yield* Agent;
+    const assistant = yield* Assistant;
     const approvals = yield* Approvals;
     const assets = yield* Assets;
     const sql = yield* SqlClient.SqlClient;
@@ -88,8 +88,8 @@ const layerHandlers = BackendRpcs.toLayer(
       SetOpenRouterZeroDataRetention: ({ enabled }) => openRouter.setZeroDataRetention(enabled),
       WatchProviders: () => watchProviders(chatProviders),
       GetCampaignSetups: () => campaignStore.setups,
-      SendAgentMessage: ({ chatId, ...message }) => agent.send(chatId, message),
-      WatchAgentThreads: ({ attachment }) => agent.threads(attachment),
+      MessageAssistant: ({ chatId, ...message }) => assistant.send(chatId, message),
+      WatchAssistantThreads: ({ attachment }) => assistant.threads(attachment),
       WatchApprovals: () => approvals.changes,
       AnswerApproval: ({ id, allow }) => approvals.answer(id, allow),
       WatchAppliedChanges: () => approvals.applied,
@@ -167,7 +167,7 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
   Layer.merge(layerAssetProtocol),
   Layer.provide(layerHandlers),
   Layer.provide([
-    Agent.layer,
+    Assistant.layer,
     Campaigns.layer,
     Changelog.layer,
     DraftStore.layer,
@@ -178,12 +178,12 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
   Layer.provide(Chats.layer),
   Layer.provide([Compactor.layer, Recaller.layer]),
   Layer.provide(layerChatContexts),
-  Layer.provide(AgentToolServer.layer),
-  Layer.provide(layerAgentToolHandlers),
+  Layer.provide(AssistantToolServer.layer),
+  Layer.provide(layerAssistantToolHandlers),
   Layer.provide(layerChatProviders),
   Layer.provide(Approvals.layer),
   Layer.provide([
-    AgentStore.layer,
+    AssistantStore.layer,
     Assets.layer,
     CampaignStore.layer,
     ChatStore.layer,
