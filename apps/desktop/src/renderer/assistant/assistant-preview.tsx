@@ -11,6 +11,7 @@ const completed = {
   versionIds: [],
   status: "complete",
   steps: [],
+  imageIds: [],
   error: null,
   createdAt: 0,
   endedAt: null,

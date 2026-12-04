@@ -47,6 +47,7 @@ export const ChatMessage = Schema.Struct({
   status: Schema.Literals(["streaming", "complete", "stopped", "failed"]),
   steps: Schema.Array(ReplyStep),
   text: Schema.String,
+  imageIds: Schema.Array(Schema.String),
   knowledge: Schema.Array(KnowledgeSnapshot),
   error: Schema.NullOr(Schema.String),
   createdAt: Schema.Number,
@@ -69,7 +70,11 @@ export class ChatNotFound extends Schema.TaggedError<ChatNotFound>()("ChatNotFou
 
 export class ChatBusy extends Schema.TaggedError<ChatBusy>()("ChatBusy", {}) {}
 
-export const NewMessage = { text: Schema.NonEmptyString, choice: ModelChoice };
+export const NewMessage = {
+  text: Schema.NonEmptyString,
+  imageIds: Schema.optionalKey(Schema.Array(Schema.String)),
+  choice: ModelChoice,
+};
 const ChatTarget = { chatId: Schema.String };
 export const ChangeError = Schema.Union([ChatNotFound, ChatBusy]);
 

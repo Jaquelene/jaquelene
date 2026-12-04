@@ -1,7 +1,8 @@
 import { Context, Effect, Layer, Schema } from "effect";
-import { SqlClient, SqlSchema } from "effect/sql";
+import { SqlClient } from "effect/sql";
 import { AssistantAttachment } from "#bridge/assistant.ts";
 import { runQuery } from "#main/storage/run-query.ts";
+import { SqlSchema } from "#main/storage/sql-schema.ts";
 
 const AttachmentJson = Schema.fromJsonString(AssistantAttachment);
 const encodeAttachment = Schema.encodeSync(AttachmentJson);

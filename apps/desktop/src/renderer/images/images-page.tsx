@@ -95,7 +95,7 @@ export function ImagesPage() {
   const { listRef, rowRef, createFinalFocus } = useListFocus(shown, searchInput, findTileButton);
 
   const revealImages = useRevealImages();
-  const { dropProps, overlay } = useImageDrop(revealImages);
+  const { dropProps, overlay } = useImageDrop(revealImages, { pastesAnywhere: true });
 
   function open(assetId: string) {
     const image = images.find(({ id }) => id === assetId);

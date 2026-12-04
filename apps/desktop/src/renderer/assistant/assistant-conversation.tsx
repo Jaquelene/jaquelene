@@ -144,13 +144,15 @@ function AssistantComposer({
         contentKey={attachment ? attachmentKey(attachment.target) : null}
         header={attachment && <AttachmentChip attachment={attachment} />}
       >
-        <Composer.Form>
+        <MessageComposer.Form>
+          <MessageComposer.Images />
           <MessageComposer.Editor autoFocus={autoFocus} />
           <Composer.Actions>
+            <MessageComposer.AttachImages />
             <MessageComposer.ModelPicker />
             <MessageComposer.Send />
           </Composer.Actions>
-        </Composer.Form>
+        </MessageComposer.Form>
       </Composer.Shell>
       <MessageComposer.Errors />
     </MessageComposer.Root>

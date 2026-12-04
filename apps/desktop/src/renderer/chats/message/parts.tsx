@@ -1,6 +1,7 @@
 import { Markdown } from "@jaquelene/markdown";
 import { createContext, type ReactNode, use } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
+import { AttachedImages } from "#renderer/chats/attached-images.tsx";
 import { KnowledgeChips } from "#renderer/chats/knowledge-chips.tsx";
 import { CopyButton, renderCopyCodeButton } from "#renderer/chats/message/action-button.tsx";
 import { MessageTime } from "#renderer/chats/message/message-time.tsx";
@@ -31,17 +32,20 @@ export function Root({ message, children }: RootProps) {
 }
 
 export function Prompt() {
-  const { text, knowledge } = useMessage();
+  const { text, imageIds, knowledge } = useMessage();
 
   return (
     <>
       <KnowledgeChips knowledge={knowledge} align="end" />
-      <div className="ml-auto w-fit max-w-[80%] rounded-2xl bg-bubble px-3.5 py-2 chat-text">
-        <Markdown
-          text={text}
-          renderLink={renderDocumentLink}
-          renderCodeAction={renderCopyCodeButton}
-        />
+      <div className="ml-auto grid w-fit max-w-[80%] justify-items-end gap-2">
+        <AttachedImages imageIds={imageIds} className="justify-end" />
+        <div className="rounded-2xl bg-bubble px-3.5 py-2 chat-text">
+          <Markdown
+            text={text}
+            renderLink={renderDocumentLink}
+            renderCodeAction={renderCopyCodeButton}
+          />
+        </div>
       </div>
     </>
   );

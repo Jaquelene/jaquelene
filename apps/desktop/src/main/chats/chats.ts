@@ -23,6 +23,8 @@ import {
 import type { CompactionOutcome } from "#bridge/compaction.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
 import { type CompactionStep, isToolStep, type ReplyStep, type ToolStep } from "#bridge/steps.ts";
+import { Assets } from "#main/assets/assets.ts";
+import { detailSize, toImageUrl } from "#main/assets/model-images.ts";
 import { buildRequestMessages } from "#main/chats/build-request-messages.ts";
 import { ChatContexts, type ChatTools } from "#main/chats/chat-contexts.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
@@ -51,11 +53,16 @@ const showsCompactionInReply: Record<ChatKind, boolean> = { campaign: false, ass
 
 interface NewMessage {
   readonly text: string;
+  readonly imageIds?: ReadonlyArray<string>;
   readonly choice: ModelChoice;
 }
 
-function createPrompt(text: string, knowledge: ReadonlyArray<KnowledgeSnapshot>) {
-  return createMessage({ role: "user", status: "complete", text, knowledge });
+function createPrompt(
+  text: string,
+  imageIds: ReadonlyArray<string>,
+  knowledge: ReadonlyArray<KnowledgeSnapshot>,
+) {
+  return createMessage({ role: "user", status: "complete", text, imageIds, knowledge });
 }
 
 function createReply() {
@@ -179,6 +186,7 @@ export class Chats extends Context.Service<
   static readonly layer = Layer.effect(Chats)(
     Effect.gen(function* () {
       const providers = yield* ChatProviders;
+      const assets = yield* Assets;
       const store = yield* ChatStore;
       const contexts = yield* ChatContexts;
       const compactor = yield* Compactor;
@@ -224,6 +232,17 @@ export class Chats extends Context.Service<
 
       const prepareChange = (chatId: string) =>
         Effect.tap(findIdleChat(chatId), () => replies.save(chatId));
+
+      const readPromptImages = (history: ReadonlyArray<ChatMessage>) =>
+        Effect.forEach(
+          history.findLast(({ role }) => role === "user")?.imageIds ?? [],
+          (assetId) => assets.readRendition(assetId, detailSize),
+          { concurrency: "unbounded" },
+        ).pipe(
+          Effect.map((renditions) =>
+            renditions.flatMap((data) => (data ? [toImageUrl(data)] : [])),
+          ),
+        );
 
       const compactionRequest = Effect.fnUntraced(function* (
         { id: chatId, kind }: Chat,
@@ -296,6 +315,8 @@ export class Chats extends Context.Service<
             ? changeReply(chatId, (reply) => withCompaction(reply, step))
             : Effect.void,
         );
+        const promptImages = yield* readPromptImages(history);
+
         const runTool = (chatTools: ChatTools, call: ToolCall) =>
           Effect.gen(function* () {
             const step = chatTools.describe(call, Date.now());
@@ -338,7 +359,7 @@ export class Chats extends Context.Service<
         const replyWithApi = Effect.fnUntraced(function* (api: ApiProvider) {
           const compacted = yield* prepare;
           const recalled = yield* recaller.recall({ ...request, compacted });
-          let messages = buildRequestMessages(context, compacted, recalled);
+          let messages = buildRequestMessages(context, compacted, recalled, promptImages);
           for (let round = 1; ; round++) {
             const calls: ToolCall[] = [];
             let text = "";
@@ -377,7 +398,7 @@ export class Chats extends Context.Service<
               messageId,
               model,
               effort,
-              messages: buildRequestMessages(context, uncompacted(history), null),
+              messages: buildRequestMessages(context, uncompacted(history), null, promptImages),
               toolServer: tools?.server,
               session: {
                 seed: Effect.map(prepare, (seed) => buildRequestMessages(context, seed, null)),
@@ -446,10 +467,10 @@ export class Chats extends Context.Service<
               );
             }),
           ),
-        send: Effect.fnUntraced(function* (chatId, { text, choice }) {
+        send: Effect.fnUntraced(function* (chatId, { text, imageIds, choice }) {
           const chat = yield* prepareChange(chatId);
           const reply = createReply();
-          const prompt = createPrompt(text, yield* snapshotMentions(text));
+          const prompt = createPrompt(text, imageIds ?? [], yield* snapshotMentions(text));
           yield* store.append(chatId, [prompt, reply], choice);
           yield* refreshChats;
           yield* reopenChat(chatId);

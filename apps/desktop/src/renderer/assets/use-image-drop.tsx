@@ -1,4 +1,11 @@
-import { type DragEvent, useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  type DragEvent,
+  type ClipboardEvent as PasteEvent,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import type { NamedAsset } from "#bridge/assets.ts";
 import { addImageFiles } from "#renderer/assets/assets.ts";
 
@@ -6,7 +13,14 @@ function hasFiles(event: DragEvent) {
   return event.dataTransfer.types.includes("Files");
 }
 
-export function useImageDrop(onAdd: (added: readonly NamedAsset[]) => void) {
+interface Options {
+  pastesAnywhere?: boolean;
+}
+
+export function useImageDrop(
+  onAdd: (added: readonly NamedAsset[]) => void,
+  { pastesAnywhere = false }: Options = {},
+) {
   const [isDragging, setIsDragging] = useState(false);
   const dragDepth = useRef(0);
 
@@ -14,19 +28,23 @@ export function useImageDrop(onAdd: (added: readonly NamedAsset[]) => void) {
     void addImageFiles(files).then(onAdd);
   }
 
-  const pasteImages = useEffectEvent((event: ClipboardEvent) => {
+  function pasteImages(event: ClipboardEvent | PasteEvent) {
     const files = Array.from(event.clipboardData?.files ?? []);
     if (files.length === 0) return;
     event.preventDefault();
     add(files);
-  });
+  }
+
+  const pasteAnywhere = useEffectEvent(pasteImages);
 
   useEffect(() => {
-    window.addEventListener("paste", pasteImages);
-    return () => window.removeEventListener("paste", pasteImages);
-  }, []);
+    if (!pastesAnywhere) return;
+    window.addEventListener("paste", pasteAnywhere);
+    return () => window.removeEventListener("paste", pasteAnywhere);
+  }, [pastesAnywhere]);
 
   const dropProps = {
+    ...(!pastesAnywhere && { onPaste: pasteImages }),
     onDragEnter(event: DragEvent) {
       if (!hasFiles(event)) return;
       event.preventDefault();
@@ -51,7 +69,7 @@ export function useImageDrop(onAdd: (added: readonly NamedAsset[]) => void) {
   };
 
   const overlay = isDragging && (
-    <div className="pointer-events-none absolute inset-0 grid place-content-center bg-overlay/90 text-base text-foreground ring-2 ring-accent ring-inset">
+    <div className="pointer-events-none absolute inset-0 grid place-content-center rounded-[inherit] bg-overlay/90 text-base text-foreground ring-2 ring-accent ring-inset">
       Drop to add
     </div>
   );
