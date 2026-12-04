@@ -4,7 +4,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
 import { toasts } from "@jaquelene/ui/toast";
-import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 import { type Asset, getImageName, type NamedAsset } from "#bridge/assets.ts";
 import type { Filter } from "#bridge/image-query.ts";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
@@ -64,19 +64,12 @@ function countImages(count: number) {
   return `${formatCount(count)} ${count === 1 ? "image" : "images"}`;
 }
 
-interface FooterProps {
-  total: number;
-  selectedCount: number;
-  children: ReactNode;
-}
-
-function ImagesFooter({ total, selectedCount, children }: FooterProps) {
+function ImagesFooter({ total, selectedCount }: { total: number; selectedCount: number }) {
   return (
-    <footer className="relative flex h-9 shrink-0 items-center border-t border-line px-3.5 text-muted tabular-nums">
+    <footer className="flex h-9 shrink-0 items-center border-t border-line px-3.5 text-muted tabular-nums">
       {selectedCount > 0
         ? `${formatCount(selectedCount)} of ${countImages(total)} selected`
         : countImages(total)}
-      {children}
     </footer>
   );
 }
@@ -184,36 +177,32 @@ export function ImagesPage() {
       )}
       {!isLibraryEmpty && filter.length > 0 && <FilterBar filter={filter} onChange={setFilter} />}
       {shown.length > 0 ? (
-        <ImageGrid
-          tileSize="large"
-          images={shown}
-          reveal={reveal}
-          selectedIds={selectedIds}
-          onSelect={(id, options) => selection.select(id, options)}
-          onDeselect={() => selection.clear()}
-          onOpen={open}
-          listRef={listRef}
-          tileRef={rowRef}
-          onEndReached={loadMore}
-          renderMenu={(image) => {
-            const isSelected = selectedIds.has(image.id);
-            const count = isSelected ? selectedCount : 1;
-            return (
-              <ImageActions
-                count={count}
-                sole={count === 1 ? image : undefined}
-                onDelete={() =>
-                  isSelected ? promptDeleteSelected(image.id) : promptDelete([image])
-                }
-              />
-            );
-          }}
-        />
-      ) : (
-        page && (isLibraryEmpty ? <NoImages /> : <NoMatchingImages onShowAll={showAll} />)
-      )}
-      {shown.length > 0 && (
-        <ImagesFooter total={total} selectedCount={selectedCount}>
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <ImageGrid
+            tileSize="large"
+            images={shown}
+            reveal={reveal}
+            selectedIds={selectedIds}
+            onSelect={(id, options) => selection.select(id, options)}
+            onDeselect={() => selection.clear()}
+            onOpen={open}
+            listRef={listRef}
+            tileRef={rowRef}
+            onEndReached={loadMore}
+            renderMenu={(image) => {
+              const isSelected = selectedIds.has(image.id);
+              const count = isSelected ? selectedCount : 1;
+              return (
+                <ImageActions
+                  count={count}
+                  sole={count === 1 ? image : undefined}
+                  onDelete={() =>
+                    isSelected ? promptDeleteSelected(image.id) : promptDelete([image])
+                  }
+                />
+              );
+            }}
+          />
           {selectedCount > 0 && (
             <SelectionBar
               count={selectedCount}
@@ -222,8 +211,11 @@ export function ImagesPage() {
               onClear={() => selection.clear()}
             />
           )}
-        </ImagesFooter>
+        </div>
+      ) : (
+        page && (isLibraryEmpty ? <NoImages /> : <NoMatchingImages onShowAll={showAll} />)
       )}
+      {shown.length > 0 && <ImagesFooter total={total} selectedCount={selectedCount} />}
       {overlay}
     </div>
   );
