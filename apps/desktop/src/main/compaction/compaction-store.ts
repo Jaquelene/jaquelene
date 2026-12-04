@@ -62,9 +62,10 @@ export class CompactionStore extends Context.Service<
             runQuery,
           ),
         changes: (chatId) =>
-          Stream.zipLatest(SubscriptionRef.changes(changeCount), chatStore.threadChanges).pipe(
-            Stream.mapEffect(() => runQuery(findCompactions(chatId))),
-          ),
+          Stream.zipLatest(
+            SubscriptionRef.changes(changeCount),
+            chatStore.threadChanges(chatId),
+          ).pipe(Stream.mapEffect(() => runQuery(findCompactions(chatId)))),
         save: (record) => write(sql`INSERT OR REPLACE INTO compactions ${sql.insert(record)}`),
         rewrite: (throughId, summary) =>
           write(sql`UPDATE compactions SET summary = ${summary} WHERE through_id = ${throughId}`),

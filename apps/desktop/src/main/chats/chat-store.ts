@@ -102,7 +102,7 @@ export class ChatStore extends Context.Service<
     readonly message: (chatId: string, messageId: string) => Effect.Effect<ChatMessage | null>;
     readonly pendingKnowledge: (chatId: string) => Effect.Effect<ReadonlyArray<KnowledgeSnapshot>>;
     readonly knowledge: (chatId: string) => Stream.Stream<ChatKnowledge>;
-    readonly threadChanges: Stream.Stream<number>;
+    readonly threadChanges: (chatId: string) => Stream.Stream<number>;
     readonly create: (
       chat: Chat,
       messages: ReadonlyArray<ChatMessage>,
@@ -139,8 +139,16 @@ export class ChatStore extends Context.Service<
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       const writeAheadLog = yield* WriteAheadLog;
-      const threadCount = yield* SubscriptionRef.make(0);
-      const announceThreads = SubscriptionRef.update(threadCount, (count) => count + 1);
+      const threadCounts = yield* SubscriptionRef.make<ReadonlyMap<string, number>>(new Map());
+      const announceThread = (chatId: string) =>
+        SubscriptionRef.update(threadCounts, (counts) =>
+          new Map(counts).set(chatId, (counts.get(chatId) ?? 0) + 1),
+        );
+      const threadChanges = (chatId: string) =>
+        SubscriptionRef.changes(threadCounts).pipe(
+          Stream.map((counts) => counts.get(chatId) ?? 0),
+          Stream.changes,
+        );
 
       const choiceColumn = sql`
         IIF(
@@ -333,7 +341,7 @@ export class ChatStore extends Context.Service<
           ),
         pendingKnowledge: (chatId) => findPendingKnowledge(chatId).pipe(runQuery),
         knowledge: (chatId) =>
-          SubscriptionRef.changes(threadCount).pipe(
+          threadChanges(chatId).pipe(
             Stream.mapEffect(() =>
               Effect.all({
                 shared: findSharedKnowledge(chatId),
@@ -341,7 +349,7 @@ export class ChatStore extends Context.Service<
               }).pipe(runQuery),
             ),
           ),
-        threadChanges: SubscriptionRef.changes(threadCount),
+        threadChanges,
         create: ({ id, kind, title, choice, updatedAt }, messages, pendingKnowledge) =>
           Effect.gen(function* () {
             const lastMessageId = messages.at(-1)?.id ?? null;
@@ -356,7 +364,7 @@ export class ChatStore extends Context.Service<
             yield* sql`INSERT INTO chats ${sql.insert(row)}`;
             yield* insertMessages(id, null, messages, choice);
             yield* insertKnowledge(id, null, pendingKnowledge);
-          }).pipe(sql.withTransaction, Effect.tap(announceThreads), runQuery),
+          }).pipe(sql.withTransaction, Effect.tap(announceThread(id)), runQuery),
         append: (chatId, messages, choice) =>
           Effect.gen(function* () {
             const [chat] = yield* sql`
@@ -365,7 +373,7 @@ export class ChatStore extends Context.Service<
             if (!chat) return yield* Effect.die(new Error(`Chat ${chatId} does not exist`));
             yield* continueChat(chatId, chat.lastMessageId, messages, choice);
             return chat.lastMessageId;
-          }).pipe(sql.withTransaction, Effect.tap(announceThreads), runQuery),
+          }).pipe(sql.withTransaction, Effect.tap(announceThread(chatId)), runQuery),
         editMessage: (chatId, messageId, text, mentions) =>
           Effect.gen(function* () {
             const [message] = yield* sql`
@@ -377,7 +385,7 @@ export class ChatStore extends Context.Service<
               return yield* Effect.die(new Error(`Message ${messageId} does not exist`));
             yield* insertKnowledge(chatId, messageId, mentions.knowledge);
             yield* insertKnowledge(chatId, messageId, mentions.reusedKnowledge, true);
-          }).pipe(sql.withTransaction, Effect.tap(announceThreads), runQuery),
+          }).pipe(sql.withTransaction, Effect.tap(announceThread(chatId)), runQuery),
         deleteMessages: (chatId, firstId, lastId) =>
           Effect.gen(function* () {
             const [first] = yield* sql`
@@ -405,7 +413,7 @@ export class ChatStore extends Context.Service<
           }).pipe(
             sql.withTransaction,
             Effect.tap(writeAheadLog.truncate),
-            Effect.tap(announceThreads),
+            Effect.tap(announceThread(chatId)),
             runQuery,
           ),
         addReply: (chatId, reply, choice) =>
@@ -425,7 +433,7 @@ export class ChatStore extends Context.Service<
             yield* continueChat(chatId, prompt.id, [reply], choice);
             const versionIds = [...versions.map(({ id }) => id), reply.id];
             return { afterId: prompt.id, reply: { ...reply, versionIds } };
-          }).pipe(sql.withTransaction, Effect.tap(announceThreads), runQuery),
+          }).pipe(sql.withTransaction, Effect.tap(announceThread(chatId)), runQuery),
         selectVersion: (chatId, messageId) =>
           Effect.gen(function* () {
             const [version] = yield* sql`
@@ -442,7 +450,7 @@ export class ChatStore extends Context.Service<
             }
             yield* sql`UPDATE chats SET last_message_id = ${messageId} WHERE id = ${chatId}`;
             return version.parentId;
-          }).pipe(sql.withTransaction, Effect.tap(announceThreads), runQuery),
+          }).pipe(sql.withTransaction, Effect.tap(announceThread(chatId)), runQuery),
         trySaveReply: ({ id, status, steps, text, error, endedAt, waitedMs }) =>
           Effect.gen(function* () {
             const [saved] = yield* sql`
