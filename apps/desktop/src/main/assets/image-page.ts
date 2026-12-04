@@ -17,8 +17,9 @@ export function createImageQueries<E, R>(
         Stream.mapEffect((images) => match(images, query)),
         Stream.map((matched) => ({ images: matched.slice(0, limit), total: matched.length })),
       ),
-    resolve: (query: ImageQuery, except: readonly string[]): Effect.Effect<NamedAsset[], E, R> =>
-      Stream.runHead(changes).pipe(
+    resolve: (query: ImageQuery, except: readonly string[]): Effect.Effect<NamedAsset[], E, R> => {
+      const excluded = new Set(except);
+      return Stream.runHead(changes).pipe(
         Effect.flatMap((images) =>
           match(
             Option.getOrElse(images, () => []),
@@ -26,8 +27,9 @@ export function createImageQueries<E, R>(
           ),
         ),
         Effect.map((matched) =>
-          matched.flatMap(({ id, name }) => (except.includes(id) ? [] : [{ id, name }])),
+          matched.flatMap(({ id, name }) => (excluded.has(id) ? [] : [{ id, name }])),
         ),
-      ),
+      );
+    },
   };
 }
