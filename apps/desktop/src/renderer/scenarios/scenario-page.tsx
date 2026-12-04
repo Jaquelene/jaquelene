@@ -8,7 +8,13 @@ import { createAutosavedStore } from "#renderer/autosave.ts";
 import { DocumentPicker } from "#renderer/documents/document-picker.tsx";
 import { documents, saveDocuments } from "#renderer/documents/documents.ts";
 import { ScenarioCoverField } from "#renderer/scenarios/scenario-cover-field.tsx";
-import { saveScenario, scenarioPieces, scenarios } from "#renderer/scenarios/scenarios.ts";
+import {
+  forgetDraftScenario,
+  isBlankScenario,
+  saveScenario,
+  scenarioPieces,
+  scenarios,
+} from "#renderer/scenarios/scenarios.ts";
 import { usePlayScenario } from "#renderer/scenarios/use-play-scenario.ts";
 import { useStore } from "#renderer/store.ts";
 
@@ -21,6 +27,8 @@ export function ScenarioPage({ loadedScenario }: { loadedScenario: Scenario }) {
   const allDocuments = useStore(documents) ?? [];
   const chosenIds = scenarioPieces.map(({ key }) => scenario[key]);
   const { isStarting, play } = usePlayScenario();
+
+  useEffect(() => () => forgetDraftScenario(scenario.id), [scenario.id]);
 
   useEffect(() => {
     if (saved && store.saveStatus.get() === "saved" && !Equal.equals(saved, store.get())) {
@@ -82,7 +90,7 @@ export function ScenarioPage({ loadedScenario }: { loadedScenario: Scenario }) {
         <Button
           variant="accent"
           className="justify-self-start"
-          disabled={isStarting}
+          disabled={isStarting || isBlankScenario(scenario)}
           onClick={() => void play(scenario.id, saveAll)}
         >
           Play

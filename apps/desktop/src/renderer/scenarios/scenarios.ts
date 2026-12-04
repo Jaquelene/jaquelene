@@ -21,13 +21,20 @@ export function scenarioLink(scenarioId: string) {
   return linkOptions({ to: "/scenarios/$scenarioId", params: { scenarioId } });
 }
 
-export function saveScenario(scenario: Scenario) {
-  return callBackend((backend) => backend.SaveScenario(scenario));
+const drafts = new Map<string, Scenario>();
+
+export function isBlankScenario(scenario: Scenario) {
+  return (
+    scenario.title.trim() === "" &&
+    scenario.description.trim() === "" &&
+    scenario.coverId === null &&
+    scenarioPieces.every(({ key }) => scenario[key] === null)
+  );
 }
 
-export async function createScenario() {
+export function createDraftScenario() {
   const id = crypto.randomUUID();
-  await saveScenario({
+  drafts.set(id, {
     id,
     title: "",
     description: "",
@@ -38,6 +45,20 @@ export async function createScenario() {
     openingId: null,
   });
   return id;
+}
+
+export function forgetDraftScenario(id: string) {
+  drafts.delete(id);
+}
+
+export async function loadScenario(id: string) {
+  return drafts.get(id) ?? (await callBackend((backend) => backend.GetScenario({ id })));
+}
+
+export async function saveScenario(scenario: Scenario) {
+  if (drafts.has(scenario.id) && isBlankScenario(scenario)) return;
+  await callBackend((backend) => backend.SaveScenario(scenario));
+  drafts.delete(scenario.id);
 }
 
 export function deleteScenarios(scenarioIds: string[]) {

@@ -45,7 +45,7 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
       id: "new-campaign",
       label: "New campaign",
       icon: <HugeiconsIcon icon={Add01Icon} />,
-      run: () => void navigate({ to: "/scenarios" }),
+      run: () => void navigate({ to: "/" }),
     },
     {
       id: "new-document",

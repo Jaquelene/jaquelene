@@ -27,10 +27,6 @@ function sortByVisit<Item extends { id: string }>(
   return items.toSorted((a, b) => rankOf(a) - rankOf(b));
 }
 
-export function findLastVisited<Item extends { id: string }>(items: readonly Item[]) {
-  return sortByVisit(items, visits.get())[0];
-}
-
 export function useSortedByVisit<Item extends { id: string }>(
   store: ReadableStore<readonly Item[] | undefined>,
 ) {

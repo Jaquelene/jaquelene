@@ -2,7 +2,7 @@ import { ScenarioCover } from "#renderer/scenarios/scenario-cover.tsx";
 
 interface Props {
   name: string;
-  coverId: string | undefined;
+  coverId?: string | null;
 }
 
 export function CampaignSpotlight({ name, coverId }: Props) {

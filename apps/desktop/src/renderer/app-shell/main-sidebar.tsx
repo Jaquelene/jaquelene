@@ -10,7 +10,7 @@ export function MainSidebar() {
 
   return (
     <Nav.Root aria-label="Campaigns">
-      <Nav.Item render={<Link ref={newCampaign} to="/scenarios" />}>
+      <Nav.Item render={<Link ref={newCampaign} to="/" />}>
         <HugeiconsIcon icon={Add01Icon} />
         New campaign
       </Nav.Item>
