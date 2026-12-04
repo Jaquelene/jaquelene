@@ -49,8 +49,13 @@ export class ScenarioStore extends Context.Service<
           runQuery,
         );
 
+      const documentIdChanges = documentStore.changes.pipe(
+        Stream.map((list) => list.map(({ id }) => id).sort()),
+        Stream.changes,
+      );
+
       return ScenarioStore.of({
-        changes: Stream.merge(SubscriptionRef.changes(changeCount), documentStore.changes).pipe(
+        changes: Stream.merge(SubscriptionRef.changes(changeCount), documentIdChanges).pipe(
           Stream.mapEffect(() => runQuery(findScenarios)),
           Stream.changes,
         ),
