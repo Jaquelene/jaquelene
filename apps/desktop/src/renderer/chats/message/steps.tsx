@@ -248,13 +248,6 @@ function lineCountsOf(steps: readonly ToolStep[]) {
   return { added, removed };
 }
 
-const outcomeLabels = {
-  failed: "Failed",
-  declined: "Declined",
-  blocked: "Blocked",
-  stopped: "Stopped",
-} as const;
-
 function previewOf(text: string, from: "start" | "end") {
   const lines = text.split("\n").map((line) => line.replace(/[#*_`>]/g, "").trim());
   const meaningful = lines.filter((line) => line !== "");
@@ -265,12 +258,12 @@ const InToggle = createContext(false);
 
 interface LineProps {
   icon: IconSvgElement;
-  iconClassName?: string;
+  iconColor?: string;
   isEmphasized?: boolean;
   children: ReactNode;
 }
 
-function StepLine({ icon, iconClassName = "", isEmphasized = false, children }: LineProps) {
+function StepLine({ icon, iconColor = "", isEmphasized = false, children }: LineProps) {
   const inToggle = use(InToggle);
   const Line = inToggle ? "span" : "div";
   return (
@@ -280,7 +273,7 @@ function StepLine({ icon, iconClassName = "", isEmphasized = false, children }: 
       <span className="grid h-lh w-step-indent shrink-0 items-center *:col-start-1 *:row-start-1 *:size-step-icon">
         <HugeiconsIcon
           icon={icon}
-          className={`${iconClassName} ${inToggle ? "transition-opacity group-hover/collapsible:opacity-0 group-focus-visible/collapsible:opacity-0 group-data-panel-open/open-arrow:opacity-0" : ""}`}
+          className={`${iconColor} ${inToggle ? "transition-opacity group-hover/collapsible:opacity-0 group-focus-visible/collapsible:opacity-0 group-data-panel-open/open-arrow:opacity-0" : ""}`}
         />
         {inToggle && (
           <Collapsible.Indicator className="opacity-0 group-hover/collapsible:opacity-100 group-focus-visible/collapsible:opacity-100 group-data-panel-open/open-arrow:opacity-100">
@@ -367,31 +360,42 @@ function StepDetail({ step }: { step: ActionStep }) {
   return "added" in step && <LineCounts added={step.added} removed={step.removed} />;
 }
 
-const statusIcons: Partial<Record<ActionStep["status"] | "stopped" | "waiting", IconSvgElement>> = {
-  waiting: HandIcon,
-  failed: Cancel01Icon,
+type Status = ActionStep["status"] | "stopped" | "waiting";
+
+interface StatusLook {
+  icon?: IconSvgElement;
+  iconColor?: string;
+  label?: string;
+  isEmphasized?: boolean;
+}
+
+const statusLooks: Partial<Record<Status, StatusLook>> = {
+  waiting: { icon: HandIcon, isEmphasized: true },
+  failed: { icon: Cancel01Icon, iconColor: "text-danger", label: "Failed" },
+  declined: { label: "Declined" },
+  blocked: { label: "Blocked" },
+  stopped: { label: "Stopped" },
 };
 
+function statusOf(step: ActionStep, look: Look, isStopped: boolean): Status {
+  if (step.status !== "running") return step.status;
+  if (isStopped) return "stopped";
+  return look.asksForOk ? "waiting" : "running";
+}
+
 function ActionLine({ step, isStopped }: { step: ActionStep; isStopped: boolean }) {
-  const { icon, doing, did, asksForOk = false } = lookOf(step, useNames());
-  const outcome = isStopped && step.status === "running" ? "stopped" : step.status;
-  const isRunning = outcome === "running";
-  const isWaiting = isRunning && asksForOk;
-  const isFailed = outcome === "failed";
+  const look = lookOf(step, useNames());
+  const status = statusOf(step, look, isStopped);
+  const { icon, iconColor, label, isEmphasized } = statusLooks[status] ?? {};
+  const isPending = status === "running" || status === "waiting";
   return (
-    <StepLine
-      icon={statusIcons[isWaiting ? "waiting" : outcome] ?? icon}
-      iconClassName={isFailed ? "text-danger" : ""}
-      isEmphasized={isWaiting}
-    >
-      <span className={`truncate ${isRunning && !isWaiting ? "shimmer-text" : ""}`}>
-        {isRunning ? `${doing}…` : did}
+    <StepLine icon={icon ?? look.icon} iconColor={iconColor} isEmphasized={isEmphasized}>
+      <span className={`truncate ${status === "running" ? "shimmer-text" : ""}`}>
+        {isPending ? `${look.doing}…` : look.did}
       </span>
       <StepDetail step={step} />
-      {!isRunning && outcome !== "done" && (
-        <span className={isFailed ? "sr-only" : "shrink-0"}>{outcomeLabels[outcome]}</span>
-      )}
-      {!isWaiting && <StepTime step={step} isRunning={isRunning} />}
+      {label && <span className={icon ? "sr-only" : "shrink-0"}>{label}</span>}
+      {status !== "waiting" && <StepTime step={step} isRunning={status === "running"} />}
     </StepLine>
   );
 }
