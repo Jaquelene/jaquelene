@@ -1,5 +1,4 @@
 import type { ChatMessage } from "#bridge/chats.ts";
-import type { ApiReplyRequest } from "#main/providers/chat-provider.ts";
 
 const defaultCharactersPerToken = 3.5;
 
@@ -21,17 +20,4 @@ export function makeTokenCounter(charactersPerToken: number | null): TokenCounte
         0,
       ),
   };
-}
-
-export function countRequestCharacters({ messages, tools }: ApiReplyRequest) {
-  if (messages.some((message) => "images" in message && message.images?.length)) return null;
-  return messages.reduce(
-    (total, message) =>
-      total +
-      message.content.length +
-      (message.role === "assistant" && message.toolCalls
-        ? JSON.stringify(message.toolCalls).length
-        : 0),
-    tools ? JSON.stringify(tools).length : 0,
-  );
 }

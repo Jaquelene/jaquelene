@@ -7,9 +7,9 @@ import {
 import { Cause, Effect, Exit, Stream } from "effect";
 import type { ProviderId } from "#bridge/providers.ts";
 import type { FailureReason } from "#bridge/usage.ts";
-import { countRequestCharacters } from "#main/chats/count-tokens.ts";
 import {
   type ApiProvider,
+  type ApiReplyRequest,
   type ChatProvider,
   getReplyResult,
   type HarnessProvider,
@@ -18,6 +18,19 @@ import {
   type ReplyRequest,
 } from "#main/providers/chat-provider.ts";
 import type { Usage, UsageRecord, UsageStore } from "#main/usage/usage-store.ts";
+
+function countRequestCharacters({ messages, tools }: ApiReplyRequest) {
+  if (messages.some((message) => "images" in message && message.images?.length)) return null;
+  return messages.reduce(
+    (total, message) =>
+      total +
+      message.content.length +
+      (message.role === "assistant" && message.toolCalls
+        ? JSON.stringify(message.toolCalls).length
+        : 0),
+    tools ? JSON.stringify(tools).length : 0,
+  );
+}
 
 function recordReplies<Request extends ReplyRequest, Event extends ReplyEvent>(
   store: UsageStore["Service"],
