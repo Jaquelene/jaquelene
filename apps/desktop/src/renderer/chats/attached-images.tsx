@@ -13,7 +13,11 @@ interface Props {
   className?: string;
 }
 
-export function AttachedImages({ imageIds, onRemove, className = "" }: Props) {
+export function AttachedImages(props: Props) {
+  return props.imageIds.length > 0 && <ImageTiles {...props} />;
+}
+
+function ImageTiles({ imageIds, onRemove, className = "" }: Props) {
   const images = useStore(assets);
   const shown = imageIds.flatMap((assetId) => images?.find(({ id }) => id === assetId) ?? []);
   if (shown.length === 0) return null;
