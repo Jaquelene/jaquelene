@@ -4,6 +4,7 @@ import { toasts } from "@jaquelene/ui/toast";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { getScenarioTitle } from "#bridge/scenarios.ts";
 import { ItemPage } from "#renderer/app-shell/item-page.tsx";
+import { ScenarioCover } from "#renderer/scenarios/scenario-cover.tsx";
 import { createScenario, scenarioLink, scenarios } from "#renderer/scenarios/scenarios.ts";
 import { usePlayScenario } from "#renderer/scenarios/use-play-scenario.ts";
 import { useStore } from "#renderer/store.ts";
@@ -33,11 +34,17 @@ export function ScenarioListPage() {
           <Item.Group>
             {list.map((scenario) => (
               <Item.Root key={scenario.id}>
-                <Link {...scenarioLink(scenario.id)} className="grid min-w-0 flex-1 gap-0.5">
-                  <span className="truncate">{getScenarioTitle(scenario)}</span>
-                  {scenario.description.trim() !== "" && (
-                    <span className="truncate text-muted">{scenario.description}</span>
-                  )}
+                <Link
+                  {...scenarioLink(scenario.id)}
+                  className="flex min-w-0 flex-1 items-center gap-3"
+                >
+                  <ScenarioCover assetId={scenario.coverId ?? undefined} size="small" />
+                  <span className="grid min-w-0 gap-0.5">
+                    <span className="truncate">{getScenarioTitle(scenario)}</span>
+                    {scenario.description.trim() !== "" && (
+                      <span className="truncate text-muted">{scenario.description}</span>
+                    )}
+                  </span>
                 </Link>
                 <Item.Control>
                   <Button disabled={isStarting} onClick={() => void play(scenario.id)}>

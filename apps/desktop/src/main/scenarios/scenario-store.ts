@@ -1,9 +1,17 @@
 import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
 import { getScenarioTitle, Scenario } from "#bridge/scenarios.ts";
+import { Assets } from "#main/assets/assets.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
+
+function idSetChanges(changes: Stream.Stream<ReadonlyArray<{ readonly id: string }>>) {
+  return changes.pipe(
+    Stream.map((items) => items.map(({ id }) => id).sort()),
+    Stream.changes,
+  );
+}
 
 export class ScenarioStore extends Context.Service<
   ScenarioStore,
@@ -21,11 +29,12 @@ export class ScenarioStore extends Context.Service<
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       const documentStore = yield* DocumentStore;
+      const assets = yield* Assets;
       const changeCount = yield* SubscriptionRef.make(0);
 
       const decodeScenarios = decodeRows(Scenario);
       const columns = sql`
-        id, title, description, world_id, character_id, narrator_id, opening_id
+        id, title, description, cover_id, world_id, character_id, narrator_id, opening_id
       `;
       const findScenarios = sql`
         SELECT ${columns} FROM scenarios ORDER BY updated_at DESC
@@ -49,13 +58,14 @@ export class ScenarioStore extends Context.Service<
           runQuery,
         );
 
-      const documentIdChanges = documentStore.changes.pipe(
-        Stream.map((list) => list.map(({ id }) => id).sort()),
-        Stream.changes,
-      );
+      const triggers: ReadonlyArray<Stream.Stream<unknown>> = [
+        SubscriptionRef.changes(changeCount),
+        idSetChanges(documentStore.changes),
+        idSetChanges(assets.changes),
+      ];
 
       return ScenarioStore.of({
-        changes: Stream.merge(SubscriptionRef.changes(changeCount), documentIdChanges).pipe(
+        changes: Stream.mergeAll(triggers, { concurrency: "unbounded" }).pipe(
           Stream.mapEffect(() => runQuery(findScenarios)),
           Stream.changes,
         ),
@@ -71,6 +81,7 @@ export class ScenarioStore extends Context.Service<
             ON CONFLICT (id) DO UPDATE SET
               title = excluded.title,
               description = excluded.description,
+              cover_id = excluded.cover_id,
               world_id = excluded.world_id,
               character_id = excluded.character_id,
               narrator_id = excluded.narrator_id,

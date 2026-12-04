@@ -19,21 +19,22 @@ export class CampaignStore extends Context.Service<
     readonly titlesNarratedBy: (
       documentIds: ReadonlyArray<string>,
     ) => Effect.Effect<ReadonlyArray<string>>;
-    readonly covers: Stream.Stream<CampaignCovers>;
-    readonly setCover: (chatId: string, assetId: string | null) => Effect.Effect<void>;
-    readonly removeCovers: (assetIds: ReadonlyArray<string>) => Effect.Effect<void>;
+    readonly covers: Effect.Effect<CampaignCovers>;
   }
 >()("@jaquelene/desktop/CampaignStore") {
   static readonly layer = Layer.effect(CampaignStore)(
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
-      const coverCount = yield* SubscriptionRef.make(0);
       const narratorCount = yield* SubscriptionRef.make(0);
 
       const decodeCovers = decodeRows(
         Schema.Struct({ chatId: Schema.String, assetId: Schema.String }),
       );
-      const findCovers = sql`SELECT chat_id, asset_id FROM campaign_covers`.pipe(decodeCovers);
+      const findCovers = sql`
+        SELECT campaigns.chat_id, scenarios.cover_id AS asset_id
+        FROM campaigns JOIN scenarios ON scenarios.id = campaigns.scenario_id
+        WHERE scenarios.cover_id IS NOT NULL
+      `.pipe(decodeCovers);
 
       const decodeNarrators = decodeRows(Document);
       const findNarrator = (chatId: string) =>
@@ -58,9 +59,6 @@ export class CampaignStore extends Context.Service<
           ORDER BY chats.updated_at DESC
         `.pipe(decodeTitles);
 
-      const announce = (counter: SubscriptionRef.SubscriptionRef<number>) =>
-        SubscriptionRef.update(counter, (count) => count + 1);
-
       return CampaignStore.of({
         narrator: (chatId) =>
           findNarrator(chatId).pipe(
@@ -75,7 +73,7 @@ export class CampaignStore extends Context.Service<
           ),
         setNarrator: (chatId, narratorId) =>
           sql`UPDATE campaigns SET narrator_id = ${narratorId} WHERE chat_id = ${chatId}`.pipe(
-            Effect.andThen(announce(narratorCount)),
+            Effect.andThen(SubscriptionRef.update(narratorCount, (count) => count + 1)),
             runQuery,
           ),
         titlesNarratedBy: (documentIds) =>
@@ -83,23 +81,10 @@ export class CampaignStore extends Context.Service<
             Effect.map((rows) => rows.map(({ title }) => title)),
             runQuery,
           ),
-        covers: SubscriptionRef.changes(coverCount).pipe(
-          Stream.mapEffect(() => runQuery(findCovers)),
-          Stream.map((rows) => Object.fromEntries(rows.map((row) => [row.chatId, row.assetId]))),
+        covers: findCovers.pipe(
+          Effect.map((rows) => Object.fromEntries(rows.map((row) => [row.chatId, row.assetId]))),
+          runQuery,
         ),
-        setCover: (chatId, assetId) =>
-          (assetId === null
-            ? sql`DELETE FROM campaign_covers WHERE chat_id = ${chatId}`
-            : sql`
-                INSERT INTO campaign_covers ${sql.insert({ chatId, assetId })}
-                ON CONFLICT (chat_id) DO UPDATE SET asset_id = excluded.asset_id
-              `
-          ).pipe(Effect.andThen(announce(coverCount)), runQuery),
-        removeCovers: (assetIds) =>
-          sql`DELETE FROM campaign_covers WHERE ${sql.in("asset_id", assetIds)}`.pipe(
-            Effect.andThen(announce(coverCount)),
-            runQuery,
-          ),
         create: (chatId, scenarioId, narratorId) =>
           sql`INSERT INTO campaigns ${sql.insert({ chatId, scenarioId, narratorId })}`,
       });

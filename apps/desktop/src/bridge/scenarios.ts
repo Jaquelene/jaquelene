@@ -14,6 +14,7 @@ export const Scenario = Schema.Struct({
   id: Schema.String,
   title: Schema.String,
   description: Schema.String,
+  coverId: Schema.NullOr(Schema.String),
   ...ScenarioPieces.fields,
 });
 export type Scenario = typeof Scenario.Type;

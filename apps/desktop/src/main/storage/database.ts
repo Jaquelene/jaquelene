@@ -239,6 +239,13 @@ const migrations = Migrator.fromRecord({
     yield* sql`DROP TABLE campaign_setups`;
     yield* sql`UPDATE message_knowledge SET role = 'character' WHERE role = 'pc'`;
   }),
+  "0003_scenario_covers": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      ALTER TABLE scenarios ADD COLUMN cover_id TEXT REFERENCES assets (id) ON DELETE SET NULL
+    `;
+    yield* sql`DROP TABLE campaign_covers`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

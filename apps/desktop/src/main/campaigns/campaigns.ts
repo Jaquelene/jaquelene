@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { Context, Effect, Layer, Struct } from "effect";
+import { Context, Effect, Layer, Stream, Struct } from "effect";
 import { SqlClient } from "effect/sql";
+import type { CampaignCovers } from "#bridge/campaigns.ts";
 import type { Chat, KnowledgeRole, KnowledgeSnapshot } from "#bridge/chats.ts";
 import { createDocumentLinkReplacer } from "#bridge/documents.ts";
 import { getScenarioTitle, type ScenarioPiece } from "#bridge/scenarios.ts";
@@ -19,7 +20,10 @@ const knowledgePieces = {
 
 export class Campaigns extends Context.Service<
   Campaigns,
-  { readonly play: (scenarioId: string) => Effect.Effect<Chat> }
+  {
+    readonly play: (scenarioId: string) => Effect.Effect<Chat>;
+    readonly covers: Stream.Stream<CampaignCovers>;
+  }
 >()("@jaquelene/desktop/Campaigns") {
   static readonly layer = Layer.effect(Campaigns)(
     Effect.gen(function* () {
@@ -34,6 +38,10 @@ export class Campaigns extends Context.Service<
         id === null ? Effect.succeed(null) : documentStore.get(id);
 
       return Campaigns.of({
+        covers: Stream.merge(scenarioStore.changes, chats.changes("campaign")).pipe(
+          Stream.mapEffect(() => campaignStore.covers),
+          Stream.changes,
+        ),
         play: Effect.fnUntraced(function* (scenarioId) {
           const scenario = yield* scenarioStore.get(scenarioId);
           if (!scenario)

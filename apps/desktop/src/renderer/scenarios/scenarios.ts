@@ -31,6 +31,7 @@ export async function createScenario() {
     id,
     title: "",
     description: "",
+    coverId: null,
     worldId: null,
     characterId: null,
     narratorId: null,

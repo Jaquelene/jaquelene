@@ -13,7 +13,7 @@ interface Props {
   size: keyof typeof sizes;
 }
 
-export function CampaignCover({ assetId, size }: Props) {
+export function ScenarioCover({ assetId, size }: Props) {
   const { className, pixels, icon } = sizes[size];
 
   return (

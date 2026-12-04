@@ -7,6 +7,7 @@ import {
   getAssetLink,
 } from "#bridge/assets.ts";
 import { getDocumentName } from "#bridge/documents.ts";
+import { getScenarioTitle } from "#bridge/scenarios.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
@@ -44,8 +45,9 @@ export const findAssetUsage = Effect.gen(function* () {
   const [covers, documents, chats] = yield* runQuery(
     Effect.all([
       sql`
-        SELECT campaign_covers.asset_id, chats.title, chats.id AS campaign_id
-        FROM campaign_covers JOIN chats ON chats.id = campaign_covers.chat_id
+        SELECT scenarios.cover_id AS asset_id, scenarios.title, campaigns.chat_id AS campaign_id
+        FROM scenarios LEFT JOIN campaigns ON campaigns.scenario_id = scenarios.id
+        WHERE scenarios.cover_id IS NOT NULL
       `.pipe(decodeAssetTitles),
       sql`
         SELECT name, text, NULL AS campaign_id FROM documents WHERE text LIKE ${mayEmbedAsset}
@@ -73,7 +75,7 @@ export const findAssetUsage = Effect.gen(function* () {
   );
 
   const appearances: Appearance[] = [
-    ...covers.map(appearAs("covers")),
+    ...covers.map((cover) => appearAs("covers")({ ...cover, title: getScenarioTitle(cover) })),
     ...documents.flatMap((document) =>
       findEmbeddedAssetIds(document.text).map((assetId) => ({
         place: "documents" as const,
