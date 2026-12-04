@@ -1,23 +1,23 @@
-import type { ReplyUsage } from "#bridge/usage.ts";
+import type { ChatUsageRecord } from "#bridge/usage.ts";
 import { formatUsageTotal } from "#renderer/chats/chat-usage.ts";
 import { PanelRow } from "#renderer/side-panel/panel-card.tsx";
 import { formatCost, formatTokenCount } from "#renderer/usage/format-usage.ts";
 import { groupByKind, usageKinds } from "#renderer/usage/usage-kinds.ts";
 
 interface Props {
-  replies: readonly ReplyUsage[];
+  records: readonly ChatUsageRecord[];
 }
 
-export function ChatCostSummary({ replies }: Props) {
-  return formatUsageTotal(replies, "cost", formatCost);
+export function ChatCostSummary({ records }: Props) {
+  return formatUsageTotal(records, "cost", formatCost);
 }
 
-export function ChatUsageDetails({ replies }: Props) {
-  const groups = groupByKind(replies);
+export function ChatUsageDetails({ records }: Props) {
+  const groups = groupByKind(records);
 
   return (
     <dl className="grid gap-2">
-      <PanelRow label="Cost">{formatUsageTotal(replies, "cost", formatCost)}</PanelRow>
+      <PanelRow label="Cost">{formatUsageTotal(records, "cost", formatCost)}</PanelRow>
       {groups.length > 1 && (
         <div className="grid gap-1.5 pb-1">
           {groups.map(({ kind, records }) => (
@@ -37,10 +37,10 @@ export function ChatUsageDetails({ replies }: Props) {
         </div>
       )}
       <PanelRow label="Input">
-        {formatUsageTotal(replies, "inputTokens", formatTokenCount)}
+        {formatUsageTotal(records, "inputTokens", formatTokenCount)}
       </PanelRow>
       <PanelRow label="Output">
-        {formatUsageTotal(replies, "outputTokens", formatTokenCount)}
+        {formatUsageTotal(records, "outputTokens", formatTokenCount)}
       </PanelRow>
     </dl>
   );

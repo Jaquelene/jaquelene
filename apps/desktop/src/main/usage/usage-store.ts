@@ -2,9 +2,9 @@ import { Context, Effect, Layer, Schema, Stream, Struct, SubscriptionRef } from 
 import { SqlClient, type SqlError } from "effect/sql";
 import type { ModelChoice } from "#bridge/providers.ts";
 import {
+  ChatUsageRecord,
   FailureReason,
   ModelUsage,
-  ReplyUsage,
   type UsageFilter,
   UsageKind,
   type UsageOutcome,
@@ -62,7 +62,7 @@ export class UsageStore extends Context.Service<
   {
     readonly save: (record: UsageRecord) => Effect.Effect<void, SqlError.SqlError>;
     readonly watch: (filter: UsageFilter) => Stream.Stream<UsageSummary | null>;
-    readonly watchChat: (chatId: string) => Stream.Stream<ReadonlyArray<ReplyUsage> | null>;
+    readonly watchChat: (chatId: string) => Stream.Stream<ReadonlyArray<ChatUsageRecord> | null>;
     readonly lastReplyAt: (chatId: string) => Effect.Effect<number | null>;
   }
 >()("@jaquelene/desktop/UsageStore") {
@@ -149,13 +149,13 @@ export class UsageStore extends Context.Service<
           ORDER BY count DESC
         `.pipe(decodeFailures);
 
-      const decodeReplies = decodeRows(ReplyUsage);
-      const findReplies = (chatId: string) =>
+      const decodeChatRecords = decodeRows(ChatUsageRecord);
+      const findChatRecords = (chatId: string) =>
         sql`
           SELECT message_id, kind, outcome, input_tokens, output_tokens, cost
           FROM usage
           WHERE chat_id = ${chatId} AND outcome IN ('complete', 'stopped')
-        `.pipe(decodeReplies);
+        `.pipe(decodeChatRecords);
 
       const summarize = Effect.fnUntraced(function* ({ range, source }: UsageFilter) {
         const [first] = yield* findFirstUse(source);
@@ -191,7 +191,7 @@ export class UsageStore extends Context.Service<
             waitWhileBusy,
           ),
         watch: (filter) => reloadAfterSaves(summarize(filter)),
-        watchChat: (chatId) => reloadAfterSaves(findReplies(chatId)),
+        watchChat: (chatId) => reloadAfterSaves(findChatRecords(chatId)),
         lastReplyAt: (chatId) =>
           sql`
             SELECT MAX(created_at) AS created_at FROM usage

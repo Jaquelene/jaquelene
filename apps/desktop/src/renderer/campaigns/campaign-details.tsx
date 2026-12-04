@@ -43,8 +43,8 @@ export function CampaignDetails({
   statistics,
   contextLimit,
 }: Props) {
-  const replies = useStore(usage) ?? [];
-  const context = { tokens: getContextTokens(messages, replies), limit: contextLimit };
+  const usageRecords = useStore(usage) ?? [];
+  const context = { tokens: getContextTokens(messages, usageRecords), limit: contextLimit };
   const [liveCompactions] = useState(() =>
     createLiveValue((backend) => backend.WatchCompactions({ chatId: campaignId })),
   );
@@ -67,9 +67,9 @@ export function CampaignDetails({
         {
           id: "usage",
           label: "Cost",
-          summary: <ChatCostSummary replies={replies} />,
+          summary: <ChatCostSummary records={usageRecords} />,
           title: "Usage",
-          content: <ChatUsageDetails replies={replies} />,
+          content: <ChatUsageDetails records={usageRecords} />,
         },
         {
           id: "statistics",
