@@ -44,15 +44,15 @@ export class CompactionStore extends Context.Service<
           LIMIT 1
         `.pipe(decodeLatest);
 
-      const decodeRecords = decodeRows(CompactionRecord);
-      const findAll = (chatId: string) =>
+      const decodeCompactions = decodeRows(CompactionRecord);
+      const findCompactions = (chatId: string) =>
         sql`
           SELECT compactions.*
           FROM compactions
           JOIN messages ON messages.id = compactions.through_id
           WHERE messages.chat_id = ${chatId}
           ORDER BY compactions.created_at DESC
-        `.pipe(decodeRecords);
+        `.pipe(decodeCompactions);
 
       return CompactionStore.of({
         latest: (chatId) =>
@@ -62,7 +62,7 @@ export class CompactionStore extends Context.Service<
           ),
         changes: (chatId) =>
           SubscriptionRef.changes(changeCount).pipe(
-            Stream.mapEffect(() => runQuery(findAll(chatId))),
+            Stream.mapEffect(() => runQuery(findCompactions(chatId))),
           ),
         save: (record) => write(sql`INSERT OR REPLACE INTO compactions ${sql.insert(record)}`),
         rewrite: (throughId, summary) =>
