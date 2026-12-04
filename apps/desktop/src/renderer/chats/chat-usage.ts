@@ -1,5 +1,5 @@
 import type { ChatMessage } from "#bridge/chats.ts";
-import type { ReplyUsage } from "#bridge/usage.ts";
+import type { ChatUsageRecord } from "#bridge/usage.ts";
 import { loadLiveValue } from "#renderer/backend/live-value.ts";
 import { sumKnown } from "#renderer/usage/sum.ts";
 
@@ -9,9 +9,12 @@ export function loadChatUsage(chatId: string) {
   return loadLiveValue((backend) => backend.WatchChatUsage({ chatId }));
 }
 
-export function getContextTokens(messages: readonly ChatMessage[], replies: readonly ReplyUsage[]) {
+export function getContextTokens(
+  messages: readonly ChatMessage[],
+  records: readonly ChatUsageRecord[],
+) {
   const tokens = new Map(
-    replies
+    records
       .filter(({ kind }) => kind === "reply")
       .map(({ messageId, inputTokens, outputTokens }) => [
         messageId,
@@ -22,12 +25,12 @@ export function getContextTokens(messages: readonly ChatMessage[], replies: read
 }
 
 export function formatUsageTotal(
-  replies: readonly ReplyUsage[],
+  records: readonly ChatUsageRecord[],
   measure: "cost" | "inputTokens" | "outputTokens",
   format: (total: number | null) => string,
 ) {
-  if (replies.length === 0) return "–";
-  const values = replies.map((reply) => reply[measure]);
+  if (records.length === 0) return "–";
+  const values = records.map((record) => record[measure]);
   const total = sumKnown(values);
   const isPartial = total !== null && values.includes(null);
   return isPartial ? `${format(total)}+` : format(total);
