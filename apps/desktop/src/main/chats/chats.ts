@@ -233,9 +233,13 @@ export class Chats extends Context.Service<
 
       const shownKnowledge = Effect.fnUntraced(function* (
         { id: chatId, kind }: Chat,
-        history: ReadonlyArray<ChatMessage>,
+        messages: ReadonlyArray<ChatMessage>,
+        before = messages.length,
       ) {
-        const shown = yield* compactor.shown(kind, chatId, history);
+        const earlier = new Set(messages.slice(0, before));
+        const shown = (yield* compactor.shown(kind, chatId, messages)).filter((message) =>
+          earlier.has(message),
+        );
         const pending = yield* store.pendingKnowledge(chatId);
         return [...shown.flatMap(({ knowledge }) => knowledge), ...pending];
       });
@@ -494,7 +498,7 @@ export class Chats extends Context.Service<
             edited?.role === "user"
               ? yield* snapshotMentions(
                   text,
-                  yield* shownKnowledge(chat, messages.slice(0, index)),
+                  yield* shownKnowledge(chat, messages, index),
                   edited.knowledge.map(({ documentId }) => documentId),
                 )
               : [];
