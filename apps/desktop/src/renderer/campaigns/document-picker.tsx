@@ -13,7 +13,7 @@ import {
 } from "#bridge/documents.ts";
 import { DocumentOptions } from "#renderer/campaigns/document-options.tsx";
 import { openDocumentDialog } from "#renderer/documents/document-dialog-state.ts";
-import { createDraftDocument, librarySource } from "#renderer/documents/documents.ts";
+import { createDraftDocument } from "#renderer/documents/documents.ts";
 
 interface Props {
   label: string;
@@ -55,7 +55,7 @@ export function DocumentPicker({
             variant="ghost"
             className="max-w-60 min-w-0"
             aria-label={`Edit ${selectedName}`}
-            onClick={() => void openDocumentDialog(librarySource, selected.id, finalFocus)}
+            onClick={() => void openDocumentDialog(selected.id, finalFocus)}
           >
             <span className="truncate">{selectedName}</span>
           </Button>
@@ -67,9 +67,7 @@ export function DocumentPicker({
         <Item.Control key="empty">
           <Button
             ref={mainControl}
-            onClick={() =>
-              void openDocumentDialog(librarySource, createDraftDocument(onSelect), finalFocus)
-            }
+            onClick={() => void openDocumentDialog(createDraftDocument(onSelect), finalFocus)}
           >
             New
           </Button>

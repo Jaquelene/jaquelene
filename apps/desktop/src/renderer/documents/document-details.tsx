@@ -1,9 +1,8 @@
 import { createDocumentLinkReplacer } from "#bridge/documents.ts";
-import { useLinkableSummaries } from "#renderer/documents/document-source.ts";
-import type { OpenDocument } from "#renderer/documents/documents.ts";
+import { documents, type OpenDocument } from "#renderer/documents/documents.ts";
 import { formatTokens } from "#renderer/format-tokens.ts";
 import { PanelCard, PanelRow } from "#renderer/side-panel/panel-card.tsx";
-import { useSettledStore } from "#renderer/store.ts";
+import { useSettledStore, useStore } from "#renderer/store.ts";
 
 const settleMs = 400;
 const charactersPerToken = 4;
@@ -17,9 +16,7 @@ function formatEstimate(characterCount: number) {
 
 export function DocumentDetails({ openDocument }: { openDocument: OpenDocument }) {
   const { text } = useSettledStore(openDocument, settleMs);
-  const namedText = createDocumentLinkReplacer(useLinkableSummaries(openDocument.source))(
-    text,
-  ).trim();
+  const namedText = createDocumentLinkReplacer(useStore(documents) ?? [])(text).trim();
   const wordCount = namedText.match(word)?.length ?? 0;
 
   return (
