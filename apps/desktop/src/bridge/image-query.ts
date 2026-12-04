@@ -157,7 +157,7 @@ export function queryImages(images: readonly Asset[], usage: UsageByAsset, query
 
 export class ImageQueryRpcs extends RpcGroup.make(
   Rpc.make("WatchImagePage", {
-    payload: { query: ImageQuery, limit: Schema.Number },
+    payload: { query: ImageQuery, limit: Schema.Number, reveal: Schema.NullOr(Schema.String) },
     success: ImagePage,
     stream: true,
   }),

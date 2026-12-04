@@ -12,10 +12,17 @@ export function createImageQueries<E, R>(
   }
 
   return {
-    watch: (query: ImageQuery, limit: number): Stream.Stream<ImagePage, E, R> =>
+    watch: (
+      query: ImageQuery,
+      limit: number,
+      reveal: string | null,
+    ): Stream.Stream<ImagePage, E, R> =>
       changes.pipe(
         Stream.mapEffect((images) => match(images, query)),
-        Stream.map((matched) => ({ images: matched.slice(0, limit), total: matched.length })),
+        Stream.map((matched) => {
+          const revealAt = matched.findIndex(({ id }) => id === reveal);
+          return { images: matched.slice(0, Math.max(limit, revealAt + 1)), total: matched.length };
+        }),
       ),
     resolve: (query: ImageQuery, except: readonly string[]): Effect.Effect<NamedAsset[], E, R> => {
       const excluded = new Set(except);
