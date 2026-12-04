@@ -56,10 +56,9 @@ function ImageActions({
 
 const noFilters: readonly ImageFilterId[] = [];
 
-function emptyLabel(total: number, query: string, used: readonly ImageFilterId[]) {
+function emptyLabel(total: number, query: string) {
   if (total === 0) return "No images yet";
-  if (query) return "No images match that search";
-  return used.length > 0 ? "No images match these filters" : "No images yet";
+  return query ? "No images match that search" : "No images match these filters";
 }
 
 function countImages(count: number) {
@@ -174,7 +173,7 @@ export function ImagesPage() {
       ) : (
         !isLoading && (
           <p className="grid flex-1 place-content-center text-muted">
-            {emptyLabel(images.length, query, used)}
+            {emptyLabel(images.length, query)}
           </p>
         )
       )}

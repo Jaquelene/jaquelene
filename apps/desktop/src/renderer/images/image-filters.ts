@@ -57,7 +57,7 @@ export function filterImages(
   usage: Readonly<Record<string, AssetUsage>>,
   ids: readonly ImageFilterId[],
 ) {
-  if (ids.length === 0) return [...images];
+  if (ids.length === 0) return images;
   const active = imageFilters.filter(({ id }) => ids.includes(id));
   return images.filter(({ id }) => active.some(({ matches }) => matches(usageOf(usage, id))));
 }

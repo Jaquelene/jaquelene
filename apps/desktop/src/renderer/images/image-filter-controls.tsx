@@ -10,23 +10,43 @@ import type { Asset, AssetUsage } from "#bridge/assets.ts";
 import { filterImages, type ImageFilterId, imageFilters } from "#renderer/images/image-filters.ts";
 import { formatCount } from "#renderer/usage/format-usage.ts";
 
-function useSetFilters() {
-  const navigate = useNavigate({ from: "/images" });
-  return (used: readonly ImageFilterId[]) =>
-    void navigate({ search: used.length === 0 ? {} : { used: [...used] } });
-}
+type UsageByAsset = Readonly<Record<string, AssetUsage>>;
 
-interface Props {
+interface OptionsProps {
   images: readonly Asset[];
-  usage: Readonly<Record<string, AssetUsage>> | undefined;
+  usage: UsageByAsset | undefined;
   active: readonly ImageFilterId[];
+  onToggle: (id: ImageFilterId, checked: boolean) => void;
 }
 
-export function ImageFilterControls({ images, usage, active }: Props) {
-  const setFilters = useSetFilters();
+function FilterOptions({ images, usage, active, onToggle }: OptionsProps) {
+  return imageFilters.map(({ id, label, icon }) => (
+    <Menu.CheckboxItem
+      key={id}
+      checked={active.includes(id)}
+      onCheckedChange={(checked) => onToggle(id, checked)}
+    >
+      <HugeiconsIcon icon={icon} />
+      {label}
+      <span className="ml-auto flex items-center gap-2.5 pl-4 text-muted tabular-nums">
+        {usage && formatCount(filterImages(images, usage, [id]).length)}
+        <span className="grid size-4 place-items-center">
+          <Menu.CheckboxItemIndicator>
+            <HugeiconsIcon icon={Tick02Icon} className="text-foreground" />
+          </Menu.CheckboxItemIndicator>
+        </span>
+      </span>
+    </Menu.CheckboxItem>
+  ));
+}
+
+export function ImageFilterControls(props: Omit<OptionsProps, "onToggle">) {
+  const { active } = props;
+  const navigate = useNavigate({ from: "/images" });
 
   function toggle(id: ImageFilterId, checked: boolean) {
-    setFilters(checked ? [...active, id] : active.filter((held) => held !== id));
+    const used = checked ? [...active, id] : active.filter((held) => held !== id);
+    void navigate({ search: used.length === 0 ? {} : { used } });
   }
 
   return (
@@ -42,7 +62,7 @@ export function ImageFilterControls({ images, usage, active }: Props) {
           >
             <button
               type="button"
-              aria-label={`Remove ${label.toLowerCase()} filter`}
+              aria-label={`Remove ${label} filter`}
               className="interactive-quiet grid size-5 place-items-center rounded-sm"
               onClick={() => toggle(id, false)}
             >
@@ -56,24 +76,7 @@ export function ImageFilterControls({ images, usage, active }: Props) {
           Filter
         </Menu.Trigger>
         <Menu.Content align="end">
-          {imageFilters.map(({ id, label, icon }) => (
-            <Menu.CheckboxItem
-              key={id}
-              checked={active.includes(id)}
-              onCheckedChange={(checked) => toggle(id, checked)}
-            >
-              <HugeiconsIcon icon={icon} />
-              {label}
-              <span className="ml-auto flex items-center gap-2.5 pl-4 text-muted tabular-nums">
-                {usage && formatCount(filterImages(images, usage, [id]).length)}
-                <span className="grid size-4 place-items-center">
-                  <Menu.CheckboxItemIndicator>
-                    <HugeiconsIcon icon={Tick02Icon} className="text-foreground" />
-                  </Menu.CheckboxItemIndicator>
-                </span>
-              </span>
-            </Menu.CheckboxItem>
-          ))}
+          <FilterOptions {...props} onToggle={toggle} />
         </Menu.Content>
       </Menu.Root>
     </>
