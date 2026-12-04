@@ -8,23 +8,25 @@ import { Item } from "@jaquelene/ui/item";
 import { type SubmitEvent, useState } from "react";
 import type { ChatKind } from "#bridge/chats.ts";
 import { defaultInstructions } from "#bridge/compaction.ts";
-import {
-  chatKindLabels,
-  compactionInstructions,
-  setInstructions,
-} from "#renderer/compaction/compaction-settings.ts";
+import { compactionSettings } from "#renderer/compaction/compaction-settings.ts";
 import { useStore } from "#renderer/store.ts";
+
+function setInstructions(kind: ChatKind, text: string | null) {
+  const custom = text?.trim();
+  compactionSettings[kind].instructions.set(
+    custom && custom !== defaultInstructions[kind] ? custom : null,
+  );
+}
 
 export function InstructionsItem({ kind }: { kind: ChatKind }) {
   const [open, setOpen] = useState(false);
-  const custom = useStore(compactionInstructions)[kind];
-  const label = chatKindLabels[kind];
+  const custom = useStore(compactionSettings[kind].instructions);
 
   return (
     <Item.Root>
       <Item.Content>
         <Item.Label nativeLabel={false} render={<div />}>
-          {label}
+          Summary instructions
         </Item.Label>
         <Item.Description>{custom === null ? "Default" : "Customized"}</Item.Description>
       </Item.Content>
@@ -33,7 +35,7 @@ export function InstructionsItem({ kind }: { kind: ChatKind }) {
       </Item.Control>
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Content className="w-160">
-          <Dialog.Title>{`${label} summary instructions`}</Dialog.Title>
+          <Dialog.Title>Summary instructions</Dialog.Title>
           <InstructionsForm
             kind={kind}
             initial={custom ?? defaultInstructions[kind]}
