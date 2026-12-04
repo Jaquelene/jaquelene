@@ -12,6 +12,7 @@ export function createSettingsFields<Settings extends object>(
   return <Key extends keyof Settings>(key: Key): Store<Settings[Key]> => ({
     get: () => current()[key],
     subscribe: saved.subscribe,
+    failure: saved.failure,
     set: (value) =>
       void save({ ...current(), [key]: value }).catch(() => toasts.add({ title: failure })),
   });
