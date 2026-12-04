@@ -142,6 +142,7 @@ export class Chats extends Context.Service<
     readonly activity: Stream.Stream<ChatActivity>;
     readonly refresh: Effect.Effect<void>;
     readonly watch: (chatId: string) => Stream.Stream<ChatEvent, ChatNotFound>;
+    readonly loadOlder: (chatId: string, beforeId: string) => Effect.Effect<void, ChatNotFound>;
     readonly send: (
       chatId: string,
       message: NewMessage,
@@ -258,28 +259,42 @@ export class Chats extends Context.Service<
         return { kind, chatId, choice, brief, history: yield* store.messages(chatId) };
       });
 
+      const publish = (chatId: string, event: ChatEvent) =>
+        PubSub.publish(events, { chatId, event });
+
+      const withLiveReply = (chatId: string, messages: ReadonlyArray<ChatMessage>) => {
+        const reply = replies.get(chatId);
+        return reply
+          ? messages.map((message) => (message.id === reply.id ? reply : message))
+          : messages;
+      };
+
       const openChat = Effect.fnUntraced(function* (chatId: string) {
         const chat = yield* findChat(chatId);
-        const reply = replies.get(chatId);
-        const stored = yield* store.messages(chatId);
-        const messages = stored.map((message) => (message.id === reply?.id ? reply : message));
-        const pendingKnowledge = yield* store.pendingKnowledge(chatId);
-        const event: ChatEvent = { _tag: "Opened", chat, messages, pendingKnowledge };
+        const { messages, hasOlder } = yield* store.page(chatId, null);
+        const event: ChatEvent = {
+          _tag: "Opened",
+          chat,
+          messages: withLiveReply(chatId, messages),
+          hasOlder,
+        };
         return event;
       });
 
-      const reopenChat = (chatId: string) =>
-        Effect.flatMap(openChat(chatId), (event) => PubSub.publish(events, { chatId, event }));
+      const changeThread = Effect.fnUntraced(function* (chatId: string, afterId: string | null) {
+        const chat = yield* findChat(chatId);
+        const messages = withLiveReply(chatId, yield* store.messagesAfter(chatId, afterId));
+        yield* publish(chatId, { _tag: "ThreadChanged", chat, afterId, messages });
+      });
 
       const changeReply = (chatId: string, change: (reply: ChatMessage) => ChatMessage) =>
         Effect.suspend(() => {
           const reply = replies.get(chatId);
           if (!reply) return Effect.void;
           const message = change(reply);
-          const event: ChatEvent = { _tag: "MessageChanged", message };
           return Effect.andThen(
             replies.set(chatId, message),
-            PubSub.publish(events, { chatId, event }),
+            publish(chatId, { _tag: "MessageChanged", message }),
           );
         });
 
@@ -482,14 +497,19 @@ export class Chats extends Context.Service<
               );
             }),
           ),
+        loadOlder: Effect.fnUntraced(function* (chatId, beforeId) {
+          yield* findChat(chatId);
+          const page = yield* store.page(chatId, beforeId);
+          yield* publish(chatId, { _tag: "OlderMessagesLoaded", beforeId, ...page });
+        }),
         send: Effect.fnUntraced(function* (chatId, { text, imageIds, choice }) {
           const chat = yield* prepareChange(chatId);
           const reply = createReply();
           const shown = yield* shownKnowledge(chat, yield* store.messages(chatId));
           const prompt = createPrompt(text, imageIds ?? [], yield* snapshotMentions(text, shown));
-          yield* store.append(chatId, [prompt, reply], choice);
+          const afterId = yield* store.append(chatId, [prompt, reply], choice);
           yield* refreshChats;
-          yield* reopenChat(chatId);
+          yield* changeThread(chatId, afterId);
           yield* startReply(chat, reply, choice);
           yield* publishActivity(chatId, "send");
         }, runExclusively),
@@ -510,27 +530,28 @@ export class Chats extends Context.Service<
               : { knowledge: [], reusedKnowledge: [] };
           yield* store.editMessage(chatId, messageId, text, added);
           yield* compactor.forgetCovering(chatId, messageId);
-          yield* reopenChat(chatId);
+          const message = yield* store.message(chatId, messageId);
+          if (message) yield* publish(chatId, { _tag: "MessageChanged", message });
           yield* publishActivity(chatId, "edit");
         }, runExclusively),
         deleteMessages: Effect.fnUntraced(function* (chatId, firstId, lastId) {
           yield* prepareChange(chatId);
-          yield* store.deleteMessages(chatId, firstId, lastId);
-          yield* reopenChat(chatId);
+          const afterId = yield* store.deleteMessages(chatId, firstId, lastId);
+          yield* changeThread(chatId, afterId);
           yield* publishActivity(chatId, "delete");
         }, runExclusively),
         regenerate: Effect.fnUntraced(function* (chatId, choice) {
           const chat = yield* prepareChange(chatId);
-          const reply = yield* store.addReply(chatId, createReply(), choice);
+          const { afterId, reply } = yield* store.addReply(chatId, createReply(), choice);
           yield* refreshChats;
-          yield* reopenChat(chatId);
+          yield* changeThread(chatId, afterId);
           yield* startReply(chat, reply, choice);
           yield* publishActivity(chatId, "regenerate");
         }, runExclusively),
         selectVersion: Effect.fnUntraced(function* (chatId, messageId) {
           yield* prepareChange(chatId);
-          yield* store.selectVersion(chatId, messageId);
-          yield* reopenChat(chatId);
+          const afterId = yield* store.selectVersion(chatId, messageId);
+          yield* changeThread(chatId, afterId);
           yield* publishActivity(chatId, "selectVersion");
         }, runExclusively),
         offerCompaction: (chatId, choice) =>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ChatMessage, KnowledgeSnapshot } from "#bridge/chats.ts";
+import type { ChatMessage } from "#bridge/chats.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 import {
   CampaignCoverDetails,
@@ -13,14 +13,11 @@ import {
   CampaignNarratorDetails,
   CampaignNarratorSummary,
 } from "#renderer/campaigns/campaign-narrator-panel.tsx";
+import type { LiveChatKnowledge } from "#renderer/chats/chat-knowledge.ts";
 import { ChatCostSummary, ChatUsageDetails } from "#renderer/chats/chat-usage-panel.tsx";
 import { type ChatUsage, getContextTokens } from "#renderer/chats/chat-usage.ts";
 import { ContextDetails, ContextSummary } from "#renderer/chats/context-panel.tsx";
-import {
-  CompactionsDetails,
-  CompactionsSummary,
-  useThreadCompactions,
-} from "#renderer/compaction/compactions-panel.tsx";
+import { CompactionsDetails, CompactionsSummary } from "#renderer/compaction/compactions-panel.tsx";
 import { PanelStack } from "#renderer/side-panel/panel-stack.tsx";
 import type { LiveChatStatistics } from "#renderer/statistics/chat-statistics.ts";
 import { StatisticsDetails, TimePlayedSummary } from "#renderer/statistics/statistics-panel.tsx";
@@ -28,8 +25,8 @@ import { useStore } from "#renderer/store.ts";
 
 interface Props {
   campaignId: string;
-  pendingKnowledge: readonly KnowledgeSnapshot[];
   messages: readonly ChatMessage[];
+  knowledge: LiveChatKnowledge;
   usage: ChatUsage;
   statistics: LiveChatStatistics;
   contextLimit: number | undefined;
@@ -37,8 +34,8 @@ interface Props {
 
 export function CampaignDetails({
   campaignId,
-  pendingKnowledge,
   messages,
+  knowledge,
   usage,
   statistics,
   contextLimit,
@@ -48,7 +45,8 @@ export function CampaignDetails({
   const [liveCompactions] = useState(() =>
     createLiveValue((backend) => backend.WatchCompactions({ chatId: campaignId })),
   );
-  const compactions = useThreadCompactions(liveCompactions, messages);
+  const compactions = useStore(liveCompactions) ?? [];
+  const sharedKnowledge = useStore(knowledge);
   const [narratorId] = useState(() =>
     createLiveValue((backend) => backend.WatchCampaignNarrator({ chatId: campaignId })),
   );
@@ -96,13 +94,9 @@ export function CampaignDetails({
         {
           id: "knowledge",
           label: "Knowledge",
-          summary: (
-            <CampaignKnowledgeSummary messages={messages} pendingKnowledge={pendingKnowledge} />
-          ),
+          summary: <CampaignKnowledgeSummary knowledge={sharedKnowledge} />,
           title: "Knowledge",
-          content: (
-            <CampaignKnowledgeDetails messages={messages} pendingKnowledge={pendingKnowledge} />
-          ),
+          content: <CampaignKnowledgeDetails knowledge={sharedKnowledge} />,
         },
         {
           id: "compactions",

@@ -28,9 +28,10 @@ interface Props {
   messages: readonly ChatMessage[];
   isReplying: boolean;
   renderMessage: (message: ChatMessage) => ReactNode;
+  onReachStart?: () => void;
 }
 
-export function Transcript({ messages, isReplying, renderMessage }: Props) {
+export function Transcript({ messages, isReplying, renderMessage, onReachStart }: Props) {
   const viewport = use(ChatViewportContext);
   const lastId = messages.at(-1)?.id;
   const lastPromptId = messages.findLast(({ role }) => role === "user")?.id;
@@ -51,6 +52,13 @@ export function Transcript({ messages, isReplying, renderMessage }: Props) {
   useEffect(() => {
     if (lastPromptId) virtualizer.scrollToEnd();
   }, [virtualizer, lastPromptId]);
+
+  const reachesStart =
+    virtualizer.scrollDirection === "backward" && virtualizer.getVirtualItems()[0]?.index === 0;
+
+  useEffect(() => {
+    if (reachesStart) onReachStart?.();
+  }, [reachesStart, onReachStart]);
 
   const hold = useCallback(() => {
     if (!isReplying) setHeldAtId(lastId);

@@ -3,11 +3,9 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { toasts } from "@jaquelene/ui/toast";
 import { useState } from "react";
-import type { ChatMessage } from "#bridge/chats.ts";
 import type { CompactionRecord, CompactionTrigger } from "#bridge/compaction.ts";
 import type { ChatUsageRecord } from "#bridge/usage.ts";
 import { callBackend } from "#renderer/backend/client.ts";
-import type { LiveValue } from "#renderer/backend/live-value.ts";
 import { formatUsageTotal } from "#renderer/chats/chat-usage.ts";
 import { formatMoment, useToday } from "#renderer/format-time.ts";
 import { formatTokens } from "#renderer/format-tokens.ts";
@@ -16,22 +14,10 @@ import { PanelRow } from "#renderer/side-panel/panel-card.tsx";
 import { useStore } from "#renderer/store.ts";
 import { formatCost, formatCount } from "#renderer/usage/format-usage.ts";
 
-export type LiveCompactions = LiveValue<readonly CompactionRecord[]>;
-
 const triggerLabels: Record<CompactionTrigger, string> = {
   auto: "Automatic",
   manual: "Manual",
 };
-
-export function useThreadCompactions(
-  compactions: LiveCompactions,
-  messages: readonly ChatMessage[],
-) {
-  const byThroughId = new Map(
-    (useStore(compactions) ?? []).map((compaction) => [compaction.throughId, compaction]),
-  );
-  return messages.flatMap(({ id }) => byThroughId.get(id) ?? []).reverse();
-}
 
 function useModelName({ provider, model }: CompactionRecord) {
   const list = useStore(providers) ?? [];

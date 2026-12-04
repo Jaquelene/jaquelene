@@ -63,15 +63,29 @@ export const ChatMessage = Schema.Struct({
 });
 export type ChatMessage = typeof ChatMessage.Type;
 
+export const MessagePage = Schema.Struct({
+  messages: Schema.Array(ChatMessage),
+  hasOlder: Schema.Boolean,
+});
+export type MessagePage = typeof MessagePage.Type;
+
 export const ChatEvent = Schema.Union([
-  Schema.TaggedStruct("Opened", {
+  Schema.TaggedStruct("Opened", { chat: Chat, ...MessagePage.fields }),
+  Schema.TaggedStruct("OlderMessagesLoaded", { beforeId: Schema.String, ...MessagePage.fields }),
+  Schema.TaggedStruct("ThreadChanged", {
     chat: Chat,
+    afterId: Schema.NullOr(Schema.String),
     messages: Schema.Array(ChatMessage),
-    pendingKnowledge: Schema.Array(KnowledgeSnapshot),
   }),
   Schema.TaggedStruct("MessageChanged", { message: ChatMessage }),
 ]);
 export type ChatEvent = typeof ChatEvent.Type;
+
+export const ChatKnowledge = Schema.Struct({
+  shared: Schema.Array(KnowledgeSnapshot),
+  pending: Schema.Array(KnowledgeSnapshot),
+});
+export type ChatKnowledge = typeof ChatKnowledge.Type;
 
 export class ChatNotFound extends Schema.TaggedError<ChatNotFound>()("ChatNotFound", {}) {}
 
@@ -102,6 +116,11 @@ export class ChatRpcs extends RpcGroup.make(
     error: ChatNotFound,
     stream: true,
   }),
+  Rpc.make("LoadOlderMessages", {
+    payload: { ...ChatTarget, beforeId: Schema.String },
+    error: ChatNotFound,
+  }),
+  Rpc.make("WatchChatKnowledge", { payload: ChatTarget, success: ChatKnowledge, stream: true }),
   Rpc.make("SendMessage", {
     payload: { ...ChatTarget, ...NewMessage },
     error: ChangeError,

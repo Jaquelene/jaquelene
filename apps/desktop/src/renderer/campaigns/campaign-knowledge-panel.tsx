@@ -1,5 +1,5 @@
 import { Button } from "@jaquelene/ui/button";
-import type { ChatMessage, KnowledgeRole, KnowledgeSnapshot } from "#bridge/chats.ts";
+import type { ChatKnowledge, KnowledgeRole, KnowledgeSnapshot } from "#bridge/chats.ts";
 import { getDocumentName } from "#bridge/documents.ts";
 import { knowledgeDialog } from "#renderer/chats/knowledge-dialog.tsx";
 import { formatCount } from "#renderer/usage/format-usage.ts";
@@ -8,16 +8,11 @@ const roleLabels: Record<KnowledgeRole, string> = { world: "World", pc: "Your ch
 const mentionLabel = "Mentioned";
 
 interface Props {
-  messages: readonly ChatMessage[];
-  pendingKnowledge: readonly KnowledgeSnapshot[];
+  knowledge: ChatKnowledge | undefined;
 }
 
-function listShared(messages: readonly ChatMessage[]) {
-  return messages.flatMap(({ knowledge }) => knowledge);
-}
-
-export function CampaignKnowledgeSummary({ messages, pendingKnowledge }: Props) {
-  return formatCount(listShared(messages).length + pendingKnowledge.length);
+export function CampaignKnowledgeSummary({ knowledge }: Props) {
+  return knowledge && formatCount(knowledge.shared.length + knowledge.pending.length);
 }
 
 function KnowledgeList({
@@ -51,12 +46,11 @@ function KnowledgeList({
   );
 }
 
-export function CampaignKnowledgeDetails({ messages, pendingKnowledge }: Props) {
-  const shared = listShared(messages);
+export function CampaignKnowledgeDetails({ knowledge }: Props) {
   return (
     <>
-      <KnowledgeList label="Shared with your next message" knowledge={pendingKnowledge} />
-      <KnowledgeList label="Shared" knowledge={shared} />
+      <KnowledgeList label="Shared with your next message" knowledge={knowledge?.pending ?? []} />
+      <KnowledgeList label="Shared" knowledge={knowledge?.shared ?? []} />
       <p className="text-muted">Mention a document with @ to share it as it is now</p>
     </>
   );
