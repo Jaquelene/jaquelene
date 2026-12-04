@@ -1,5 +1,6 @@
 import { Menu } from "@base-ui/react/menu";
 import { cn } from "cn";
+import type { ReactNode } from "react";
 import type { WithClassName } from "#ui/class-name.ts";
 import { menuSurface, popupItem, positionerProps } from "#ui/popup.ts";
 
@@ -21,6 +22,46 @@ export function Content({ side, align = "start", className, ...props }: ContentP
 
 export function Item({ className, ...props }: WithClassName<Menu.Item.Props>) {
   return <Menu.Item {...props} className={cn(popupItem, className)} />;
+}
+
+const checkableItem = cn(popupItem, "data-checked:text-foreground");
+const checkIndicator = "invisible ml-auto pl-4 data-checked:visible";
+
+interface Checkable {
+  indicator: ReactNode;
+  children: ReactNode;
+}
+
+export function CheckboxItem({
+  indicator,
+  children,
+  ...props
+}: Omit<Menu.CheckboxItem.Props, "className" | "children"> & Checkable) {
+  return (
+    <Menu.CheckboxItem {...props} className={checkableItem}>
+      {children}
+      <Menu.CheckboxItemIndicator keepMounted className={checkIndicator}>
+        {indicator}
+      </Menu.CheckboxItemIndicator>
+    </Menu.CheckboxItem>
+  );
+}
+
+export const RadioGroup = Menu.RadioGroup;
+
+export function RadioItem({
+  indicator,
+  children,
+  ...props
+}: Omit<Menu.RadioItem.Props, "className" | "children"> & Checkable) {
+  return (
+    <Menu.RadioItem {...props} className={checkableItem}>
+      {children}
+      <Menu.RadioItemIndicator keepMounted className={checkIndicator}>
+        {indicator}
+      </Menu.RadioItemIndicator>
+    </Menu.RadioItem>
+  );
 }
 
 export const SubmenuRoot = Menu.SubmenuRoot;

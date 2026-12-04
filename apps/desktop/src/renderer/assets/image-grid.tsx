@@ -18,11 +18,10 @@ import { assetUrl, getImageName } from "#renderer/assets/assets.ts";
 import { type Box, findNeighbor, justify } from "#renderer/assets/justify.ts";
 import { findItemId } from "#renderer/items/selectable-row.tsx";
 import type { SelectOptions } from "#renderer/items/selection.ts";
-import { OptionsMenu } from "#renderer/options-menu.tsx";
 import { useElementWidth } from "#renderer/use-element-width.ts";
 
 const captionHeight = 28;
-const tileGap = 8;
+const tileGap = 12;
 const layout = { targetHeight: 130, maxHeight: 190, gap: tileGap, rowGap: tileGap + captionHeight };
 const only: SelectOptions = { extend: false, toggle: false };
 
@@ -186,7 +185,7 @@ function ImageTile({ tileRef, image, box, isSelected, onSelect, onOpen, menu }: 
         onDoubleClick={onOpen}
       >
         <span
-          className="relative block overflow-hidden rounded-md bg-fill outline-2 outline-offset-2 outline-transparent group-hover:outline-muted group-focus-visible/tile:outline-muted group-aria-pressed/tile:outline-accent"
+          className={`relative block overflow-hidden rounded-md bg-fill outline-2 outline-offset-2 ${isSelected ? "outline-accent" : "outline-transparent group-hover:outline-placeholder group-focus-visible/tile:outline-muted"}`}
           style={{ height: box.height }}
         >
           <img
@@ -213,17 +212,6 @@ function ImageTile({ tileRef, image, box, isSelected, onSelect, onOpen, menu }: 
           <span className="truncate">{name}</span>
         </span>
       </button>
-      {menu && (
-        <div className="absolute top-1.5 right-1.5 rounded-full bg-overlay opacity-0 shadow-sm transition-opacity parent-engaged:opacity-100">
-          <OptionsMenu
-            label={`Options for ${name}`}
-            align="end"
-            onOpenChange={(open) => open && selectIfUnselected()}
-          >
-            {menu}
-          </OptionsMenu>
-        </div>
-      )}
     </div>
   );
 
