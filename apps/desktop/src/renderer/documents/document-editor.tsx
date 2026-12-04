@@ -61,10 +61,9 @@ export function DocumentEditor({ openDocument, autoFocus, scrollId }: Props) {
 
   useEffect(
     () =>
-      showDocumentChanges(openDocument, (document) => {
-        openDocument.receive(document);
-        editor.current?.receive(document.text, document.name);
-      }),
+      showDocumentChanges(openDocument, (document) =>
+        editor.current?.receive(document.text, document.name),
+      ),
     [openDocument],
   );
 

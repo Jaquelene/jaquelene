@@ -3,7 +3,7 @@ import { linkOptions } from "@tanstack/react-router";
 import type { Document } from "#bridge/documents.ts";
 import { type AutosavedStore, createAutosavedStore } from "#renderer/autosave.ts";
 import { callBackend, readBackend } from "#renderer/backend/client.ts";
-import { createLiveValue } from "#renderer/backend/live-value.ts";
+import { createLiveValue, loadHoldMs } from "#renderer/backend/live-value.ts";
 import { useStoreSelection } from "#renderer/store.ts";
 import { forgetVisits } from "#renderer/visits.ts";
 
@@ -19,8 +19,8 @@ export function useDocumentSummary(id: string | undefined) {
   );
 }
 
-function getDocument(id: string, signal?: AbortSignal) {
-  return callBackend((backend) => backend.GetDocument({ id }), signal);
+function getDocument(id: string) {
+  return callBackend((backend) => backend.GetDocument({ id }));
 }
 
 function saveDocument(document: Document) {
@@ -36,32 +36,68 @@ interface ShownDocument {
   readonly show: (document: Document) => void;
 }
 
-const unsavedDocuments = new Set<OpenDocument>();
+const openDocuments = new Map<string, OpenDocument>();
+const holdCounts = new Map<OpenDocument, number>();
 const shownDocuments = new Set<ShownDocument>();
+
+function forgetIfIdle(openDocument: OpenDocument) {
+  if (holdCounts.has(openDocument) || openDocument.saveStatus.get() !== "saved") return;
+  const { id } = openDocument.get();
+  if (openDocuments.get(id) === openDocument) openDocuments.delete(id);
+}
+
+function hold(openDocument: OpenDocument) {
+  const { id } = openDocument.get();
+  if (!openDocuments.has(id)) openDocuments.set(id, openDocument);
+  holdCounts.set(openDocument, (holdCounts.get(openDocument) ?? 0) + 1);
+  return () => {
+    const count = (holdCounts.get(openDocument) ?? 1) - 1;
+    if (count > 0) holdCounts.set(openDocument, count);
+    else holdCounts.delete(openDocument);
+    forgetIfIdle(openDocument);
+  };
+}
 
 export function showDocumentChanges(
   openDocument: OpenDocument,
   show: (document: Document) => void,
 ) {
   const shown = { openDocument, show };
+  const release = hold(openDocument);
   shownDocuments.add(shown);
-  return () => void shownDocuments.delete(shown);
+  return () => {
+    shownDocuments.delete(shown);
+    release();
+  };
 }
 
-export function announceDocumentChange(document: Document) {
-  for (const { openDocument, show } of shownDocuments) {
-    if (openDocument.get().id === document.id) show(document);
+function receiveChange(openDocument: OpenDocument, document: Document) {
+  openDocument.receive(document);
+  for (const shown of shownDocuments) {
+    if (shown.openDocument === openDocument) shown.show(document);
   }
 }
 
-export async function refreshShownDocuments() {
+function findOpenDocuments(id?: string) {
+  const found = new Set(openDocuments.values());
+  for (const { openDocument } of shownDocuments) found.add(openDocument);
+  return Array.from(found).filter((openDocument) => !id || openDocument.get().id === id);
+}
+
+export function announceDocumentChange(document: Document) {
+  for (const openDocument of findOpenDocuments(document.id)) receiveChange(openDocument, document);
+}
+
+export async function refreshOpenDocuments() {
   await Promise.all(
-    Array.from(shownDocuments, async ({ openDocument, show }) => {
+    findOpenDocuments().map(async (openDocument) => {
       if (openDocument.saveStatus.get() !== "saved") return;
       const current = openDocument.get();
       const latest = await getDocument(current.id);
       if (!latest || openDocument.get() !== current) return;
-      if (latest.name !== current.name || latest.text !== current.text) show(latest);
+      if (latest.name !== current.name || latest.text !== current.text) {
+        receiveChange(openDocument, latest);
+      }
     }),
   );
 }
@@ -72,29 +108,25 @@ function createOpenDocument(
   persist?: () => Promise<void>,
 ) {
   const openDocument: OpenDocument = { ...createAutosavedStore(document, save), persist };
-  openDocument.saveStatus.subscribe(() => {
-    if (openDocument.saveStatus.get() === "saved") unsavedDocuments.delete(openDocument);
-    else unsavedDocuments.add(openDocument);
-  });
+  openDocument.saveStatus.subscribe(() => forgetIfIdle(openDocument));
   return openDocument;
 }
 
-function findUnsaved(id: string) {
-  for (const openDocument of unsavedDocuments) {
-    if (openDocument.get().id === id) return openDocument;
+export async function loadDocument(id: string) {
+  let openDocument = openDocuments.get(id);
+  if (!openDocument) {
+    const document = await getDocument(id);
+    if (!document) return null;
+    openDocument = openDocuments.get(id) ?? createOpenDocument(document);
   }
-}
-
-export async function loadDocument(id: string, signal?: AbortSignal) {
-  const unsaved = findUnsaved(id);
-  if (unsaved) return unsaved;
-
-  const document = await getDocument(id, signal);
-  return document && createOpenDocument(document);
+  setTimeout(hold(openDocument), loadHoldMs);
+  return openDocument;
 }
 
 export async function saveDocuments() {
-  const unsaved = Array.from(unsavedDocuments);
+  const unsaved = Array.from(openDocuments.values()).filter(
+    ({ saveStatus }) => saveStatus.get() !== "saved",
+  );
   await Promise.all(unsaved.map((document) => document.save()));
   if (unsaved.some(({ saveStatus }) => saveStatus.get() === "failed")) {
     throw new Error("Some documents couldn’t be saved");
@@ -119,7 +151,10 @@ export function createDraftDocument(onCreate?: (documentId: string) => void) {
 
   function create(document: Document) {
     created ??= callBackend((backend) => backend.CreateDocument(document)).then(
-      () => onCreate?.(id),
+      () => {
+        release();
+        onCreate?.(id);
+      },
       (error: unknown) => {
         created = undefined;
         throw error;
@@ -137,7 +172,7 @@ export function createDraftDocument(onCreate?: (documentId: string) => void) {
     },
     () => create(draft.get()),
   );
-  unsavedDocuments.add(draft);
+  const release = hold(draft);
   return id;
 }
 
@@ -152,9 +187,6 @@ export function moveDocuments(documentIds: readonly string[], folder: string | n
 
 export async function deleteDocuments(documentIds: string[]) {
   await callBackend((backend) => backend.DeleteDocuments({ documentIds }));
-  for (const documentId of documentIds) {
-    const unsaved = findUnsaved(documentId);
-    if (unsaved) unsavedDocuments.delete(unsaved);
-  }
+  for (const documentId of documentIds) openDocuments.delete(documentId);
   forgetVisits(documentIds);
 }
