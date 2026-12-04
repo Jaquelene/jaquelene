@@ -3,6 +3,7 @@ import { Effect } from "effect";
 export interface ChatMessage {
   readonly role: "user" | "assistant";
   readonly text: string;
+  readonly images?: ReadonlyArray<string>;
 }
 
 export interface ToolServer {

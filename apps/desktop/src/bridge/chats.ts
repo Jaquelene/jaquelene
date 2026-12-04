@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
-import { type Capability, ModelChoice, ProviderId } from "#bridge/providers.ts";
+import { type Capability, ModelChoice, ProviderId, providerIdsOf } from "#bridge/providers.ts";
 import { ReplyStep } from "#bridge/steps.ts";
 
 export const ChatKind = Schema.Literals(["campaign", "assistant"]);
@@ -16,7 +16,7 @@ interface ModelRule {
 }
 
 export const modelRules: Record<ChatKind, ModelRule> = {
-  campaign: { providers: ["openrouter"], need: null },
+  campaign: { providers: providerIdsOf("api"), need: null },
   assistant: { providers: ProviderId.literals, need: "tools" },
 };
 
@@ -47,6 +47,7 @@ export const ChatMessage = Schema.Struct({
   status: Schema.Literals(["streaming", "complete", "stopped", "failed"]),
   steps: Schema.Array(ReplyStep),
   text: Schema.String,
+  imageIds: Schema.Array(Schema.String),
   knowledge: Schema.Array(KnowledgeSnapshot),
   error: Schema.NullOr(Schema.String),
   createdAt: Schema.Number,
@@ -69,7 +70,11 @@ export class ChatNotFound extends Schema.TaggedError<ChatNotFound>()("ChatNotFou
 
 export class ChatBusy extends Schema.TaggedError<ChatBusy>()("ChatBusy", {}) {}
 
-export const NewMessage = { text: Schema.NonEmptyString, choice: ModelChoice };
+export const NewMessage = {
+  text: Schema.NonEmptyString,
+  imageIds: Schema.optionalKey(Schema.Array(Schema.String)),
+  choice: ModelChoice,
+};
 const ChatTarget = { chatId: Schema.String };
 export const ChangeError = Schema.Union([ChatNotFound, ChatBusy]);
 

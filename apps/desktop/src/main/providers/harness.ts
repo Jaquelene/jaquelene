@@ -100,9 +100,11 @@ function toConversation(messages: ReadonlyArray<RequestMessage>) {
     instructions: messages
       .flatMap((message) => (message.role === "system" ? [message.content] : []))
       .join("\n\n"),
-    messages: messages
-      .filter(isHarnessMessage)
-      .map(({ role, content }) => ({ role, text: content })),
+    messages: messages.filter(isHarnessMessage).map((message) => ({
+      role: message.role,
+      text: message.content,
+      images: message.role === "user" ? message.images : undefined,
+    })),
   };
 }
 

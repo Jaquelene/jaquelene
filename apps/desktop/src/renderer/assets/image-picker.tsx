@@ -51,7 +51,7 @@ function ImagePickerForm({ action, selectedId: initialId, onPick }: ImagePickReq
     imagePicker.close();
   }
 
-  const { dropProps, overlay } = useImageDrop(revealAdded);
+  const { dropProps, overlay } = useImageDrop(revealAdded, { pastesAnywhere: true });
 
   function submit(event: SubmitEvent) {
     event.preventDefault();

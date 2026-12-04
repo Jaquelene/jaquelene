@@ -30,6 +30,12 @@ export const findAssetUsage = Effect.gen(function* () {
         WHERE messages.steps LIKE ${`%"${imageStepTag}"%`}
           AND step.value ->> '$._tag' = ${imageStepTag}
           AND step.value ->> '$.assetId' IS NOT NULL
+        UNION
+        SELECT image.value, chats.title
+        FROM messages
+        JOIN chats ON chats.id = messages.chat_id
+        JOIN json_each(messages.image_ids) AS image
+        WHERE messages.image_ids <> '[]'
       `,
     ]),
   );

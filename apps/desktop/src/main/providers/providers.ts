@@ -1,4 +1,4 @@
-import { Effect, Layer, Record, Stream } from "effect";
+import { Effect, Layer, Stream } from "effect";
 import { type Provider, ProviderId } from "#bridge/providers.ts";
 import { ChatProviders } from "#main/providers/chat-provider.ts";
 import { makeClaudeProvider } from "#main/providers/claude/provider.ts";
@@ -10,14 +10,11 @@ import { UsageStore } from "#main/usage/usage-store.ts";
 export const layerChatProviders = Layer.effect(ChatProviders)(
   Effect.gen(function* () {
     const usageStore = yield* UsageStore;
-    const chatProviders = {
-      openrouter: yield* makeOpenRouterProvider,
-      codex: yield* makeCodexProvider,
-      claude: yield* makeClaudeProvider,
-    };
-    return ChatProviders.of(
-      Record.map(chatProviders, (chatProvider, id) => recordUsage(usageStore, id, chatProvider)),
-    );
+    return ChatProviders.of({
+      openrouter: recordUsage(usageStore, "openrouter", yield* makeOpenRouterProvider),
+      codex: recordUsage(usageStore, "codex", yield* makeCodexProvider),
+      claude: recordUsage(usageStore, "claude", yield* makeClaudeProvider),
+    });
   }),
 );
 
@@ -30,7 +27,6 @@ export function watchProviders(
       Stream.map(chatProviders[id].models, (models) => ({
         id,
         name: chatProviders[id].name,
-        kind: chatProviders[id].kind,
         models,
       })),
     ),

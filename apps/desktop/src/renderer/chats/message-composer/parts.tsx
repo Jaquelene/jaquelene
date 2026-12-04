@@ -1,10 +1,15 @@
 import ArrowUp02Icon from "@hugeicons-pro/core-stroke-rounded/ArrowUp02Icon";
+import ImageAdd02Icon from "@hugeicons-pro/core-stroke-rounded/ImageAdd02Icon";
 import StopIcon from "@hugeicons-pro/core-stroke-rounded/StopIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { enterShortcut, escapeShortcut } from "@jaquelene/ui/keyboard";
+import { toasts } from "@jaquelene/ui/toast";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { createContext, type ReactNode, type Ref, use, useState } from "react";
 import type { ModelChoice } from "#bridge/providers.ts";
+import { imagePicker } from "#renderer/assets/image-picker.tsx";
+import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
+import { AttachedImages } from "#renderer/chats/attached-images.tsx";
 import { useComposer } from "#renderer/chats/composer/context.ts";
 import { Composer } from "#renderer/chats/composer/index.ts";
 import { returnToDraft } from "#renderer/chats/drafts.ts";
@@ -13,8 +18,20 @@ import type { ModelSelection } from "#renderer/models/model-choice.ts";
 import { ModelPicker as Picker } from "#renderer/models/model-picker.tsx";
 import { type Store, useStore } from "#renderer/store.ts";
 
+const maxImages = 10;
+
+interface NewMessage {
+  text: string;
+  imageIds: readonly string[];
+  choice: ModelChoice;
+}
+
 interface MessageComposerContextValue {
   modelSelection: ModelSelection;
+  imageIds: readonly string[];
+  canAttachImages: boolean;
+  attachImages: (assetIds: readonly string[]) => void;
+  removeImage: (assetId: string) => void;
   canSend: boolean;
   stop: (() => void) | undefined;
   stopStatus: StopStatus;
@@ -35,7 +52,7 @@ interface RootProps {
   ref?: Ref<Composer.Handle>;
   draft: Store<string>;
   modelSelection: ModelSelection;
-  onSend?: (message: { text: string; choice: ModelChoice }) => Promise<unknown>;
+  onSend?: (message: NewMessage) => Promise<unknown>;
   onStop?: () => Promise<unknown>;
   children: ReactNode;
 }
@@ -45,20 +62,43 @@ export function Root({ ref, draft, modelSelection, onSend, onStop, children }: R
   const { status: stopStatus, stop } = useStop(onStop);
   const [sending, setSending] = useState(false);
   const [sendFailed, setSendFailed] = useState(false);
+  const [heldImageIds, setImageIds] = useState<readonly string[]>([]);
   const message = useStore(draft).trim();
   const canSend =
     message !== "" && selected !== undefined && onSend !== undefined && !sending && !onStop;
+  const canAttachImages =
+    onSend !== undefined && selected?.model.capabilities.includes("vision") === true;
+  const imageIds = canAttachImages ? heldImageIds : [];
   const stopReply = onStop && (() => void stop());
+
+  function addImages(assetIds: readonly string[]) {
+    setImageIds((current) => [...new Set([...current, ...assetIds])].slice(0, maxImages));
+  }
+
+  function attachImages(assetIds: readonly string[]) {
+    const fresh = assetIds.filter((id) => !imageIds.includes(id));
+    if (imageIds.length + fresh.length > maxImages) {
+      toasts.add({ title: `You can attach up to ${maxImages} images` });
+    }
+    addImages(assetIds);
+  }
+
+  function removeImage(assetId: string) {
+    setImageIds((current) => current.filter((id) => id !== assetId));
+  }
 
   async function send() {
     if (!canSend) return;
+    const sentImageIds = imageIds;
     draft.set("");
+    setImageIds([]);
     setSending(true);
     setSendFailed(false);
     try {
-      await onSend({ text: message, choice: selected.choice });
+      await onSend({ text: message, imageIds: sentImageIds, choice: selected.choice });
     } catch {
       returnToDraft(draft, message);
+      addImages(sentImageIds);
       setSendFailed(true);
     } finally {
       setSending(false);
@@ -67,12 +107,60 @@ export function Root({ ref, draft, modelSelection, onSend, onStop, children }: R
 
   return (
     <MessageComposerContext
-      value={{ modelSelection, canSend, stop: stopReply, stopStatus, sendFailed }}
+      value={{
+        modelSelection,
+        imageIds,
+        canAttachImages,
+        attachImages,
+        removeImage,
+        canSend,
+        stop: stopReply,
+        stopStatus,
+        sendFailed,
+      }}
     >
       <Composer.Root ref={ref} draft={draft} onSubmit={() => void send()} onEscape={stopReply}>
         {children}
       </Composer.Root>
     </MessageComposerContext>
+  );
+}
+
+export function Form({ children }: { children: ReactNode }) {
+  const { canAttachImages, attachImages } = useMessageComposer();
+  const { dropProps, overlay } = useImageDrop((added) => attachImages(added.map(({ id }) => id)));
+
+  return (
+    <Composer.Form {...(canAttachImages && dropProps)}>
+      {children}
+      {canAttachImages && overlay}
+    </Composer.Form>
+  );
+}
+
+export function Images() {
+  const { imageIds, removeImage } = useMessageComposer();
+  return <AttachedImages imageIds={imageIds} onRemove={removeImage} />;
+}
+
+export function AttachImages() {
+  const { canAttachImages, attachImages } = useMessageComposer();
+  if (!canAttachImages) return null;
+
+  return (
+    <TooltipButton
+      label="Attach images"
+      className="mr-auto"
+      onClick={() =>
+        imagePicker.openWithPayload({
+          title: "Attach an image",
+          action: "Attach",
+          onPick: ({ id }) => attachImages([id]),
+        })
+      }
+    >
+      <HugeiconsIcon icon={ImageAdd02Icon} />
+    </TooltipButton>
   );
 }
 

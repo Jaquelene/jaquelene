@@ -8,8 +8,10 @@ import { Cause, Effect, Exit, Stream } from "effect";
 import type { ProviderId } from "#bridge/providers.ts";
 import type { FailureReason } from "#bridge/usage.ts";
 import {
+  type ApiProvider,
   type ChatProvider,
   getReplyResult,
+  type HarnessProvider,
   type ReplyError,
   type ReplyEvent,
   type ReplyRequest,
@@ -69,6 +71,16 @@ function recordReplies<Request extends ReplyRequest, Event extends ReplyEvent>(
     });
 }
 
+export function recordUsage(
+  store: UsageStore["Service"],
+  provider: ProviderId,
+  chatProvider: ApiProvider,
+): ApiProvider;
+export function recordUsage(
+  store: UsageStore["Service"],
+  provider: ProviderId,
+  chatProvider: HarnessProvider,
+): HarnessProvider;
 export function recordUsage(
   store: UsageStore["Service"],
   provider: ProviderId,

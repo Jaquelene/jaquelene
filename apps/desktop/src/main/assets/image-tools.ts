@@ -1,17 +1,15 @@
 import type { ImageGenerationErrorReason } from "@jaquelene/image-generation";
-import { dataUrl, renditionMime } from "@jaquelene/imaging";
+import { renditionMime } from "@jaquelene/imaging";
 import { Effect, Option, Schema, Stream } from "effect";
 import { Prompt, Tool, Toolkit } from "effect/ai";
 import { toolInputs } from "#bridge/steps.ts";
 import { Assets } from "#main/assets/assets.ts";
+import { detailSize, seenSize, toImageUrl } from "#main/assets/model-images.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { ChatProviders } from "#main/providers/chat-provider.ts";
 import { recordImageUsage } from "#main/providers/record-usage.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
 import { UsageStore } from "#main/usage/usage-store.ts";
-
-const seenSize = 1024;
-const referenceSize = 2048;
 
 const cannotMakeImages =
   "This chat's model can't make images. Tell the user to choose a model that can.";
@@ -88,8 +86,7 @@ export const makeImageToolHandlers = Effect.gen(function* () {
 
         const referenceUrls = yield* Effect.forEach(
           references,
-          (assetId) =>
-            Effect.map(readImage(assetId, referenceSize), (data) => dataUrl(renditionMime, data)),
+          (assetId) => Effect.map(readImage(assetId, detailSize), toImageUrl),
           { concurrency: "unbounded" },
         );
         const target = { provider, model, chatId, messageId: head.lastMessageId };
