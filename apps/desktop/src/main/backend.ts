@@ -117,6 +117,7 @@ const layerHandlers = BackendRpcs.toLayer(
       SetCampaignNarrator: ({ chatId, narratorId }) =>
         campaignStore.setNarrator(chatId, narratorId),
       WatchScenarios: () => scenarioStore.changes,
+      GetScenario: ({ id }) => scenarioStore.get(id),
       SaveScenario: (scenario) => scenarioStore.save(scenario),
       DeleteScenarios: ({ scenarioIds }) => scenarioStore.delete(scenarioIds),
       PlayScenario: ({ scenarioId }) => campaigns.play(scenarioId),

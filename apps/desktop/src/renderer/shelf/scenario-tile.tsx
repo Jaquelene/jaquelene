@@ -23,8 +23,8 @@ export function ScenarioTile({ scenario, playCount, isStarting, onPlay }: Props)
 
   return (
     <div className="group/tile relative">
-      <Link {...link} className="grid gap-2 rounded-xl outline-offset-4">
-        <div className="relative aspect-video overflow-hidden rounded-xl">
+      <Link {...link} className="group/link grid gap-2 outline-none">
+        <div className="relative aspect-video overflow-hidden rounded-xl outline-2 outline-offset-2 outline-transparent group-hover/tile:outline-placeholder group-focus-visible/link:outline-muted">
           <ScenarioCover assetId={scenario.coverId} size="fill" />
         </div>
         <div className="grid min-w-0">

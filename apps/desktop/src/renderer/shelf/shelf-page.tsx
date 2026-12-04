@@ -1,7 +1,7 @@
 import Add01Icon from "@hugeicons-pro/core-stroke-rounded/Add01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { Button } from "@jaquelene/ui/button";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
-import { toasts } from "@jaquelene/ui/toast";
 import { useNavigate } from "@tanstack/react-router";
 import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
 import {
@@ -9,7 +9,7 @@ import {
   campaignScenarios,
   useScenarioOfCampaign,
 } from "#renderer/campaigns/campaigns.ts";
-import { createScenario, scenarioLink, scenarios } from "#renderer/scenarios/scenarios.ts";
+import { createDraftScenario, scenarioLink, scenarios } from "#renderer/scenarios/scenarios.ts";
 import { usePlayScenario } from "#renderer/scenarios/use-play-scenario.ts";
 import { ResumeBar } from "#renderer/shelf/resume-bar.tsx";
 import { ScenarioTile } from "#renderer/shelf/scenario-tile.tsx";
@@ -31,13 +31,6 @@ export function ShelfPage() {
   const list = useStore(scenarios) ?? [];
   const { isStarting, play } = usePlayScenario();
 
-  function openNew() {
-    createScenario().then(
-      (id) => navigate(scenarioLink(id)),
-      () => toasts.add({ title: "Couldn’t create the scenario" }),
-    );
-  }
-
   return (
     <ScrollArea
       className="h-full"
@@ -46,9 +39,18 @@ export function ShelfPage() {
     >
       {latest && <ResumeBar campaign={latest} scenario={scenarioOf(latest.id)} />}
       <section className="grid gap-4">
-        <header className="flex items-baseline justify-between gap-4">
-          <h2 className="font-semibold">Scenarios</h2>
-          <p className="text-muted">Play one to start a new campaign</p>
+        <header className="flex items-center justify-between gap-4">
+          <div className="grid gap-0.5">
+            <h2 className="font-semibold">Scenarios</h2>
+            <p className="text-muted">Play one to start a new campaign</p>
+          </div>
+          <Button
+            autoFocus={list.length === 0}
+            onClick={() => void navigate(scenarioLink(createDraftScenario()))}
+          >
+            <HugeiconsIcon icon={Add01Icon} />
+            New scenario
+          </Button>
         </header>
         <div className={`${shelfColumns} gap-y-6`}>
           {list.map((scenario) => (
@@ -60,15 +62,6 @@ export function ShelfPage() {
               onPlay={() => void play(scenario.id)}
             />
           ))}
-          <button
-            type="button"
-            autoFocus={list.length === 0}
-            className="interactive-quiet flex aspect-video items-center justify-center gap-1.5 rounded-xl border border-dashed border-edge [&_svg]:size-4"
-            onClick={openNew}
-          >
-            <HugeiconsIcon icon={Add01Icon} />
-            New scenario
-          </button>
         </div>
       </section>
     </ScrollArea>
