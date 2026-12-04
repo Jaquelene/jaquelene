@@ -36,7 +36,9 @@ export function WhatsNew({ notes: { from, to, features, fixes }, installed = fal
             <Collapsible.Root>
               <Collapsible.Summary className="-ml-1.5">
                 {fixes.length} {fixes.length === 1 ? "fix" : "fixes"}
-                <HugeiconsIcon icon={ArrowRight01Icon} />
+                <Collapsible.Indicator>
+                  <HugeiconsIcon icon={ArrowRight01Icon} />
+                </Collapsible.Indicator>
               </Collapsible.Summary>
               <Collapsible.Panel>
                 <div className="pt-2">
