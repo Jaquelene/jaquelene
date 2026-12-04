@@ -20,7 +20,10 @@ function formatSpend(cost: number | null, model: Model | undefined) {
   return model?.pricing._tag === "Subscription" ? "Included" : "Free";
 }
 
-function getCells({ requests, inputTokens, outputTokens, cost }: ModelUsage, model?: Model) {
+function getCells(
+  { requests, inputTokens, outputTokens, cost }: ModelUsage,
+  model: Model | undefined,
+) {
   return [
     formatCount(requests),
     formatTokenCount(inputTokens),
