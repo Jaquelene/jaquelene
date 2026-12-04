@@ -11,17 +11,14 @@ import {
 } from "#renderer/assistant/assistant-chats.ts";
 import { deleteAssistantChatsPrompt } from "#renderer/assistant/delete-assistant-chats-dialog.tsx";
 import { useOpenAssistantChatId } from "#renderer/assistant/use-open-assistant-chat-id.ts";
-import { replyingChatIds } from "#renderer/chats/chats.ts";
-import { formatAge } from "#renderer/format-time.ts";
+import { useChatAge } from "#renderer/chats/use-chat-age.ts";
 import { SelectableList } from "#renderer/items/selectable-list.tsx";
-import { minuteClock } from "#renderer/minute-clock.ts";
 import { useStore } from "#renderer/store.ts";
 
 export function AssistantSidebar() {
   const newChat = useRef<HTMLAnchorElement>(null);
   const list = useStore(assistantChats) ?? [];
-  const now = useStore(minuteClock);
-  const replying = useStore(replyingChatIds) ?? [];
+  const chatAge = useChatAge();
 
   return (
     <Nav.Root aria-label="Assistant">
@@ -32,11 +29,7 @@ export function AssistantSidebar() {
       </Nav.Item>
       <SelectableList
         label="Chats"
-        items={list.map(({ id, title, updatedAt }) => ({
-          id,
-          name: title,
-          ...(!replying.includes(id) && { detail: formatAge(now - updatedAt) }),
-        }))}
+        items={list.map((chat) => ({ id: chat.id, name: chat.title, detail: chatAge(chat) }))}
         openId={useOpenAssistantChatId()}
         getLink={assistantChatLink}
         focusWhenEmpty={newChat}

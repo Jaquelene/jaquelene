@@ -3,8 +3,9 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { assetUrl } from "#renderer/assets/assets.ts";
 
 const sizes = {
-  small: { className: "size-5 rounded [&_svg]:size-3", pixels: 20 },
-  large: { className: "size-20 rounded-3xl [&_svg]:size-8", pixels: 80 },
+  small: { className: "size-5 rounded", pixels: 20, icon: 12 },
+  large: { className: "size-20 rounded-3xl", pixels: 80, icon: 32 },
+  fill: { className: "absolute inset-0", pixels: 360, icon: 32 },
 };
 
 interface Props {
@@ -13,7 +14,7 @@ interface Props {
 }
 
 export function CampaignCover({ assetId, size }: Props) {
-  const { className, pixels } = sizes[size];
+  const { className, pixels, icon } = sizes[size];
 
   return (
     <div
@@ -27,7 +28,7 @@ export function CampaignCover({ assetId, size }: Props) {
           className="size-full object-cover"
         />
       ) : (
-        <HugeiconsIcon icon={CompassIcon} />
+        <HugeiconsIcon icon={CompassIcon} style={{ width: icon, height: icon }} />
       )}
     </div>
   );

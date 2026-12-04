@@ -6,7 +6,7 @@ import { type LinkProps, useNavigate } from "@tanstack/react-router";
 import { Fragment, type KeyboardEvent, type ReactNode, type RefObject, useState } from "react";
 import { DeleteMenuItem } from "#renderer/items/delete-menu-item.tsx";
 import type { DeletePrompt } from "#renderer/items/delete-prompt.ts";
-import type { ListItem } from "#renderer/items/list-item.ts";
+import type { ItemView, ListItem } from "#renderer/items/list-item.ts";
 import { findItemId, findItemLink, SelectableRow } from "#renderer/items/selectable-row.tsx";
 import { useListFocus } from "#renderer/items/use-list-focus.ts";
 import { useSelection } from "#renderer/items/use-selection.ts";
@@ -24,6 +24,7 @@ interface Props<Item extends ListItem> {
   getLink: (id: string) => LinkProps;
   deletePrompt: DeletePrompt;
   focusWhenEmpty: RefObject<HTMLElement | null>;
+  renderItem?: (item: Item) => ItemView;
   renderHeading?: (item: Item, previous: Item | undefined) => ReactNode;
   renderMenuItems?: (items: readonly Item[]) => ReactNode;
 }
@@ -36,6 +37,7 @@ export function SelectableList<Item extends ListItem>({
   getLink,
   deletePrompt,
   focusWhenEmpty,
+  renderItem,
   renderHeading,
   renderMenuItems,
 }: Props<Item>) {
@@ -133,6 +135,7 @@ export function SelectableList<Item extends ListItem>({
                   id={item.id}
                   name={item.name}
                   detail={item.detail}
+                  view={renderItem?.(item)}
                   selection={selection}
                   isOpen={item.id === openId}
                   menu={menu}
