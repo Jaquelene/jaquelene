@@ -151,7 +151,6 @@ const layerHandlers = BackendRpcs.toLayer(
       GetReleaseNotes: ({ from, to }) => changelog.getReleaseNotes(from, to),
       WatchChatStatistics: ({ chatId }) => statistics.watchChat(chatId),
       WatchOverallStatistics: () => statistics.watchOverall,
-      WatchLastPlayed: () => statistics.watchLastPlayed,
       RecordChatOpened: ({ chatId }) => statistics.recordOpen(chatId),
       SetTheme: ({ setting }) => theme.set(setting),
       LogError: ({ message }) => Effect.logError("The interface failed", message),

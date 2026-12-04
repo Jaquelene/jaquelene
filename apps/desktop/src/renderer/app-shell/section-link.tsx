@@ -9,14 +9,16 @@ import { findSection } from "#renderer/app-shell/section.ts";
 
 interface Props {
   to: "/" | "/assistant" | "/images" | "/library" | "/settings";
-  section: SectionId;
+  section?: SectionId;
   label: string;
   icon: IconSvgElement;
   shortcut?: Shortcut;
 }
 
 export function SectionLink({ to, section, label, icon, shortcut }: Props) {
-  const current = useMatches({ select: (matches) => findSection(matches)?.routeId === section });
+  const current = useMatches({
+    select: (matches) => findSection(matches)?.routeId === (section ?? to),
+  });
 
   return (
     <Tooltip.Root>

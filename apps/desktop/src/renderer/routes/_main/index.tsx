@@ -1,11 +1,11 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { findCampaignToOpen } from "#renderer/campaigns/campaign-to-open.ts";
+import { findCampaignToOpen } from "#renderer/campaigns/campaigns.ts";
 import { NoCampaigns } from "#renderer/campaigns/no-campaigns.tsx";
 
 export const Route = createFileRoute("/_main/")({
   staticData: { title: "Campaigns" },
-  beforeLoad: async ({ buildLocation }) => {
-    const link = await findCampaignToOpen((option) => buildLocation(option).href);
+  beforeLoad: async () => {
+    const link = await findCampaignToOpen();
     if (link) throw redirect({ ...link, replace: true });
   },
   component: NoCampaigns,
