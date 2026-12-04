@@ -20,7 +20,7 @@ interface Props {
 
 export function SelectionBar({ count, sole, onDelete, onClear }: Props) {
   return (
-    <FloatingBar.Root role="toolbar" aria-label="Selected images" className="bottom-13">
+    <FloatingBar.Root role="toolbar" aria-label="Selected images" className="bottom-full mb-4">
       <span className="px-2 text-muted tabular-nums">{formatCount(count)} selected</span>
       <FloatingBar.Separator />
       {sole && (

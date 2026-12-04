@@ -4,7 +4,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
 import { toasts } from "@jaquelene/ui/toast";
-import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { type Asset, getImageName, type NamedAsset } from "#bridge/assets.ts";
 import type { Filter } from "#bridge/image-query.ts";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
@@ -64,12 +64,19 @@ function countImages(count: number) {
   return `${formatCount(count)} ${count === 1 ? "image" : "images"}`;
 }
 
-function ImagesFooter({ total, selectedCount }: { total: number; selectedCount: number }) {
+interface FooterProps {
+  total: number;
+  selectedCount: number;
+  children: ReactNode;
+}
+
+function ImagesFooter({ total, selectedCount, children }: FooterProps) {
   return (
-    <footer className="flex h-9 shrink-0 items-center border-t border-line px-3.5 text-muted tabular-nums">
+    <footer className="relative flex h-9 shrink-0 items-center border-t border-line px-3.5 text-muted tabular-nums">
       {selectedCount > 0
         ? `${formatCount(selectedCount)} of ${countImages(total)} selected`
         : countImages(total)}
+      {children}
     </footer>
   );
 }
@@ -205,14 +212,17 @@ export function ImagesPage() {
       ) : (
         page && (isLibraryEmpty ? <NoImages /> : <NoMatchingImages onShowAll={showAll} />)
       )}
-      {shown.length > 0 && <ImagesFooter total={total} selectedCount={selectedCount} />}
-      {selectedCount > 0 && (
-        <SelectionBar
-          count={selectedCount}
-          sole={selectedCount === 1 ? selected[0] : undefined}
-          onDelete={() => promptDeleteSelected()}
-          onClear={() => selection.clear()}
-        />
+      {shown.length > 0 && (
+        <ImagesFooter total={total} selectedCount={selectedCount}>
+          {selectedCount > 0 && (
+            <SelectionBar
+              count={selectedCount}
+              sole={selectedCount === 1 ? selected[0] : undefined}
+              onDelete={() => promptDeleteSelected()}
+              onClear={() => selection.clear()}
+            />
+          )}
+        </ImagesFooter>
       )}
       {overlay}
     </div>
