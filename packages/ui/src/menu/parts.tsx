@@ -93,6 +93,10 @@ export function Empty({ className, ...props }: ComponentProps<"div">) {
   return <div {...props} className={cn("flex h-8 items-center px-2.5 text-muted", className)} />;
 }
 
+export function Separator({ className, ...props }: WithClassName<Menu.Separator.Props>) {
+  return <Menu.Separator {...props} className={cn("-mx-1 my-1 border-t border-line", className)} />;
+}
+
 export const SubmenuRoot = Menu.SubmenuRoot;
 
 export function SubmenuTrigger({ className, ...props }: WithClassName<Menu.SubmenuTrigger.Props>) {
