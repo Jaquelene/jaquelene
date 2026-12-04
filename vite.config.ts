@@ -52,13 +52,20 @@ export default defineConfig({
             [
               "#preload",
               "#renderer",
-              "@jaquelene/markdown",
               "@jaquelene/port-rpc/client",
               "@jaquelene/ui",
               "react",
               "react-dom",
             ],
             "The main process cannot depend on the UI or preload.",
+            {
+              group: [
+                "@jaquelene/markdown",
+                "@jaquelene/markdown/*",
+                "!@jaquelene/markdown/plain-text",
+              ],
+              message: "The main process can only use plain text from the markdown package.",
+            },
             {
               group: ["effect/sql"],
               importNames: ["SqlSchema"],

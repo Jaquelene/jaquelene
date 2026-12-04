@@ -1,6 +1,11 @@
 import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-node";
 import { Effect, Layer, Schema, String } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
+import { Chat } from "#bridge/chats.ts";
+import { Document } from "#bridge/documents.ts";
+import { chatSearchEntry } from "#main/chats/chat-store.ts";
+import { documentSearchEntry } from "#main/documents/document-store.ts";
+import { indexEntry } from "#main/search/search-index.ts";
 import { dataPath } from "#main/storage/data-file.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
@@ -318,6 +323,41 @@ const migrations = Migrator.fromRecord({
       indexedColumns: ["title"],
       entry: (row) => ({ kind: `${row}.kind`, title: `${row}.title`, body: "''" }),
     });
+  }),
+  "0005_plain_text_search": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    for (const table of ["documents", "chats"]) {
+      for (const change of ["insert", "update", "delete"]) {
+        yield* sql.unsafe(`DROP TRIGGER search_${table}_${change}`);
+      }
+    }
+    yield* sql`DROP TABLE search_index`;
+    yield* sql`DROP TABLE search_entries`;
+    yield* sql`
+      CREATE TABLE search_entries (
+        key INTEGER PRIMARY KEY,
+        id TEXT NOT NULL UNIQUE,
+        kind TEXT NOT NULL
+      )
+    `;
+    yield* sql`
+      CREATE VIRTUAL TABLE search_index USING fts5(
+        title,
+        body,
+        tokenize = 'unicode61 remove_diacritics 2',
+        prefix = '1 2 3'
+      )
+    `;
+    yield* sql`INSERT INTO search_index (search_index, rank) VALUES ('secure-delete', 1)`;
+    const documents = yield* sql`SELECT id, name, text FROM documents`.pipe(decodeRows(Document));
+    const chats = yield* sql`SELECT kind, id, title FROM chats`.pipe(
+      decodeRows(Chat.mapFields(({ kind, id, title }) => ({ kind, id, title }))),
+    );
+    yield* Effect.forEach(
+      [...documents.map(documentSearchEntry), ...chats.map(chatSearchEntry)],
+      (entry) => indexEntry(sql, entry),
+      { discard: true },
+    );
   }),
 });
 

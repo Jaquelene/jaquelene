@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Schema } from "effect";
-import { SqlClient } from "effect/sql";
-import { SearchResult } from "#bridge/search-index.ts";
+import { SqlClient, type SqlError } from "effect/sql";
+import { type SearchKind, SearchResult } from "#bridge/search-index.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
@@ -11,6 +11,22 @@ const bodyWeight = 1;
 const matchStart = "\u0002";
 const matchEnd = "\u0003";
 const termPattern = /[\p{L}\p{M}\p{N}]+/gu;
+
+export interface SearchEntry {
+  readonly kind: SearchKind;
+  readonly id: string;
+  readonly title: string;
+  readonly body: string;
+}
+
+export const indexEntry = (sql: SqlClient.SqlClient, { kind, id, title, body }: SearchEntry) =>
+  Effect.andThen(
+    sql`INSERT INTO search_entries (id, kind) VALUES (${id}, ${kind}) ON CONFLICT (id) DO NOTHING`,
+    sql`
+      INSERT OR REPLACE INTO search_index (rowid, title, body)
+      SELECT key, ${title}, ${body} FROM search_entries WHERE id = ${id}
+    `,
+  ).pipe(Effect.asVoid);
 
 const Hit = Schema.Struct({ ...SearchResult.fields, snippet: Schema.String });
 
@@ -27,7 +43,11 @@ function toSnippet(snippet: string) {
 
 export class SearchIndex extends Context.Service<
   SearchIndex,
-  { readonly search: (query: string) => Effect.Effect<ReadonlyArray<SearchResult>> }
+  {
+    readonly search: (query: string) => Effect.Effect<ReadonlyArray<SearchResult>>;
+    readonly index: (entry: SearchEntry) => Effect.Effect<void, SqlError.SqlError>;
+    readonly remove: (ids: ReadonlyArray<string>) => Effect.Effect<void, SqlError.SqlError>;
+  }
 >()("@jaquelene/desktop/SearchIndex") {
   static readonly layer = Layer.effect(SearchIndex)(
     Effect.gen(function* () {
@@ -55,6 +75,15 @@ export class SearchIndex extends Context.Service<
             runQuery,
           );
         },
+        index: (entry) => indexEntry(sql, entry),
+        remove: (ids) =>
+          Effect.andThen(
+            sql`
+              DELETE FROM search_index
+              WHERE rowid IN (SELECT key FROM search_entries WHERE ${sql.in("id", ids)})
+            `,
+            sql`DELETE FROM search_entries WHERE ${sql.in("id", ids)}`,
+          ).pipe(Effect.asVoid),
       });
     }),
   );
