@@ -42,14 +42,13 @@ export const makeAgentBriefs = Effect.gen(function* () {
       }
     };
     const attached = (yield* agentStore.attachments(chatId)).flatMap(describe);
-    const brief: ChatBrief = {
+    return {
       instructions: [
         agentInstructions,
         ...(attached.length > 0 ? [[attachedIntro, ...attached].join("\n")] : []),
       ].join("\n\n"),
       replaceLinks: createDocumentLinkReplacer(documents),
       tools,
-    };
-    return brief;
+    } satisfies ChatBrief;
   });
 });
