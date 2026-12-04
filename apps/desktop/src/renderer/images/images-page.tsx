@@ -50,6 +50,7 @@ const renameAction: ItemAction<"rename"> = {
   label: "Rename",
   menuLabel: "Rename…",
   icon: PencilEdit02Icon,
+  shortcut: { key: "F2" },
 };
 
 function imageActions(count: number, sole: Asset | undefined) {
