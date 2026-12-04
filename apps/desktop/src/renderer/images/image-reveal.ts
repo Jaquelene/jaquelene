@@ -14,7 +14,7 @@ export function useRevealImages() {
     const last = added.at(-1);
     if (!last) return;
     imageReveal.set({ assetId: last.id });
-    void navigate({ to: "/images", search: {}, replace: true });
+    void navigate({ to: "/images", replace: true });
   };
 }
 

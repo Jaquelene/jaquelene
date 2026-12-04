@@ -4,12 +4,11 @@ import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { Menu } from "@jaquelene/ui/menu";
-import { useNavigate } from "@tanstack/react-router";
 import type { ComponentProps, ReactElement } from "react";
 import type { Asset } from "#bridge/assets.ts";
 import {
   filterImages,
-  type ImageFilter,
+  findImageFilters,
   type ImageFilterId,
   imageFilters,
   type UsageByAsset,
@@ -19,38 +18,36 @@ import { formatCount } from "#renderer/usage/format-usage.ts";
 const segment =
   "flex min-w-0 items-center gap-1.5 border-r border-edge px-2 outline-none last:border-r-0 [&_svg]:size-3.5 [&_svg]:shrink-0";
 
-export function useSetImageFilter() {
-  const navigate = useNavigate({ from: "/images" });
-  return (usage: ImageFilterId | undefined) => void navigate({ search: usage ? { usage } : {} });
-}
-
 interface Props {
   images: readonly Asset[];
   usage: UsageByAsset | undefined;
-  filter: ImageFilter | undefined;
+  active: readonly ImageFilterId[];
+  onChange: (active: readonly ImageFilterId[]) => void;
 }
 
-function FilterOptions({ images, usage, filter }: Props) {
-  const setFilter = useSetImageFilter();
+function FilterOptions({ images, usage, active, onChange }: Props) {
+  function toggle(id: ImageFilterId, checked: boolean) {
+    onChange(checked ? [...active, id] : active.filter((held) => held !== id));
+  }
 
-  return (
-    <Menu.RadioGroup value={filter?.id ?? null} onValueChange={setFilter}>
-      {imageFilters.map((option) => (
-        <Menu.RadioItem key={option.id} value={option.id}>
-          <HugeiconsIcon icon={option.icon} />
-          {option.label}
-          <span className="ml-auto flex items-center gap-2.5 pl-4 text-muted tabular-nums">
-            {usage && formatCount(filterImages(images, usage, option).length)}
-            <span className="grid size-4 place-items-center">
-              <Menu.RadioItemIndicator>
-                <HugeiconsIcon icon={Tick02Icon} className="text-foreground" />
-              </Menu.RadioItemIndicator>
-            </span>
-          </span>
-        </Menu.RadioItem>
-      ))}
-    </Menu.RadioGroup>
-  );
+  return imageFilters.map(({ id, label, icon }) => (
+    <Menu.CheckboxItem
+      key={id}
+      checked={active.includes(id)}
+      onCheckedChange={(checked) => toggle(id, checked)}
+    >
+      <HugeiconsIcon icon={icon} />
+      {label}
+      <span className="ml-auto flex items-center gap-2.5 pl-4 text-muted tabular-nums">
+        {usage && formatCount(filterImages(images, usage, [id]).length)}
+        <span className="grid size-4 place-items-center">
+          <Menu.CheckboxItemIndicator>
+            <HugeiconsIcon icon={Tick02Icon} className="text-foreground" />
+          </Menu.CheckboxItemIndicator>
+        </span>
+      </span>
+    </Menu.CheckboxItem>
+  ));
 }
 
 interface MenuProps extends Props, Pick<ComponentProps<typeof Menu.Content>, "align"> {
@@ -68,11 +65,10 @@ function FilterMenu({ trigger, align, ...props }: MenuProps) {
   );
 }
 
-export function ImageFilterButton(props: Omit<Props, "filter">) {
+export function ImageFilterButton(props: Props) {
   return (
     <FilterMenu
       {...props}
-      filter={undefined}
       align="end"
       trigger={
         <Button variant="ghost" className="shrink-0 interactive-quiet">
@@ -84,8 +80,10 @@ export function ImageFilterButton(props: Omit<Props, "filter">) {
   );
 }
 
-export function ImageFilterBar({ filter, ...props }: Props & { filter: ImageFilter }) {
-  const setFilter = useSetImageFilter();
+export function ImageFilterBar(props: Props) {
+  const summary = findImageFilters(props.active)
+    .map(({ label }) => label)
+    .join(", ");
 
   return (
     <div className="flex shrink-0 items-center border-b border-line px-3 py-2">
@@ -96,11 +94,9 @@ export function ImageFilterBar({ filter, ...props }: Props & { filter: ImageFilt
         </span>
         <FilterMenu
           {...props}
-          filter={filter}
           trigger={
             <button type="button" className={`${segment} interactive`}>
-              <HugeiconsIcon icon={filter.icon} />
-              <span className="truncate">{filter.label}</span>
+              <span className="truncate">{summary}</span>
             </button>
           }
         />
@@ -108,7 +104,7 @@ export function ImageFilterBar({ filter, ...props }: Props & { filter: ImageFilt
           type="button"
           aria-label="Remove usage filter"
           className={`${segment} interactive-quiet px-1.5`}
-          onClick={() => setFilter(undefined)}
+          onClick={() => props.onChange([])}
         >
           <HugeiconsIcon icon={Cancel01Icon} />
         </button>

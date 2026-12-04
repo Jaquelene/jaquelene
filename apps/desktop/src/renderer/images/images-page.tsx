@@ -5,7 +5,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
-import { useSearch } from "@tanstack/react-router";
 import { type KeyboardEvent, useRef, useState } from "react";
 import type { Asset } from "#bridge/assets.ts";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
@@ -15,12 +14,8 @@ import { imageViewer } from "#renderer/assets/image-viewer.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import type { FinalFocus } from "#renderer/final-focus.ts";
 import { deleteImagesPrompt } from "#renderer/images/delete-images-dialog.tsx";
-import {
-  ImageFilterBar,
-  ImageFilterButton,
-  useSetImageFilter,
-} from "#renderer/images/image-filter-controls.tsx";
-import { filterImages, findImageFilter } from "#renderer/images/image-filters.ts";
+import { ImageFilterBar, ImageFilterButton } from "#renderer/images/image-filter-controls.tsx";
+import { filterImages, type ImageFilterId } from "#renderer/images/image-filters.ts";
 import { useImageReveal, useRevealImages } from "#renderer/images/image-reveal.ts";
 import { NoImages, NoMatchingImages } from "#renderer/images/images-empty.tsx";
 import { renameImageDialog } from "#renderer/images/rename-image-dialog.tsx";
@@ -88,22 +83,26 @@ function ImagesFooter({ total, selected, onDelete }: FooterProps) {
 }
 
 export function ImagesPage() {
-  const filter = findImageFilter(useSearch({ from: "/images", select: (search) => search.usage }));
   const images = useStore(assets) ?? [];
   const usage = useStore(assetUsage);
   const [query, setQuery] = useState("");
-  const isLoading = filter !== undefined && !usage;
-  const shown = isLoading ? [] : searchImages(filterImages(images, usage ?? {}, filter), query);
+  const [filters, setFilters] = useState<readonly ImageFilterId[]>([]);
+  const isLoading = filters.length > 0 && !usage;
+  const shown = isLoading ? [] : searchImages(filterImages(images, usage ?? {}, filters), query);
   const selection = useSelection(shown, undefined);
   const selectedIds = useStoreSelection(selection, ({ ids }) => ids);
   const selected = shown.filter(({ id }) => selectedIds.has(id));
-  const reveal = useImageReveal(() => setQuery(""));
+  const reveal = useImageReveal(showAll);
   const searchInput = useRef<HTMLInputElement>(null);
   const { listRef, rowRef, createFinalFocus } = useListFocus(shown, searchInput, findTileButton);
 
   const revealImages = useRevealImages();
-  const setFilter = useSetImageFilter();
   const { dropProps, overlay } = useImageDrop(revealImages);
+
+  function showAll() {
+    setQuery("");
+    setFilters([]);
+  }
 
   function open(assetId: string) {
     const image = images.find(({ id }) => id === assetId);
@@ -151,12 +150,19 @@ export function ImagesPage() {
                 onChange={(event) => setQuery(event.currentTarget.value)}
               />
             </label>
-            {!filter && <ImageFilterButton images={images} usage={usage} />}
+            {filters.length === 0 && (
+              <ImageFilterButton
+                images={images}
+                usage={usage}
+                active={filters}
+                onChange={setFilters}
+              />
+            )}
           </div>
         </HeaderActions>
       )}
-      {images.length > 0 && filter && (
-        <ImageFilterBar images={images} usage={usage} filter={filter} />
+      {images.length > 0 && filters.length > 0 && (
+        <ImageFilterBar images={images} usage={usage} active={filters} onChange={setFilters} />
       )}
       {shown.length > 0 ? (
         <ImageGrid
@@ -177,16 +183,7 @@ export function ImagesPage() {
         />
       ) : (
         !isLoading &&
-        (images.length === 0 ? (
-          <NoImages />
-        ) : (
-          <NoMatchingImages
-            onShowAll={() => {
-              setQuery("");
-              setFilter(undefined);
-            }}
-          />
-        ))
+        (images.length === 0 ? <NoImages /> : <NoMatchingImages onShowAll={showAll} />)
       )}
       {shown.length > 0 && (
         <ImagesFooter

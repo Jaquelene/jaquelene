@@ -7,7 +7,7 @@ import type { Asset, AssetUsage } from "#bridge/assets.ts";
 
 export type ImageFilterId = "covers" | "documents" | "chats" | "unused";
 
-export interface ImageFilter {
+interface ImageFilter {
   id: ImageFilterId;
   label: string;
   icon: IconSvgElement;
@@ -45,8 +45,8 @@ export const imageFilters: readonly ImageFilter[] = [
 
 export type UsageByAsset = Readonly<Record<string, AssetUsage>>;
 
-export function findImageFilter(id: unknown) {
-  return imageFilters.find((filter) => filter.id === id);
+export function findImageFilters(ids: readonly ImageFilterId[]) {
+  return imageFilters.filter(({ id }) => ids.includes(id));
 }
 
 export function usageOf(usage: UsageByAsset, assetId: string) {
@@ -56,8 +56,9 @@ export function usageOf(usage: UsageByAsset, assetId: string) {
 export function filterImages(
   images: readonly Asset[],
   usage: UsageByAsset,
-  filter: ImageFilter | undefined,
+  ids: readonly ImageFilterId[],
 ) {
-  if (!filter) return images;
-  return images.filter(({ id }) => filter.matches(usageOf(usage, id)));
+  if (ids.length === 0) return images;
+  const active = findImageFilters(ids);
+  return images.filter(({ id }) => active.some(({ matches }) => matches(usageOf(usage, id))));
 }
