@@ -22,11 +22,11 @@ function removeLayer(layer: () => void) {
 }
 
 export function useEscape(isActive: boolean, onEscape: () => void) {
-  const escape = useEffectEvent(onEscape);
+  const dismiss = useEffectEvent(onEscape);
 
   useEffect(() => {
     if (!isActive) return;
-    const layer = () => escape();
+    const layer = () => dismiss();
     addLayer(layer);
     return () => removeLayer(layer);
   }, [isActive]);
