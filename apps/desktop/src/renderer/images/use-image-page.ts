@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Filter, ImagePage, Sorting } from "#bridge/image-query.ts";
 import { watchBackend } from "#renderer/backend/client.ts";
+import { StoreFailure } from "#renderer/store.ts";
 
 const pageSize = 200;
 
@@ -21,6 +22,7 @@ export function useImagePage({ filter, sorting, search }: Request) {
   const limit = isSameQuery(paging) ? paging.limit : pageSize;
   const [result, setResult] = useState<Request & { limit: number; page: ImagePage }>();
   const isCurrent = result !== undefined && isSameQuery(result) && result.limit === limit;
+  const [failure, setFailure] = useState<StoreFailure>();
 
   function isSameQuery(other: Request) {
     return other.filter === filter && other.sorting === sorting && other.search === search;
@@ -31,10 +33,12 @@ export function useImagePage({ filter, sorting, search }: Request) {
       watchBackend(
         (backend) => backend.WatchImagePage({ query: { filter, sorting, search, today }, limit }),
         (page) => setResult({ filter, sorting, search, limit, page }),
-        () => undefined,
+        () => setFailure(new StoreFailure(() => setFailure(undefined))),
       ),
     [filter, sorting, search, today, limit],
   );
+
+  if (failure) throw failure;
 
   function loadMore() {
     if (!isCurrent || result.page.images.length >= result.page.total) return;
