@@ -1,13 +1,13 @@
 import { Context, Layer } from "effect";
 import { CompactionSettings, defaultCompactionSettings } from "#bridge/compaction.ts";
-import { makeSettingsFile, type SettingsFile } from "#main/storage/settings-file.ts";
+import { type ChatKindSettings, makeChatKindSettings } from "#main/chats/chat-kind-settings.ts";
 
 export class CompactionSettingsStore extends Context.Service<
   CompactionSettingsStore,
-  SettingsFile<CompactionSettings>
+  ChatKindSettings<CompactionSettings>
 >()("@jaquelene/desktop/CompactionSettingsStore") {
   static readonly layer = Layer.effect(CompactionSettingsStore)(
-    makeSettingsFile(
+    makeChatKindSettings(
       "compaction.json",
       CompactionSettings,
       defaultCompactionSettings,

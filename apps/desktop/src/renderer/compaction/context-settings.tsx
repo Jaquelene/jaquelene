@@ -2,46 +2,38 @@ import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { IconButton } from "@jaquelene/ui/icon-button";
 import { Item } from "@jaquelene/ui/item";
-import { createFileRoute } from "@tanstack/react-router";
-import { ChatKind } from "#bridge/chats.ts";
+import type { ChatKind } from "#bridge/chats.ts";
 import { CompactionThreshold, RecentLength } from "#bridge/compaction.ts";
 import { RecallAmount } from "#bridge/recall.ts";
 import {
-  compactionEnabled,
-  compactionModel,
-  compactionRecent,
-  compactionThreshold,
-  loadCompactionSettings,
+  compactionSettings,
   recentLabels,
   thresholdLabels,
 } from "#renderer/compaction/compaction-settings.ts";
 import { InstructionsItem } from "#renderer/compaction/instructions-item.tsx";
-import { findOption } from "#renderer/models/model-choice.ts";
+import { findOption, useAllowedProviders } from "#renderer/models/model-choice.ts";
 import { ModelPicker } from "#renderer/models/model-picker.tsx";
 import { PreferenceSelectItem } from "#renderer/preferences/preference-select-item.tsx";
 import { PreferenceSwitchItem } from "#renderer/preferences/preference-switch-item.tsx";
 import { usePreference } from "#renderer/preferences/preference.ts";
 import { providers } from "#renderer/providers/providers.ts";
-import {
-  amountLabels,
-  loadRecallSettings,
-  recallAmount,
-  recallEnabled,
-} from "#renderer/recall/recall-settings.ts";
+import { amountLabels, recallSettings } from "#renderer/recall/recall-settings.ts";
 import { useStore } from "#renderer/store.ts";
-
-export const Route = createFileRoute("/settings/context")({
-  staticData: { title: "Context" },
-  preload: false,
-  loader: () => Promise.all([providers.load(), loadCompactionSettings(), loadRecallSettings()]),
-  component: Context,
-});
 
 const listFormat = new Intl.ListFormat("en", { type: "conjunction" });
 
-function useSessionProviders() {
-  const list = useStore(providers) ?? [];
-  const names = list.filter(({ kind }) => kind === "session").map(({ name }) => name);
+export function loadContextSettings(kind: ChatKind) {
+  return Promise.all([
+    providers.load(),
+    compactionSettings[kind].load(),
+    recallSettings[kind].load(),
+  ]);
+}
+
+function useSessionProviders(kind: ChatKind) {
+  const names = useAllowedProviders(kind)
+    .filter((provider) => provider.kind === "session")
+    .map(({ name }) => name);
   return names.length > 0 ? listFormat.format(names) : null;
 }
 
@@ -49,10 +41,12 @@ function withNote(description: string, note: string | null) {
   return note ? `${description}. ${note}` : description;
 }
 
-function Context() {
-  const sessionProviders = useSessionProviders();
-  const isCompacting = useStore(compactionEnabled);
-  const isRecalling = useStore(recallEnabled);
+export function ContextSettings({ kind }: { kind: ChatKind }) {
+  const compaction = compactionSettings[kind];
+  const recall = recallSettings[kind];
+  const sessionProviders = useSessionProviders(kind);
+  const isCompacting = useStore(compaction.enabled);
+  const isRecalling = useStore(recall.enabled);
 
   return (
     <Item.Sections>
@@ -60,7 +54,7 @@ function Context() {
         <Item.SectionTitle>Compaction</Item.SectionTitle>
         <Item.Group>
           <PreferenceSwitchItem
-            preference={compactionEnabled}
+            preference={compaction.enabled}
             label="Compact long chats"
             description={withNote(
               "When a chat outgrows its model, earlier messages are replaced with a summary",
@@ -71,66 +65,57 @@ function Context() {
           {isCompacting && (
             <>
               <PreferenceSelectItem
-                preference={compactionThreshold}
+                preference={compaction.threshold}
                 label="Compact when context is"
                 description="Later keeps more word for word, but each reply costs more"
                 options={CompactionThreshold.literals}
                 getLabel={(threshold) => thresholdLabels[threshold]}
               />
               <PreferenceSelectItem
-                preference={compactionRecent}
+                preference={compaction.recent}
                 label="Recent messages kept word for word"
                 description="How much of the latest conversation is never compacted"
                 options={RecentLength.literals}
                 getLabel={(recent) => recentLabels[recent]}
               />
-              <ModelItem />
+              <ModelItem kind={kind} />
+              <InstructionsItem kind={kind} />
             </>
           )}
         </Item.Group>
       </Item.Section>
       {isCompacting && (
-        <>
-          <Item.Section>
-            <Item.SectionTitle>Summary instructions</Item.SectionTitle>
-            <Item.Group>
-              {ChatKind.literals.map((kind) => (
-                <InstructionsItem key={kind} kind={kind} />
-              ))}
-            </Item.Group>
-          </Item.Section>
-          <Item.Section>
-            <Item.SectionTitle>Recall</Item.SectionTitle>
-            <Item.Group>
-              <PreferenceSwitchItem
-                preference={recallEnabled}
-                label="Recall compacted messages"
-                description={withNote(
-                  "Before each reply, passages related to your latest message come back from what compaction summarized",
-                  sessionProviders &&
-                    `Not used with ${sessionProviders}, which keep their own context`,
-                )}
-              />
-              {isRecalling && (
-                <PreferenceSelectItem
-                  preference={recallAmount}
-                  label="How much to recall"
-                  description="More brings back more detail, but each reply costs more"
-                  options={RecallAmount.literals}
-                  getLabel={(amount) => amountLabels[amount]}
-                />
+        <Item.Section>
+          <Item.SectionTitle>Recall</Item.SectionTitle>
+          <Item.Group>
+            <PreferenceSwitchItem
+              preference={recall.enabled}
+              label="Recall compacted messages"
+              description={withNote(
+                "Before each reply, passages related to your latest message come back from what compaction summarized",
+                sessionProviders &&
+                  `Not used with ${sessionProviders}, which keep their own context`,
               )}
-            </Item.Group>
-          </Item.Section>
-        </>
+            />
+            {isRecalling && (
+              <PreferenceSelectItem
+                preference={recall.amount}
+                label="How much to recall"
+                description="More brings back more detail, but each reply costs more"
+                options={RecallAmount.literals}
+                getLabel={(amount) => amountLabels[amount]}
+              />
+            )}
+          </Item.Group>
+        </Item.Section>
       )}
     </Item.Sections>
   );
 }
 
-function ModelItem() {
-  const list = useStore(providers) ?? [];
-  const [model, setModel] = usePreference(compactionModel);
+function ModelItem({ kind }: { kind: ChatKind }) {
+  const list = useAllowedProviders(kind);
+  const [model, setModel] = usePreference(compactionSettings[kind].model);
 
   return (
     <Item.Root>
