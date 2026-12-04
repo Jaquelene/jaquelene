@@ -6,19 +6,35 @@ const restrictedImports = [
   { regex: "^@hugeicons-pro/[^/]+$", message: "Import each icon from its own path." },
 ];
 
+interface Restrictions {
+  patterns?: { group: string[]; message: string }[];
+  paths?: { name: string; importNames: string[]; message: string }[];
+}
+
 function forbidImports(
   modules: string[],
   message: string,
-  ...patterns: { group: string[]; message: string }[]
+  { patterns = [], paths = [] }: Restrictions = {},
 ): OxlintOverride["rules"] {
   const regex = `^(${modules.join("|")})([/:]|$)`;
   return {
     "no-restricted-imports": [
       "error",
-      { patterns: [...restrictedImports, { regex, message }, ...patterns] },
+      { patterns: [...restrictedImports, { regex, message }, ...patterns], paths },
     ],
   };
 }
+
+const mainModules = [
+  "#preload",
+  "#renderer",
+  "@jaquelene/markdown",
+  "@jaquelene/port-rpc/client",
+  "@jaquelene/ui",
+  "react",
+  "react-dom",
+];
+const mainMessage = "The main process cannot depend on the UI or preload.";
 
 export default defineConfig({
   staged: {
@@ -44,18 +60,19 @@ export default defineConfig({
     overrides: [
       {
         files: ["apps/desktop/src/main/**"],
-        rules: forbidImports(
-          [
-            "#preload",
-            "#renderer",
-            "@jaquelene/markdown",
-            "@jaquelene/port-rpc/client",
-            "@jaquelene/ui",
-            "react",
-            "react-dom",
+        rules: forbidImports(mainModules, mainMessage, {
+          paths: [
+            {
+              name: "effect/sql",
+              importNames: ["SqlSchema"],
+              message: "Use SqlSchema from #main/storage/sql-schema.ts.",
+            },
           ],
-          "The main process cannot depend on the UI or preload.",
-        ),
+        }),
+      },
+      {
+        files: ["apps/desktop/src/main/storage/sql-schema.ts"],
+        rules: forbidImports(mainModules, mainMessage),
       },
       {
         files: ["apps/desktop/src/preload/**"],
@@ -63,8 +80,12 @@ export default defineConfig({
           ["#main", "#renderer", "@jaquelene", "effect", "react", "react-dom"],
           "Preload only connects the renderer to the main process.",
           {
-            group: ["#bridge/**", "!#bridge/channel.ts"],
-            message: "Preload can only import the channel name from the bridge.",
+            patterns: [
+              {
+                group: ["#bridge/**", "!#bridge/channel.ts"],
+                message: "Preload can only import the channel name from the bridge.",
+              },
+            ],
           },
         ),
       },
@@ -90,16 +111,20 @@ export default defineConfig({
           ["#main", "#preload", "electron", "node"],
           "The renderer reaches the backend through the bridge.",
           {
-            group: [
-              "@jaquelene/**",
-              "!@jaquelene/markdown",
-              "!@jaquelene/markdown/**",
-              "!@jaquelene/ui",
-              "!@jaquelene/ui/**",
-              "!@jaquelene/port-rpc/client",
+            patterns: [
+              {
+                group: [
+                  "@jaquelene/**",
+                  "!@jaquelene/markdown",
+                  "!@jaquelene/markdown/**",
+                  "!@jaquelene/ui",
+                  "!@jaquelene/ui/**",
+                  "!@jaquelene/port-rpc/client",
+                ],
+                message:
+                  "The renderer can only depend on the ui and markdown packages and the RPC client.",
+              },
             ],
-            message:
-              "The renderer can only depend on the ui and markdown packages and the RPC client.",
           },
         ),
       },

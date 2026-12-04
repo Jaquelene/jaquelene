@@ -3,12 +3,13 @@ import { rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { createRenditionCache, normalizeImage } from "@jaquelene/imaging";
 import { Context, Duration, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
-import { SqlClient, SqlSchema } from "effect/sql";
+import { SqlClient } from "effect/sql";
 import { Asset, maxAssetBytes, UnsupportedAsset } from "#bridge/assets.ts";
 import { listFiles } from "#main/disk/files.ts";
 import { logFailure } from "#main/log.ts";
 import { dataPath, readDataFile, removeDataFile, writeDataFile } from "#main/storage/data-file.ts";
 import { runQuery } from "#main/storage/run-query.ts";
+import { SqlSchema } from "#main/storage/sql-schema.ts";
 import { nullIfMissing, tryStorage } from "#main/storage/storage-error.ts";
 import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 

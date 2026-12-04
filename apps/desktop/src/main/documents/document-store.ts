@@ -1,5 +1,5 @@
 import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
-import { SqlClient, type SqlError, SqlSchema } from "effect/sql";
+import { SqlClient, type SqlError } from "effect/sql";
 import {
   Document,
   DocumentSummary,
@@ -7,6 +7,7 @@ import {
   LibraryDocumentSummary,
 } from "#bridge/documents.ts";
 import { runQuery } from "#main/storage/run-query.ts";
+import { SqlSchema } from "#main/storage/sql-schema.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
 import { maxMatches, snippetLead, snippetLength } from "#main/tools/tool-text.ts";
 

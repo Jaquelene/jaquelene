@@ -1,5 +1,5 @@
 import { Context, Effect, Layer, Schema, Stream, Struct, SubscriptionRef } from "effect";
-import { SqlClient, type SqlError, SqlSchema } from "effect/sql";
+import { SqlClient, type SqlError } from "effect/sql";
 import type { ModelChoice } from "#bridge/providers.ts";
 import {
   FailureReason,
@@ -14,6 +14,7 @@ import {
 } from "#bridge/usage.ts";
 import { logFailure } from "#main/log.ts";
 import { runQuery } from "#main/storage/run-query.ts";
+import { SqlSchema } from "#main/storage/sql-schema.ts";
 import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 import { getPeriodStarts } from "#main/usage/period-starts.ts";
 

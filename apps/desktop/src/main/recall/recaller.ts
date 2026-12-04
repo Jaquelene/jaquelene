@@ -1,5 +1,5 @@
 import { Context, Effect, Layer, Schema } from "effect";
-import { SqlClient, SqlSchema } from "effect/sql";
+import { SqlClient } from "effect/sql";
 import type { ChatKind, ChatMessage } from "#bridge/chats.ts";
 import type { RecallAmount } from "#bridge/recall.ts";
 import type { ChatContext } from "#main/chats/chat-contexts.ts";
@@ -8,6 +8,7 @@ import type { CompactedHistory } from "#main/compaction/compactor.ts";
 import { pickPassages, toSearchQuery } from "#main/recall/pick-passages.ts";
 import { RecallSettingsStore } from "#main/recall/recall-settings.ts";
 import { runQuery } from "#main/storage/run-query.ts";
+import { SqlSchema } from "#main/storage/sql-schema.ts";
 
 const maxHits = 40;
 const passageSeparator = "\n\n---\n\n";
