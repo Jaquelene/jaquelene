@@ -115,10 +115,10 @@ export const overallStatisticSections: ReadonlyArray<StatisticSection<OverallSta
   {
     title: "Assistant",
     statistics: [
-      count("Conversations", ({ assistant }) => assistant.chats),
-      within("assistant", timePlayed, "Time spent"),
-      within("assistant", yourMessages),
-      within("assistant", replies),
+      count("Conversations", ({ assistantChats }) => assistantChats.chats),
+      within("assistantChats", timePlayed, "Time spent"),
+      within("assistantChats", yourMessages),
+      within("assistantChats", replies),
     ],
   },
   {

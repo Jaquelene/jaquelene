@@ -31,7 +31,7 @@ export const ToolStatistics = Schema.Struct({
 
 export const OverallStatistics = Schema.Struct({
   campaigns: KindStatistics,
-  assistant: KindStatistics,
+  assistantChats: KindStatistics,
   tools: ToolStatistics,
 });
 export type OverallStatistics = typeof OverallStatistics.Type;

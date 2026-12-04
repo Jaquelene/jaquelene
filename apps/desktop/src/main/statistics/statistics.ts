@@ -172,7 +172,7 @@ export class Statistics extends Context.Service<
         loadStatistics(
           Effect.all({
             campaigns: loadKind("campaign", counts.campaign),
-            assistant: loadKind("assistant", counts.assistant),
+            assistantChats: loadKind("assistant", counts.assistant),
             tools: findToolStatistics(undefined),
           }),
         );
