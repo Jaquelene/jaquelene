@@ -3,6 +3,7 @@ import { type ReactNode, use, useCallback, useEffect, useState } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { ChatViewportContext } from "#renderer/chats/chat-scroll-area.tsx";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
+import { TranscriptMessages } from "#renderer/chats/reused-knowledge.ts";
 import { formatMoment, hour, startOfDay, useToday } from "#renderer/format-time.ts";
 
 const estimatedMessageHeight = 168;
@@ -58,29 +59,31 @@ export function Transcript({ messages, isReplying, renderMessage }: Props) {
 
   return (
     <HoldTranscriptContext value={hold}>
-      <div className="chat-column select-text">
-        <div className="relative mx-chat-gutter" style={{ height: virtualizer.getTotalSize() }}>
-          {virtualizer.getVirtualItems().map(({ key, index, start }) => {
-            const message = messages[index];
-            return (
-              message && (
-                <div
-                  key={key}
-                  ref={virtualizer.measureElement}
-                  data-index={index}
-                  className="absolute inset-x-0 top-0"
-                  style={{ transform: `translateY(${start}px)` }}
-                >
-                  {isAfterBreak(message, messages[index - 1]) && (
-                    <TimeBreak at={message.createdAt} />
-                  )}
-                  {renderMessage(message)}
-                </div>
-              )
-            );
-          })}
+      <TranscriptMessages value={messages}>
+        <div className="chat-column select-text">
+          <div className="relative mx-chat-gutter" style={{ height: virtualizer.getTotalSize() }}>
+            {virtualizer.getVirtualItems().map(({ key, index, start }) => {
+              const message = messages[index];
+              return (
+                message && (
+                  <div
+                    key={key}
+                    ref={virtualizer.measureElement}
+                    data-index={index}
+                    className="absolute inset-x-0 top-0"
+                    style={{ transform: `translateY(${start}px)` }}
+                  >
+                    {isAfterBreak(message, messages[index - 1]) && (
+                      <TimeBreak at={message.createdAt} />
+                    )}
+                    {renderMessage(message)}
+                  </div>
+                )
+              );
+            })}
+          </div>
         </div>
-      </div>
+      </TranscriptMessages>
     </HoldTranscriptContext>
   );
 }
