@@ -1,5 +1,50 @@
 # Changelog
 
+## [0.8.0](https://github.com/Jaquelene/jaquelene/compare/v0.7.0...v0.8.0) (2026-12-04)
+
+
+### Features
+
+* **app-shell:** open the last campaign instead of a home screen ([#243](https://github.com/Jaquelene/jaquelene/issues/243)) ([e39f37b](https://github.com/Jaquelene/jaquelene/commit/e39f37b6d354083fca78a2294a8c93bd21a65052))
+* **app:** log each backend crash once ([#242](https://github.com/Jaquelene/jaquelene/issues/242)) ([9d6508b](https://github.com/Jaquelene/jaquelene/commit/9d6508b1309b6528de74564a4edf388cd64429dc))
+* **app:** show an error with retry when live data stops loading ([#213](https://github.com/Jaquelene/jaquelene/issues/213)) ([b49b998](https://github.com/Jaquelene/jaquelene/commit/b49b9988e148431420f7d7ae87498f556b648678))
+* **app:** write interface errors to the main log ([#234](https://github.com/Jaquelene/jaquelene/issues/234)) ([f9a2fe3](https://github.com/Jaquelene/jaquelene/commit/f9a2fe32279fc5e63141c0ca0fea66ab8cab12f4))
+* **assistant:** tell the user when the assistant's edits stop showing ([#215](https://github.com/Jaquelene/jaquelene/issues/215)) ([4091dff](https://github.com/Jaquelene/jaquelene/commit/4091dffdede23fca5a73a3550cd01cbff12b8484))
+* **campaigns:** spotlight the open campaign with its cover in the sidebar ([#250](https://github.com/Jaquelene/jaquelene/issues/250)) ([9d1502a](https://github.com/Jaquelene/jaquelene/commit/9d1502ac148335c4ba7e0a3f1825f25cd36ca014))
+* **chats:** attach images to assistant chat messages ([#207](https://github.com/Jaquelene/jaquelene/issues/207)) ([19e3456](https://github.com/Jaquelene/jaquelene/commit/19e3456efd82174d96211cb9184bc532cba06b43))
+* **chats:** keep attached images in drafts, send images without text, and number them ([#225](https://github.com/Jaquelene/jaquelene/issues/225)) ([fd47ee4](https://github.com/Jaquelene/jaquelene/commit/fd47ee491f29f8a0cd07df87e27d1ea2efa4773c))
+* **chats:** share mentioned documents as snapshots on the message instead of campaign copies ([#208](https://github.com/Jaquelene/jaquelene/issues/208)) ([c83d100](https://github.com/Jaquelene/jaquelene/commit/c83d1008adf70bad20cd913aabf05f5d7319dc12))
+* **chats:** show an image edit's reference images ([#237](https://github.com/Jaquelene/jaquelene/issues/237)) ([1045edd](https://github.com/Jaquelene/jaquelene/commit/1045edd486d1adbc58febb65220b5d03b708357d))
+* **chats:** show mentions the model already had as muted chips ([#241](https://github.com/Jaquelene/jaquelene/issues/241)) ([3aef7e4](https://github.com/Jaquelene/jaquelene/commit/3aef7e4eef32d0cef0dc237b098e75ee839c136b))
+* **chats:** skip mentioned documents the model already sees unchanged ([#236](https://github.com/Jaquelene/jaquelene/issues/236)) ([148f61b](https://github.com/Jaquelene/jaquelene/commit/148f61bb4307ecb5fe00204d9981a38ce8495446))
+* **chats:** store mentions the model already had on the message ([#246](https://github.com/Jaquelene/jaquelene/issues/246)) ([604376e](https://github.com/Jaquelene/jaquelene/commit/604376ec909f8108e79af692105e8855d48499ea))
+* **command-palette:** expand collapsed documents and campaigns in place ([#240](https://github.com/Jaquelene/jaquelene/issues/240)) ([b912339](https://github.com/Jaquelene/jaquelene/commit/b912339505d3933da20a0c15912a43a428e3aa56))
+* **command-palette:** list assistant chats before typing ([#249](https://github.com/Jaquelene/jaquelene/issues/249)) ([9eae813](https://github.com/Jaquelene/jaquelene/commit/9eae8131f5a1516dd9940fc386053996e3e9b8d5))
+* **command-palette:** open a campaign-first search with Cmd+O ([#227](https://github.com/Jaquelene/jaquelene/issues/227)) ([5a870e5](https://github.com/Jaquelene/jaquelene/commit/5a870e5284ca17cad3e19e7a1876400690b085a2))
+* **command-palette:** rank documents, campaigns and chats by recent visits ([#230](https://github.com/Jaquelene/jaquelene/issues/230)) ([c4f3033](https://github.com/Jaquelene/jaquelene/commit/c4f3033c72d62cac54f350ae68d5c0808b179092))
+* **documents:** reload open documents when the assistant's edits resume ([#217](https://github.com/Jaquelene/jaquelene/issues/217)) ([84016fc](https://github.com/Jaquelene/jaquelene/commit/84016fc19ff601db72214c51dbaf7ae3fad12c7f))
+* **images:** bigger tiles with Starlight's row fitting ([#239](https://github.com/Jaquelene/jaquelene/issues/239)) ([91d5baa](https://github.com/Jaquelene/jaquelene/commit/91d5baa183d71667a3402f1bf6c8588736ca868f))
+* **images:** filter images by campaign ([#235](https://github.com/Jaquelene/jaquelene/issues/235)) ([19c1fdc](https://github.com/Jaquelene/jaquelene/commit/19c1fdc84c07edb5135dc36c5ec92bdf62b28065))
+* **images:** load images as you scroll ([#251](https://github.com/Jaquelene/jaquelene/issues/251)) ([fa97383](https://github.com/Jaquelene/jaquelene/commit/fa9738317e7a78ae4173665385952e14d830f249))
+* **images:** search the add-filter menu ([#232](https://github.com/Jaquelene/jaquelene/issues/232)) ([3bc4dcf](https://github.com/Jaquelene/jaquelene/commit/3bc4dcfdb02c776efcb012681de8ae975aece049))
+* **images:** sort images by added, name or dimensions ([#247](https://github.com/Jaquelene/jaquelene/issues/247)) ([3563e3f](https://github.com/Jaquelene/jaquelene/commit/3563e3f3801e39964faa17ec559d399095843929))
+* **images:** Starlight-style filters, header search, roomier grid, empty-state actions ([#214](https://github.com/Jaquelene/jaquelene/issues/214)) ([a4b6b6d](https://github.com/Jaquelene/jaquelene/commit/a4b6b6dbc929062cce861b1f0f77e660f0b76eba))
+* **lint:** reject typed queries whatever the client is called ([#245](https://github.com/Jaquelene/jaquelene/issues/245)) ([779609b](https://github.com/Jaquelene/jaquelene/commit/779609b4752cb652d347ebde3584ede45b997489))
+* **menu:** list the command palette shortcuts in the app menu ([#244](https://github.com/Jaquelene/jaquelene/issues/244)) ([95ad045](https://github.com/Jaquelene/jaquelene/commit/95ad04596998e1c1469b6877a3b9be4840eb11c7))
+* **settings:** give campaigns and the assistant their own providers and settings ([#216](https://github.com/Jaquelene/jaquelene/issues/216)) ([8c5c441](https://github.com/Jaquelene/jaquelene/commit/8c5c44175795c868dbbadc00f6114b8241a8dc96))
+* **storage:** decode raw query rows with checked schemas ([#224](https://github.com/Jaquelene/jaquelene/issues/224)) ([69a0bb2](https://github.com/Jaquelene/jaquelene/commit/69a0bb2067d67b09d23e39022bc84f548ddb3cbb))
+* **storage:** reject snake_case result columns at compile time ([#219](https://github.com/Jaquelene/jaquelene/issues/219)) ([cea4edf](https://github.com/Jaquelene/jaquelene/commit/cea4edf77dec8749f3e5d3bf722fe0f659cba34c))
+
+
+### Bug Fixes
+
+* **agent:** reopen a document's agent thread instead of a blank pane ([#210](https://github.com/Jaquelene/jaquelene/issues/210)) ([e3259bd](https://github.com/Jaquelene/jaquelene/commit/e3259bd3fb7c8e5ca735c3ed3bdb6bc27e0fd852))
+* **app:** stop walking an error's causes when they loop ([#248](https://github.com/Jaquelene/jaquelene/issues/248)) ([38452e6](https://github.com/Jaquelene/jaquelene/commit/38452e6d3d375c4e0e3940626cd4cbd8fcf70d6f))
+* **documents:** keep the assistant's edits out of undo history ([#229](https://github.com/Jaquelene/jaquelene/issues/229)) ([bf93c92](https://github.com/Jaquelene/jaquelene/commit/bf93c92b684f9c5c865999928b832b76093d2fac))
+* **documents:** show the assistant's edits without saving them back ([#226](https://github.com/Jaquelene/jaquelene/issues/226)) ([462af75](https://github.com/Jaquelene/jaquelene/commit/462af75d620e0c754b5c33d593600f77fd655acb))
+* **models:** keep blank capability slots out of sight ([#220](https://github.com/Jaquelene/jaquelene/issues/220)) ([994fc9c](https://github.com/Jaquelene/jaquelene/commit/994fc9c54dc9aa9eb7256f51fad35c66ef5476d2))
+* **visits:** forget visits to deleted documents and chats ([#233](https://github.com/Jaquelene/jaquelene/issues/233)) ([6876a21](https://github.com/Jaquelene/jaquelene/commit/6876a211f658ec00405ed430cc98c87ea5bb59cf))
+
 ## [0.7.0](https://github.com/Jaquelene/jaquelene/compare/v0.6.0...v0.7.0) (2026-12-03)
 
 
