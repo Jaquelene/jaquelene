@@ -26,7 +26,8 @@ function excerptOf(text: string) {
     .split(/\n\s*\n/)
     .map((part) => part.replace(/[*_#>`]/g, "").trim())
     .findLast((part) => part !== "");
-  if (!paragraph || paragraph.length <= excerptLength) return paragraph ?? null;
+  if (!paragraph) return null;
+  if (paragraph.length <= excerptLength) return paragraph;
   const tail = paragraph.slice(-excerptLength);
   return `…${tail.slice(tail.indexOf(" ") + 1)}`;
 }
