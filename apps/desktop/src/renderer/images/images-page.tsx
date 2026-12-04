@@ -1,8 +1,6 @@
-import Delete02Icon from "@hugeicons-pro/core-stroke-rounded/Delete02Icon";
 import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
 import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Button } from "@jaquelene/ui/button";
 import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
 import { toasts } from "@jaquelene/ui/toast";
@@ -26,6 +24,7 @@ import {
 } from "#renderer/images/image-selection.ts";
 import { NoImages, NoMatchingImages } from "#renderer/images/images-empty.tsx";
 import { renameImageDialog } from "#renderer/images/rename-image-dialog.tsx";
+import { SelectionBar } from "#renderer/images/selection-bar.tsx";
 import { SortMenu } from "#renderer/images/sort-menu.tsx";
 import { imageSorting } from "#renderer/images/sorting.ts";
 import { useImagePage } from "#renderer/images/use-image-page.ts";
@@ -65,25 +64,12 @@ function countImages(count: number) {
   return `${formatCount(count)} ${count === 1 ? "image" : "images"}`;
 }
 
-interface FooterProps {
-  total: number;
-  selectedCount: number;
-  onDelete: () => void;
-}
-
-function ImagesFooter({ total, selectedCount, onDelete }: FooterProps) {
-  const hasSelection = selectedCount > 0;
+function ImagesFooter({ total, selectedCount }: { total: number; selectedCount: number }) {
   return (
-    <footer className="flex h-9 shrink-0 items-center justify-between gap-4 border-t border-line pr-1 pl-3.5 text-muted tabular-nums">
-      {hasSelection
+    <footer className="flex h-9 shrink-0 items-center border-t border-line px-3.5 text-muted tabular-nums">
+      {selectedCount > 0
         ? `${formatCount(selectedCount)} of ${countImages(total)} selected`
         : countImages(total)}
-      {hasSelection && (
-        <Button variant="ghost" onClick={onDelete}>
-          <HugeiconsIcon icon={Delete02Icon} />
-          Delete
-        </Button>
-      )}
     </footer>
   );
 }
@@ -219,11 +205,13 @@ export function ImagesPage() {
       ) : (
         page && (isLibraryEmpty ? <NoImages /> : <NoMatchingImages onShowAll={showAll} />)
       )}
-      {shown.length > 0 && (
-        <ImagesFooter
-          total={total}
-          selectedCount={selectedCount}
+      {shown.length > 0 && <ImagesFooter total={total} selectedCount={selectedCount} />}
+      {selectedCount > 0 && (
+        <SelectionBar
+          count={selectedCount}
+          sole={selectedCount === 1 ? selected[0] : undefined}
           onDelete={() => promptDeleteSelected()}
+          onClear={() => selection.clear()}
         />
       )}
       {overlay}
