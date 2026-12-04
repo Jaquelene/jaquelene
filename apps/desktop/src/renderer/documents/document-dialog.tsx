@@ -15,8 +15,11 @@ import {
   openDocumentDialog,
 } from "#renderer/documents/document-dialog-state.ts";
 import { DocumentWorkspace } from "#renderer/documents/document-workspace.tsx";
-import { documentLink, type OpenDocument } from "#renderer/documents/documents.ts";
-import { useIsInLibrary } from "#renderer/documents/use-is-in-library.ts";
+import {
+  documentLink,
+  type OpenDocument,
+  useDocumentSummary,
+} from "#renderer/documents/documents.ts";
 import type { FinalFocus } from "#renderer/final-focus.ts";
 import { ItemTitle } from "#renderer/items/item-title.tsx";
 import { useStore, useStoreSelection } from "#renderer/store.ts";
@@ -52,7 +55,7 @@ function DocumentDialogContent({ openDocument, previous, finalFocus }: ContentPr
   const [actions, setActions] = useState<HTMLElement | null>(null);
   const { id, name: initialName } = openDocument.get();
   const name = useStoreSelection(openDocument, getDocumentName);
-  const isInLibrary = useIsInLibrary(openDocument);
+  const isInLibrary = useDocumentSummary(id) !== undefined;
 
   return (
     <Dialog.Content
@@ -63,10 +66,7 @@ function DocumentDialogContent({ openDocument, previous, finalFocus }: ContentPr
     >
       <header className="flex h-12 shrink-0 items-center gap-1 border-b border-line px-3">
         {previous && (
-          <TooltipButton
-            label="Back"
-            onClick={() => void openDocumentDialog(previous.source, previous.get().id)}
-          >
+          <TooltipButton label="Back" onClick={() => void openDocumentDialog(previous.get().id)}>
             <HugeiconsIcon icon={ArrowLeft02Icon} />
           </TooltipButton>
         )}

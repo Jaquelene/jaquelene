@@ -20,7 +20,7 @@ export function DocumentWorkspace({ openDocument, autoFocus, scrollId }: Props) 
   const name = useStoreSelection(openDocument, getDocumentName);
   const attachment = useMemo(
     () => ({
-      target: openDocument.source.attachmentOf(openDocument.get().id),
+      target: { _tag: "Document", id: openDocument.get().id } as const,
       name,
       persist: openDocument.persist,
     }),

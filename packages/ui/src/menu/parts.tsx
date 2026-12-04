@@ -1,6 +1,6 @@
 import { Menu } from "@base-ui/react/menu";
 import { cn } from "cn";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { WithClassName } from "#ui/class-name.ts";
 import { menuSurface, popupItem, positionerProps } from "#ui/popup.ts";
 
@@ -62,6 +62,35 @@ export function RadioItem({
       </Menu.RadioItemIndicator>
     </Menu.RadioItem>
   );
+}
+
+export const FilterProvider = Menu.FilterProvider;
+export const List = Menu.List;
+export const Group = Menu.Group;
+
+export function Input({ className, ...props }: WithClassName<Menu.Input.Props>) {
+  return (
+    <Menu.Input
+      {...props}
+      className={cn(
+        "mb-1 h-8 w-full min-w-0 border-b border-line bg-transparent px-2.5 outline-none placeholder:text-placeholder",
+        className,
+      )}
+    />
+  );
+}
+
+export function GroupLabel({ className, ...props }: WithClassName<Menu.GroupLabel.Props>) {
+  return (
+    <Menu.GroupLabel
+      {...props}
+      className={cn("flex h-7 items-center px-2.5 text-muted", className)}
+    />
+  );
+}
+
+export function Empty({ className, ...props }: ComponentProps<"div">) {
+  return <div {...props} className={cn("flex h-8 items-center px-2.5 text-muted", className)} />;
 }
 
 export const SubmenuRoot = Menu.SubmenuRoot;

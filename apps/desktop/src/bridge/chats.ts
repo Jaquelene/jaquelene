@@ -40,6 +40,12 @@ export const KnowledgeSnapshot = Schema.Struct({
 });
 export type KnowledgeSnapshot = typeof KnowledgeSnapshot.Type;
 
+const ImageIds = Schema.Array(Schema.String);
+
+export function imageLabel(index: number) {
+  return `Image ${index + 1}`;
+}
+
 export const ChatMessage = Schema.Struct({
   id: Schema.String,
   versionIds: Schema.Array(Schema.String),
@@ -47,7 +53,7 @@ export const ChatMessage = Schema.Struct({
   status: Schema.Literals(["streaming", "complete", "stopped", "failed"]),
   steps: Schema.Array(ReplyStep),
   text: Schema.String,
-  imageIds: Schema.Array(Schema.String),
+  imageIds: ImageIds,
   knowledge: Schema.Array(KnowledgeSnapshot),
   error: Schema.NullOr(Schema.String),
   createdAt: Schema.Number,
@@ -71,10 +77,14 @@ export class ChatNotFound extends Schema.TaggedError<ChatNotFound>()("ChatNotFou
 export class ChatBusy extends Schema.TaggedError<ChatBusy>()("ChatBusy", {}) {}
 
 export const NewMessage = {
-  text: Schema.NonEmptyString,
-  imageIds: Schema.optionalKey(Schema.Array(Schema.String)),
+  text: Schema.String,
+  imageIds: Schema.optionalKey(ImageIds),
   choice: ModelChoice,
 };
+
+export const ChatDraft = Schema.Struct({ text: Schema.String, imageIds: ImageIds });
+export type ChatDraft = typeof ChatDraft.Type;
+
 const ChatTarget = { chatId: Schema.String };
 export const ChangeError = Schema.Union([ChatNotFound, ChatBusy]);
 
@@ -111,8 +121,9 @@ export class ChatRpcs extends RpcGroup.make(
     payload: { ...ChatTarget, messageId: Schema.String },
     error: ChangeError,
   }),
-  Rpc.make("GetDraft", { payload: ChatTarget, success: Schema.String }),
-  Rpc.make("SaveDraft", { payload: { ...ChatTarget, text: Schema.String } }),
+  Rpc.make("GetDraft", { payload: ChatTarget, success: ChatDraft }),
+  Rpc.make("SaveDraftText", { payload: { ...ChatTarget, text: Schema.String } }),
+  Rpc.make("SaveDraftImages", { payload: { ...ChatTarget, imageIds: ImageIds } }),
   Rpc.make("StopReply", { payload: ChatTarget }),
   Rpc.make("DeleteChats", { payload: { chatIds: Schema.Array(Schema.String) } }),
 ) {}

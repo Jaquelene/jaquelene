@@ -31,6 +31,19 @@ export function readBackend<A, E>(
   );
 }
 
+function describeError(error: unknown): string {
+  if (!(error instanceof Error)) return String(error);
+  const own = error.stack ?? `${error.name}: ${error.message}`;
+  return error.cause === undefined ? own : `${own}\nCaused by: ${describeError(error.cause)}`;
+}
+
+export function logError(error: unknown) {
+  console.error(error);
+  callBackend((backend) => backend.LogError({ message: describeError(error) })).catch(
+    () => undefined,
+  );
+}
+
 export function watchBackend<A, E>(
   watch: (backend: BackendClient) => Stream.Stream<A, E>,
   onValue: (value: A) => void,
@@ -41,7 +54,12 @@ export function watchBackend<A, E>(
       Stream.runForEach(watch(backend), (value) => Effect.sync(() => onValue(value))),
     ).pipe(
       Effect.tapCause((cause) =>
-        Cause.hasInterruptsOnly(cause) ? Effect.void : Effect.sync(onFailure),
+        Cause.hasInterruptsOnly(cause)
+          ? Effect.void
+          : Effect.sync(() => {
+              logError(Cause.squash(cause));
+              onFailure();
+            }),
       ),
     ),
   );

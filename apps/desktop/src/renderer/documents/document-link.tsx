@@ -3,37 +3,23 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { MarkdownLink } from "@jaquelene/markdown";
 import { Chip } from "@jaquelene/ui/chip";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { type MouseEvent, useContext } from "react";
+import type { MouseEvent } from "react";
 import { findDocumentId, getDocumentName } from "#bridge/documents.ts";
 import { openDocumentDialog } from "#renderer/documents/document-dialog-state.ts";
-import {
-  type DocumentSource,
-  DocumentSourceContext,
-  findLinkTarget,
-  useLinkTarget,
-} from "#renderer/documents/document-source.ts";
-import { documentLink, librarySource } from "#renderer/documents/documents.ts";
+import { documentLink, documents, useDocumentSummary } from "#renderer/documents/documents.ts";
 import { useOpenDocumentId } from "#renderer/documents/use-open-document-id.ts";
 
 const documentIcon = <HugeiconsIcon icon={FileTextIcon} />;
 
-function useDocument(id: string) {
-  return useLinkTarget(useContext(DocumentSourceContext), id);
-}
-
-export function useFollowDocumentLink(ownSource?: DocumentSource) {
+export function useFollowDocumentLink() {
   const navigate = useNavigate();
-  const contextSource = useContext(DocumentSourceContext);
-  const source = ownSource ?? contextSource;
   const isInLibrary = useOpenDocumentId() !== undefined;
 
   return ({ url }: MarkdownLink, finalFocus: HTMLElement) => {
     const id = findDocumentId(url);
-    const target = id && findLinkTarget(source, id);
-    if (!target) return;
-    if (isInLibrary && target.source === librarySource)
-      void navigate(documentLink(target.summary.id));
-    else void openDocumentDialog(target.source, target.summary.id, () => finalFocus);
+    if (!id || !documents.get()?.some((summary) => summary.id === id)) return;
+    if (isInLibrary) void navigate(documentLink(id));
+    else void openDocumentDialog(id, () => finalFocus);
   };
 }
 
@@ -59,15 +45,15 @@ function MissingDocumentChip({ label }: { label: string }) {
 }
 
 function DocumentChip({ id, label }: { id: string; label: string }) {
-  const target = useDocument(id);
-  if (!target) return <MissingDocumentChip label={label} />;
-  return <Chip icon={documentIcon} label={getDocumentName(target.summary)} />;
+  const summary = useDocumentSummary(id);
+  if (!summary) return <MissingDocumentChip label={label} />;
+  return <Chip icon={documentIcon} label={getDocumentName(summary)} />;
 }
 
 function DocumentLink({ id, link }: { id: string; link: MarkdownLink }) {
-  const target = useDocument(id);
+  const summary = useDocumentSummary(id);
   const followDocumentLink = useFollowDocumentLink();
-  if (!target) return <MissingDocumentChip label={link.label} />;
+  if (!summary) return <MissingDocumentChip label={link.label} />;
 
   function follow(event: MouseEvent<HTMLElement>) {
     event.preventDefault();
@@ -77,15 +63,9 @@ function DocumentLink({ id, link }: { id: string; link: MarkdownLink }) {
   return (
     <Chip
       icon={documentIcon}
-      label={getDocumentName(target.summary)}
+      label={getDocumentName(summary)}
       className="interactive cursor-pointer text-inherit no-underline"
-      render={
-        target.source === librarySource ? (
-          <Link {...documentLink(id)} onClick={follow} />
-        ) : (
-          <button type="button" onClick={follow} />
-        )
-      }
+      render={<Link {...documentLink(id)} onClick={follow} />}
     />
   );
 }

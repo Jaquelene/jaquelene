@@ -4,20 +4,16 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { insertLink, type Trigger } from "@jaquelene/markdown/editor";
 import { useContext, useState } from "react";
 import { defaultDocumentName, getDocumentName, getDocumentUrl } from "#bridge/documents.ts";
-import {
-  DocumentSourceContext,
-  useLinkableSummaries,
-} from "#renderer/documents/document-source.ts";
-import { createDocument, librarySource } from "#renderer/documents/documents.ts";
+import { createDocument, documents } from "#renderer/documents/documents.ts";
 import { EditingDocumentId } from "#renderer/documents/editing-document-id.ts";
 import { type Choice, TriggerMenu } from "#renderer/editor/trigger-menu.tsx";
 import { search } from "#renderer/search.ts";
+import { useStore } from "#renderer/store.ts";
 
 export function DocumentLinkMenu({ trigger }: { trigger: Trigger }) {
   const [isNaming, setIsNaming] = useState(false);
   const editingId = useContext(EditingDocumentId);
-  const source = useContext(DocumentSourceContext);
-  const allDocuments = useLinkableSummaries(source);
+  const allDocuments = useStore(documents) ?? [];
   const query = trigger.query.trim();
 
   if (isNaming) {
@@ -53,7 +49,10 @@ export function DocumentLinkMenu({ trigger }: { trigger: Trigger }) {
     isFallback: true,
     choose: () => setIsNaming(true),
   };
-  const choices = source === librarySource ? [...matches, newDocument] : matches;
-
-  return <TriggerMenu trigger={trigger} groups={[{ label: "Documents", choices }]} />;
+  return (
+    <TriggerMenu
+      trigger={trigger}
+      groups={[{ label: "Documents", choices: [...matches, newDocument] }]}
+    />
+  );
 }

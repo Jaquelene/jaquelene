@@ -19,8 +19,8 @@ export type ChatHead = typeof ChatHead.Type;
 
 const StepsJson = Schema.fromJsonString(ChatMessage.fields.steps);
 const encodeSteps = Schema.encodeSync(StepsJson);
-const ImageIdsJson = Schema.fromJsonString(ChatMessage.fields.imageIds);
-const encodeImageIds = Schema.encodeSync(ImageIdsJson);
+export const ImageIdsJson = Schema.fromJsonString(ChatMessage.fields.imageIds);
+export const encodeImageIds = Schema.encodeSync(ImageIdsJson);
 
 const MessageRow = Schema.Struct({
   ...ChatMessage.fields,

@@ -11,6 +11,11 @@ export interface Rule {
 
 export type Filter = readonly Rule[];
 
+export interface FilterEditor {
+  filter: Filter;
+  onChange: (filter: Filter) => void;
+}
+
 export function newRule(facet: FacetKey, value: string): Rule {
   return { facet, values: [value], negated: false, join: "and" };
 }

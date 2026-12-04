@@ -1,13 +1,11 @@
 import { defaultDocumentName, getDocumentName } from "#bridge/documents.ts";
 import { deleteDocumentsPrompt } from "#renderer/documents/delete-documents-dialog.tsx";
-import { documents } from "#renderer/documents/documents.ts";
+import { useDocumentSummary } from "#renderer/documents/documents.ts";
 import { useOpenDocumentId } from "#renderer/documents/use-open-document-id.ts";
 import { ItemTitle } from "#renderer/items/item-title.tsx";
-import { useStore } from "#renderer/store.ts";
 
 export function DocumentTitle() {
-  const openId = useOpenDocumentId();
-  const document = useStore(documents)?.find(({ id }) => id === openId);
+  const document = useDocumentSummary(useOpenDocumentId());
   if (!document) return defaultDocumentName;
   return (
     <ItemTitle
