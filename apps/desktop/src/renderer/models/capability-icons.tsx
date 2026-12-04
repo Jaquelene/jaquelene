@@ -4,23 +4,22 @@ import ViewIcon from "@hugeicons-pro/core-stroke-rounded/ViewIcon";
 import Wrench01Icon from "@hugeicons-pro/core-stroke-rounded/Wrench01Icon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { Tooltip } from "@jaquelene/ui/tooltip";
-import { Capability } from "#bridge/providers.ts";
+import type { Capability } from "#bridge/providers.ts";
 
-const details: Record<Capability, { label: string; icon: IconSvgElement }> = {
-  vision: { label: "Vision", icon: ViewIcon },
-  reasoning: { label: "Reasoning", icon: AiBrain03Icon },
-  tools: { label: "Tools", icon: Wrench01Icon },
-  imageGeneration: { label: "Image generation", icon: AiImageIcon },
-};
+const shown: ReadonlyArray<{ capability: Capability; label: string; icon: IconSvgElement }> = [
+  { capability: "imageGeneration", label: "Image generation", icon: AiImageIcon },
+  { capability: "vision", label: "Vision", icon: ViewIcon },
+  { capability: "reasoning", label: "Reasoning", icon: AiBrain03Icon },
+  { capability: "tools", label: "Tools", icon: Wrench01Icon },
+];
 
 export function CapabilityIcons({ capabilities }: { capabilities: readonly Capability[] }) {
   return (
     <span className="ml-auto flex shrink-0 gap-2 px-2 text-muted">
-      {Capability.literals.map((capability) => {
+      {shown.map(({ capability, label, icon }) => {
         if (!capabilities.includes(capability))
           return <span key={capability} className="size-3.5" />;
 
-        const { label, icon } = details[capability];
         return (
           <Tooltip.Root key={capability}>
             <Tooltip.Trigger render={<span role="img" aria-label={label} />}>
