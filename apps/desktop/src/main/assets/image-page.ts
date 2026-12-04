@@ -1,20 +1,33 @@
-import { Effect, Stream } from "effect";
-import type { Asset, UsageByAsset } from "#bridge/assets.ts";
+import { Effect, Option, Stream } from "effect";
+import type { Asset, NamedAsset, UsageByAsset } from "#bridge/assets.ts";
 import { type ImagePage, type ImageQuery, needsUsage, queryImages } from "#bridge/image-query.ts";
 
-export function watchImagePage<E, R>(
+export function createImageQueries<E, R>(
   changes: Stream.Stream<ReadonlyArray<Asset>>,
   findUsage: Effect.Effect<UsageByAsset, E, R>,
-  query: ImageQuery,
-  limit: number,
-): Stream.Stream<ImagePage, E, R> {
-  const usageFor = needsUsage(query) ? findUsage : Effect.succeed({});
-  return changes.pipe(
-    Stream.mapEffect((images) =>
-      Effect.map(usageFor, (usage) => {
-        const matched = queryImages(images, usage, query);
-        return { images: matched.slice(0, limit), total: matched.length };
-      }),
-    ),
-  );
+) {
+  function match(images: readonly Asset[], query: ImageQuery) {
+    const usageFor = needsUsage(query) ? findUsage : Effect.succeed({});
+    return Effect.map(usageFor, (usage) => queryImages(images, usage, query));
+  }
+
+  return {
+    watch: (query: ImageQuery, limit: number): Stream.Stream<ImagePage, E, R> =>
+      changes.pipe(
+        Stream.mapEffect((images) => match(images, query)),
+        Stream.map((matched) => ({ images: matched.slice(0, limit), total: matched.length })),
+      ),
+    resolve: (query: ImageQuery, except: readonly string[]): Effect.Effect<NamedAsset[], E, R> =>
+      Stream.runHead(changes).pipe(
+        Effect.flatMap((images) =>
+          match(
+            Option.getOrElse(images, () => []),
+            query,
+          ),
+        ),
+        Effect.map((matched) =>
+          matched.flatMap(({ id, name }) => (except.includes(id) ? [] : [{ id, name }])),
+        ),
+      ),
+  };
 }

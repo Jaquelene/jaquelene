@@ -5,6 +5,7 @@ import {
   type AssetPlace,
   type AssetUsage,
   getImageName,
+  NamedAsset,
   searchImages,
   type UsageByAsset,
   usageOf,
@@ -159,5 +160,9 @@ export class ImageQueryRpcs extends RpcGroup.make(
     payload: { query: ImageQuery, limit: Schema.Number },
     success: ImagePage,
     stream: true,
+  }),
+  Rpc.make("ResolveImages", {
+    payload: { query: ImageQuery, except: Schema.Array(Schema.String) },
+    success: Schema.Array(NamedAsset),
   }),
 ) {}

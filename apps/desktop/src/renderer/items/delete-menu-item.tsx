@@ -4,6 +4,23 @@ import { Menu } from "@jaquelene/ui/menu";
 import type { FinalFocus } from "#renderer/final-focus.ts";
 import type { DeletePrompt } from "#renderer/items/delete-prompt.ts";
 import type { ListItem } from "#renderer/items/list-item.ts";
+import { formatCount } from "#renderer/usage/format-usage.ts";
+
+interface ActionProps {
+  deletePrompt: DeletePrompt;
+  count: number;
+  onClick: () => void;
+}
+
+export function DeleteMenuAction({ deletePrompt, count, onClick }: ActionProps) {
+  const noun = deletePrompt.getNoun(count);
+  return (
+    <Menu.Item onClick={onClick}>
+      <HugeiconsIcon icon={Delete02Icon} />
+      {count === 1 ? `Delete ${noun}` : `Delete ${formatCount(count)} ${noun}`}
+    </Menu.Item>
+  );
+}
 
 interface Props {
   deletePrompt: DeletePrompt;
@@ -12,13 +29,11 @@ interface Props {
 }
 
 export function DeleteMenuItem({ deletePrompt, items, finalFocus }: Props) {
-  const count = items.length;
-  const noun = deletePrompt.getNoun(count);
-
   return (
-    <Menu.Item onClick={() => deletePrompt.open(items, finalFocus)}>
-      <HugeiconsIcon icon={Delete02Icon} />
-      {count === 1 ? `Delete ${noun}` : `Delete ${count} ${noun}`}
-    </Menu.Item>
+    <DeleteMenuAction
+      deletePrompt={deletePrompt}
+      count={items.length}
+      onClick={() => deletePrompt.open(items, finalFocus)}
+    />
   );
 }

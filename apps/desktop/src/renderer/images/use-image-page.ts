@@ -24,6 +24,8 @@ export function useImagePage({ filter, sorting, search }: Request) {
   const isCurrent = result !== undefined && isSameQuery(result) && result.limit === limit;
   const [failure, setFailure] = useState<StoreFailure>();
 
+  const query = { filter, sorting, search, today };
+
   function isSameQuery(other: Request) {
     return other.filter === filter && other.sorting === sorting && other.search === search;
   }
@@ -45,5 +47,5 @@ export function useImagePage({ filter, sorting, search }: Request) {
     setPaging({ filter, sorting, search, limit: limit + pageSize });
   }
 
-  return { page: result?.page, loadMore };
+  return { page: result?.page, query, loadMore };
 }
