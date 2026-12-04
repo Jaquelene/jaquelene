@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { Effect, Record, Schema, Struct } from "effect";
+import { Effect, Schema, Struct } from "effect";
 import { Tool, Toolkit } from "effect/ai";
 import { getDocumentName } from "#bridge/documents.ts";
 import { getScenarioTitle, type Scenario, type ScenarioPiece } from "#bridge/scenarios.ts";
@@ -96,7 +96,12 @@ export const makeScenarioToolHandlers = Effect.gen(function* () {
         );
 
   const findPieces = (scenario: Scenario) =>
-    Effect.all(Record.map(pieceLabels, (_, piece) => findPiece(scenario[piece])));
+    Effect.all({
+      worldId: findPiece(scenario.worldId),
+      characterId: findPiece(scenario.characterId),
+      narratorId: findPiece(scenario.narratorId),
+      openingId: findPiece(scenario.openingId),
+    });
 
   const describe = (scenario: Scenario) =>
     Effect.map(findPieces(scenario), (found) =>
