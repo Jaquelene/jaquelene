@@ -10,64 +10,73 @@ import type { FailureReason } from "#bridge/usage.ts";
 import {
   type ChatProvider,
   getReplyResult,
+  type ReplyError,
   type ReplyEvent,
+  type ReplyRequest,
 } from "#main/providers/chat-provider.ts";
 import type { Usage, UsageRecord, UsageStore } from "#main/usage/usage-store.ts";
+
+function recordReplies<Request extends ReplyRequest, Event extends ReplyEvent>(
+  store: UsageStore["Service"],
+  provider: ProviderId,
+  reply: (request: Request) => Stream.Stream<Event, ReplyError>,
+) {
+  return (request: Request) =>
+    Stream.suspend(() => {
+      let saved = false;
+      let record: UsageRecord = {
+        id: randomUUID(),
+        kind: "reply",
+        provider,
+        model: request.model,
+        upstreamProvider: null,
+        generationId: null,
+        chatId: request.chatId,
+        messageId: request.messageId,
+        usage: null,
+        outcome: null,
+        failureReason: null,
+        createdAt: Date.now(),
+      };
+
+      const save = Effect.suspend(() => {
+        saved = true;
+        return Effect.ignoreCause(store.save(record), { log: true });
+      });
+
+      const update = (event: ReplyEvent) =>
+        Effect.suspend(() => {
+          if (event._tag === "Served") {
+            const { upstreamProvider, generationId } = event;
+            record = { ...record, upstreamProvider, generationId };
+          } else if (event._tag === "Usage") {
+            record = { ...record, usage: event.usage };
+          } else if (saved) {
+            return Effect.void;
+          }
+          return save;
+        });
+
+      return reply(request).pipe(
+        Stream.tap(update),
+        Stream.onExit((exit) => {
+          const result = getReplyResult(exit);
+          const failureReason = result.status === "failed" ? result.error.reason : null;
+          record = { ...record, outcome: result.status, failureReason };
+          return save;
+        }),
+      );
+    });
+}
 
 export function recordUsage(
   store: UsageStore["Service"],
   provider: ProviderId,
   chatProvider: ChatProvider,
 ): ChatProvider {
-  return {
-    ...chatProvider,
-    reply: (request) =>
-      Stream.suspend(() => {
-        let saved = false;
-        let record: UsageRecord = {
-          id: randomUUID(),
-          kind: "reply",
-          provider,
-          model: request.model,
-          upstreamProvider: null,
-          generationId: null,
-          chatId: request.chatId,
-          messageId: request.messageId,
-          usage: null,
-          outcome: null,
-          failureReason: null,
-          createdAt: Date.now(),
-        };
-
-        const save = Effect.suspend(() => {
-          saved = true;
-          return Effect.ignoreCause(store.save(record), { log: true });
-        });
-
-        const update = (event: ReplyEvent) =>
-          Effect.suspend(() => {
-            if (event._tag === "Served") {
-              const { upstreamProvider, generationId } = event;
-              record = { ...record, upstreamProvider, generationId };
-            } else if (event._tag === "Usage") {
-              record = { ...record, usage: event.usage };
-            } else if (saved) {
-              return Effect.void;
-            }
-            return save;
-          });
-
-        return chatProvider.reply(request).pipe(
-          Stream.tap(update),
-          Stream.onExit((exit) => {
-            const result = getReplyResult(exit);
-            const failureReason = result.status === "failed" ? result.error.reason : null;
-            record = { ...record, outcome: result.status, failureReason };
-            return save;
-          }),
-        );
-      }),
-  };
+  return chatProvider.kind === "api"
+    ? { ...chatProvider, reply: recordReplies(store, provider, chatProvider.reply) }
+    : { ...chatProvider, reply: recordReplies(store, provider, chatProvider.reply) };
 }
 
 const imageFailureReasons: Record<ImageGenerationErrorReason, FailureReason> = {

@@ -1,6 +1,6 @@
 import type { ImageGenerator } from "@jaquelene/image-generation";
 import { Cause, Context, Data, type Effect, Exit, type Stream } from "effect";
-import type { ModelChoice, ModelsState, ProviderId, ProviderKind } from "#bridge/providers.ts";
+import type { ModelChoice, ModelsState, ProviderId } from "#bridge/providers.ts";
 import type { FailureReason } from "#bridge/usage.ts";
 import type { Usage } from "#main/usage/usage-store.ts";
 
@@ -21,11 +21,6 @@ export interface ToolServer {
   readonly headersFor: (chatId: string) => Readonly<Record<string, string>>;
 }
 
-export interface ToolSet {
-  readonly definitions: ReadonlyArray<ToolDefinition>;
-  readonly server: ToolServer;
-}
-
 export type RequestMessage =
   | { readonly role: "system" | "user"; readonly content: string }
   | {
@@ -44,14 +39,33 @@ export interface ReplyRequest extends Pick<ModelChoice, "model" | "effort"> {
   readonly chatId: string;
   readonly messageId: string;
   readonly messages: ReadonlyArray<RequestMessage>;
-  readonly tools: ToolSet | null;
-  readonly session: { readonly seed: Effect.Effect<ReadonlyArray<RequestMessage>> } | null;
 }
 
-export type ReplyEvent =
-  | { readonly _tag: "Text"; readonly text: string }
-  | { readonly _tag: "Thinking"; readonly text: string }
+export interface ApiReplyRequest extends ReplyRequest {
+  readonly tools?: ReadonlyArray<ToolDefinition>;
+}
+
+export interface HarnessReplyRequest extends ReplyRequest {
+  readonly toolServer?: ToolServer;
+  readonly session?: { readonly seed: Effect.Effect<ReadonlyArray<RequestMessage>> };
+}
+
+type WritingEvent = { readonly _tag: "Text" | "Thinking"; readonly text: string };
+type UsageEvent = { readonly _tag: "Usage"; readonly usage: Usage };
+
+export type ApiReplyEvent =
+  | WritingEvent
+  | UsageEvent
   | { readonly _tag: "ToolCall"; readonly call: ToolCall }
+  | {
+      readonly _tag: "Served";
+      readonly upstreamProvider: string | null;
+      readonly generationId: string | null;
+    };
+
+export type HarnessReplyEvent =
+  | WritingEvent
+  | UsageEvent
   | { readonly _tag: "ToolStarted"; readonly call: ToolCall }
   | {
       readonly _tag: "ToolFinished";
@@ -59,13 +73,9 @@ export type ReplyEvent =
       readonly failed: boolean;
       readonly result: unknown;
       readonly tookMs: number | null;
-    }
-  | {
-      readonly _tag: "Served";
-      readonly upstreamProvider: string | null;
-      readonly generationId: string | null;
-    }
-  | { readonly _tag: "Usage"; readonly usage: Usage };
+    };
+
+export type ReplyEvent = ApiReplyEvent | HarnessReplyEvent;
 
 export interface ReplyFailure {
   readonly reason: FailureReason;
@@ -108,13 +118,23 @@ export function getReplyResult(exit: Exit.Exit<unknown, unknown>): ReplyResult {
   return { status: "failed", error: error instanceof ReplyError ? error : unexpectedError };
 }
 
-export interface ChatProvider {
+interface ProviderBase {
   readonly name: string;
-  readonly kind: ProviderKind;
   readonly models: Stream.Stream<ModelsState>;
-  readonly reply: (request: ReplyRequest) => Stream.Stream<ReplyEvent, ReplyError>;
   readonly images?: ImageGenerator;
 }
+
+export interface ApiProvider extends ProviderBase {
+  readonly kind: "api";
+  readonly reply: (request: ApiReplyRequest) => Stream.Stream<ApiReplyEvent, ReplyError>;
+}
+
+export interface HarnessProvider extends ProviderBase {
+  readonly kind: "harness";
+  readonly reply: (request: HarnessReplyRequest) => Stream.Stream<HarnessReplyEvent, ReplyError>;
+}
+
+export type ChatProvider = ApiProvider | HarnessProvider;
 
 export class ChatProviders extends Context.Service<
   ChatProviders,

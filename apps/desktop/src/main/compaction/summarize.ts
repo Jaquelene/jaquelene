@@ -3,7 +3,7 @@ import { Effect, Stream } from "effect";
 import type { ChatMessage } from "#bridge/chats.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
 import { formatTranscript } from "#main/chats/format-transcript.ts";
-import type { ChatProvider, ReplyError } from "#main/providers/chat-provider.ts";
+import type { ChatProvider, ReplyError, ReplyEvent } from "#main/providers/chat-provider.ts";
 
 const wordsPerToken = 0.75;
 
@@ -39,24 +39,21 @@ function buildPrompt({ background, previous, messages, maxTokens, replaceLinks }
 
 export function summarize(request: SummaryRequest): Effect.Effect<string, ReplyError> {
   const { provider, choice, chatId, instructions } = request;
-  return provider
-    .reply({
-      chatId,
-      messageId: randomUUID(),
-      model: choice.model,
-      effort: choice.effort,
-      messages: [
-        { role: "system", content: instructions },
-        { role: "user", content: buildPrompt(request) },
-      ],
-      tools: null,
-      session: null,
-    })
-    .pipe(
-      Stream.runFold(
-        () => "",
-        (text, event) => (event._tag === "Text" ? text + event.text : text),
-      ),
-      Effect.map((text) => text.trim()),
-    );
+  const events: Stream.Stream<ReplyEvent, ReplyError> = provider.reply({
+    chatId,
+    messageId: randomUUID(),
+    model: choice.model,
+    effort: choice.effort,
+    messages: [
+      { role: "system", content: instructions },
+      { role: "user", content: buildPrompt(request) },
+    ],
+  });
+  return events.pipe(
+    Stream.runFold(
+      () => "",
+      (text, event) => (event._tag === "Text" ? text + event.text : text),
+    ),
+    Effect.map((text) => text.trim()),
+  );
 }
