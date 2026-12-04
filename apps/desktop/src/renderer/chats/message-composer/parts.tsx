@@ -62,12 +62,13 @@ export function Root({ ref, draft, modelSelection, onSend, onStop, children }: R
   const { status: stopStatus, stop } = useStop(onStop);
   const [sending, setSending] = useState(false);
   const [sendFailed, setSendFailed] = useState(false);
-  const [imageIds, setImageIds] = useState<readonly string[]>([]);
+  const [heldImageIds, setImageIds] = useState<readonly string[]>([]);
   const message = useStore(draft).trim();
   const canSend =
     message !== "" && selected !== undefined && onSend !== undefined && !sending && !onStop;
   const canAttachImages =
     onSend !== undefined && selected?.model.capabilities.includes("vision") === true;
+  const imageIds = canAttachImages ? heldImageIds : [];
   const stopReply = onStop && (() => void stop());
 
   function addImages(assetIds: readonly string[]) {
