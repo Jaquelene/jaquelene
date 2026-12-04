@@ -1,5 +1,46 @@
 # Changelog
 
+## [0.9.0](https://github.com/Jaquelene/jaquelene/compare/v0.8.0...v0.9.0) (2026-12-04)
+
+
+### Features
+
+* **app-shell:** drop the Back link in favor of the Campaigns button ([#261](https://github.com/Jaquelene/jaquelene/issues/261)) ([eac922d](https://github.com/Jaquelene/jaquelene/commit/eac922da2009c5d79ab4edcb8b8327be52ec351b))
+* **assistant:** let the assistant read, create and edit scenarios ([#285](https://github.com/Jaquelene/jaquelene/issues/285)) ([7ae82dd](https://github.com/Jaquelene/jaquelene/commit/7ae82ddc1a355156f005c0398ad8d7b3c4d29f33))
+* **campaigns:** use a quill as the campaign icon ([#253](https://github.com/Jaquelene/jaquelene/issues/253)) ([bc32722](https://github.com/Jaquelene/jaquelene/commit/bc3272298f20681f5e8914484817ebe9e27d1ebb))
+* **chats:** distinct icons for waiting and failed steps ([#274](https://github.com/Jaquelene/jaquelene/issues/274)) ([882a515](https://github.com/Jaquelene/jaquelene/commit/882a5157d6a2de5a7b90bd33add526c78859fe54))
+* **chats:** quote every name in step labels ([#277](https://github.com/Jaquelene/jaquelene/issues/277)) ([b77df76](https://github.com/Jaquelene/jaquelene/commit/b77df769b1479005a0a48a7d384d1b9d9ad39043))
+* **chats:** show a step as waiting only while its approval is pending ([#275](https://github.com/Jaquelene/jaquelene/issues/275)) ([d5a9165](https://github.com/Jaquelene/jaquelene/commit/d5a916589a920637986b61efa2f915ee0c8a92f9))
+* **chats:** Starlight-style step lines with a hover chevron ([#266](https://github.com/Jaquelene/jaquelene/issues/266)) ([96b388b](https://github.com/Jaquelene/jaquelene/commit/96b388b5ea9dd768d62c797383c26b1f7a45f2d2))
+* **compaction:** compact at 50%, 75% or 90% of the model's context ([#278](https://github.com/Jaquelene/jaquelene/issues/278)) ([04be133](https://github.com/Jaquelene/jaquelene/commit/04be1333c469394c647440bfd4b43977b2dcf43b))
+* **compaction:** count tokens at each model's measured rate ([#280](https://github.com/Jaquelene/jaquelene/issues/280)) ([e9f0bf6](https://github.com/Jaquelene/jaquelene/commit/e9f0bf66cd84ebd5d9e2a0dc7b1bb4dfc21c43d8))
+* **compaction:** remember a dismissed offer until the next break ([#265](https://github.com/Jaquelene/jaquelene/issues/265)) ([e8aaa23](https://github.com/Jaquelene/jaquelene/commit/e8aaa23d3e5ce0a9932df5a21b717df47f0642a3))
+* **compaction:** show what each compaction cost ([#260](https://github.com/Jaquelene/jaquelene/issues/260)) ([eef8479](https://github.com/Jaquelene/jaquelene/commit/eef847954f67b5506ce3e33abb760b4f501e4dcc))
+* **images:** load far enough to reveal a new import ([#256](https://github.com/Jaquelene/jaquelene/issues/256)) ([979b8e9](https://github.com/Jaquelene/jaquelene/commit/979b8e927cad74481f79487b904129df2ffda90f))
+* **images:** movable floating bar for selected images ([#258](https://github.com/Jaquelene/jaquelene/issues/258)) ([51ef6c8](https://github.com/Jaquelene/jaquelene/commit/51ef6c842ed41bd8a1c6b5a30682b58deecf7203))
+* **images:** rename the selected image with F2 ([#276](https://github.com/Jaquelene/jaquelene/issues/276)) ([ce928ec](https://github.com/Jaquelene/jaquelene/commit/ce928ec554739e0800493ec847b415ce255cfcc6))
+* **images:** select all matching images, not just loaded ones ([#252](https://github.com/Jaquelene/jaquelene/issues/252)) ([8703dfc](https://github.com/Jaquelene/jaquelene/commit/8703dfc715e2b2f61245d3bc374adb627e1681de))
+* **renderer:** Esc dismisses the most recent layer ([#267](https://github.com/Jaquelene/jaquelene/issues/267)) ([6e5cc99](https://github.com/Jaquelene/jaquelene/commit/6e5cc994385ea038fd3e0301fc2b467bb3082827))
+* **scenarios:** give covers to scenarios instead of campaigns ([#283](https://github.com/Jaquelene/jaquelene/issues/283)) ([9846e06](https://github.com/Jaquelene/jaquelene/commit/9846e06e89347fdbc188d6095a320ec8be5d007d))
+* **scenarios:** start campaigns from reusable scenarios ([#282](https://github.com/Jaquelene/jaquelene/issues/282)) ([7456d08](https://github.com/Jaquelene/jaquelene/commit/7456d08510a6ae3f2d770c03dc9e7ae5e9ad5871))
+* **search:** search the command palette through one database index ([#287](https://github.com/Jaquelene/jaquelene/issues/287)) ([1155c6a](https://github.com/Jaquelene/jaquelene/commit/1155c6adebf51afa9ba6812d46b7926b4ee0a1a5))
+* **updater:** tidy the updates row and spin the check icon ([#257](https://github.com/Jaquelene/jaquelene/issues/257)) ([bf43a4b](https://github.com/Jaquelene/jaquelene/commit/bf43a4b5a03df2cf2d028a7e6e1b896f97fcec03))
+* **usage:** break down cost into replies, compaction and images ([#255](https://github.com/Jaquelene/jaquelene/issues/255)) ([d236982](https://github.com/Jaquelene/jaquelene/commit/d236982ce6311bf47b7427f090ff8dc834bd4f0a))
+
+
+### Bug Fixes
+
+* **composer:** respect reduced motion in the tray and shell ([#262](https://github.com/Jaquelene/jaquelene/issues/262)) ([96d4ced](https://github.com/Jaquelene/jaquelene/commit/96d4cedfee218a0e8e56f675edb4d9eac7c472e7))
+* **usage:** count subscription usage as included, not spent ([#270](https://github.com/Jaquelene/jaquelene/issues/270)) ([5729a2c](https://github.com/Jaquelene/jaquelene/commit/5729a2c5d438825eaf5727077413c697ef91605e))
+
+
+### Performance Improvements
+
+* **chats:** page transcripts and send only what changed ([#279](https://github.com/Jaquelene/jaquelene/issues/279)) ([4b2f176](https://github.com/Jaquelene/jaquelene/commit/4b2f17619ddb03c1980b002530cd28480e6c15d7))
+* **documents:** preload documents on hover and share one copy per document ([#268](https://github.com/Jaquelene/jaquelene/issues/268)) ([9b0a5ec](https://github.com/Jaquelene/jaquelene/commit/9b0a5eca98446d7eb31436e8404c5590e5ac2e6c))
+* **navigation:** preload chats on hover and load each once ([#264](https://github.com/Jaquelene/jaquelene/issues/264)) ([8fdefe2](https://github.com/Jaquelene/jaquelene/commit/8fdefe25bd455c11bd0dcd464f8f1b245db06412))
+* **navigation:** preload the library and new campaign pages on hover ([#272](https://github.com/Jaquelene/jaquelene/issues/272)) ([4cbae8b](https://github.com/Jaquelene/jaquelene/commit/4cbae8b71a75b909747345332ef264fbb9716ead))
+
 ## [0.8.0](https://github.com/Jaquelene/jaquelene/compare/v0.7.0...v0.8.0) (2026-12-04)
 
 
