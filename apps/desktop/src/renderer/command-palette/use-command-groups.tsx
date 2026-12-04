@@ -14,7 +14,7 @@ import { documentLink, documents } from "#renderer/documents/documents.ts";
 import { useOpenNewDocument } from "#renderer/documents/use-open-new-document.ts";
 import { search } from "#renderer/search.ts";
 import { settingsSections } from "#renderer/settings/settings-sections.ts";
-import { useStore } from "#renderer/store.ts";
+import { useSortedByVisit } from "#renderer/visits.ts";
 
 const recentLimit = 5;
 
@@ -26,16 +26,16 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
   const navigate = useNavigate();
   const openNewDocument = useOpenNewDocument();
 
-  const documentCommands = (useStore(documents) ?? []).map((document) =>
+  const documentCommands = useSortedByVisit(documents).map((document) =>
     toDocumentCommand(document, () => void navigate(documentLink(document.id))),
   );
-  const campaignCommands = (useStore(campaigns) ?? []).map((campaign) => ({
+  const campaignCommands = useSortedByVisit(campaigns).map((campaign) => ({
     id: campaign.id,
     label: campaign.title,
     icon: <HugeiconsIcon icon={CompassIcon} />,
     run: () => void navigate(campaignLink(campaign.id)),
   }));
-  const assistantChatCommands = (useStore(assistantChats) ?? []).map((chat) => ({
+  const assistantChatCommands = useSortedByVisit(assistantChats).map((chat) => ({
     id: chat.id,
     label: chat.title,
     icon: <HugeiconsIcon icon={Navigation03Icon} />,
