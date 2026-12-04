@@ -195,17 +195,19 @@ export function ImagesPage() {
           listRef={listRef}
           tileRef={rowRef}
           onEndReached={loadMore}
-          renderMenu={(image) =>
-            selectedIds.has(image.id) ? (
+          renderMenu={(image) => {
+            const isSelected = selectedIds.has(image.id);
+            const count = isSelected ? selectedCount : 1;
+            return (
               <ImageActions
-                count={selectedCount}
-                sole={selectedCount === 1 ? image : undefined}
-                onDelete={() => promptDeleteSelected(image.id)}
+                count={count}
+                sole={count === 1 ? image : undefined}
+                onDelete={() =>
+                  isSelected ? promptDeleteSelected(image.id) : promptDelete([image])
+                }
               />
-            ) : (
-              <ImageActions count={1} sole={image} onDelete={() => promptDelete([image])} />
-            )
-          }
+            );
+          }}
         />
       ) : (
         page && (isLibraryEmpty ? <NoImages /> : <NoMatchingImages onShowAll={showAll} />)
