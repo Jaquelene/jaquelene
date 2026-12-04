@@ -1,7 +1,6 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { Chat } from "#bridge/chats.ts";
-import { Document, DocumentSummary } from "#bridge/documents.ts";
 
 export const CampaignSetup = Schema.Struct({
   worldId: Schema.NullOr(Schema.String),
@@ -11,15 +10,6 @@ export const CampaignSetup = Schema.Struct({
 });
 export type CampaignSetup = typeof CampaignSetup.Type;
 export type CampaignSlot = keyof CampaignSetup;
-
-export const KnowledgeRole = Schema.Literals(["world", "pc", "linked"]);
-export type KnowledgeRole = typeof KnowledgeRole.Type;
-
-export const KnowledgeDocumentSummary = Schema.Struct({
-  ...DocumentSummary.fields,
-  role: KnowledgeRole,
-});
-export type KnowledgeDocumentSummary = typeof KnowledgeDocumentSummary.Type;
 
 export const CampaignCovers = Schema.Record(Schema.String, Schema.String);
 export type CampaignCovers = typeof CampaignCovers.Type;
@@ -34,17 +24,6 @@ export class CampaignRpcs extends RpcGroup.make(
     payload: { ...CampaignSetup.fields, title: Schema.NonEmptyString },
     success: Chat,
   }),
-  Rpc.make("WatchCampaignKnowledge", {
-    payload: { chatId: Schema.String },
-    success: Schema.Array(KnowledgeDocumentSummary),
-    stream: true,
-  }),
-  Rpc.make("GetKnowledgeDocument", {
-    payload: { chatId: Schema.String, id: Schema.String },
-    success: Schema.NullOr(Document),
-  }),
-  Rpc.make("SaveKnowledgeDocument", { payload: { chatId: Schema.String, ...Document.fields } }),
-  Rpc.make("AddKnowledgeDocument", { payload: { chatId: Schema.String, id: Schema.String } }),
   Rpc.make("WatchCampaignNarrator", {
     payload: { chatId: Schema.String },
     success: Schema.NullOr(Schema.String),

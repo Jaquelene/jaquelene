@@ -1,9 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type { ChatMessage } from "#bridge/chats.ts";
 
-export function createMessage(fields: Pick<ChatMessage, "role" | "status" | "text">): ChatMessage {
+export function createMessage(
+  fields: Pick<ChatMessage, "role" | "status" | "text"> & Partial<Pick<ChatMessage, "knowledge">>,
+): ChatMessage {
   const id = randomUUID();
   return {
+    knowledge: [],
     ...fields,
     id,
     versionIds: [id],

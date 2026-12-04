@@ -13,12 +13,12 @@ import {
 } from "effect";
 import {
   AccessLevel,
-  type AppliedChange,
   type Approval,
   type ApprovalAction,
   ApprovalFailed,
   defaultAccessLevel,
 } from "#bridge/approvals.ts";
+import type { Document } from "#bridge/documents.ts";
 import { logFailure } from "#main/log.ts";
 import { readDataFile, writeDataFile } from "#main/storage/data-file.ts";
 
@@ -40,7 +40,7 @@ function verdictOn(level: AccessLevel): Decision | "ask" {
 
 interface Pending {
   readonly approval: Approval;
-  readonly apply: Effect.Effect<AppliedChange, string>;
+  readonly apply: Effect.Effect<Document, string>;
   readonly outcome: Deferred.Deferred<ApprovalOutcome>;
 }
 
@@ -58,13 +58,13 @@ export class Approvals extends Context.Service<
   {
     readonly changes: Stream.Stream<ReadonlyArray<Approval>>;
     readonly waiting: (chatId: string) => Stream.Stream<boolean>;
-    readonly applied: Stream.Stream<AppliedChange>;
+    readonly applied: Stream.Stream<Document>;
     readonly levels: Stream.Stream<AccessLevel>;
     readonly setLevel: (level: AccessLevel) => Effect.Effect<void>;
     readonly request: (
       chatId: string,
       action: ApprovalAction,
-      apply: Effect.Effect<AppliedChange, string>,
+      apply: Effect.Effect<Document, string>,
     ) => Effect.Effect<ApprovalOutcome>;
     readonly answer: (id: string, allow: boolean) => Effect.Effect<void, ApprovalFailed>;
     readonly cancel: (chatId: string) => Effect.Effect<void>;
@@ -74,7 +74,7 @@ export class Approvals extends Context.Service<
     Effect.gen(function* () {
       const pending = yield* SubscriptionRef.make<ReadonlyArray<Pending>>([]);
       const level = yield* SubscriptionRef.make(yield* restoreLevel);
-      const applied = yield* PubSub.unbounded<AppliedChange>();
+      const applied = yield* PubSub.unbounded<Document>();
       const saving = yield* Semaphore.make(1);
 
       const take = (id: string) =>
@@ -89,7 +89,7 @@ export class Approvals extends Context.Service<
           list.filter(({ approval }) => approval.chatId !== chatId),
         ]);
 
-      const applyNow = (apply: Effect.Effect<AppliedChange, string>) =>
+      const applyNow = (apply: Effect.Effect<Document, string>) =>
         Effect.gen(function* () {
           const result = yield* Effect.result(apply);
           if (Result.isFailure(result)) {
@@ -99,7 +99,7 @@ export class Approvals extends Context.Service<
           return { _tag: "Applied" } satisfies ApprovalOutcome;
         });
 
-      const outcomeOf = (decision: Decision, apply: Effect.Effect<AppliedChange, string>) => {
+      const outcomeOf = (decision: Decision, apply: Effect.Effect<Document, string>) => {
         if (decision === "allow") return applyNow(apply);
         return Effect.succeed<ApprovalOutcome>({
           _tag: decision === "block" ? "Blocked" : "Declined",
@@ -120,7 +120,7 @@ export class Approvals extends Context.Service<
       const ask = (
         chatId: string,
         action: ApprovalAction,
-        apply: Effect.Effect<AppliedChange, string>,
+        apply: Effect.Effect<Document, string>,
       ) =>
         Effect.gen(function* () {
           const outcome = yield* Deferred.make<ApprovalOutcome>();

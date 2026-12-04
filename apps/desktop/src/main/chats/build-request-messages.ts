@@ -1,4 +1,5 @@
 import type { ChatContext } from "#main/chats/chat-contexts.ts";
+import { formatKnowledge } from "#main/chats/message-knowledge.ts";
 import type { CompactedHistory } from "#main/compaction/compactor.ts";
 import type { RequestMessage } from "#main/providers/chat-provider.ts";
 
@@ -16,10 +17,18 @@ export function buildRequestMessages(
   { summary, history }: CompactedHistory,
   recalled: string | null,
 ): RequestMessage[] {
-  const messages = history.map(({ role, text }, index) => {
+  const messages = history.flatMap(({ role, text, knowledge }, index): RequestMessage[] => {
+    const attached = formatKnowledge(knowledge, replaceLinks);
     const content = replaceLinks(text);
-    const isPrompt = index === history.length - 1 && role === "user";
-    return { role, content: recalled && isPrompt ? withRecalled(content, recalled) : content };
+    if (role === "assistant") {
+      return [
+        ...(attached === "" ? [] : [{ role: "user" as const, content: attached }]),
+        { role, content },
+      ];
+    }
+    const prompt = attached === "" ? content : `${attached}\n\n${content}`;
+    const isPrompt = index === history.length - 1;
+    return [{ role, content: recalled && isPrompt ? withRecalled(prompt, recalled) : prompt }];
   });
 
   return [

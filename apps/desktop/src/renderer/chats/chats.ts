@@ -1,11 +1,12 @@
 import { Effect, Option, Stream } from "effect";
-import type { Chat, ChatEvent, ChatMessage } from "#bridge/chats.ts";
+import type { Chat, ChatEvent, ChatMessage, KnowledgeSnapshot } from "#bridge/chats.ts";
 import { type BackendClient, callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 
 export interface OpenChat {
   chat: Chat;
   messages: readonly ChatMessage[];
+  pendingKnowledge: readonly KnowledgeSnapshot[];
 }
 
 function applyEvent(current: OpenChat | null, event: ChatEvent): OpenChat | null {

@@ -19,7 +19,7 @@ const ListCampaigns = Tool.make("ListCampaigns", {
 
 const ReadCampaign = Tool.make("ReadCampaign", {
   description:
-    "Read a campaign's setup: its title, its narrator, the character the user plays, its knowledge and how many messages its transcript has. The narrator is a library document telling how the story is told, shared by every campaign that uses it; knowledge is the campaign's own copies of documents. Long texts are cut, marked by isCut; read one whole with ReadDocument, passing this campaign's id as campaignId for knowledge and leaving it out for the narrator.",
+    "Read a campaign's setup: its title, its narrator, the character the user plays, its knowledge and how many messages its transcript has. The narrator is a library document telling how the story is told, shared by every campaign that uses it; knowledge is documents as they were when attached to a message, with that message's index, or null while it waits for the next message. Long texts are cut, marked by isCut; ReadDocument reads a document's current version in the library.",
   parameters: Schema.Struct(toolInputs.ReadCampaign),
   success: CampaignOverview,
   failure: Schema.String,

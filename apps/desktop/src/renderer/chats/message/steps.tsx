@@ -25,7 +25,6 @@ import {
 } from "#bridge/steps.ts";
 import { assets } from "#renderer/assets/assets.ts";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
-import { getCampaignKnowledge } from "#renderer/campaigns/knowledge-source.ts";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
 import { documents } from "#renderer/documents/documents.ts";
@@ -43,7 +42,7 @@ interface Look {
 type ActionStep = ToolStep | CompactionStep;
 
 interface Names {
-  document: (id: string, campaignId?: string) => ReactNode;
+  document: (id: string) => ReactNode;
   campaign: (id: string) => string;
   image: (id: string) => string;
 }
@@ -75,7 +74,7 @@ function lookOf(step: ActionStep, names: Names): Look {
       };
     }
     case "ReadDocument": {
-      const name = names.document(step.id, step.campaignId);
+      const name = names.document(step.id);
       return {
         icon: FileTextIcon,
         doing: <>Reading {name}</>,
@@ -84,7 +83,7 @@ function lookOf(step: ActionStep, names: Names): Look {
       };
     }
     case "EditDocument": {
-      const name = names.document(step.id, step.campaignId);
+      const name = names.document(step.id);
       return {
         icon: PencilEdit02Icon,
         doing: <>Waiting for your OK to edit {name}</>,
@@ -184,37 +183,12 @@ function getImageName({ name }: { name: string }) {
   return `“${name}”`;
 }
 
-interface KnowledgeDocumentProps {
-  id: string;
-  campaignId: string;
-}
-
-function CopyName({ id, campaignId }: KnowledgeDocumentProps) {
-  return nameAmong(useStore(getCampaignKnowledge(campaignId)), id, getDocumentName, "document");
-}
-
-function KnowledgeDocumentName({ id, campaignId }: KnowledgeDocumentProps) {
-  const campaignList = useStore(campaigns);
-  const isCampaignGone = campaignList && !campaignList.some((known) => known.id === campaignId);
-  return (
-    <>
-      {isCampaignGone ? "a document" : <CopyName id={id} campaignId={campaignId} />} in{" "}
-      {nameAmong(campaignList, campaignId, getCampaignName, "campaign")}
-    </>
-  );
-}
-
 function useNames(): Names {
   const documentList = useStore(documents);
   const campaignList = useStore(campaigns);
   const imageList = useStore(assets);
   return {
-    document: (id, campaignId) =>
-      campaignId === undefined ? (
-        nameAmong(documentList, id, getDocumentName, "document")
-      ) : (
-        <KnowledgeDocumentName id={id} campaignId={campaignId} />
-      ),
+    document: (id) => nameAmong(documentList, id, getDocumentName, "document"),
     campaign: (id) => nameAmong(campaignList, id, getCampaignName, "campaign"),
     image: (id) => nameAmong(imageList, id, getImageName, "image", "an"),
   };

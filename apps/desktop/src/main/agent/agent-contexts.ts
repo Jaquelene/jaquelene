@@ -3,7 +3,6 @@ import type { AgentAttachment } from "#bridge/agent.ts";
 import { createDocumentLinkReplacer, getDocumentName } from "#bridge/documents.ts";
 import { AgentStore } from "#main/agent/agent-store.ts";
 import { makeAgentTools } from "#main/agent/agent-tools.ts";
-import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import type { ChatContext } from "#main/chats/chat-contexts.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
@@ -17,7 +16,6 @@ const attachedIntro =
 
 export const makeAgentContexts = Effect.gen(function* () {
   const agentStore = yield* AgentStore;
-  const campaignStore = yield* CampaignStore;
   const chatStore = yield* ChatStore;
   const documentStore = yield* DocumentStore;
   const tools = yield* makeAgentTools;
@@ -27,7 +25,7 @@ export const makeAgentContexts = Effect.gen(function* () {
     const chats = yield* chatStore.list;
     const findCampaign = (id: string) =>
       chats.find((known) => known.id === id && known.kind === "campaign");
-    const describe = Effect.fnUntraced(function* (attachment: AgentAttachment) {
+    const describe = (attachment: AgentAttachment) => {
       switch (attachment._tag) {
         case "Document": {
           const document = documents.find((known) => known.id === attachment.id);
@@ -41,24 +39,9 @@ export const makeAgentContexts = Effect.gen(function* () {
             ? [`- Campaign ${JSON.stringify(campaign.title)}, id ${attachment.id}`]
             : [];
         }
-        case "KnowledgeDocument": {
-          const campaign = findCampaign(attachment.campaignId);
-          const document = yield* campaignStore.getKnowledgeDocument(
-            attachment.campaignId,
-            attachment.id,
-          );
-          return campaign && document
-            ? [
-                `- Knowledge document ${JSON.stringify(getDocumentName(document))}, id ${attachment.id}, in campaign ${JSON.stringify(campaign.title)}, campaignId ${attachment.campaignId}`,
-              ]
-            : [];
-        }
       }
-    });
-    const attached = (yield* Effect.forEach(
-      yield* agentStore.attachments(chatId),
-      describe,
-    )).flat();
+    };
+    const attached = (yield* agentStore.attachments(chatId)).flatMap(describe);
     const context: ChatContext = {
       background: [
         instructions,

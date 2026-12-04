@@ -7,7 +7,5 @@ export interface Attachment {
 }
 
 export function attachmentKey(target: AgentAttachment) {
-  return target._tag === "KnowledgeDocument"
-    ? `${target._tag}:${target.campaignId}:${target.id}`
-    : `${target._tag}:${target.id}`;
+  return `${target._tag}:${target.id}`;
 }
