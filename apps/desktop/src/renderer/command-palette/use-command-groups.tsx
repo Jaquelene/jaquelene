@@ -15,6 +15,7 @@ import { useOpenNewDocument } from "#renderer/documents/use-open-new-document.ts
 import { search } from "#renderer/search.ts";
 import { settingsSections } from "#renderer/settings/settings-sections.ts";
 import { useStore } from "#renderer/store.ts";
+import { byRecentVisit, visits } from "#renderer/visits.ts";
 
 const recentLimit = 5;
 
@@ -25,22 +26,25 @@ function withItems(groups: CommandGroup[]) {
 export function useCommandGroups(mode: CommandPaletteMode, query: string): CommandGroup[] {
   const navigate = useNavigate();
   const openNewDocument = useOpenNewDocument();
+  const visited = useStore(visits);
 
-  const documentCommands = (useStore(documents) ?? []).map((document) =>
+  const documentCommands = byRecentVisit(useStore(documents) ?? [], visited).map((document) =>
     toDocumentCommand(document, () => void navigate(documentLink(document.id))),
   );
-  const campaignCommands = (useStore(campaigns) ?? []).map((campaign) => ({
+  const campaignCommands = byRecentVisit(useStore(campaigns) ?? [], visited).map((campaign) => ({
     id: campaign.id,
     label: campaign.title,
     icon: <HugeiconsIcon icon={CompassIcon} />,
     run: () => void navigate(campaignLink(campaign.id)),
   }));
-  const assistantChatCommands = (useStore(assistantChats) ?? []).map((chat) => ({
-    id: chat.id,
-    label: chat.title,
-    icon: <HugeiconsIcon icon={Navigation03Icon} />,
-    run: () => void navigate(assistantChatLink(chat.id)),
-  }));
+  const assistantChatCommands = byRecentVisit(useStore(assistantChats) ?? [], visited).map(
+    (chat) => ({
+      id: chat.id,
+      label: chat.title,
+      icon: <HugeiconsIcon icon={Navigation03Icon} />,
+      run: () => void navigate(assistantChatLink(chat.id)),
+    }),
+  );
   const actions = [
     {
       id: "new-campaign",
