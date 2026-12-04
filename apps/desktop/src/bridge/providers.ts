@@ -52,8 +52,7 @@ export const ModelsState = Schema.Union([
 ]);
 export type ModelsState = typeof ModelsState.Type;
 
-export const ProviderKind = Schema.Literals(["api", "harness"]);
-export type ProviderKind = typeof ProviderKind.Type;
+export type ProviderKind = "api" | "harness";
 
 export const providerKinds = {
   openrouter: "api",
