@@ -14,6 +14,7 @@ import { findTileButton, ImageGrid } from "#renderer/assets/image-grid.tsx";
 import { imageViewer } from "#renderer/assets/image-viewer.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
+import { useEscape } from "#renderer/escape.ts";
 import type { FinalFocus } from "#renderer/final-focus.ts";
 import { deleteImagesPrompt } from "#renderer/images/delete-images-dialog.tsx";
 import { AddFilter } from "#renderer/images/filters/add-filter.tsx";
@@ -96,6 +97,7 @@ export function ImagesPage() {
   const selectedIds = new Set(selected.map(({ id }) => id));
   const selectedCount = countSelected(selectionState, total);
   const sole = selectedCount === 1 ? selected[0] : undefined;
+  useEscape(selectedCount > 0, () => selection.clear());
   const searchInput = useRef<HTMLInputElement>(null);
   const { listRef, rowRef, createFinalFocus } = useListFocus(shown, searchInput, findTileButton);
 
@@ -145,8 +147,6 @@ export function ImagesPage() {
     if (!isOwn || event.target instanceof HTMLInputElement) return;
     if (isCommandKey(event) && event.key.toLowerCase() === "a" && total > 0) {
       selection.selectAll();
-    } else if (event.key === "Escape" && selectedCount > 0) {
-      selection.clear();
     } else if ((event.key === "Backspace" || event.key === "Delete") && selectedCount > 0) {
       promptDeleteSelected(findItemId(event.target));
     } else {
