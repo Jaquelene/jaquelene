@@ -2,6 +2,7 @@ import { layerClientProtocol } from "@jaquelene/port-rpc/client";
 import { Cause, Context, Effect, Layer, ManagedRuntime, Stream } from "effect";
 import { RpcClient, type RpcClientError } from "effect/rpc";
 import { connectChannel } from "#bridge/channel.ts";
+import { loggedCrashName } from "#bridge/log.ts";
 import { BackendRpcs } from "#bridge/rpc.ts";
 
 export type BackendClient = RpcClient.FromGroup<typeof BackendRpcs, RpcClientError.RpcClientError>;
@@ -37,8 +38,13 @@ function describeError(error: unknown): string {
   return error.cause === undefined ? own : `${own}\nCaused by: ${describeError(error.cause)}`;
 }
 
+function isLoggedCrash(error: unknown): boolean {
+  return error instanceof Error && (error.name === loggedCrashName || isLoggedCrash(error.cause));
+}
+
 export function logError(error: unknown) {
   console.error(error);
+  if (isLoggedCrash(error)) return;
   callBackend((backend) => backend.LogError({ message: describeError(error) })).catch(
     () => undefined,
   );

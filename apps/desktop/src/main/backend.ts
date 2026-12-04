@@ -6,6 +6,7 @@ import { RpcServer } from "effect/rpc";
 import { SqlClient } from "effect/sql";
 import { ipcMain, type IpcMainEvent } from "electron";
 import { connectChannel } from "#bridge/channel.ts";
+import { LogCrashes, loggedCrashName } from "#bridge/log.ts";
 import { BackendRpcs } from "#bridge/rpc.ts";
 import { layerAssetProtocol } from "#main/assets/asset-protocol.ts";
 import { findAssetUsage } from "#main/assets/asset-usage.ts";
@@ -165,19 +166,25 @@ const layerHandlers = BackendRpcs.toLayer(
   }),
 );
 
-const layerServer = Layer.effectDiscard(
-  Effect.forkScoped(
-    RpcServer.make(BackendRpcs, {
-      disableFatalDefects: true,
-      onRequest: (effect, { tag }) =>
-        Effect.tapCause(effect, (cause) =>
-          Cause.hasDies(cause) ? Effect.logError(`${tag} failed`, cause) : Effect.void,
-        ),
-    }),
+function markLogged(defect: unknown) {
+  const crash = new Error(defect instanceof Error ? defect.message : String(defect), {
+    cause: defect,
+  });
+  crash.name = loggedCrashName;
+  return crash;
+}
+
+const layerLogCrashes = Layer.succeed(LogCrashes)((effect, { rpc }) =>
+  effect.pipe(
+    Effect.tapCause((cause) =>
+      Cause.hasDies(cause) ? Effect.logError(`${rpc._tag} failed`, cause) : Effect.void,
+    ),
+    Effect.catchDefect((defect) => Effect.die(markLogged(defect))),
   ),
 );
 
-export const layerBackend = layerServer.pipe(
+export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: true }).pipe(
+  Layer.provide(layerLogCrashes),
   Layer.merge(layerAssetProtocol),
   Layer.provide(layerHandlers),
   Layer.provide([
