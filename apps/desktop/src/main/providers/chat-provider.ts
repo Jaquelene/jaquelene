@@ -1,6 +1,12 @@
 import type { ImageGenerator } from "@jaquelene/image-generation";
 import { Cause, Context, Data, type Effect, Exit, type Stream } from "effect";
-import type { ModelChoice, ModelsState, ProviderId } from "#bridge/providers.ts";
+import type {
+  ModelChoice,
+  ModelsState,
+  ProviderId,
+  ProviderKind,
+  providerKinds,
+} from "#bridge/providers.ts";
 import type { FailureReason } from "#bridge/usage.ts";
 import type { Usage } from "#main/usage/usage-store.ts";
 
@@ -137,7 +143,9 @@ export interface HarnessProvider extends ProviderBase {
 
 export type ChatProvider = ApiProvider | HarnessProvider;
 
+type ProviderOfKind<Kind extends ProviderKind> = Kind extends "api" ? ApiProvider : HarnessProvider;
+
 export class ChatProviders extends Context.Service<
   ChatProviders,
-  Readonly<Record<ProviderId, ChatProvider>>
+  { readonly [Id in ProviderId]: ProviderOfKind<(typeof providerKinds)[Id]> }
 >()("@jaquelene/desktop/ChatProviders") {}

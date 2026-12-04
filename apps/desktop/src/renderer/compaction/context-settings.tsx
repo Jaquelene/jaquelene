@@ -4,6 +4,7 @@ import { IconButton } from "@jaquelene/ui/icon-button";
 import { Item } from "@jaquelene/ui/item";
 import type { ChatKind } from "#bridge/chats.ts";
 import { CompactionThreshold, RecentLength } from "#bridge/compaction.ts";
+import { providerKinds } from "#bridge/providers.ts";
 import { RecallAmount } from "#bridge/recall.ts";
 import {
   compactionSettings,
@@ -32,7 +33,7 @@ export function loadContextSettings(kind: ChatKind) {
 
 function useHarnessNames(kind: ChatKind) {
   const names = useAllowedProviders(kind)
-    .filter((provider) => provider.kind === "harness")
+    .filter(({ id }) => providerKinds[id] === "harness")
     .map(({ name }) => name);
   return names.length > 0 ? listFormat.format(names) : null;
 }
