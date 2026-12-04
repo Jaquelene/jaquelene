@@ -2,6 +2,8 @@ import { Effect, Option, Stream } from "effect";
 import type { Chat, ChatEvent, ChatMessage, KnowledgeSnapshot } from "#bridge/chats.ts";
 import { type BackendClient, callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
+import { forgetDrafts } from "#renderer/chats/drafts.ts";
+import { forgetVisits } from "#renderer/visits.ts";
 
 export interface OpenChat {
   chat: Chat;
@@ -37,6 +39,12 @@ export function loadChat(chatId: string, signal: AbortSignal) {
       ),
     signal,
   );
+}
+
+export async function deleteChats(chatIds: readonly string[]) {
+  await callBackend((backend) => backend.DeleteChats({ chatIds }));
+  forgetDrafts(chatIds);
+  forgetVisits(chatIds);
 }
 
 export const replyingChatIds = createLiveValue((backend) => backend.WatchReplyingChats());
