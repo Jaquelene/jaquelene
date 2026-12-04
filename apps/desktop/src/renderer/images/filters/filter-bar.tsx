@@ -7,7 +7,7 @@ import { Menu } from "@jaquelene/ui/menu";
 import { useState } from "react";
 import { AddFilter } from "#renderer/images/filters/add-filter.tsx";
 import { ChoiceLabel } from "#renderer/images/filters/choice-label.tsx";
-import { type Facet, facetOf, labelOf } from "#renderer/images/filters/facets.ts";
+import { type Choice, type Facet, facetOf } from "#renderer/images/filters/facets.ts";
 import {
   type FilterEditor,
   otherJoin,
@@ -15,6 +15,7 @@ import {
   type Rule,
   toggleValue,
 } from "#renderer/images/filters/filter.ts";
+import { labelOf, useChoicesOf } from "#renderer/images/filters/use-choices.ts";
 
 const summaryLimit = 2;
 
@@ -25,9 +26,9 @@ function operatorOf(negated: boolean, count: number) {
   return count > 1 ? "is any of" : "is";
 }
 
-function summaryOf(facet: Facet, values: readonly string[]) {
+function summaryOf(facet: Facet, choices: readonly Choice[], values: readonly string[]) {
   if (values.length > summaryLimit) return `${values.length} ${facet.noun}`;
-  return values.map((value) => labelOf(facet, value)).join(", ");
+  return values.map((value) => labelOf(choices, value)).join(", ");
 }
 
 interface RuleProps {
@@ -37,17 +38,19 @@ interface RuleProps {
 
 function RuleValues({
   facet,
+  choices,
   selected,
   onSelect,
 }: {
   facet: Facet;
+  choices: readonly Choice[];
   selected: readonly string[];
   onSelect: (values: readonly string[]) => void;
 }) {
   if (!facet.multiple) {
     return (
       <Menu.RadioGroup value={selected[0] ?? null} onValueChange={(value) => onSelect([value])}>
-        {facet.choices.map((choice) => (
+        {choices.map((choice) => (
           <Menu.RadioItem key={choice.value} value={choice.value} indicator={tick} closeOnClick>
             <ChoiceLabel {...choice} />
           </Menu.RadioItem>
@@ -55,7 +58,7 @@ function RuleValues({
       </Menu.RadioGroup>
     );
   }
-  return facet.choices.map((choice) => (
+  return choices.map((choice) => (
     <Menu.CheckboxItem
       key={choice.value}
       checked={selected.includes(choice.value)}
@@ -69,6 +72,7 @@ function RuleValues({
 
 function RuleChip({ rule, onChange }: RuleProps) {
   const facet = facetOf(rule.facet);
+  const choices = useChoicesOf()(facet);
   const [emptied, setEmptied] = useState<Rule>();
   const selected = emptied === rule ? [] : rule.values;
 
@@ -100,9 +104,11 @@ function RuleChip({ rule, onChange }: RuleProps) {
         </Menu.Content>
       </Menu.Root>
       <Menu.Root onOpenChange={(open) => !open && selected.length === 0 && onChange(null)}>
-        <Menu.Trigger render={<FilterChip.Button />}>{summaryOf(facet, rule.values)}</Menu.Trigger>
+        <Menu.Trigger render={<FilterChip.Button />}>
+          {summaryOf(facet, choices, rule.values)}
+        </Menu.Trigger>
         <Menu.Content>
-          <RuleValues facet={facet} selected={selected} onSelect={select} />
+          <RuleValues facet={facet} choices={choices} selected={selected} onSelect={select} />
         </Menu.Content>
       </Menu.Root>
       <FilterChip.Remove

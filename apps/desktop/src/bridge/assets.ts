@@ -47,8 +47,10 @@ export const AssetUsage = Schema.Struct({
   covers: Schema.Array(Schema.String),
   documents: Schema.Array(Schema.String),
   chats: Schema.Array(Schema.String),
+  campaignIds: Schema.Array(Schema.String),
 });
 export type AssetUsage = typeof AssetUsage.Type;
+export type AssetPlace = Exclude<keyof AssetUsage, "campaignIds">;
 
 export class UnsupportedAsset extends Schema.TaggedError<UnsupportedAsset>()(
   "UnsupportedAsset",
