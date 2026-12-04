@@ -1,11 +1,12 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { campaignCovers } from "#renderer/campaigns/campaign-covers.ts";
-import { CampaignHome } from "#renderer/campaigns/campaign-home.tsx";
-import { campaigns } from "#renderer/campaigns/campaigns.ts";
-import { lastPlayed } from "#renderer/statistics/last-played.ts";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { findCampaignToOpen } from "#renderer/campaigns/campaign-to-open.ts";
+import { NoCampaigns } from "#renderer/campaigns/no-campaigns.tsx";
 
 export const Route = createFileRoute("/_main/")({
-  staticData: { title: "Home" },
-  loader: () => Promise.all([campaigns.load(), campaignCovers.load(), lastPlayed.load()]),
-  component: CampaignHome,
+  staticData: { title: "Campaigns" },
+  beforeLoad: async ({ buildLocation }) => {
+    const link = await findCampaignToOpen((option) => buildLocation(option).href);
+    if (link) throw redirect({ ...link, replace: true });
+  },
+  component: NoCampaigns,
 });

@@ -1,6 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { ItemPage } from "#renderer/app-shell/item-page.tsx";
-import { CampaignStatisticsPageName } from "#renderer/campaigns/campaign-title.tsx";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
 import { loadChatUsage } from "#renderer/chats/chat-usage.ts";
 import { loadChatStatistics } from "#renderer/statistics/chat-statistics.ts";
@@ -9,7 +8,7 @@ import { StatisticsPage } from "#renderer/statistics/statistics-page.tsx";
 import { chatStatisticSections } from "#renderer/statistics/statistics.ts";
 
 export const Route = createFileRoute("/_main/campaigns/$campaignId_/statistics")({
-  staticData: { title: "Statistics", name: CampaignStatisticsPageName },
+  staticData: { title: "Statistics" },
   preload: false,
   gcTime: 0,
   loader: async ({ params: { campaignId } }) => {
