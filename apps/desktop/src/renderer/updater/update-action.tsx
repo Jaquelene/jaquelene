@@ -39,18 +39,21 @@ function getAction(status: UpdateStatus): Action | undefined {
   }
 }
 
-function useSpin(active: boolean) {
-  const [spinning, setSpinning] = useState(active);
-  if (active && !spinning) setSpinning(true);
-  const settle = () => {
-    if (!active) setSpinning(false);
-  };
-  return [spinning, settle] as const;
+function CheckIcon({ checking }: { checking: boolean }) {
+  const [spinning, setSpinning] = useState(checking);
+  if (checking && !spinning) setSpinning(true);
+
+  return (
+    <HugeiconsIcon
+      icon={RefreshDotIcon}
+      className={spinning ? "motion-safe:animate-spin" : undefined}
+      onAnimationIteration={() => setSpinning(checking)}
+    />
+  );
 }
 
 export function UpdateAction({ status }: { status: UpdateStatus }) {
   const action = getAction(status);
-  const [spinning, settle] = useSpin(status._tag === "Checking");
   if (!action) return null;
 
   return (
@@ -60,13 +63,7 @@ export function UpdateAction({ status }: { status: UpdateStatus }) {
       onClick={action.run}
       className="tabular-nums"
     >
-      {isCheckable(status) && (
-        <HugeiconsIcon
-          icon={RefreshDotIcon}
-          className={spinning ? "motion-safe:animate-spin" : undefined}
-          onAnimationIteration={settle}
-        />
-      )}
+      {isCheckable(status) && <CheckIcon checking={status._tag === "Checking"} />}
       {action.label}
     </Button>
   );

@@ -29,7 +29,9 @@ export function UpdaterSettings() {
                 </span>
               )}
             </Item.Title>
-            <p className={color}>{label}</p>
+            <Item.Description>
+              <span className={color}>{label}</span>
+            </Item.Description>
           </Item.Content>
           <Item.Control>
             <UpdateAction status={status} />
