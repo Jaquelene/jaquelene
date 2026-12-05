@@ -58,13 +58,6 @@ export class Campaigns extends Context.Service<
           const opening = yield* getPiece(scenario.openingId);
           const replaceLinks = createDocumentLinkReplacer(yield* documentStore.list);
           const openingText = replaceLinks(opening?.text ?? "").trim();
-          const chat: Chat = {
-            id: randomUUID(),
-            kind: "campaign",
-            title: getScenarioTitle(scenario),
-            choice: null,
-            updatedAt: Date.now(),
-          };
           const messages =
             openingText === ""
               ? []
@@ -76,6 +69,14 @@ export class Campaigns extends Context.Service<
                     knowledge,
                   }),
                 ];
+          const chat: Chat = {
+            id: randomUUID(),
+            kind: "campaign",
+            title: getScenarioTitle(scenario),
+            choice: null,
+            updatedAt: Date.now(),
+            lastStatus: messages.at(-1)?.status ?? null,
+          };
           yield* chatStore
             .create(chat, messages, messages.length === 0 ? knowledge : [])
             .pipe(

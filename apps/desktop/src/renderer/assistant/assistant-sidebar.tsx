@@ -35,7 +35,7 @@ export function AssistantSidebar() {
           id: chat.id,
           name: chat.title,
           detail: chatAge(chat),
-          status: chatStatus(chat.id),
+          status: chatStatus(chat),
         }))}
         renderItem={({ name, status }) => ({
           content: (

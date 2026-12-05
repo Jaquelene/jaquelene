@@ -170,7 +170,8 @@ export class ChatStore extends Context.Service<
 
       const decodeChats = decodeRows(ChatRow);
       const findChats = sql`
-        SELECT id, kind, title, ${choiceColumn}, updated_at
+        SELECT id, kind, title, ${choiceColumn}, updated_at,
+          (SELECT status FROM messages WHERE messages.id = chats.last_message_id) AS last_status
         FROM chats
         ORDER BY updated_at DESC
       `.pipe(decodeChats);

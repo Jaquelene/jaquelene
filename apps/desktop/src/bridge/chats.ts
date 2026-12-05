@@ -20,12 +20,15 @@ export const modelRules: Record<ChatKind, ModelRule> = {
   assistant: { providers: ProviderId.literals, need: "tools" },
 };
 
+const MessageStatus = Schema.Literals(["streaming", "complete", "stopped", "failed"]);
+
 export const Chat = Schema.Struct({
   id: Schema.String,
   kind: ChatKind,
   title: Schema.String,
   choice: Schema.NullOr(ModelChoice),
   updatedAt: Schema.Number,
+  lastStatus: Schema.NullOr(MessageStatus),
 });
 export type Chat = typeof Chat.Type;
 
@@ -50,7 +53,7 @@ export const ChatMessage = Schema.Struct({
   id: Schema.String,
   versionIds: Schema.Array(Schema.String),
   role: Schema.Literals(["user", "assistant"]),
-  status: Schema.Literals(["streaming", "complete", "stopped", "failed"]),
+  status: MessageStatus,
   steps: Schema.Array(ReplyStep),
   text: Schema.String,
   imageIds: ImageIds,

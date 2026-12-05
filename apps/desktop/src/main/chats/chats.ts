@@ -193,15 +193,15 @@ export class Chats extends Context.Service<
       const activity = yield* PubSub.unbounded<ChatActivity>();
       const publishActivity = (chatId: string, action: ChatActivity["action"]) =>
         Effect.asVoid(PubSub.publish(activity, { chatId, action }));
-      const touchChat = (chatId: string, updatedAt: number) =>
+      const finishChat = (chatId: string, updatedAt: number, lastStatus: Chat["lastStatus"]) =>
         SubscriptionRef.update(chats, (list) =>
           list
-            .map((chat) => (chat.id === chatId ? { ...chat, updatedAt } : chat))
+            .map((chat) => (chat.id === chatId ? { ...chat, updatedAt, lastStatus } : chat))
             .toSorted((a, b) => b.updatedAt - a.updatedAt),
         );
-      const replies = yield* makePendingReplies((chatId, { endedAt }) =>
+      const replies = yield* makePendingReplies((chatId, { endedAt, status }) =>
         Effect.andThen(
-          endedAt === null ? Effect.void : touchChat(chatId, endedAt),
+          endedAt === null ? Effect.void : finishChat(chatId, endedAt, status),
           publishActivity(chatId, "finishReply"),
         ),
       );
@@ -282,6 +282,7 @@ export class Chats extends Context.Service<
       });
 
       const changeThread = Effect.fnUntraced(function* (chatId: string, afterId: string | null) {
+        yield* refreshChats;
         const chat = yield* findChat(chatId);
         const messages = withLiveReply(chatId, yield* store.messagesAfter(chatId, afterId));
         yield* publish(chatId, { _tag: "ThreadChanged", chat, afterId, messages });
@@ -508,7 +509,6 @@ export class Chats extends Context.Service<
           const shown = yield* shownKnowledge(chat, yield* store.messages(chatId));
           const prompt = createPrompt(text, imageIds ?? [], yield* snapshotMentions(text, shown));
           const afterId = yield* store.append(chatId, [prompt, reply], choice);
-          yield* refreshChats;
           yield* changeThread(chatId, afterId);
           yield* startReply(chat, reply, choice);
           yield* publishActivity(chatId, "send");
@@ -543,7 +543,6 @@ export class Chats extends Context.Service<
         regenerate: Effect.fnUntraced(function* (chatId, choice) {
           const chat = yield* prepareChange(chatId);
           const { afterId, reply } = yield* store.addReply(chatId, createReply(), choice);
-          yield* refreshChats;
           yield* changeThread(chatId, afterId);
           yield* startReply(chat, reply, choice);
           yield* publishActivity(chatId, "regenerate");
