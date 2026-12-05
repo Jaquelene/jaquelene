@@ -59,7 +59,7 @@ function DeleteDialogContent({ deletePrompt, items, finalFocus, onDelete, warnin
           Cancel
         </Dialog.Close>
         <Dialog.Close
-          render={<Dialog.Action render={<HoldButton />} className="text-danger" />}
+          render={<Dialog.Action render={<HoldButton />} tone="danger" />}
           onClick={() => void deleteItems()}
         >
           <HugeiconsIcon icon={Delete02Icon} />

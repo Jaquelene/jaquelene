@@ -88,7 +88,16 @@ export function Actions({ className, ...props }: ComponentProps<"div">) {
   return <div {...props} className={cn(dialogRows, className)} />;
 }
 
-export function Action({ render, className, ...props }: useRender.ComponentProps<"button">) {
+const tones = {
+  quiet: "interactive-quiet",
+  danger: "interactive text-danger",
+};
+
+interface ActionProps extends useRender.ComponentProps<"button"> {
+  tone?: keyof typeof tones;
+}
+
+export function Action({ tone = "quiet", render, className, ...props }: ActionProps) {
   return useRender({
     defaultTagName: "button",
     render,
@@ -96,7 +105,8 @@ export function Action({ render, className, ...props }: useRender.ComponentProps
       ...props,
       className: cn(
         dialogRow,
-        "interactive -outline-offset-2 disabled:pointer-events-none disabled:text-muted",
+        tones[tone],
+        "-outline-offset-2 disabled:pointer-events-none disabled:opacity-50",
         className,
       ),
     },

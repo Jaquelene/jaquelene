@@ -45,11 +45,7 @@ function InstructionsEditor({ custom, save }: EditorProps) {
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Content className="w-160">
           <Dialog.Title>Summary instructions</Dialog.Title>
-          <InstructionsForm
-            initial={custom ?? campaignSummaryInstructions}
-            resettable={custom !== null}
-            onFinish={finish}
-          />
+          <InstructionsForm initial={custom ?? campaignSummaryInstructions} onFinish={finish} />
         </Dialog.Content>
       </Dialog.Root>
     </>
@@ -58,11 +54,10 @@ function InstructionsEditor({ custom, save }: EditorProps) {
 
 interface FormProps {
   initial: string;
-  resettable: boolean;
   onFinish: (text: string | null) => void;
 }
 
-function InstructionsForm({ initial, resettable, onFinish }: FormProps) {
+function InstructionsForm({ initial, onFinish }: FormProps) {
   const [text, setText] = useState(initial);
 
   function submit(event: SubmitEvent) {
@@ -79,11 +74,11 @@ function InstructionsForm({ initial, resettable, onFinish }: FormProps) {
         className="block h-96 w-full resize-none border-y border-edge bg-transparent px-5 py-3 outline-none"
       />
       <Dialog.Actions className="pt-2">
-        <Dialog.Action type="submit" disabled={text.trim() === initial}>
+        <Dialog.Action type="submit">
           <HugeiconsIcon icon={Tick02Icon} />
           Save
         </Dialog.Action>
-        <Dialog.Action type="button" disabled={!resettable} onClick={() => onFinish(null)}>
+        <Dialog.Action type="button" onClick={() => onFinish(null)}>
           <HugeiconsIcon icon={RefreshIcon} />
           Reset to default
         </Dialog.Action>
