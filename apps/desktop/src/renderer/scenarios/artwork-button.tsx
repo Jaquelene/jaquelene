@@ -38,7 +38,7 @@ export function ArtworkButton({ slot, label, className }: Props) {
         type="button"
         tabIndex={-1}
         aria-hidden
-        className="absolute inset-0 cursor-pointer"
+        className="absolute inset-0"
         onClick={choose}
       />
       <div className="absolute inset-0 grid place-items-center pointer-events-none">
