@@ -147,7 +147,7 @@ export class ChatStore extends Context.Service<
     readonly trySaveReply: (reply: ChatMessage) => Effect.Effect<boolean, SqlError.SqlError>;
     readonly markRead: (chatId: string) => Effect.Effect<void>;
     readonly delete: (chatIds: ReadonlyArray<string>) => Effect.Effect<void>;
-    readonly stopUnfinishedReplies: Effect.Effect<void>;
+    readonly interruptUnfinishedReplies: Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/ChatStore") {
   static readonly layer = Layer.effect(ChatStore)(
@@ -494,11 +494,13 @@ export class ChatStore extends Context.Service<
             sql`DELETE FROM chats WHERE ${sql.in("id", chatIds)}`,
             searchIndex.remove(chatIds),
           ).pipe(sql.withTransaction, Effect.andThen(writeAheadLog.truncate), runQuery),
-        stopUnfinishedReplies:
-          sql`UPDATE messages SET status = 'stopped' WHERE status = 'streaming'`.pipe(
-            Effect.asVoid,
-            runQuery,
-          ),
+        interruptUnfinishedReplies: Effect.andThen(
+          sql`
+            UPDATE chats SET unread = 1
+            WHERE id IN (SELECT chat_id FROM messages WHERE status = 'streaming')
+          `,
+          sql`UPDATE messages SET status = 'interrupted' WHERE status = 'streaming'`,
+        ).pipe(sql.withTransaction, Effect.asVoid, runQuery),
       });
     }),
   );

@@ -129,9 +129,14 @@ function finishStep(step: ToolStep, tookMs = Date.now() - step.startedAt) {
   return { ...step, tookMs };
 }
 
-function getOutcome(exit: Exit.Exit<unknown, ReplyError>): Pick<ChatMessage, "status" | "error"> {
+function getOutcome(
+  exit: Exit.Exit<unknown, ReplyError>,
+  isStoppedByYou: boolean,
+): Pick<ChatMessage, "status" | "error"> {
   const result = getReplyResult(exit);
-  return { status: result.status, error: result.status === "failed" ? result.error.message : null };
+  if (result.status === "failed") return { status: "failed", error: result.error.message };
+  if (result.status === "stopped" && !isStoppedByYou) return { status: "interrupted", error: null };
+  return { status: result.status, error: null };
 }
 
 export class Chats extends Context.Service<
@@ -187,7 +192,7 @@ export class Chats extends Context.Service<
       const compactor = yield* Compactor;
       const recaller = yield* Recaller;
       const snapshotMentions = yield* makeMentionSnapshots;
-      yield* store.stopUnfinishedReplies;
+      yield* store.interruptUnfinishedReplies;
 
       const chats = yield* SubscriptionRef.make(yield* store.list);
       const events = yield* PubSub.unbounded<{ chatId: string; event: ChatEvent }>();
@@ -213,6 +218,7 @@ export class Chats extends Context.Service<
         ),
       );
       const running = yield* FiberMap.make<string>();
+      const stopping = new Set<string>();
       const lock = yield* Semaphore.make(1);
       const runExclusively = <A, E>(effect: Effect.Effect<A, E>) =>
         effect.pipe(Effect.uninterruptible, Semaphore.withPermit(lock));
@@ -473,7 +479,7 @@ export class Chats extends Context.Service<
               Effect.onExit((exit) =>
                 changeReply(chat.id, (latest) => ({
                   ...closeThought(latest),
-                  ...getOutcome(exit),
+                  ...getOutcome(exit, stopping.has(chat.id)),
                   endedAt: Date.now(),
                 })),
               ),
@@ -570,7 +576,12 @@ export class Chats extends Context.Service<
             Effect.flatMap((chat) => compactionRequest(chat, choice)),
             Effect.flatMap(compactor.compact),
           ),
-        stop: (chatId) => FiberMap.remove(running, chatId).pipe(Semaphore.withPermit(lock)),
+        stop: (chatId) =>
+          Effect.sync(() => stopping.add(chatId)).pipe(
+            Effect.andThen(FiberMap.remove(running, chatId)),
+            Effect.ensuring(Effect.sync(() => stopping.delete(chatId))),
+            Semaphore.withPermit(lock),
+          ),
         markRead: (chatId) =>
           Effect.andThen(store.markRead(chatId), changeChat(chatId, { unread: false })),
         delete: Effect.fnUntraced(function* (chatIds) {

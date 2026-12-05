@@ -1,5 +1,6 @@
 import Alert02Icon from "@hugeicons-pro/core-stroke-rounded/Alert02Icon";
 import HandIcon from "@hugeicons-pro/core-stroke-rounded/HandIcon";
+import PauseCircleIcon from "@hugeicons-pro/core-stroke-rounded/PauseCircleIcon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import type { Chat } from "#bridge/chats.ts";
 import { approvals } from "#renderer/assistant/approvals.ts";
@@ -7,7 +8,7 @@ import { replyingChatIds } from "#renderer/chats/chats.ts";
 import { useStore } from "#renderer/store.ts";
 import { windowFocus } from "#renderer/window-focus.ts";
 
-export type ChatStatus = "replying" | "waiting" | "failed" | "unread";
+export type ChatStatus = "replying" | "waiting" | "failed" | "interrupted" | "unread";
 
 function statusOf(
   chat: Chat,
@@ -17,7 +18,7 @@ function statusOf(
 ): ChatStatus | undefined {
   if (isWaiting) return "waiting";
   if (isReplying) return "replying";
-  if (chat.lastStatus === "failed") return "failed";
+  if (chat.lastStatus === "failed" || chat.lastStatus === "interrupted") return chat.lastStatus;
   return isUnread ? "unread" : undefined;
 }
 
@@ -42,14 +43,18 @@ const spinner: IconSvgElement = [
   ["circle", { ...ring, key: "arc", pathLength: 4, strokeDasharray: "1 3" }],
 ];
 
-const looks = {
+interface Look {
+  icon: IconSvgElement;
+  label: string;
+  className?: string;
+}
+
+const looks: Record<Exclude<ChatStatus, "unread">, Look> = {
   replying: { icon: spinner, label: "Working", className: "motion-safe:animate-spin" },
   waiting: { icon: HandIcon, label: "Needs your OK", className: "text-foreground" },
   failed: { icon: Alert02Icon, label: "Reply failed", className: "text-danger" },
-} satisfies Record<
-  Exclude<ChatStatus, "unread">,
-  { icon: IconSvgElement; label: string; className: string }
->;
+  interrupted: { icon: PauseCircleIcon, label: "Interrupted" },
+};
 
 export function ChatStatusMark({ status }: { status: ChatStatus | undefined }) {
   if (!status) return <span className="size-4 shrink-0" />;

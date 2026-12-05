@@ -9,8 +9,14 @@ import { useIsQuiet } from "#renderer/chats/use-is-quiet.ts";
 import { useRevealedText } from "#renderer/chats/use-revealed-text.ts";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
 
+const endings: Partial<Record<ChatMessage["status"], string>> = {
+  stopped: "Stopped",
+  interrupted: "Interrupted",
+};
+
 export function ReplyContent({ message }: { message: ChatMessage }) {
   const { id, status, text, error } = message;
+  const ending = endings[status];
   const { showThinking } = useChatDisplay();
   const steps = showThinking ? message.steps : message.steps.filter((step) => !isThought(step));
   const isStreaming = status === "streaming";
@@ -29,7 +35,7 @@ export function ReplyContent({ message }: { message: ChatMessage }) {
         />
       )}
       {isStreaming && !isWorking && <Pause text={text} />}
-      {status === "stopped" && <p className="font-sans text-sm text-muted select-none">Stopped</p>}
+      {ending && <p className="font-sans text-sm text-muted select-none">{ending}</p>}
       {error && <p className="font-sans text-sm text-danger">{error}</p>}
     </div>
   );
