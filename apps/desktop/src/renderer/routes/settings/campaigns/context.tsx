@@ -1,12 +1,13 @@
 import { Item } from "@jaquelene/ui/item";
 import { createFileRoute } from "@tanstack/react-router";
 import { LinkedDocumentsItem } from "#renderer/campaigns/linked-documents-item.tsx";
-import { ContextSettings, loadContextSettings } from "#renderer/compaction/context-settings.tsx";
+import { ContextSettings } from "#renderer/compaction/context-settings.tsx";
+import { providers } from "#renderer/providers/providers.ts";
 import { RecallSection } from "#renderer/recall/recall-section.tsx";
 
 export const Route = createFileRoute("/settings/campaigns/context")({
   staticData: { title: "Campaign context" },
-  loader: loadContextSettings,
+  loader: providers.load,
   component: CampaignContext,
 });
 
