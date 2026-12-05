@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { FileKind } from "#bridge/file-kinds.ts";
 import { ScenarioDescriptionText, ScenarioTitleText } from "#bridge/scenario-fields.ts";
 
 const pieceChoice = Schema.optionalKey(Schema.NullOr(Schema.String));
@@ -10,7 +11,8 @@ const scenarioPieceChoices = {
 };
 
 export const toolInputs = {
-  SearchDocuments: { query: Schema.String },
+  SearchFiles: { query: Schema.String },
+  ReadFile: { id: Schema.String },
   ReadDocument: { id: Schema.String },
   EditDocument: {
     id: Schema.String,
@@ -37,7 +39,6 @@ export const toolInputs = {
     prompt: Schema.String,
     references: Schema.optionalKey(Schema.Array(Schema.String)),
   },
-  ViewImage: { assetId: Schema.String },
 } satisfies Record<string, Schema.Struct.Fields>;
 
 export const StepStatus = Schema.Literals(["running", "done", "failed", "declined", "blocked"]);
@@ -53,7 +54,12 @@ const progress = {
 const lineCounts = { added: Schema.Number, removed: Schema.Number };
 
 export const ToolStep = Schema.Union([
-  Schema.TaggedStruct("SearchDocuments", { ...toolInputs.SearchDocuments, ...progress }),
+  Schema.TaggedStruct("SearchFiles", { ...toolInputs.SearchFiles, ...progress }),
+  Schema.TaggedStruct("ReadFile", {
+    ...toolInputs.ReadFile,
+    kind: Schema.optionalKey(FileKind),
+    ...progress,
+  }),
   Schema.TaggedStruct("ReadDocument", { ...toolInputs.ReadDocument, ...progress }),
   Schema.TaggedStruct("EditDocument", {
     id: Schema.String,
@@ -72,10 +78,9 @@ export const ToolStep = Schema.Union([
   Schema.TaggedStruct("GenerateImage", {
     name: Schema.String,
     references: toolInputs.GenerateImage.references,
-    assetId: Schema.optionalKey(Schema.String),
+    id: Schema.optionalKey(Schema.String),
     ...progress,
   }),
-  Schema.TaggedStruct("ViewImage", { ...toolInputs.ViewImage, ...progress }),
   Schema.TaggedStruct("UnknownTool", { name: Schema.String, ...progress }),
 ]);
 export type ToolStep = typeof ToolStep.Type;

@@ -15,6 +15,7 @@ import { Markdown } from "@jaquelene/markdown";
 import { Collapsible } from "@jaquelene/ui/collapsible";
 import { createContext, type ReactNode, use, useEffect, useState } from "react";
 import { getDocumentName } from "#bridge/documents.ts";
+import { getImageName } from "#bridge/images.ts";
 import { getScenarioTitle } from "#bridge/scenarios.ts";
 import {
   type CompactionStep,
@@ -52,7 +53,7 @@ interface Names {
   document: (id: string) => string;
   scenario: (id: string) => string;
   campaign: (id: string) => string;
-  image: (id: string) => string;
+  file: (id: string) => string;
 }
 
 function quote(text: string) {
@@ -76,14 +77,21 @@ function lookOf(step: ActionStep, names: Names): Look {
         did: "Compacted context",
         summarize: () => "compacted context",
       };
-    case "SearchDocuments": {
-      const what = step.query ? `documents for ${quote(step.query)}` : null;
+    case "SearchFiles": {
+      const what = step.query ? `files for ${quote(step.query)}` : null;
       return {
         icon: Search01Icon,
-        doing: what ? `Searching ${what}` : "Listing documents",
-        did: what ? `Searched ${what}` : "Listed documents",
-        summarize: (count) => `searched documents${times(count)}`,
+        doing: what ? `Searching ${what}` : "Listing files",
+        did: what ? `Searched ${what}` : "Listed files",
+        summarize: (count) => `searched files${times(count)}`,
       };
+    }
+    case "ReadFile": {
+      const name = names.file(step.id);
+      const summarize = (count: number) => `read ${countOf(count, "file")}`;
+      return step.kind === "image"
+        ? { icon: ViewIcon, doing: `Looking at ${name}`, did: `Looked at ${name}`, summarize }
+        : { icon: FileTextIcon, doing: `Reading ${name}`, did: `Read ${name}`, summarize };
     }
     case "ReadDocument": {
       const name = names.document(step.id);
@@ -185,15 +193,6 @@ function lookOf(step: ActionStep, names: Names): Look {
         summarize: (count) => `searched campaigns${times(count)}`,
       };
     }
-    case "ViewImage": {
-      const name = names.image(step.assetId);
-      return {
-        icon: ViewIcon,
-        doing: `Looking at ${name}`,
-        did: `Looked at ${name}`,
-        summarize: (count) => `looked at ${countOf(count, "image")}`,
-      };
-    }
     case "GenerateImage": {
       const name = quote(step.name);
       return {
@@ -230,11 +229,16 @@ function useNames(): Names {
   const scenarioList = useStore(scenarios);
   const campaignList = useStore(campaigns);
   const imageList = useStore(imageFiles);
+  const fileList = documentList &&
+    imageList && [
+      ...documentList.map((document) => ({ id: document.id, name: getDocumentName(document) })),
+      ...imageList.map((image) => ({ id: image.id, name: getImageName(image) })),
+    ];
   return {
     document: (id) => nameAmong(documentList, id, getDocumentName, "document"),
     scenario: (id) => nameAmong(scenarioList, id, getScenarioTitle, "scenario"),
     campaign: (id) => nameAmong(campaignList, id, ({ title }) => title, "campaign"),
-    image: (id) => nameAmong(imageList, id, ({ name }) => name, "image", "an"),
+    file: (id) => nameAmong(fileList, id, ({ name }) => name, "file"),
   };
 }
 

@@ -1,10 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { Effect, Result, Schema } from "effect";
 import { Tool, Toolkit } from "effect/ai";
-import { Document } from "#bridge/documents.ts";
 import { toolInputs } from "#bridge/steps.ts";
 import { applyEdits } from "#main/documents/apply-edits.ts";
-import { DocumentMatch, DocumentStore } from "#main/files/document-store.ts";
+import { DocumentStore } from "#main/files/document-store.ts";
 import {
   Approvals,
   ChangeOutcome,
@@ -12,7 +11,6 @@ import {
   settleOutcome,
 } from "#main/tools/approvals.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
-import { cutText } from "#main/tools/tool-text.ts";
 
 const notFound = "No document has this id.";
 
@@ -34,27 +32,7 @@ const CreateDocument = Tool.make("CreateDocument", {
   dependencies: [ToolCaller],
 });
 
-const SearchDocuments = Tool.make("SearchDocuments", {
-  description:
-    "Search the user's documents by the words in their name and text, best matches first. Returns each match's id, name and, when the text matched, a snippet around it. An empty query lists the newest documents.",
-  parameters: Schema.Struct(toolInputs.SearchDocuments),
-  success: Schema.Array(DocumentMatch),
-}).annotate(Tool.Readonly, true);
-
-const ReadDocument = Tool.make("ReadDocument", {
-  description: `Read a document's Markdown text. Links to other documents look like [Name](file:id) and images look like ![Name](file:id), which you can look at with ViewImage; keep them in place. Very long text is cut, marked by isCut.`,
-  parameters: Schema.Struct(toolInputs.ReadDocument),
-  success: Schema.Struct({ ...Document.fields, isCut: Schema.Boolean }),
-  failure: Schema.String,
-  failureMode: "return",
-}).annotate(Tool.Readonly, true);
-
-export const DocumentToolkit = Toolkit.make(
-  SearchDocuments,
-  ReadDocument,
-  EditDocument,
-  CreateDocument,
-);
+export const DocumentToolkit = Toolkit.make(EditDocument, CreateDocument);
 
 export const makeDocumentToolHandlers = Effect.gen(function* () {
   const store = yield* DocumentStore;
@@ -76,13 +54,6 @@ export const makeDocumentToolHandlers = Effect.gen(function* () {
     });
 
   return DocumentToolkit.of({
-    SearchDocuments: ({ query }) => store.search(query),
-    ReadDocument: ({ id }) =>
-      Effect.flatMap(store.get(id), (document) =>
-        document
-          ? Effect.succeed({ ...document, ...cutText(document.text) })
-          : Effect.fail(notFound),
-      ),
     EditDocument: ({ id, edits }) =>
       Effect.gen(function* () {
         const { chatId } = yield* ToolCaller;

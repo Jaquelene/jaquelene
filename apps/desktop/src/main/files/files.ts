@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { Context, Effect, Layer, Schema, type Stream } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
-import { FileKind, type Provenance } from "#bridge/files.ts";
+import { FileKind } from "#bridge/file-kinds.ts";
+import { FileSummary, type Provenance } from "#bridge/files.ts";
 import { BlobStore } from "#main/files/blob-store.ts";
 import { findProvenance } from "#main/files/provenance.ts";
 import { SearchIndex } from "#main/search/search-index.ts";
@@ -23,6 +24,8 @@ export class Files extends Context.Service<
   Files,
   {
     readonly changes: (kind: FileKind) => Stream.Stream<number>;
+    readonly find: (id: string) => Effect.Effect<FileSummary | null>;
+    readonly newest: (limit: number) => Effect.Effect<ReadonlyArray<FileSummary>>;
     readonly create: (file: FileEntry, content: Statement) => Effect.Effect<void>;
     readonly update: (file: FileEntry, content: Statement) => Effect.Effect<void>;
     readonly rename: (id: string, name: string) => Effect.Effect<void>;
@@ -40,6 +43,7 @@ export class Files extends Context.Service<
       const signals = yield* makeChangeSignals;
 
       const decodeKinds = decodeRows(Schema.Struct({ kind: FileKind }));
+      const decodeSummaries = decodeRows(FileSummary);
 
       const write = (
         changed: Effect.Effect<ReadonlyArray<{ kind: FileKind }>, SqlError.SqlError>,
@@ -72,6 +76,17 @@ export class Files extends Context.Service<
 
       return Files.of({
         changes: signals.changes,
+        find: (id) =>
+          sql`SELECT id, kind, name FROM files WHERE id = ${id}`.pipe(
+            decodeSummaries,
+            Effect.map(([file]) => file ?? null),
+            runQuery,
+          ),
+        newest: (limit) =>
+          sql`SELECT id, kind, name FROM files ORDER BY updated_at DESC LIMIT ${limit}`.pipe(
+            decodeSummaries,
+            runQuery,
+          ),
         create: (file, content) => {
           const now = Date.now();
           const { id, kind, name } = file;

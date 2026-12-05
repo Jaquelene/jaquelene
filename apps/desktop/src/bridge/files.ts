@@ -1,13 +1,13 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { ChatKind } from "#bridge/chats.ts";
-
-export const fileKinds = ["document", "image"] as const;
-export const FileKind = Schema.Literals(fileKinds);
-export type FileKind = typeof FileKind.Type;
+import { FileKind } from "#bridge/file-kinds.ts";
 
 export const NamedFile = Schema.Struct({ id: Schema.String, name: Schema.String });
 export type NamedFile = typeof NamedFile.Type;
+
+export const FileSummary = Schema.Struct({ ...NamedFile.fields, kind: FileKind });
+export type FileSummary = typeof FileSummary.Type;
 
 export const fileLinkPrefix = "file:";
 const label = String.raw`(?:\\.|[^\\[\]])*`;
