@@ -1,6 +1,7 @@
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
 import { SearchKind, SearchResult } from "#bridge/search-index.ts";
+import { toMatchQuery } from "#main/search/match-query.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
@@ -10,7 +11,6 @@ const titleWeight = 8;
 const bodyWeight = 1;
 const matchStart = "\u0002";
 const matchEnd = "\u0003";
-const termPattern = /[\p{L}\p{M}\p{N}]+/gu;
 
 export interface SearchEntry {
   readonly kind: SearchKind;
@@ -36,11 +36,6 @@ export function indexEntry(sql: SqlClient.SqlClient, { kind, id, title, body }: 
 }
 
 const Hit = Schema.Struct({ ...SearchResult.fields, snippet: Schema.String });
-
-function toMatchQuery(query: string) {
-  const terms = Array.from(query.matchAll(termPattern), ([term]) => `"${term}"*`);
-  return terms.length === 0 ? null : terms.join(" ");
-}
 
 function toSnippet(snippet: string) {
   return snippet.includes(matchStart)
