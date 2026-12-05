@@ -32,10 +32,6 @@
     @apply text-placeholder;
   }
 
-  &[data-variant="document"] .cm-editor:not(.cm-focused) .cm-placeholder {
-    visibility: hidden;
-  }
-
   & .md-link,
   & .md-link :not(.md-mark, .md-mark *) {
     @apply text-link;
