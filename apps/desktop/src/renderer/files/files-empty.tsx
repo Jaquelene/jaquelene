@@ -3,8 +3,8 @@ import FolderOpenIcon from "@hugeicons-pro/core-stroke-rounded/FolderOpenIcon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import type { ReactNode } from "react";
-import { useImportFiles } from "#renderer/files/file-reveal.ts";
 import { filesIcon } from "#renderer/files/files-icon.ts";
+import { useImportFiles } from "#renderer/files/files-view.ts";
 
 interface Props {
   icon: IconSvgElement;
