@@ -13,7 +13,7 @@ import { findAssetUsage } from "#main/assets/asset-usage.ts";
 import { Assets } from "#main/assets/assets.ts";
 import { copyAsset, saveAsset } from "#main/assets/export-assets.ts";
 import { createFileQueries } from "#main/assets/file-page.ts";
-import { ImageMaker, toImageNotMade } from "#main/assets/image-maker.ts";
+import { ImageMaker } from "#main/assets/image-maker.ts";
 import { importAssets } from "#main/assets/import-assets.ts";
 import { makeAssistantBriefs } from "#main/assistant/assistant-briefs.ts";
 import { AssistantStore } from "#main/assistant/assistant-store.ts";
@@ -71,7 +71,6 @@ const layerHandlers = BackendRpcs.toLayer(
     const assistant = yield* Assistant;
     const approvals = yield* Approvals;
     const assets = yield* Assets;
-    const imageMaker = yield* ImageMaker;
     const sql = yield* SqlClient.SqlClient;
     const findUsage = Effect.provideService(findAssetUsage, SqlClient.SqlClient, sql);
     const fileQueries = createFileQueries(assets.changes, findUsage);
@@ -114,10 +113,6 @@ const layerHandlers = BackendRpcs.toLayer(
       ResolveFiles: ({ query, except }) => fileQueries.resolve(query, except),
       RenameAsset: ({ id, name }) => assets.rename(id, name),
       DeleteAssets: ({ assetIds }) => assets.delete(assetIds),
-      GenerateImage: (request) =>
-        imageMaker
-          .make({ ...request, origin: { chatId: null, messageId: null } })
-          .pipe(Effect.mapError(toImageNotMade)),
       WatchCampaignScenarios: () => campaigns.scenarioIds,
       GetCampaignExcerpt: ({ chatId }) => campaigns.excerpt(chatId),
       WatchCampaignNarrator: ({ chatId }) => campaignStore.narratorChanges(chatId),

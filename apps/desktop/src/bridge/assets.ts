@@ -91,35 +91,6 @@ export class UnsupportedAsset extends Schema.TaggedError<UnsupportedAsset>()(
 
 export class AssetNotFound extends Schema.TaggedError<AssetNotFound>()("AssetNotFound", {}) {}
 
-export const ImageReference = Schema.Union([
-  Schema.Struct({ assetId: Schema.String }),
-  Schema.Struct({ image: Schema.Uint8Array }),
-]);
-export type ImageReference = typeof ImageReference.Type;
-
-const ImageRequest = Schema.Struct({
-  choice: ModelChoice,
-  prompt: Schema.String,
-  references: Schema.Array(ImageReference),
-});
-
-export const ImageFailureReason = Schema.Literals([
-  "CannotMakeImages",
-  "MissingImage",
-  "UnsupportedAsset",
-  "Setup",
-  "UsageLimit",
-  "RateLimited",
-  "Blocked",
-  "Unavailable",
-  "Failed",
-]);
-export type ImageFailureReason = typeof ImageFailureReason.Type;
-
-export class ImageNotMade extends Schema.TaggedError<ImageNotMade>()("ImageNotMade", {
-  reason: ImageFailureReason,
-}) {}
-
 export class AssetRpcs extends RpcGroup.make(
   Rpc.make("WatchAssets", { success: Schema.Array(Asset), stream: true }),
   Rpc.make("AddAsset", {
@@ -133,9 +104,4 @@ export class AssetRpcs extends RpcGroup.make(
   Rpc.make("GetAssetUsage", { success: Schema.Record(Schema.String, AssetUsage) }),
   Rpc.make("RenameAsset", { payload: NamedAsset.fields }),
   Rpc.make("DeleteAssets", { payload: { assetIds: Schema.Array(Schema.String) } }),
-  Rpc.make("GenerateImage", {
-    payload: ImageRequest,
-    success: Schema.Uint8Array,
-    error: ImageNotMade,
-  }),
 ) {}

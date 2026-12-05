@@ -16,8 +16,8 @@ import { type SubmitEvent, useState } from "react";
 import { type NamedAsset, searchImages } from "#bridge/assets.ts";
 import { addClipboardImages, assets, importImages } from "#renderer/assets/assets.ts";
 import { ImageGrid, useRevealAdded } from "#renderer/assets/image-grid.tsx";
-import { ImageStudio } from "#renderer/assets/image-studio.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
+import { useStartImageChat } from "#renderer/assistant/new-chat-draft.ts";
 import { EmptyState } from "#renderer/empty-state.tsx";
 import { useStore } from "#renderer/store.ts";
 
@@ -85,7 +85,7 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: Im
   const images = useStore(assets) ?? [];
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState(initialId);
-  const [isGenerating, setIsGenerating] = useState(false);
+  const startImageChat = useStartImageChat();
   const { reveal, revealAdded } = useRevealAdded(() => setQuery(""));
   const shown = searchImages(images, query);
 
@@ -102,19 +102,9 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: Im
     if (selectedId) pick(selectedId);
   }
 
-  if (isGenerating) {
-    return (
-      <ImageStudio
-        references={selectedId === undefined ? [] : [selectedId]}
-        keepLabel={action}
-        canOpenPicker={false}
-        onBack={() => setIsGenerating(false)}
-        onKeep={(image) => {
-          onPick(image);
-          imagePicker.close();
-        }}
-      />
-    );
+  function generate() {
+    imagePicker.close();
+    startImageChat(selectedId === undefined ? [] : [selectedId]);
   }
 
   return (
@@ -128,7 +118,7 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: Im
             value={query}
             onValueChange={setQuery}
           />
-          <AddMenu onAdd={revealAdded} onGenerate={() => setIsGenerating(true)} />
+          <AddMenu onAdd={revealAdded} onGenerate={generate} />
         </Dialog.Field>
       )}
       {shown.length > 0 ? (
@@ -157,7 +147,7 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: Im
               <HugeiconsIcon icon={FolderOpenIcon} />
               Import…
             </Button>
-            <Button type="button" onClick={() => setIsGenerating(true)}>
+            <Button type="button" onClick={generate}>
               <HugeiconsIcon icon={AiImageIcon} />
               Generate…
             </Button>

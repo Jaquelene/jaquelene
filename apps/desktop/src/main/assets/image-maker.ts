@@ -4,14 +4,8 @@ import {
   ImageGenerationError,
   type ImageGenerationErrorReason,
 } from "@jaquelene/image-generation";
-import { dataUrl, normalizeImage } from "@jaquelene/imaging";
 import { Cause, Context, Data, Effect, Exit, Layer, Option, Stream } from "effect";
-import {
-  type ImageFailureReason,
-  ImageNotMade,
-  type ImageReference,
-  UnsupportedAsset,
-} from "#bridge/assets.ts";
+import type { UnsupportedAsset } from "#bridge/assets.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
 import type { FailureReason } from "#bridge/usage.ts";
 import { Assets } from "#main/assets/assets.ts";
@@ -27,8 +21,9 @@ export class MissingImage extends Data.TaggedError("MissingImage")<{
 
 export interface ImageOrder {
   readonly choice: Pick<ModelChoice, "provider" | "model">;
+  readonly name: string;
   readonly prompt: string;
-  readonly references: ReadonlyArray<ImageReference>;
+  readonly references: ReadonlyArray<string>;
   readonly origin: Pick<UsageRecord, "chatId" | "messageId">;
 }
 
@@ -37,12 +32,6 @@ export type ImageMakerError =
   | MissingImage
   | ImageGenerationError
   | UnsupportedAsset;
-
-export function toImageNotMade(error: ImageMakerError) {
-  const reason: ImageFailureReason =
-    error._tag === "ImageGenerationError" ? error.reason : error._tag;
-  return new ImageNotMade({ reason });
-}
 
 const failureReasons: Record<ImageGenerationErrorReason, FailureReason> = {
   Setup: "setup",
@@ -101,7 +90,7 @@ function recordUsage(
 
 export class ImageMaker extends Context.Service<
   ImageMaker,
-  { readonly make: (order: ImageOrder) => Effect.Effect<Uint8Array, ImageMakerError> }
+  { readonly make: (order: ImageOrder) => Effect.Effect<string, ImageMakerError> }
 >()("@jaquelene/desktop/ImageMaker") {
   static readonly layer = Layer.effect(ImageMaker)(
     Effect.gen(function* () {
@@ -109,27 +98,15 @@ export class ImageMaker extends Context.Service<
       const providers = yield* ChatProviders;
       const usageStore = yield* UsageStore;
 
-      const readReference = (
-        reference: ImageReference,
-      ): Effect.Effect<string, MissingImage | UnsupportedAsset> => {
-        if ("image" in reference) {
-          return Effect.flatMap(
-            Effect.promise(() => normalizeImage(reference.image).catch(() => null)),
-            (image) =>
-              image
-                ? Effect.succeed(dataUrl(image.mime, image.data))
-                : Effect.fail(new UnsupportedAsset()),
-          );
-        }
-        const { assetId } = reference;
-        return Effect.flatMap(assets.readRendition(assetId, detailSize), (data) =>
+      const readReference = (assetId: string) =>
+        Effect.flatMap(assets.readRendition(assetId, detailSize), (data) =>
           data ? Effect.succeed(toImageUrl(data)) : Effect.fail(new MissingImage({ assetId })),
         );
-      };
 
       return ImageMaker.of({
         make: Effect.fnUntraced(function* ({
           choice: { provider, model },
+          name,
           prompt,
           references,
           origin,
@@ -150,7 +127,7 @@ export class ImageMaker extends Context.Service<
             Stream.runLast,
           );
           if (Option.isNone(image)) return yield* new ImageGenerationError({ reason: "Failed" });
-          return image.value.data;
+          return yield* assets.add(image.value.data, name);
         }),
       });
     }),

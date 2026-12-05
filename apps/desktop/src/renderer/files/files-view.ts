@@ -2,7 +2,6 @@ import { useNavigate } from "@tanstack/react-router";
 import type { NamedAsset } from "#bridge/assets.ts";
 import type { Filter } from "#bridge/file-query.ts";
 import { importImages } from "#renderer/assets/assets.ts";
-import { generateDialog } from "#renderer/assets/generate-dialog.tsx";
 import type { Reveal } from "#renderer/assets/image-grid.tsx";
 import { createStore } from "#renderer/store.ts";
 
@@ -25,12 +24,6 @@ export function useRevealFiles() {
     fileReveal.set({ assetId: last.id });
     void navigate({ to: "/files", replace: true });
   };
-}
-
-export function useGenerateFiles() {
-  const revealFiles = useRevealFiles();
-  return () =>
-    generateDialog.openWithPayload({ keepLabel: "Keep", onKeep: (image) => revealFiles([image]) });
 }
 
 export function useImportFiles() {

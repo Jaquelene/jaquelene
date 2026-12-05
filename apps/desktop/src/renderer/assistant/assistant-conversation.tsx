@@ -1,4 +1,3 @@
-import { Schema } from "effect";
 import { type Ref, Suspense, use } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { ApprovalCard } from "#renderer/assistant/approval-card.tsx";
@@ -7,25 +6,22 @@ import { assistantChats } from "#renderer/assistant/assistant-chats.ts";
 import { useAssistantDisplay } from "#renderer/assistant/assistant-display.ts";
 import { AttachmentChip } from "#renderer/assistant/attachment-chip.tsx";
 import { type Attachment, attachmentKey } from "#renderer/assistant/attachment.ts";
+import { newChatDraft } from "#renderer/assistant/new-chat-draft.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
 import { ChatScrollArea } from "#renderer/chats/chat-scroll-area.tsx";
 import { liveChat, loadOlderMessages, type OpenChat } from "#renderer/chats/chats.ts";
 import { Composer } from "#renderer/chats/composer/index.ts";
-import { type Draft, loadDraft } from "#renderer/chats/drafts.ts";
+import { loadDraft } from "#renderer/chats/drafts.ts";
 import { MessageComposer } from "#renderer/chats/message-composer/index.ts";
 import { Message } from "#renderer/chats/message/index.ts";
 import { Transcript } from "#renderer/chats/transcript.tsx";
 import { useMarkRead } from "#renderer/chats/use-mark-read.ts";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
-import { createPreference } from "#renderer/preferences/preference.ts";
 import { useRecordOpen } from "#renderer/statistics/chat-statistics.ts";
 import { createStore, useStore } from "#renderer/store.ts";
 
-const newChatDraft = Promise.resolve<Draft>({
-  text: createPreference("assistant.newChatDraft", Schema.String, ""),
-  imageIds: createPreference("assistant.newChatDraftImages", Schema.Array(Schema.String), []),
-});
+const loadedNewChatDraft = Promise.resolve(newChatDraft);
 const noChat = createStore<OpenChat | null | undefined>(undefined);
 
 function renderMessage(message: ChatMessage) {
@@ -113,7 +109,7 @@ function AssistantComposer({
   autoFocus,
   onStart,
 }: ComposerProps) {
-  const draft = use(chatId ? loadDraft(chatId) : newChatDraft);
+  const draft = use(chatId ? loadDraft(chatId) : loadedNewChatDraft);
   const modelSelection = useModelSelection("assistant");
   const waiting = useStore(approvals)?.filter((pending) => pending.chatId === chatId) ?? [];
   const [approval] = waiting;
