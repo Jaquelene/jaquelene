@@ -1,9 +1,10 @@
-import RefreshIcon from "@hugeicons-pro/core-stroke-rounded/RefreshIcon";
+import Undo02Icon from "@hugeicons-pro/core-stroke-rounded/Undo02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { Setting } from "@jaquelene/settings";
-import { IconButton } from "@jaquelene/ui/icon-button";
+import { Button } from "@jaquelene/ui/button";
 import { Item } from "@jaquelene/ui/item";
 import { Switch } from "@jaquelene/ui/switch";
+import { Tooltip } from "@jaquelene/ui/tooltip";
 import type { ReactNode } from "react";
 import { ChoiceSelect, type ChoiceSelectProps } from "#renderer/preferences/choice-select.tsx";
 import { type SettingHandle, useSetting } from "#renderer/settings/settings-scope.tsx";
@@ -31,22 +32,20 @@ export function SettingItem<Value>({
   return (
     <Item.Root>
       <Item.Content>
-        <Item.Label
-          nativeLabel={labelsControl}
-          render={labelsControl ? undefined : <div />}
-          className="flex items-center gap-1.5"
-        >
-          {overridden && <span className="size-1.5 shrink-0 rounded-full bg-accent" />}
+        <Item.Label nativeLabel={labelsControl} render={labelsControl ? undefined : <div />}>
           {label}
         </Item.Label>
         <Item.Description>{description}</Item.Description>
-        {overridden && <p className="text-muted">Default: {format(overridden.inherited)}</p>}
       </Item.Content>
       <Item.Control>
         {overridden && (
-          <IconButton aria-label={`Use the default for ${label}`} onClick={overridden.reset}>
-            <HugeiconsIcon icon={RefreshIcon} />
-          </IconButton>
+          <Tooltip.Root>
+            <Tooltip.Trigger render={<Button variant="ghost" onClick={overridden.reset} />}>
+              <HugeiconsIcon icon={Undo02Icon} />
+              Reset
+            </Tooltip.Trigger>
+            <Tooltip.Content>Default: {format(overridden.inherited)}</Tooltip.Content>
+          </Tooltip.Root>
         )}
         {children(handle)}
       </Item.Control>

@@ -7,20 +7,17 @@ import { Dialog } from "@jaquelene/ui/dialog";
 import { type SubmitEvent, useState } from "react";
 import { campaignSummaryInstructions, compactionSettings } from "#bridge/compaction.ts";
 import { SettingItem } from "#renderer/settings/setting-item.tsx";
-import { useSetting } from "#renderer/settings/settings-scope.tsx";
 
-function formatInstructions(custom: string | null) {
-  return custom === null ? "Built-in" : "Custom";
+function formatInstructions(instructions: string | null) {
+  return instructions === null ? "Built-in" : "Your own";
 }
 
 export function InstructionsItem() {
-  const custom = useSetting(compactionSettings.instructions).value;
-
   return (
     <SettingItem
       setting={compactionSettings.instructions}
       label="Summary instructions"
-      description={custom === null ? "Default" : "Customized"}
+      description="How the summaries are written"
       format={formatInstructions}
     >
       {({ value, set }) => <InstructionsEditor custom={value} save={set} />}
