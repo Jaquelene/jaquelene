@@ -31,12 +31,7 @@ import { SortMenu } from "#renderer/files/sort-menu.tsx";
 import { fileSorting } from "#renderer/files/sorting.ts";
 import { useFilePage } from "#renderer/files/use-file-page.ts";
 import type { FinalFocus } from "#renderer/final-focus.ts";
-import {
-  CommandMenuItems,
-  commandsFor,
-  findCommand,
-  type ItemCommand,
-} from "#renderer/items/item-command.tsx";
+import { CommandMenuItems, findCommand, type ItemCommand } from "#renderer/items/item-command.tsx";
 import { findItemId } from "#renderer/items/selectable-row.tsx";
 import { SelectionBar } from "#renderer/items/selection-bar.tsx";
 import { useListFocus } from "#renderer/items/use-list-focus.ts";
@@ -182,7 +177,7 @@ export function FilesPage() {
           {selectedCount > 0 && (
             <SelectionBar
               count={selectedCount}
-              commands={commandsFor(fileCommands, selectedCount)}
+              commands={fileCommands}
               onRun={(command) => runOnSelection(command)}
               onClear={() => selection.clear()}
             />

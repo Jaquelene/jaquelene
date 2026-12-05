@@ -6,7 +6,7 @@ import { FloatingBar } from "@jaquelene/ui/floating-bar";
 import { escapeShortcut } from "@jaquelene/ui/keyboard";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { Schema } from "effect";
-import type { ItemCommand } from "#renderer/items/item-command.tsx";
+import { commandsFor, type ItemCommand } from "#renderer/items/item-command.tsx";
 import { createPreference, usePreference } from "#renderer/preferences/preference.ts";
 import { formatCount } from "#renderer/usage/format-usage.ts";
 
@@ -33,7 +33,7 @@ export function SelectionBar<Item>({ count, commands, onRun, onClear }: Props<It
         </Dock.Handle>
         <span className="pr-2 text-muted tabular-nums">{formatCount(count)} selected</span>
         <FloatingBar.Separator />
-        {commands.map((command) => (
+        {commandsFor(commands, count).map((command) => (
           <TooltipButton
             key={command.id}
             label={command.label}
