@@ -47,26 +47,22 @@ interface PieceRowProps {
 
 function PieceRow({ scenarioId, piece, documentId }: PieceRowProps) {
   return (
-    <Link
-      {...scenarioPieceLink(scenarioId, piece)}
-      className="group/row -mx-4 flex min-h-16 items-center gap-3.5 px-4 py-2 outline-none first:rounded-t-xl last:rounded-b-xl engaged:wash focus-visible:wash"
-    >
-      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-fill text-muted [&_svg]:size-4.5">
-        <HugeiconsIcon icon={piece.icon} />
+    <Item.Root render={<Link {...scenarioPieceLink(scenarioId, piece)} />}>
+      <span className="flex min-w-0 flex-1 items-center gap-3">
+        <HugeiconsIcon icon={piece.icon} className="size-4.5 shrink-0 text-muted" />
+        <Item.Content>
+          <span>{piece.label}</span>
+          {documentId ? (
+            <WrittenPiece documentId={documentId} />
+          ) : (
+            <span className="truncate text-muted">{piece.description}</span>
+          )}
+        </Item.Content>
       </span>
-      <span className="grid min-w-0 flex-1 gap-0.5">
-        <span className="font-medium">{piece.label}</span>
-        {documentId ? (
-          <WrittenPiece documentId={documentId} />
-        ) : (
-          <span className="truncate text-muted">{piece.description}</span>
-        )}
-      </span>
-      <HugeiconsIcon
-        icon={ArrowRight01Icon}
-        className="size-4 shrink-0 text-muted transition-transform group-hover/row:translate-x-0.5"
-      />
-    </Link>
+      <Item.Control>
+        <HugeiconsIcon icon={ArrowRight01Icon} className="size-4 text-muted" />
+      </Item.Control>
+    </Item.Root>
   );
 }
 

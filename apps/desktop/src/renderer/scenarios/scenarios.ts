@@ -1,5 +1,5 @@
-import DoorOpenIcon from "@hugeicons-pro/core-stroke-rounded/DoorOpenIcon";
-import Globe02Icon from "@hugeicons-pro/core-stroke-rounded/Globe02Icon";
+import BookOpen02Icon from "@hugeicons-pro/core-stroke-rounded/BookOpen02Icon";
+import MapsIcon from "@hugeicons-pro/core-stroke-rounded/MapsIcon";
 import MicVocalIcon from "@hugeicons-pro/core-stroke-rounded/MicVocalIcon";
 import UserIcon from "@hugeicons-pro/core-stroke-rounded/UserIcon";
 import type { IconSvgElement } from "@hugeicons/react";
@@ -25,7 +25,7 @@ export const scenarioPieces: readonly ScenarioPiece[] = [
     slug: "world",
     label: "World",
     description: "Its people, places and rules.",
-    icon: Globe02Icon,
+    icon: MapsIcon,
   },
   {
     key: "characterId",
@@ -46,7 +46,7 @@ export const scenarioPieces: readonly ScenarioPiece[] = [
     slug: "opening",
     label: "Opening",
     description: "What you read first, or leave it empty to begin yourself.",
-    icon: DoorOpenIcon,
+    icon: BookOpen02Icon,
   },
 ];
 
