@@ -1,19 +1,17 @@
-import ArrowRight01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowRight01Icon";
+import PlayIcon from "@hugeicons-pro/core-stroke-rounded/PlayIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { Chat } from "#bridge/chats.ts";
-import { getScenarioTitle, type Scenario } from "#bridge/scenarios.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { campaignLink } from "#renderer/campaigns/campaigns.ts";
 import { formatAge } from "#renderer/format-time.ts";
 import { minuteClock } from "#renderer/minute-clock.ts";
 import { ScenarioCover } from "#renderer/scenarios/scenario-cover.tsx";
-import { shelfColumns, shelfColumnsAfterFirst } from "#renderer/shelf/shelf-columns.ts";
 import { useStore } from "#renderer/store.ts";
 
 function useExcerpt(chatId: string) {
-  const [excerpt, setExcerpt] = useState<string | null>(null);
+  const [excerpt, setExcerpt] = useState<string | null>();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -29,44 +27,36 @@ function useExcerpt(chatId: string) {
 
 interface Props {
   campaign: Chat;
-  scenario: Scenario | undefined;
+  coverId: string | null | undefined;
 }
 
-export function ResumeBar({ campaign, scenario }: Props) {
+export function ResumeBar({ campaign, coverId }: Props) {
   const excerpt = useExcerpt(campaign.id);
   const age = formatAge(useStore(minuteClock) - campaign.updatedAt);
-  const link = campaignLink(campaign.id);
 
   return (
-    <section aria-label="Continue playing" className={shelfColumns}>
-      <Link {...link} tabIndex={-1} className="relative aspect-video overflow-hidden rounded-xl">
-        <ScenarioCover assetId={scenario?.coverId} size="fill" />
-      </Link>
-      <div
-        className={`flex min-w-0 flex-col justify-between gap-3 py-0.5 ${shelfColumnsAfterFirst}`}
-      >
-        <p className="text-xs text-muted">
-          {age === "now" ? "Last played just now" : `Last played ${age} ago`}
-        </p>
-        {excerpt && (
-          <blockquote className="line-clamp-3 font-serif text-lg/relaxed italic">
-            {excerpt}
-          </blockquote>
-        )}
-        <div className="flex items-center justify-between gap-4">
-          <p className="min-w-0 truncate">
-            <span className="font-semibold">{campaign.title}</span>
-            {scenario && <span className="text-muted"> · {getScenarioTitle(scenario)}</span>}
-          </p>
-          <Link
-            {...link}
-            className="inline-flex shrink-0 items-center gap-1 font-semibold text-accent transition-[gap] hover:gap-2 [&_svg]:size-4"
-          >
-            Continue
-            <HugeiconsIcon icon={ArrowRight01Icon} />
-          </Link>
-        </div>
+    <Link
+      {...campaignLink(campaign.id)}
+      aria-label={`Continue ${campaign.title}`}
+      className="surface-panel flex items-center gap-3.5 rounded-xl p-2.5 outline-offset-2 transition-colors engaged:border-placeholder"
+    >
+      <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-lg">
+        <ScenarioCover assetId={coverId} size="fill" />
       </div>
-    </section>
+      <div className="grid min-w-0 flex-1 gap-0.5">
+        <p className="flex min-w-0 items-baseline gap-2">
+          <span className="truncate font-semibold">{campaign.title}</span>
+          <span className="shrink-0 text-muted">{age === "now" ? "just now" : `${age} ago`}</span>
+        </p>
+        <p className="h-5 truncate text-muted">
+          {excerpt === null && "Not started yet"}
+          {excerpt && <q className="font-serif italic">{excerpt}</q>}
+        </p>
+      </div>
+      <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-accent px-2.5 text-on-accent [&_svg]:size-4">
+        <HugeiconsIcon icon={PlayIcon} />
+        Continue
+      </span>
+    </Link>
   );
 }

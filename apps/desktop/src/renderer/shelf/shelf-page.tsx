@@ -13,7 +13,6 @@ import { createDraftScenario, scenarioLink, scenarios } from "#renderer/scenario
 import { usePlayScenario } from "#renderer/scenarios/use-play-scenario.ts";
 import { ResumeBar } from "#renderer/shelf/resume-bar.tsx";
 import { ScenarioTile } from "#renderer/shelf/scenario-tile.tsx";
-import { shelfColumns } from "#renderer/shelf/shelf-columns.ts";
 import { ShelfIntro } from "#renderer/shelf/shelf-intro.tsx";
 import { useStore } from "#renderer/store.ts";
 import { useSortedByVisit } from "#renderer/visits.ts";
@@ -42,7 +41,7 @@ export function ShelfPage() {
       contentClassName="@container mx-auto grid max-w-6xl content-start gap-10 px-8 pt-8 pb-24"
       data-scroll-restoration-id={pageScrollId}
     >
-      {latest && <ResumeBar campaign={latest} scenario={scenarioOf(latest.id)} />}
+      {latest && <ResumeBar campaign={latest} coverId={scenarioOf(latest.id)?.coverId} />}
       {list.length === 0 ? (
         <ShelfIntro onCreate={createScenario} />
       ) : (
@@ -57,7 +56,7 @@ export function ShelfPage() {
               New scenario
             </Button>
           </header>
-          <div className={`${shelfColumns} gap-y-6`}>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-6 @3xl:grid-cols-3 @5xl:grid-cols-4">
             {list.map((scenario) => (
               <ScenarioTile
                 key={scenario.id}
