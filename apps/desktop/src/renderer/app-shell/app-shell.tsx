@@ -57,14 +57,14 @@ export function AppShell() {
     <Tooltip.Provider>
       <Shell.Root sidebar={sidebar}>
         <Shell.Rail>
-          <Nav.Root aria-label="App" className="flex w-full flex-1 flex-col gap-2">
+          <Nav.Root aria-label="App" className="flex flex-1 flex-col items-center gap-1">
             <PaletteRailItem mode="search" />
             <SectionLink to="/" section="/_main" label="Campaigns" icon={campaignIcon} />
             <SectionLink to="/scenarios" label="Scenarios" icon={scenarioIcon} />
             <SectionLink to="/documents" label="Documents" icon={documentsIcon} />
             <SectionLink to="/files" label="Files" icon={filesIcon} />
             <SectionLink to="/assistant" label="Assistant" icon={assistantIcon} />
-            <div className="mt-auto grid justify-items-center gap-2">
+            <div className="mt-auto grid gap-1">
               <UpdateButton />
               <SectionLink
                 to="/settings"

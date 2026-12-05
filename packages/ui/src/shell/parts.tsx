@@ -73,7 +73,7 @@ export function Rail({ className, ...props }: ComponentProps<"div">) {
     <div
       {...props}
       className={cn(
-        "window-drag relative z-10 flex w-19 shrink-0 flex-col items-center bg-canvas px-1.5 pt-13 pb-2",
+        "window-drag relative z-10 flex w-19 shrink-0 flex-col items-center bg-canvas pt-13 pb-2",
         className,
       )}
     />
