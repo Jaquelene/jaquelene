@@ -23,7 +23,10 @@ const lastChoices = byChatKind((kind) =>
   createPreference(`${kind}.modelChoice`, Schema.NullOr(ModelChoice), null),
 );
 
-function keepCapable(list: readonly Provider[], need: Capability | null): readonly Provider[] {
+export function keepCapable(
+  list: readonly Provider[],
+  need: Capability | null,
+): readonly Provider[] {
   if (!need) return list;
   return list.map((provider) =>
     provider.models._tag === "Ready"

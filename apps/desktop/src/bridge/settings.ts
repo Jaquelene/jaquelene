@@ -2,6 +2,7 @@ import { type AnySetting, defineScope } from "@jaquelene/settings";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { assistantAccess } from "#bridge/approvals.ts";
+import { imageModel } from "#bridge/assets.ts";
 import { narratorReadsLinkedDocuments } from "#bridge/campaigns.ts";
 import { turnedOffProviders } from "#bridge/chats.ts";
 import { compactionSettings } from "#bridge/compaction.ts";
@@ -17,6 +18,7 @@ export const allSettings: ReadonlyArray<AnySetting> = [
   ...Object.values(turnedOffProviders),
   assistantAccess,
   appTheme,
+  imageModel,
   openRouterZeroDataRetention,
   displaySettings.interfaceSize,
   displaySettings.pointerCursors,
