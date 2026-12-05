@@ -15,6 +15,7 @@ import { useComposer } from "#renderer/chats/composer/context.ts";
 import { Composer } from "#renderer/chats/composer/index.ts";
 import { type Draft, returnToDraft } from "#renderer/chats/drafts.ts";
 import { type StopStatus, useStop } from "#renderer/chats/use-stop.ts";
+import { documentLinkOpener } from "#renderer/editor/openers.ts";
 import type { ModelSelection } from "#renderer/models/model-choice.ts";
 import { ModelPicker as Picker } from "#renderer/models/model-picker.tsx";
 import { useStore } from "#renderer/store.ts";
@@ -175,7 +176,13 @@ export function AttachImages() {
 }
 
 export function Editor({ autoFocus }: { autoFocus?: boolean }) {
-  return <Composer.Editor autoFocus={autoFocus} label="Message" placeholder="Write a message…" />;
+  return (
+    <Composer.Editor
+      autoFocus={autoFocus}
+      label="Message"
+      placeholder={`Write a message, type ${documentLinkOpener} to link a document…`}
+    />
+  );
 }
 
 export function ModelPicker() {
