@@ -1,3 +1,4 @@
+import { Button } from "@jaquelene/ui/button";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { Link } from "@tanstack/react-router";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
@@ -254,11 +255,7 @@ export function ModelBrowser({ providers, selected, searchRef, onChoose }: Props
       </div>
       <ModelFilterChips {...filterProps} />
       <ScrollArea ref={scroller} tabIndex={-1} className="flex-1">
-        {items.length === 0 && (
-          <p className="px-3.5 py-3 text-muted">
-            {isNarrowed ? "No models match" : "No models are available with your settings"}
-          </p>
-        )}
+        {items.length === 0 && <p className="px-3.5 py-3 text-muted">No models match</p>}
         <div
           id={listId}
           role="listbox"
@@ -319,20 +316,56 @@ export function ModelBrowser({ providers, selected, searchRef, onChoose }: Props
   );
 }
 
+export function hasAnyModels(providers: readonly Provider[]) {
+  return providers.some(({ models }) => models._tag === "Ready" && models.models.length > 0);
+}
+
+function describeStatus({ name, models }: Provider) {
+  if (models._tag === "Loading") return "Loading models…";
+  return models._tag === "ActionNeeded" ? models.message : `Couldn’t load models from ${name}`;
+}
+
+function SettingsButton({ provider, className }: { provider: Provider; className?: string }) {
+  return (
+    <Button
+      nativeButton={false}
+      render={<Link to={providerSettingsPath(provider.id)} />}
+      className={className}
+    >
+      Open settings
+    </Button>
+  );
+}
+
 function ProviderStatus({ provider }: { provider: Provider }) {
-  const { models } = provider;
-  if (models._tag === "Loading") {
-    return <p className="flex h-full items-center pl-8 text-muted shimmer-text">Loading models…</p>;
+  const isLoading = provider.models._tag === "Loading";
+  return (
+    <div className="flex h-full items-center gap-2 pr-1 pl-8 text-muted">
+      <span className={`min-w-0 flex-1 truncate ${isLoading ? "shimmer-text" : ""}`}>
+        {describeStatus(provider)}
+      </span>
+      {!isLoading && <SettingsButton provider={provider} className="h-6 shrink-0" />}
+    </div>
+  );
+}
+
+export function NoModels({ providers }: { providers: readonly Provider[] }) {
+  const unready = providers.filter(({ models }) => models._tag !== "Ready");
+  if (unready.length === 0) {
+    return <p className="p-6 text-center text-muted">No models are available with your settings</p>;
   }
   return (
-    <p className="flex h-full items-center gap-2 pl-8 text-muted">
-      <span className="truncate">
-        {models._tag === "ActionNeeded" ? models.message : "Couldn’t load models"}
-      </span>
-      <Link to={providerSettingsPath(provider.id)} className="shrink-0 underline">
-        Open settings
-      </Link>
-    </p>
+    <div className="grid gap-6 p-6">
+      {unready.map((provider) => (
+        <div key={provider.id} className="grid justify-items-center gap-3 text-center">
+          <BrandLogo brand={provider} />
+          <p className={`text-muted ${provider.models._tag === "Loading" ? "shimmer-text" : ""}`}>
+            {describeStatus(provider)}
+          </p>
+          {provider.models._tag !== "Loading" && <SettingsButton provider={provider} />}
+        </div>
+      ))}
+    </div>
   );
 }
 

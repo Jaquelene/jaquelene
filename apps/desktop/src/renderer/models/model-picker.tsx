@@ -7,7 +7,7 @@ import type { Effort, ModelsState, Provider } from "#bridge/providers.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
 import { menuTick } from "#renderer/menu-tick.tsx";
 import { effortLabels } from "#renderer/models/format-model.ts";
-import { ModelBrowser } from "#renderer/models/model-browser.tsx";
+import { hasAnyModels, ModelBrowser, NoModels } from "#renderer/models/model-browser.tsx";
 import type { ModelOption, ModelSelection } from "#renderer/models/model-choice.ts";
 
 const defaultEffort = "default";
@@ -46,14 +46,22 @@ export function ModelPicker({ modelSelection, getFinalFocus, choosesEffort = tru
           aria-label="Models"
           initialFocus={search}
           finalFocus={getFinalFocus}
-          className="flex h-112 max-h-(--available-height) w-120 max-w-(--available-width) gap-0 overflow-hidden p-0"
+          className={
+            hasAnyModels(providers)
+              ? "flex h-112 max-h-(--available-height) w-120 max-w-(--available-width) gap-0 overflow-hidden p-0"
+              : "w-80 max-w-(--available-width) p-0"
+          }
         >
-          <ModelBrowser
-            providers={providers}
-            selected={selected}
-            onChoose={choose}
-            searchRef={search}
-          />
+          {hasAnyModels(providers) ? (
+            <ModelBrowser
+              providers={providers}
+              selected={selected}
+              onChoose={choose}
+              searchRef={search}
+            />
+          ) : (
+            <NoModels providers={providers} />
+          )}
         </Popover.Content>
       </Popover.Root>
       {choosesEffort && selected && selected.model.efforts.length > 0 && (
