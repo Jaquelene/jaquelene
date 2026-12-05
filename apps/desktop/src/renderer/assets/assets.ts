@@ -41,19 +41,17 @@ export async function addImageFiles(files: readonly File[]) {
 
 async function readClipboardImages() {
   const items = await navigator.clipboard.read();
-  const files = items.flatMap((item) => {
-    const type = item.types.find((candidate) => candidate.startsWith("image/"));
-    if (!type) return [];
-    return [
-      item
-        .getType(type)
-        .then((blob) => new File([blob], `image.${type.slice("image/".length)}`, { type })),
-    ];
-  });
-  return Promise.all(files);
+  return Promise.all(
+    items.flatMap((item) => {
+      const type = item.types.find((candidate) => candidate.startsWith("image/"));
+      if (!type) return [];
+      const name = `image.${type.slice("image/".length)}`;
+      return [item.getType(type).then((blob) => new File([blob], name, { type }))];
+    }),
+  );
 }
 
-export async function pasteImages() {
+export async function addClipboardImages() {
   const files = await readClipboardImages().catch(() => []);
   if (files.length > 0) return addImageFiles(files);
   toasts.add({ title: "There’s no image to paste. Copy one first." });

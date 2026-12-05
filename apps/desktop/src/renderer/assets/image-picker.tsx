@@ -12,7 +12,7 @@ import type { Shortcut } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
 import { type SubmitEvent, useState } from "react";
 import { type NamedAsset, searchImages } from "#bridge/assets.ts";
-import { assets, importImages, pasteImages } from "#renderer/assets/assets.ts";
+import { addClipboardImages, assets, importImages } from "#renderer/assets/assets.ts";
 import { ImageGrid, useRevealAdded } from "#renderer/assets/image-grid.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import { useStore } from "#renderer/store.ts";
@@ -57,7 +57,7 @@ function AddMenu({ onAdd }: { onAdd: (added: readonly NamedAsset[]) => void }) {
           <HugeiconsIcon icon={FolderOpenIcon} />
           Import from computer…
         </Menu.Item>
-        <Menu.Item onClick={() => void pasteImages().then(onAdd)}>
+        <Menu.Item onClick={() => void addClipboardImages().then(onAdd)}>
           <HugeiconsIcon icon={ClipboardPasteIcon} />
           Paste
           <Kbd shortcut={pasteShortcut} className="ml-auto" />
