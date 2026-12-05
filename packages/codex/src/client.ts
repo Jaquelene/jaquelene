@@ -1,4 +1,4 @@
-import type { ChatEvent, ChatRequest } from "@jaquelene/harness";
+import type { HarnessEvent, HarnessRequest } from "@jaquelene/harness";
 import { Effect, Exit, Scope, Semaphore, Stream } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 import { makeStreamChat } from "./chat.ts";
@@ -20,7 +20,7 @@ export interface CodexModel {
 export interface CodexClient {
   readonly isSignedIn: Effect.Effect<boolean, CodexError>;
   readonly listModels: Effect.Effect<ReadonlyArray<CodexModel>, CodexError>;
-  readonly streamChat: (request: ChatRequest) => Stream.Stream<ChatEvent, CodexError>;
+  readonly streamChat: (request: HarnessRequest) => Stream.Stream<HarnessEvent, CodexError>;
   readonly forget: (session: string) => Effect.Effect<void>;
   readonly canGenerateImages: Effect.Effect<boolean, CodexError>;
   readonly generateImage: (request: ImageRequest) => Stream.Stream<ImageEvent, CodexError>;

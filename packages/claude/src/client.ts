@@ -1,4 +1,4 @@
-import type { ChatEvent, ChatRequest } from "@jaquelene/harness";
+import type { HarnessEvent, HarnessRequest } from "@jaquelene/harness";
 import { Effect, type Stream } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 import { makeStreamChat } from "./chat.ts";
@@ -20,7 +20,7 @@ export interface ClaudeModel {
 export interface ClaudeClient {
   readonly account: Effect.Effect<ClaudeAccount | null, ClaudeError>;
   readonly listModels: Effect.Effect<ReadonlyArray<ClaudeModel>, ClaudeError>;
-  readonly streamChat: (request: ChatRequest) => Stream.Stream<ChatEvent, ClaudeError>;
+  readonly streamChat: (request: HarnessRequest) => Stream.Stream<HarnessEvent, ClaudeError>;
   readonly forget: (session: string) => Effect.Effect<void>;
 }
 

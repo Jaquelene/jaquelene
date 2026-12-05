@@ -1,9 +1,9 @@
-import type { ChatEvent, ChatRequest } from "@jaquelene/harness";
+import type { HarnessEvent, HarnessRequest } from "@jaquelene/harness";
 import type { ReplyEvent, ReplyRequest } from "#main/providers/chat-provider.ts";
 
 const toolServerName = "jaquelene";
 
-export function toChatRequest({
+export function toHarnessRequest({
   chatId,
   model,
   effort,
@@ -11,7 +11,7 @@ export function toChatRequest({
   messages,
   toolServer,
   session,
-}: ReplyRequest): ChatRequest {
+}: ReplyRequest): HarnessRequest {
   return {
     conversation: session ? { id: chatId, ...session } : null,
     model,
@@ -24,7 +24,7 @@ export function toChatRequest({
   };
 }
 
-export function toReplyEvents(event: ChatEvent): ReadonlyArray<ReplyEvent> {
+export function toReplyEvents(event: HarnessEvent): ReadonlyArray<ReplyEvent> {
   switch (event._tag) {
     case "ToolStarted":
     case "ToolFinished": {
