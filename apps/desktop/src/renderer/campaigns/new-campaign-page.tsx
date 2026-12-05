@@ -10,7 +10,7 @@ import { useStore } from "#renderer/store.ts";
 export function NewCampaignPage() {
   const navigate = useNavigate();
   const list = useStore(scenarios) ?? [];
-  const { isStarting, play } = usePlayScenario();
+  const play = usePlayScenario();
 
   if (list.length === 0) {
     return <ShelfIntro onCreate={() => void navigate(scenarioLink(createDraftScenario()))} />;
@@ -23,12 +23,7 @@ export function NewCampaignPage() {
       data-scroll-restoration-id={pageScrollId}
     >
       <h2 className="font-semibold">Choose a scenario to play</h2>
-      <ScenarioGrid
-        scenarios={list}
-        onPlay={(scenarioId) => {
-          if (!isStarting) void play(scenarioId);
-        }}
-      />
+      <ScenarioGrid scenarios={list} onPlay={(scenarioId) => void play(scenarioId)} />
     </ScrollArea>
   );
 }

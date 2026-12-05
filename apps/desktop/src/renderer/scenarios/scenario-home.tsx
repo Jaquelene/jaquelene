@@ -95,17 +95,17 @@ function ShelfPreview() {
   const scenario = useStore(useOpenScenario());
 
   return (
-    <section
-      aria-label="On the shelf"
-      className="mt-5 grid grid-cols-3 gap-4 rounded-xl bg-sunken p-4"
-    >
-      <GhostTile />
-      <div className="grid content-start gap-2">
-        <EditableArtwork slot="coverId" label="Cover" className="aspect-video rounded-xl" />
-        <ScenarioTileCaption scenario={scenario} />
+    <Item.Section className="mx-auto mt-10 max-w-4xl px-10">
+      <Item.SectionTitle>On the shelf</Item.SectionTitle>
+      <div className="grid grid-cols-3 gap-4 rounded-xl bg-sunken p-4">
+        <GhostTile />
+        <div className="grid content-start gap-2">
+          <EditableArtwork slot="coverId" label="Cover" className="aspect-video rounded-xl" />
+          <ScenarioTileCaption scenario={scenario} />
+        </div>
+        <GhostTile />
       </div>
-      <GhostTile />
-    </section>
+    </Item.Section>
   );
 }
 
@@ -150,7 +150,6 @@ export function ScenarioHome() {
             updateScenario(openScenario, { description: event.currentTarget.value })
           }
         />
-        <ShelfPreview />
       </div>
       <Item.Section className="mx-auto mt-10 max-w-4xl px-10">
         <Item.SectionTitle>Story</Item.SectionTitle>
@@ -166,6 +165,7 @@ export function ScenarioHome() {
           ))}
         </Item.Group>
       </Item.Section>
+      <ShelfPreview />
     </ScrollArea>
   );
 }
