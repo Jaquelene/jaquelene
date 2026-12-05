@@ -122,7 +122,7 @@ function SectionCard({ section: { id: sectionId, title, pages } }: { section: Pa
   );
 }
 
-export function PanelStack({ sections }: { sections: readonly PanelSection[] }) {
+export function PanelCards({ sections }: { sections: readonly PanelSection[] }) {
   return (
     <div className="grid gap-3">
       {sections.map((section) => (
