@@ -40,12 +40,7 @@ function UpdatePopover({ installedVersion, status }: UpdatePopoverProps) {
           <Tooltip.Trigger
             render={
               <Popover.Trigger
-                render={
-                  <IconButton
-                    aria-label={label}
-                    className={failed ? "text-danger engaged:text-danger" : undefined}
-                  />
-                }
+                render={<IconButton aria-label={label} variant={failed ? "danger" : "ghost"} />}
               />
             }
           >
