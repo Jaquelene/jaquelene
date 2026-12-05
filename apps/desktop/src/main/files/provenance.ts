@@ -1,7 +1,7 @@
 import { Effect, Schema } from "effect";
 import type { SqlClient } from "effect/sql";
-import type { Provenance } from "#bridge/assets.ts";
 import { ChatKind } from "#bridge/chats.ts";
+import type { Provenance } from "#bridge/files.ts";
 import type { ProviderId } from "#bridge/providers.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 
@@ -30,15 +30,15 @@ export function saveProvenance(
   fileId: string,
   { referenceIds, ...provenance }: NewProvenance,
 ) {
-  return sql`INSERT INTO image_provenance ${sql.insert({ fileId, ...provenance, referenceIds: JSON.stringify(referenceIds) })}`;
+  return sql`INSERT INTO file_provenance ${sql.insert({ fileId, ...provenance, referenceIds: JSON.stringify(referenceIds) })}`;
 }
 
 export function findProvenance(sql: SqlClient.SqlClient, fileId: string) {
   return sql`
     SELECT prompt, provider, model, reference_ids, chats.id AS chat_id,
       chats.kind AS chat_kind, chats.title AS chat_title
-    FROM image_provenance
-    LEFT JOIN chats ON chats.id = image_provenance.chat_id
+    FROM file_provenance
+    LEFT JOIN chats ON chats.id = file_provenance.chat_id
     WHERE file_id = ${fileId}
   `.pipe(
     decodeProvenance,

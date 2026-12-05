@@ -6,8 +6,8 @@ import {
   useRef,
   useState,
 } from "react";
-import type { NamedAsset } from "#bridge/assets.ts";
-import { addImageFiles } from "#renderer/assets/assets.ts";
+import { type NamedFile } from "#bridge/files.ts";
+import { addImageFiles } from "#renderer/images/images.ts";
 
 function hasFiles(event: DragEvent) {
   return event.dataTransfer.types.includes("Files");
@@ -18,7 +18,7 @@ interface Options {
 }
 
 export function useImageDrop(
-  onAdd: (added: readonly NamedAsset[]) => void,
+  onAdd: (added: readonly NamedFile[]) => void,
   { pastesAnywhere = false }: Options = {},
 ) {
   const [isDragging, setIsDragging] = useState(false);

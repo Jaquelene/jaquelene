@@ -1,12 +1,12 @@
 import FolderOpenIcon from "@hugeicons-pro/core-stroke-rounded/FolderOpenIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { insertEmbeds, type Trigger } from "@jaquelene/markdown/editor";
-import { getImageName } from "#bridge/assets.ts";
+import { getImageName } from "#bridge/images.ts";
 import { search } from "#bridge/search.ts";
-import { assets, importImages } from "#renderer/assets/assets.ts";
-import { Thumbnail } from "#renderer/assets/thumbnail.tsx";
 import { toImageLink } from "#renderer/editor/image-embeds.tsx";
 import { type Choice, TriggerMenu } from "#renderer/editor/trigger-menu.tsx";
+import { imageFiles, importImages } from "#renderer/images/images.ts";
+import { Thumbnail } from "#renderer/images/thumbnail.tsx";
 import { useStore } from "#renderer/store.ts";
 
 async function importEmbeds() {
@@ -15,14 +15,14 @@ async function importEmbeds() {
 }
 
 export function ImageMenu({ trigger }: { trigger: Trigger }) {
-  const images = useStore(assets) ?? [];
+  const images = useStore(imageFiles) ?? [];
   const matches = search(
     images.map((image) => ({ ...image, label: getImageName(image) })),
     trigger.query.trim(),
   ).map((image): Choice => ({
     id: image.id,
     label: image.label,
-    icon: <Thumbnail assetId={image.id} />,
+    icon: <Thumbnail imageId={image.id} />,
     choose: () => trigger.replace(insertEmbeds([toImageLink(image)])),
   }));
   const importChoice: Choice = {

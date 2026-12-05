@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
+import { Context, Effect, Layer, Stream, SubscriptionRef } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
 import { getScenarioTitle, Scenario, scenarioPieceKeys } from "#bridge/scenarios.ts";
 import { DocumentStore } from "#main/files/document-store.ts";
@@ -26,9 +26,6 @@ export class ScenarioStore extends Context.Service<
     readonly save: (scenario: Scenario) => Effect.Effect<void>;
     readonly rename: (id: string, title: string) => Effect.Effect<void>;
     readonly delete: (scenarioIds: ReadonlyArray<string>) => Effect.Effect<void>;
-    readonly titlesUsing: (
-      documentIds: ReadonlyArray<string>,
-    ) => Effect.Effect<ReadonlyArray<string>>;
   }
 >()("@jaquelene/desktop/ScenarioStore") {
   static readonly layer = Layer.effect(ScenarioStore)(
@@ -49,16 +46,6 @@ export class ScenarioStore extends Context.Service<
       `.pipe(decodeScenarios);
       const findScenario = (id: string) =>
         sql`SELECT ${columns} FROM scenarios WHERE id = ${id}`.pipe(decodeScenarios);
-
-      const decodeTitles = decodeRows(Schema.Struct({ title: Schema.String }));
-      const findTitlesUsing = (documentIds: ReadonlyArray<string>) =>
-        sql`
-          WITH targets AS (SELECT value AS id FROM json_each(${JSON.stringify(documentIds)}))
-          SELECT title FROM scenarios
-          WHERE world_id IN targets OR protagonist_id IN targets
-            OR narrator_id IN targets OR opening_id IN targets
-          ORDER BY updated_at DESC
-        `.pipe(decodeTitles);
 
       const write = (statement: Effect.Effect<unknown, SqlError.SqlError>) =>
         statement.pipe(
@@ -137,11 +124,6 @@ export class ScenarioStore extends Context.Service<
               sql`DELETE FROM scenarios WHERE ${sql.in("id", scenarioIds)}`,
               searchIndex.remove(scenarioIds),
             ),
-          ),
-        titlesUsing: (documentIds) =>
-          findTitlesUsing(documentIds).pipe(
-            Effect.map((rows) => rows.map(getScenarioTitle)),
-            runQuery,
           ),
       });
     }),

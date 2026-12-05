@@ -1,4 +1,4 @@
-import { getImageName } from "#bridge/assets.ts";
+import { getImageName } from "#bridge/images.ts";
 import { fileCommands } from "#renderer/files/file-commands.ts";
 import { useOpenFile } from "#renderer/files/use-open-file.ts";
 import { ItemTitle } from "#renderer/items/item-title.tsx";

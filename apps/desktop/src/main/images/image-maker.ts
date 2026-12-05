@@ -5,18 +5,18 @@ import {
   type ImageGenerationErrorReason,
 } from "@jaquelene/image-generation";
 import { Cause, Context, Data, Effect, Exit, Layer, Option, Stream } from "effect";
-import type { UnsupportedAsset } from "#bridge/assets.ts";
+import type { UnsupportedImage } from "#bridge/images.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
 import type { FailureReason } from "#bridge/usage.ts";
-import { detailSize, toImageUrl } from "#main/assets/model-images.ts";
 import { ImageStore } from "#main/files/image-store.ts";
+import { detailSize, toImageUrl } from "#main/images/model-images.ts";
 import { ChatProviders } from "#main/providers/chat-provider.ts";
 import { type Usage, type UsageRecord, UsageStore } from "#main/usage/usage-store.ts";
 
 export class CannotMakeImages extends Data.TaggedError("CannotMakeImages") {}
 
 export class MissingImage extends Data.TaggedError("MissingImage")<{
-  readonly assetId: string;
+  readonly imageId: string;
 }> {}
 
 export interface ImageOrder {
@@ -31,7 +31,7 @@ export type ImageMakerError =
   | CannotMakeImages
   | MissingImage
   | ImageGenerationError
-  | UnsupportedAsset;
+  | UnsupportedImage;
 
 const failureReasons: Record<ImageGenerationErrorReason, FailureReason> = {
   Setup: "setup",
@@ -98,9 +98,9 @@ export class ImageMaker extends Context.Service<
       const providers = yield* ChatProviders;
       const usageStore = yield* UsageStore;
 
-      const readReference = (assetId: string) =>
-        Effect.flatMap(imageStore.readRendition(assetId, detailSize), (data) =>
-          data ? Effect.succeed(toImageUrl(data)) : Effect.fail(new MissingImage({ assetId })),
+      const readReference = (imageId: string) =>
+        Effect.flatMap(imageStore.readRendition(imageId, detailSize), (data) =>
+          data ? Effect.succeed(toImageUrl(data)) : Effect.fail(new MissingImage({ imageId })),
         );
 
       return ImageMaker.of({

@@ -25,7 +25,6 @@ import {
   type ThoughtStep,
   type ToolStep,
 } from "#bridge/steps.ts";
-import { assets } from "#renderer/assets/assets.ts";
 import { useAwaitsApproval } from "#renderer/assistant/approvals.ts";
 import { campaignIcon } from "#renderer/campaigns/campaign-icon.ts";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
@@ -34,6 +33,7 @@ import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
 import { documents } from "#renderer/documents/documents.ts";
 import { formatDuration, second } from "#renderer/format-time.ts";
 import { formatTokens } from "#renderer/format-tokens.ts";
+import { imageFiles } from "#renderer/images/images.ts";
 import { scenarioIcon } from "#renderer/scenarios/scenario-icon.ts";
 import { scenarios } from "#renderer/scenarios/scenarios.ts";
 import { useStore } from "#renderer/store.ts";
@@ -229,7 +229,7 @@ function useNames(): Names {
   const documentList = useStore(documents);
   const scenarioList = useStore(scenarios);
   const campaignList = useStore(campaigns);
-  const imageList = useStore(assets);
+  const imageList = useStore(imageFiles);
   return {
     document: (id) => nameAmong(documentList, id, getDocumentName, "document"),
     scenario: (id) => nameAmong(scenarioList, id, getScenarioTitle, "scenario"),

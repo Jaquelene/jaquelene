@@ -1,8 +1,8 @@
 import path from "node:path";
 import { ManagedRuntime } from "effect";
 import { app, BrowserWindow, dialog } from "electron";
-import { registerAssetScheme } from "#main/assets/asset-protocol.ts";
 import { layerBackend } from "#main/backend.ts";
+import { registerImageScheme } from "#main/images/image-protocol.ts";
 import { installMenu } from "#main/menu.ts";
 import { platform } from "#main/platform.ts";
 import { createWindow } from "#main/window.ts";
@@ -14,7 +14,7 @@ if (!app.isPackaged) {
   }
 }
 
-registerAssetScheme();
+registerImageScheme();
 
 app.on("window-all-closed", () => {
   if (platform !== "mac") app.quit();

@@ -1,12 +1,12 @@
 import { useNavigate } from "@tanstack/react-router";
 import { closeDocumentDialog } from "#renderer/documents/document-dialog-state.ts";
-import { describeDocumentUses } from "#renderer/documents/document-uses.ts";
 import { deleteDocuments } from "#renderer/documents/documents.ts";
 import { useOpenDocumentId } from "#renderer/documents/use-open-document-id.ts";
+import { describeFileUsage } from "#renderer/files/file-usage.ts";
 import { DeleteDialog } from "#renderer/items/delete-dialog.tsx";
 import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
 
-export const deleteDocumentsPrompt = createDeletePrompt("document", describeDocumentUses);
+export const deleteDocumentsPrompt = createDeletePrompt("document", describeFileUsage);
 
 export function DeleteDocumentsDialog() {
   const navigate = useNavigate();

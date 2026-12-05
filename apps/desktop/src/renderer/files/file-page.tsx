@@ -1,30 +1,32 @@
 import { Item } from "@jaquelene/ui/item";
 import { useEffect } from "react";
-import { type Asset, getImageName, type Provenance, usageOf } from "#bridge/assets.ts";
+import { type Provenance, usageOf } from "#bridge/files.ts";
+import { getImageName, type ImageFile } from "#bridge/images.ts";
 import { ItemPage } from "#renderer/app-shell/item-page.tsx";
-import { assetUsage } from "#renderer/assets/assets.ts";
-import { Picture } from "#renderer/assets/picture.tsx";
 import { FileProvenance } from "#renderer/files/file-provenance.tsx";
-import { placePhrases } from "#renderer/files/file-usage.ts";
+import { describePlaces } from "#renderer/files/file-usage.ts";
 import { fileReveal } from "#renderer/files/files-view.ts";
+import { fileUsage } from "#renderer/files/files.ts";
 import { labelFormat, labelSource } from "#renderer/files/filters/facets.ts";
 import { formatDate } from "#renderer/format-time.ts";
+import { Picture } from "#renderer/images/picture.tsx";
 import { ValueRows } from "#renderer/items/value-rows.tsx";
 import { useStore } from "#renderer/store.ts";
 
 interface Props {
-  file: Asset;
+  file: ImageFile;
   provenance: Provenance | null;
 }
 
 export function FilePage({ file, provenance }: Props) {
-  useEffect(() => fileReveal.set({ assetId: file.id }), [file.id]);
+  useEffect(() => fileReveal.set({ imageId: file.id }), [file.id]);
 
-  const used = usageOf(useStore(assetUsage) ?? {}, file.id);
+  const used = usageOf(useStore(fileUsage) ?? {}, file.id);
   const hasSize = file.width > 0 && file.height > 0;
-  const places = placePhrases.flatMap(([place, phrase]) =>
-    used[place].length > 0 ? [{ label: phrase, value: used[place].join(", ") }] : [],
-  );
+  const places = describePlaces([used]).map(({ phrase, names }) => ({
+    label: phrase,
+    value: names.join(", "),
+  }));
 
   return (
     <ItemPage>

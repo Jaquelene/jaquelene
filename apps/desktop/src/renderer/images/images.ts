@@ -1,17 +1,14 @@
 import { toasts } from "@jaquelene/ui/toast";
-import { Effect, Stream } from "effect";
-import { assetScheme, fitRenditionSize, maxAssetBytes, type NamedAsset } from "#bridge/assets.ts";
+import { Effect } from "effect";
+import { type NamedFile } from "#bridge/files.ts";
+import { fitRenditionSize, imageScheme, maxImageBytes } from "#bridge/images.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 
-export const assets = createLiveValue((backend) => backend.WatchAssets());
+export const imageFiles = createLiveValue((backend) => backend.WatchImages());
 
-export const assetUsage = createLiveValue((backend) =>
-  backend.WatchAssets().pipe(Stream.mapEffect(() => backend.GetAssetUsage())),
-);
-
-export function assetUrl(assetId: string, size: number) {
-  return `${assetScheme}://${assetId}?size=${fitRenditionSize(size * window.devicePixelRatio)}`;
+export function imageUrl(imageId: string, size: number) {
+  return `${imageScheme}://${imageId}?size=${fitRenditionSize(size * window.devicePixelRatio)}`;
 }
 
 function reportRejected(names: readonly string[]) {
@@ -21,12 +18,12 @@ function reportRejected(names: readonly string[]) {
   });
 }
 
-async function addFile(file: File): Promise<NamedAsset | null> {
-  if (file.size > maxAssetBytes) return null;
+async function addFile(file: File): Promise<NamedFile | null> {
+  if (file.size > maxImageBytes) return null;
   const { name } = file;
   const bytes = new Uint8Array(await file.arrayBuffer());
   return callBackend((backend) =>
-    backend.AddAsset({ bytes, name }).pipe(
+    backend.AddImage({ bytes, name }).pipe(
       Effect.map((id) => ({ id, name })),
       Effect.orElseSucceed(() => null),
     ),
@@ -36,7 +33,7 @@ async function addFile(file: File): Promise<NamedAsset | null> {
 export async function addImageFiles(files: readonly File[]) {
   const added = await Promise.all(files.map(addFile));
   reportRejected(files.filter((_, index) => added[index] === null).map(({ name }) => name));
-  return added.filter((asset) => asset !== null);
+  return added.filter((image) => image !== null);
 }
 
 async function readClipboardImages() {
@@ -61,15 +58,7 @@ export async function addClipboardImages() {
 }
 
 export async function importImages() {
-  const { added, rejected } = await callBackend((backend) => backend.ImportAssets());
+  const { added, rejected } = await callBackend((backend) => backend.ImportImages());
   reportRejected(rejected);
   return added;
-}
-
-export function renameFile(id: string, name: string) {
-  return callBackend((backend) => backend.RenameAsset({ id, name }));
-}
-
-export async function deleteFiles(assetIds: readonly string[]) {
-  await callBackend((backend) => backend.DeleteAssets({ assetIds }));
 }

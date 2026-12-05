@@ -12,7 +12,7 @@ const recalledIntro =
 
 function withImageLinks(content: string, imageIds: ReadonlyArray<string>) {
   const links = imageIds.map(
-    (assetId, index) => `![${imageLabel(index)}](${getFileLink(assetId)})`,
+    (imageId, index) => `![${imageLabel(index)}](${getFileLink(imageId)})`,
   );
   return [content, ...links].filter((part) => part !== "").join("\n\n");
 }

@@ -1,8 +1,8 @@
 import { useNavigate } from "@tanstack/react-router";
-import type { NamedAsset } from "#bridge/assets.ts";
 import type { Filter } from "#bridge/file-query.ts";
-import { importImages } from "#renderer/assets/assets.ts";
-import type { Reveal } from "#renderer/assets/image-grid.tsx";
+import { type NamedFile } from "#bridge/files.ts";
+import type { Reveal } from "#renderer/images/image-grid.tsx";
+import { importImages } from "#renderer/images/images.ts";
 import { createStore } from "#renderer/store.ts";
 
 export const filesFilter = createStore<Filter>([]);
@@ -15,11 +15,11 @@ export function showAllFiles() {
 export function useRevealFiles() {
   const navigate = useNavigate();
 
-  return (added: readonly NamedAsset[]) => {
+  return (added: readonly NamedFile[]) => {
     const last = added.at(-1);
     if (!last) return;
     showAllFiles();
-    fileReveal.set({ assetId: last.id });
+    fileReveal.set({ imageId: last.id });
     void navigate({ to: "/files", replace: true });
   };
 }

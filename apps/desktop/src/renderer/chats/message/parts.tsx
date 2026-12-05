@@ -1,12 +1,12 @@
 import { Markdown } from "@jaquelene/markdown";
 import { createContext, type ReactNode, use } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
-import { ImageTiles } from "#renderer/assets/image-tiles.tsx";
 import { KnowledgeChips } from "#renderer/chats/knowledge-chips.tsx";
 import { CopyButton, renderCopyCodeButton } from "#renderer/chats/message/action-button.tsx";
 import { MessageTime } from "#renderer/chats/message/message-time.tsx";
 import { ReplyContent } from "#renderer/chats/message/reply.tsx";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
+import { ImageTiles } from "#renderer/images/image-tiles.tsx";
 
 const MessageContext = createContext<ChatMessage | null>(null);
 

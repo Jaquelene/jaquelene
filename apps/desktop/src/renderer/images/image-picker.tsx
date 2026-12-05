@@ -13,19 +13,20 @@ import { Kbd } from "@jaquelene/ui/kbd";
 import type { Shortcut } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
 import { type SubmitEvent, useState } from "react";
-import { type NamedAsset, searchImages } from "#bridge/assets.ts";
-import { addClipboardImages, assets, importImages } from "#renderer/assets/assets.ts";
-import { ImageGrid, useRevealAdded } from "#renderer/assets/image-grid.tsx";
-import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
+import { type NamedFile } from "#bridge/files.ts";
+import { searchImages } from "#bridge/images.ts";
 import { useStartImageChat } from "#renderer/assistant/new-chat-draft.ts";
 import { EmptyState } from "#renderer/empty-state.tsx";
+import { ImageGrid, useRevealAdded } from "#renderer/images/image-grid.tsx";
+import { addClipboardImages, imageFiles, importImages } from "#renderer/images/images.ts";
+import { useImageDrop } from "#renderer/images/use-image-drop.tsx";
 import { useStore } from "#renderer/store.ts";
 
 export interface ImagePickRequest {
   title: string;
   action: string;
   selectedId?: string | undefined;
-  onPick: (asset: NamedAsset) => void;
+  onPick: (image: NamedFile) => void;
   onRemove?: (() => void) | undefined;
 }
 
@@ -49,7 +50,7 @@ export function ImagePicker() {
 }
 
 interface AddMenuProps {
-  onAdd: (added: readonly NamedAsset[]) => void;
+  onAdd: (added: readonly NamedFile[]) => void;
   onGenerate: () => void;
 }
 
@@ -82,16 +83,16 @@ function AddMenu({ onAdd, onGenerate }: AddMenuProps) {
 }
 
 function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: ImagePickRequest) {
-  const images = useStore(assets) ?? [];
+  const images = useStore(imageFiles) ?? [];
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState(initialId);
   const startImageChat = useStartImageChat();
   const { reveal, revealAdded } = useRevealAdded(() => setQuery(""));
   const shown = searchImages(images, query);
 
-  function pick(assetId: string) {
-    const asset = images.find(({ id }) => id === assetId);
-    if (asset) onPick(asset);
+  function pick(imageId: string) {
+    const picked = images.find(({ id }) => id === imageId);
+    if (picked) onPick(picked);
     imagePicker.close();
   }
 

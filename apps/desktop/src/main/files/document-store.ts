@@ -2,7 +2,6 @@ import { toPlainText } from "@jaquelene/markdown/plain-text";
 import { Context, Effect, Layer, Schema, Stream } from "effect";
 import { SqlClient } from "effect/sql";
 import { Document, DocumentSummary, ListedDocument } from "#bridge/documents.ts";
-import { fileLinkPrefix } from "#bridge/files.ts";
 import { Files } from "#main/files/files.ts";
 import { SearchIndex } from "#main/search/search-index.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
@@ -30,7 +29,6 @@ export class DocumentStore extends Context.Service<
     readonly search: (query: string) => Effect.Effect<ReadonlyArray<DocumentMatch>>;
     readonly create: (document: Document) => Effect.Effect<void>;
     readonly save: (document: Document) => Effect.Effect<void>;
-    readonly countLinkingDocuments: (documentIds: ReadonlyArray<string>) => Effect.Effect<number>;
   }
 >()("@jaquelene/desktop/DocumentStore") {
   static readonly layer = Layer.effect(DocumentStore)(
@@ -57,18 +55,6 @@ export class DocumentStore extends Context.Service<
       `.pipe(decodeDocuments);
       const findDocuments = (id: string) =>
         sql`${selectDocuments} WHERE files.id = ${id}`.pipe(decodeDocuments);
-
-      const decodeCounts = decodeRows(Schema.Struct({ count: Schema.Number }));
-      const countLinks = (documentIds: ReadonlyArray<string>) =>
-        sql`
-          WITH targets AS (SELECT value AS id FROM json_each(${JSON.stringify(documentIds)}))
-          SELECT COUNT(*) AS count
-          FROM document_contents
-          WHERE file_id NOT IN (SELECT id FROM targets) AND EXISTS (
-            SELECT 1 FROM targets
-            WHERE instr(document_contents.text, '](' || ${fileLinkPrefix} || targets.id || ')') > 0
-          )
-        `.pipe(decodeCounts);
 
       const list = runQuery(findSummaries);
 
@@ -111,11 +97,6 @@ export class DocumentStore extends Context.Service<
           files.update(
             documentEntry(document),
             sql`UPDATE document_contents SET text = ${document.text} WHERE file_id = ${document.id}`,
-          ),
-        countLinkingDocuments: (documentIds) =>
-          countLinks(documentIds).pipe(
-            Effect.map(([{ count }]) => count),
-            runQuery,
           ),
       });
     }),

@@ -524,6 +524,24 @@ const migrations = Migrator.fromRecord({
 
     yield* Effect.promise(() => nullIfMissing(rename(dataPath("assets"), dataPath("blobs"))));
   }),
+  "0022_file_provenance": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE file_provenance (
+        file_id TEXT PRIMARY KEY REFERENCES files (id) ON DELETE CASCADE,
+        chat_id TEXT REFERENCES chats (id) ON DELETE SET NULL,
+        prompt TEXT,
+        provider TEXT,
+        model TEXT,
+        reference_ids TEXT NOT NULL DEFAULT '[]'
+      )
+    `;
+    yield* sql`
+      INSERT INTO file_provenance (file_id, chat_id, prompt, provider, model, reference_ids)
+      SELECT file_id, chat_id, prompt, provider, model, reference_ids FROM image_provenance
+    `;
+    yield* sql`DROP TABLE image_provenance`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

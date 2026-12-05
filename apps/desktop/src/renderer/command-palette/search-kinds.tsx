@@ -3,17 +3,17 @@ import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import type { Command } from "@jaquelene/ui/command-list";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { getImageName } from "#bridge/assets.ts";
 import { getDocumentName } from "#bridge/documents.ts";
+import { getImageName } from "#bridge/images.ts";
 import { getScenarioTitle } from "#bridge/scenarios.ts";
 import type { SearchKind } from "#bridge/search-index.ts";
-import { Thumbnail } from "#renderer/assets/thumbnail.tsx";
 import { assistantChatLink } from "#renderer/assistant/assistant-chats.ts";
 import { assistantIcon } from "#renderer/assistant/assistant-icon.ts";
 import { campaignIcon } from "#renderer/campaigns/campaign-icon.ts";
 import { campaignLink } from "#renderer/campaigns/campaigns.ts";
 import { documentLink } from "#renderer/documents/documents.ts";
 import { fileLink } from "#renderer/files/files.ts";
+import { Thumbnail } from "#renderer/images/thumbnail.tsx";
 import { scenarioIcon } from "#renderer/scenarios/scenario-icon.ts";
 import { scenarioLink } from "#renderer/scenarios/scenarios.ts";
 
@@ -57,7 +57,7 @@ export const searchKinds: Record<SearchKind, SearchKindView> = {
   },
   image: {
     group: "Files",
-    icon: (id) => <Thumbnail assetId={id} />,
+    icon: (id) => <Thumbnail imageId={id} />,
     label: (name) => getImageName({ name }),
     open: (navigate, id) => void navigate(fileLink(id)),
   },

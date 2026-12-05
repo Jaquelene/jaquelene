@@ -1,8 +1,13 @@
 import { Schema } from "effect";
+import { Rpc, RpcGroup } from "effect/rpc";
+import { ChatKind } from "#bridge/chats.ts";
 
 export const fileKinds = ["document", "image"] as const;
 export const FileKind = Schema.Literals(fileKinds);
 export type FileKind = typeof FileKind.Type;
+
+export const NamedFile = Schema.Struct({ id: Schema.String, name: Schema.String });
+export type NamedFile = typeof NamedFile.Type;
 
 export const fileLinkPrefix = "file:";
 const label = String.raw`(?:\\.|[^\\[\]])*`;
@@ -33,6 +38,10 @@ export function findEmbeddedFileIds(text: string) {
   return findFileIds(text, true);
 }
 
+export function findReferencedFileIds(text: string) {
+  return Array.from(text.matchAll(fileReference), ([, , , id]) => id);
+}
+
 export function replaceFileLinks(
   text: string,
   replace: (link: { label: string; id: string; text: string }) => string,
@@ -41,3 +50,54 @@ export function replaceFileLinks(
     embed ? reference : replace({ label, id, text: reference }),
   );
 }
+
+export const filePlaces = ["scenarios", "campaigns", "documents", "chats"] as const;
+export type FilePlace = (typeof filePlaces)[number];
+
+const Use = Schema.Struct({ id: Schema.String, name: Schema.String });
+export type Use = typeof Use.Type;
+
+export const FileUsage = Schema.Struct({
+  scenarios: Schema.Array(Use),
+  campaigns: Schema.Array(Use),
+  documents: Schema.Array(Use),
+  chats: Schema.Array(Use),
+  campaignIds: Schema.Array(Schema.String),
+});
+export type FileUsage = typeof FileUsage.Type;
+
+export type UsageByFile = Readonly<Record<string, FileUsage>>;
+
+const noUsage: FileUsage = {
+  scenarios: [],
+  campaigns: [],
+  documents: [],
+  chats: [],
+  campaignIds: [],
+};
+
+export function usageOf(usage: UsageByFile, fileId: string) {
+  return usage[fileId] ?? noUsage;
+}
+
+export const Provenance = Schema.Struct({
+  chat: Schema.NullOr(Schema.Struct({ id: Schema.String, kind: ChatKind, title: Schema.String })),
+  prompt: Schema.NullOr(Schema.String),
+  provider: Schema.NullOr(Schema.String),
+  model: Schema.NullOr(Schema.String),
+  referenceIds: Schema.Array(Schema.String),
+});
+export type Provenance = typeof Provenance.Type;
+
+const FileTargets = { fileIds: Schema.Array(Schema.String) };
+
+export class FileRpcs extends RpcGroup.make(
+  Rpc.make("RenameFile", { payload: NamedFile.fields }),
+  Rpc.make("MoveFiles", { payload: { ...FileTargets, folder: Schema.NullOr(Schema.String) } }),
+  Rpc.make("DeleteFiles", { payload: FileTargets }),
+  Rpc.make("GetFileUsage", { success: Schema.Record(Schema.String, FileUsage) }),
+  Rpc.make("GetFileProvenance", {
+    payload: { id: Schema.String },
+    success: Schema.NullOr(Provenance),
+  }),
+) {}

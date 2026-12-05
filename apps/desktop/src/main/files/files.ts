@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { Context, Effect, Layer, Schema, type Stream } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
-import { FileKind } from "#bridge/files.ts";
+import { FileKind, type Provenance } from "#bridge/files.ts";
 import { BlobStore } from "#main/files/blob-store.ts";
+import { findProvenance } from "#main/files/provenance.ts";
 import { SearchIndex } from "#main/search/search-index.ts";
 import { makeChangeSignals } from "#main/storage/change-signals.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
@@ -27,6 +28,7 @@ export class Files extends Context.Service<
     readonly rename: (id: string, name: string) => Effect.Effect<void>;
     readonly move: (ids: ReadonlyArray<string>, folder: string | null) => Effect.Effect<void>;
     readonly delete: (ids: ReadonlyArray<string>) => Effect.Effect<void>;
+    readonly provenance: (id: string) => Effect.Effect<Provenance | null>;
   }
 >()("@jaquelene/desktop/Files") {
   static readonly layer = Layer.effect(Files)(
@@ -124,6 +126,7 @@ export class Files extends Context.Service<
           yield* blobStore.removeUnreferenced(blobIds);
           yield* writeAheadLog.truncate;
         }),
+        provenance: (id) => runQuery(findProvenance(sql, id)),
       });
     }),
   );
