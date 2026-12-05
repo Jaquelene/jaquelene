@@ -111,16 +111,8 @@ export function Sidebar({
   );
 }
 
-export function SidebarHeader({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      {...props}
-      className={cn(
-        "window-drag flex h-13 shrink-0 items-center justify-end px-2 pt-2.5",
-        className,
-      )}
-    />
-  );
+export function SidebarHeader() {
+  return <div className="window-drag h-13 shrink-0" />;
 }
 
 export function SidebarContentSlot() {

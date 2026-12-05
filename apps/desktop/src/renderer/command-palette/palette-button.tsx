@@ -12,7 +12,7 @@ export function PaletteButton({ mode }: { mode: CommandPaletteMode }) {
     <TooltipButton
       label={label}
       shortcut={shortcut}
-      side="bottom"
+      side="right"
       onClick={() => openCommandPalette(mode)}
     >
       <HugeiconsIcon icon={icon} />

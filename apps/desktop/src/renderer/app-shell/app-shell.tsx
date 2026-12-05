@@ -57,6 +57,10 @@ export function AppShell() {
     <Tooltip.Provider>
       <Shell.Root sidebar={sidebar}>
         <Shell.Rail>
+          <div className="mb-3 grid gap-1">
+            <PaletteButton mode="create" />
+            <PaletteButton mode="search" />
+          </div>
           <Nav.Root aria-label="App" className="flex flex-1 flex-col items-center gap-1">
             <SectionLink to="/" section="/_main" label="Campaigns" icon={campaignIcon} />
             <SectionLink to="/scenarios" label="Scenarios" icon={scenarioIcon} />
@@ -75,10 +79,7 @@ export function AppShell() {
           </Nav.Root>
         </Shell.Rail>
         <Shell.Sidebar>
-          <Shell.SidebarHeader>
-            <PaletteButton mode="create" />
-            <PaletteButton mode="search" />
-          </Shell.SidebarHeader>
+          <Shell.SidebarHeader />
           <Shell.SidebarContentSlot />
         </Shell.Sidebar>
         <Shell.Column>
