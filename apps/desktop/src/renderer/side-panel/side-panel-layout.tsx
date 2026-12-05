@@ -31,7 +31,7 @@ const paneWidth = { min: 320, max: 640, default: 384 };
 const paneWidthProperty = "--pane-width";
 const paneOpenPreference = createPreference("sidePane.open", Schema.Boolean, false);
 const paneViewPreference = createPreference("sidePane.view", PaneView, "assistant");
-const paneWidthPreference = createPreference("sidePaneWidth", Schema.Number, paneWidth.default);
+const paneWidthPreference = createPreference("sidePane.width", Schema.Number, paneWidth.default);
 const motion = "duration-200 ease-out in-data-resizing:transition-none";
 
 interface Sizes {
@@ -85,7 +85,6 @@ export function SidePanelLayout({
   const detailsInsets = detailsDocks && isDetailsOpen;
 
   const [hasOpenedAssistant, setHasOpenedAssistant] = useState(isAssistantOpen);
-
   if (isAssistantOpen && !hasOpenedAssistant) setHasOpenedAssistant(true);
 
   useLayoutEffect(() => {
@@ -114,27 +113,29 @@ export function SidePanelLayout({
     return () => observer.disconnect();
   }, []);
 
+  function show(next: PaneView) {
+    setSlidesView(isPaneOpen);
+    setView(next);
+    setPaneOpen(true);
+  }
+
   function toggleAssistant() {
     if (isAssistantOpen) return setPaneOpen(false);
     flushSync(() => {
-      setSlidesView(isPaneOpen);
-      setView("assistant");
-      setPaneOpen(true);
+      show("assistant");
       setFocusesAssistant(true);
     });
     composer.current?.focus();
   }
 
+  function toggleSettings() {
+    if (isSettingsOpen) setPaneOpen(false);
+    else show("settings");
+  }
+
   useAssistantHost(toggleAssistant);
 
   const assistantKey = attachmentKey(attachment.target);
-  function toggleSettings() {
-    if (isSettingsOpen) return setPaneOpen(false);
-    setSlidesView(isPaneOpen);
-    setView("settings");
-    setPaneOpen(true);
-  }
-
   const paneInset = isPaneOpen ? `var(${paneWidthProperty})` : "0px";
   const style: CSSProperties & Record<`--${string}`, string> = {
     [paneWidthProperty]: `${width}px`,
