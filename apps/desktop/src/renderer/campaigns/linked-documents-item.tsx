@@ -8,8 +8,11 @@ import { Item } from "@jaquelene/ui/item";
 import { Popover } from "@jaquelene/ui/popover";
 import { Switch } from "@jaquelene/ui/switch";
 import { Fragment } from "react";
-import { campaignSettings } from "#renderer/campaigns/campaign-settings.ts";
+import { narratorReadsLinkedDocuments } from "#bridge/campaigns.ts";
 import { usePreference } from "#renderer/preferences/preference.ts";
+import { settingStore } from "#renderer/settings/setting-store.ts";
+
+const readsLinkedDocuments = settingStore(narratorReadsLinkedDocuments);
 
 const exampleChain = ["World", "The Ember Guild", "Guildmaster Ryn"];
 
@@ -45,7 +48,7 @@ function HowItWorks() {
 }
 
 export function LinkedDocumentsItem() {
-  const [enabled, setEnabled] = usePreference(campaignSettings.readsLinkedDocuments);
+  const [enabled, setEnabled] = usePreference(readsLinkedDocuments);
 
   return (
     <Item.Root>

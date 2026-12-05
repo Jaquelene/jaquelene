@@ -4,6 +4,7 @@ import { canUse, type ChatKind, type ChatMessage } from "#bridge/chats.ts";
 import {
   type CompactionActivity,
   type CompactionOutcome,
+  compactionSettings,
   type CompactionTrigger,
   defaultInstructions,
 } from "#bridge/compaction.ts";
@@ -11,7 +12,6 @@ import { type ModelChoice, providerKinds } from "#bridge/providers.ts";
 import type { CompactionStep } from "#bridge/steps.ts";
 import type { ChatBrief } from "#main/chats/chat-briefs.ts";
 import { makeTokenCounter, type TokenCounter } from "#main/chats/count-tokens.ts";
-import { CompactionSettingsStore } from "#main/compaction/compaction-settings.ts";
 import { CompactionStore } from "#main/compaction/compaction-store.ts";
 import {
   isWorthOffering,
@@ -23,6 +23,7 @@ import {
 import { summarize } from "#main/compaction/summarize.ts";
 import { ChatProviders, findModel } from "#main/providers/chat-provider.ts";
 import { TurnedOffProvidersStore } from "#main/providers/turned-off-providers.ts";
+import { Settings } from "#main/settings/settings.ts";
 import { UsageStore } from "#main/usage/usage-store.ts";
 
 const summaryInputShare = 0.5;
@@ -75,7 +76,7 @@ export class Compactor extends Context.Service<
     Effect.gen(function* () {
       const providers = yield* ChatProviders;
       const store = yield* CompactionStore;
-      const settingsStore = yield* CompactionSettingsStore;
+      const appSettings = yield* Settings;
       const turnedOffProviders = yield* TurnedOffProvidersStore;
       const usageStore = yield* UsageStore;
       const locks = new Map<string, Semaphore.Semaphore>();
@@ -118,7 +119,15 @@ export class Compactor extends Context.Service<
         chatId: string,
         history: ReadonlyArray<ChatMessage>,
       ) {
-        const settings = yield* settingsStore[kind].get;
+        const read = yield* appSettings.read;
+        const setting = compactionSettings[kind];
+        const settings = {
+          enabled: read(setting.enabled),
+          threshold: read(setting.threshold),
+          recent: read(setting.recent),
+          model: read(setting.model),
+          instructions: read(setting.instructions),
+        };
         const written = uncompacted(history);
         const resumed = settings.enabled ? yield* resume(chatId, written.history) : written;
         return { settings, written, resumed };

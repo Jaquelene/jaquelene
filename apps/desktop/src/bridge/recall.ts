@@ -1,23 +1,11 @@
+import { defineSetting } from "@jaquelene/settings";
 import { Schema } from "effect";
-import { Rpc, RpcGroup } from "effect/rpc";
-import { ChatKind } from "#bridge/chats.ts";
+import { byChatKind } from "#bridge/chats.ts";
 
 export const RecallAmount = Schema.Literals(["small", "medium", "large"]);
 export type RecallAmount = typeof RecallAmount.Type;
 
-export const RecallSettings = Schema.Struct({
-  enabled: Schema.Boolean,
-  amount: RecallAmount,
-});
-export type RecallSettings = typeof RecallSettings.Type;
-
-export const defaultRecallSettings: RecallSettings = { enabled: true, amount: "medium" };
-
-export class RecallRpcs extends RpcGroup.make(
-  Rpc.make("WatchRecallSettings", {
-    payload: { kind: ChatKind },
-    success: RecallSettings,
-    stream: true,
-  }),
-  Rpc.make("SetRecallSettings", { payload: { kind: ChatKind, settings: RecallSettings } }),
-) {}
+export const recallSettings = byChatKind((kind) => ({
+  enabled: defineSetting({ key: `${kind}.recall.enabled`, schema: Schema.Boolean, default: true }),
+  amount: defineSetting({ key: `${kind}.recall.amount`, schema: RecallAmount, default: "medium" }),
+}));

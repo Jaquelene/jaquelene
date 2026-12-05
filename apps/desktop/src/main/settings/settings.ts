@@ -1,0 +1,72 @@
+import { resolve, type Setting, type SettingValues } from "@jaquelene/settings";
+import { Context, Effect, Layer, Option, Schema, Semaphore, Stream, SubscriptionRef } from "effect";
+import { SqlClient } from "effect/sql";
+import { allSettings, SettingRejected } from "#bridge/settings.ts";
+import { decodeRows } from "#main/storage/decode-rows.ts";
+import { runQuery } from "#main/storage/run-query.ts";
+
+export type ReadSetting = <Value>(setting: Setting<Value>) => Value;
+
+const SavedSetting = Schema.Struct({ key: Schema.String, value: Schema.String });
+const parseValue = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Json));
+
+export class Settings extends Context.Service<
+  Settings,
+  {
+    readonly values: Stream.Stream<SettingValues>;
+    readonly read: Effect.Effect<ReadSetting>;
+    readonly set: (key: string, value: Schema.Json) => Effect.Effect<void, SettingRejected>;
+  }
+>()("@jaquelene/desktop/Settings") {
+  static readonly layer = Layer.effect(Settings)(
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const known = new Map(allSettings.map((setting) => [setting.key, setting]));
+      if (known.size !== allSettings.length) {
+        return yield* Effect.die(new Error("Two settings share a key."));
+      }
+
+      const rows = yield* sql`SELECT key, value FROM settings`.pipe(
+        decodeRows(SavedSetting),
+        runQuery,
+      );
+      const values = yield* SubscriptionRef.make<SettingValues>(
+        Object.fromEntries(
+          rows.flatMap(({ key, value }) =>
+            Option.match(parseValue(value), {
+              onNone: () => [],
+              onSome: (parsed) => [[key, parsed]],
+            }),
+          ),
+        ),
+      );
+      const writing = yield* Semaphore.make(1);
+
+      return Settings.of({
+        values: SubscriptionRef.changes(values),
+        read: Effect.map(
+          SubscriptionRef.get(values),
+          (saved): ReadSetting =>
+            (setting) =>
+              resolve(setting, [{ source: "global", values: saved }]).value,
+        ),
+        set: (key, value) =>
+          Effect.gen(function* () {
+            const normalized = Option.flatMap(Option.fromNullishOr(known.get(key)), (setting) =>
+              setting.normalize(value),
+            );
+            if (Option.isNone(normalized)) return yield* new SettingRejected({ key });
+            const text = JSON.stringify(normalized.value);
+            yield* runQuery(sql`
+              INSERT INTO settings (key, value) VALUES (${key}, ${text})
+              ON CONFLICT (key) DO UPDATE SET value = excluded.value
+            `);
+            yield* SubscriptionRef.update(values, (saved) => ({
+              ...saved,
+              [key]: normalized.value,
+            }));
+          }).pipe(Effect.uninterruptible, Semaphore.withPermit(writing)),
+      });
+    }),
+  );
+}

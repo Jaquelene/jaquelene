@@ -20,7 +20,6 @@ import { AssistantToolServer } from "#main/assistant/assistant-tool-server.ts";
 import { layerAssistantToolHandlers } from "#main/assistant/assistant-toolkit.ts";
 import { Assistant } from "#main/assistant/assistant.ts";
 import { makeCampaignBriefs } from "#main/campaigns/campaign-briefs.ts";
-import { CampaignSettingsStore } from "#main/campaigns/campaign-settings.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { Campaigns } from "#main/campaigns/campaigns.ts";
 import { layerNarratorToolHandlers } from "#main/campaigns/narrator-tools.ts";
@@ -29,7 +28,6 @@ import { ChatBriefs } from "#main/chats/chat-briefs.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { Chats } from "#main/chats/chats.ts";
 import { DraftStore } from "#main/chats/draft-store.ts";
-import { CompactionSettingsStore } from "#main/compaction/compaction-settings.ts";
 import { CompactionStore } from "#main/compaction/compaction-store.ts";
 import { Compactor } from "#main/compaction/compactor.ts";
 import { diskTraces, showDiskTrace } from "#main/disk/disk-traces.ts";
@@ -40,10 +38,10 @@ import { ChatProviders } from "#main/providers/chat-provider.ts";
 import { OpenRouter } from "#main/providers/openrouter/openrouter.ts";
 import { layerChatProviders, watchProviders } from "#main/providers/providers.ts";
 import { TurnedOffProvidersStore } from "#main/providers/turned-off-providers.ts";
-import { RecallSettingsStore } from "#main/recall/recall-settings.ts";
 import { Recaller } from "#main/recall/recaller.ts";
 import { ScenarioStore } from "#main/scenarios/scenario-store.ts";
 import { SearchIndex } from "#main/search/search-index.ts";
+import { Settings } from "#main/settings/settings.ts";
 import { Statistics } from "#main/statistics/statistics.ts";
 import { layerDatabase } from "#main/storage/database.ts";
 import { Theme } from "#main/theme.ts";
@@ -75,7 +73,6 @@ const layerHandlers = BackendRpcs.toLayer(
     const fileQueries = createFileQueries(assets.changes, findUsage);
     const campaigns = yield* Campaigns;
     const campaignStore = yield* CampaignStore;
-    const campaignSettings = yield* CampaignSettingsStore;
     const changelog = yield* Changelog;
     const draftStore = yield* DraftStore;
     const documentStore = yield* DocumentStore;
@@ -83,12 +80,11 @@ const layerHandlers = BackendRpcs.toLayer(
     const chatProviders = yield* ChatProviders;
     const chats = yield* Chats;
     const chatStore = yield* ChatStore;
-    const compactionSettings = yield* CompactionSettingsStore;
     const compactionStore = yield* CompactionStore;
     const compactor = yield* Compactor;
-    const recallSettings = yield* RecallSettingsStore;
     const turnedOffProviders = yield* TurnedOffProvidersStore;
     const scenarioStore = yield* ScenarioStore;
+    const settings = yield* Settings;
     const searchIndex = yield* SearchIndex;
     const statistics = yield* Statistics;
     const theme = yield* Theme;
@@ -123,8 +119,6 @@ const layerHandlers = BackendRpcs.toLayer(
       WatchCampaignNarrator: ({ chatId }) => campaignStore.narratorChanges(chatId),
       SetCampaignNarrator: ({ chatId, narratorId }) =>
         campaignStore.setNarrator(chatId, narratorId),
-      WatchCampaignSettings: () => campaignSettings.changes,
-      SetCampaignSettings: ({ settings }) => campaignSettings.set(settings),
       WatchScenarios: () => scenarioStore.changes,
       GetScenario: ({ id }) => scenarioStore.get(id),
       SaveScenario: (scenario) => scenarioStore.save(scenario),
@@ -149,8 +143,6 @@ const layerHandlers = BackendRpcs.toLayer(
       DeleteChats: ({ chatIds }) => chats.delete(chatIds),
       WatchTurnedOffProviders: () => turnedOffProviders.changes,
       SetTurnedOffProviders: ({ turnedOff }) => turnedOffProviders.set(turnedOff),
-      WatchCompactionSettings: ({ kind }) => compactionSettings[kind].changes,
-      SetCompactionSettings: ({ kind, settings }) => compactionSettings[kind].set(settings),
       GetCompactionOffer: ({ chatId, choice }) => chats.offerCompaction(chatId, choice),
       DismissCompactionOffer: ({ chatId }) => compactor.dismissOffer(chatId),
       CompactChat: ({ chatId, choice }) => chats.compact(chatId, choice),
@@ -159,8 +151,6 @@ const layerHandlers = BackendRpcs.toLayer(
       EditCompaction: ({ chatId, throughId, summary }) =>
         compactor.edit(chatId, throughId, summary),
       UndoCompaction: ({ chatId, throughId }) => compactor.undo(chatId, throughId),
-      WatchRecallSettings: ({ kind }) => recallSettings[kind].changes,
-      SetRecallSettings: ({ kind, settings }) => recallSettings[kind].set(settings),
       WatchDocuments: () => documentStore.changes,
       GetDocument: ({ id }) => documentStore.get(id),
       CreateDocument: (document) => documentStore.create(document),
@@ -174,6 +164,8 @@ const layerHandlers = BackendRpcs.toLayer(
       DeleteDocuments: ({ documentIds }) => documentStore.delete(documentIds),
       MoveDocuments: ({ documentIds, folder }) => documentStore.move(documentIds, folder),
       Search: ({ query }) => searchIndex.search(query),
+      WatchSettings: () => settings.values,
+      SetSetting: ({ key, value }) => settings.set(key, value),
       WatchDiskTraces: () => diskTraces,
       ShowDiskTrace: ({ path }) => showDiskTrace(path),
       GetReleaseNotes: ({ from, to }) => changelog.getReleaseNotes(from, to),
@@ -235,11 +227,9 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
     AssistantStore.layer,
     Assets.layer,
     CampaignStore.layer,
-    CampaignSettingsStore.layer,
-    CompactionSettingsStore.layer,
     CompactionStore.layer,
-    RecallSettingsStore.layer,
     DocumentStore.layer,
+    Settings.layer,
     TurnedOffProvidersStore.layer,
     UsageStore.layer,
   ]),
