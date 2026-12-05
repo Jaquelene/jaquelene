@@ -41,6 +41,7 @@ export class SearchIndex extends Context.Service<
       options?: SearchOptions,
     ) => Effect.Effect<ReadonlyArray<SearchResult>>;
     readonly index: (entry: SearchEntry) => Effect.Effect<void, SqlError.SqlError>;
+    readonly retitle: (id: string, title: string) => Effect.Effect<void, SqlError.SqlError>;
     readonly remove: (ids: ReadonlyArray<string>) => Effect.Effect<void, SqlError.SqlError>;
   }
 >()("@jaquelene/desktop/SearchIndex") {
@@ -86,6 +87,11 @@ export class SearchIndex extends Context.Service<
               SELECT key, ${title}, ${body} FROM search_entries WHERE id = ${id}
             `,
           ).pipe(Effect.asVoid),
+        retitle: (id, title) =>
+          sql`
+            UPDATE search_index SET title = ${title}
+            WHERE rowid = (SELECT key FROM search_entries WHERE id = ${id})
+          `.pipe(Effect.asVoid),
         remove: (ids) =>
           Effect.andThen(
             sql`

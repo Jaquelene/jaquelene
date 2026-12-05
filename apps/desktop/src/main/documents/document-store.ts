@@ -27,6 +27,7 @@ export class DocumentStore extends Context.Service<
     readonly search: (query: string) => Effect.Effect<ReadonlyArray<DocumentMatch>>;
     readonly create: (document: Document) => Effect.Effect<void>;
     readonly save: (document: Document) => Effect.Effect<void>;
+    readonly rename: (id: string, name: string) => Effect.Effect<void>;
     readonly countLinkingDocuments: (documentIds: ReadonlyArray<string>) => Effect.Effect<number>;
     readonly delete: (documentIds: ReadonlyArray<string>) => Effect.Effect<void>;
     readonly move: (
@@ -122,6 +123,13 @@ export class DocumentStore extends Context.Service<
                 WHERE id = ${document.id}
               `,
               searchIndex.index(documentSearchEntry(document)),
+            ),
+          ),
+        rename: (id, name) =>
+          write(
+            Effect.andThen(
+              sql`UPDATE documents SET name = ${name} WHERE id = ${id}`,
+              searchIndex.retitle(id, name),
             ),
           ),
         countLinkingDocuments: (documentIds) =>

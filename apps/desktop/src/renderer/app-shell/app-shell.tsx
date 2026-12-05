@@ -32,7 +32,7 @@ import { DocumentDialog } from "#renderer/documents/document-dialog.tsx";
 import { documentsIcon } from "#renderer/documents/documents-icon.ts";
 import { DeleteFilesDialog } from "#renderer/files/delete-files-dialog.tsx";
 import { filesIcon } from "#renderer/files/files-icon.ts";
-import { RenameFileDialog } from "#renderer/files/rename-file-dialog.tsx";
+import { NameDialog } from "#renderer/name-dialog.tsx";
 import { useApplyInterfaceSize } from "#renderer/preferences/interface-size.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
 import { DeleteScenariosDialog } from "#renderer/scenarios/delete-scenarios-dialog.tsx";
@@ -113,7 +113,7 @@ export function AppShell() {
       <DeleteDocumentsDialog />
       <DeleteFilesDialog />
       <DeleteScenariosDialog />
-      <RenameFileDialog />
+      <NameDialog />
       <UpdateAnnouncement />
       <Toaster closeIcon={<HugeiconsIcon icon={Cancel01Icon} />} />
     </Tooltip.Provider>

@@ -27,6 +27,12 @@ function saveDocument(document: Document) {
   return callBackend((backend) => backend.SaveDocument(document));
 }
 
+export function renameDocument(id: string, name: string) {
+  callBackend((backend) => backend.RenameDocument({ id, name }))
+    .then(refreshOpenDocuments)
+    .catch(() => toasts.add({ title: "Couldn’t rename the document" }));
+}
+
 export function documentLink(documentId: string) {
   return linkOptions({ to: "/documents/$documentId", params: { documentId } });
 }

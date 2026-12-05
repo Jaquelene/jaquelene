@@ -149,6 +149,7 @@ export class ChatStore extends Context.Service<
     readonly selectVersion: (chatId: string, messageId: string) => Effect.Effect<string>;
     readonly trySaveReply: (reply: ChatMessage) => Effect.Effect<boolean, SqlError.SqlError>;
     readonly markRead: (chatId: string) => Effect.Effect<void>;
+    readonly rename: (chatId: string, title: string) => Effect.Effect<void>;
     readonly delete: (chatIds: ReadonlyArray<string>) => Effect.Effect<void>;
     readonly interruptUnfinishedReplies: Effect.Effect<void>;
   }
@@ -510,6 +511,11 @@ export class ChatStore extends Context.Service<
           }).pipe(sql.withTransaction),
         markRead: (chatId) =>
           sql`UPDATE chats SET unread = 0 WHERE id = ${chatId}`.pipe(Effect.asVoid, runQuery),
+        rename: (chatId, title) =>
+          Effect.andThen(
+            sql`UPDATE chats SET title = ${title} WHERE id = ${chatId}`,
+            searchIndex.retitle(chatId, title),
+          ).pipe(sql.withTransaction, runQuery),
         delete: (chatIds) =>
           Effect.andThen(
             sql`DELETE FROM chats WHERE ${sql.in("id", chatIds)}`,

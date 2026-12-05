@@ -23,6 +23,7 @@ export class ScenarioStore extends Context.Service<
     readonly changes: Stream.Stream<ReadonlyArray<Scenario>>;
     readonly get: (id: string) => Effect.Effect<Scenario | null>;
     readonly save: (scenario: Scenario) => Effect.Effect<void>;
+    readonly rename: (id: string, title: string) => Effect.Effect<void>;
     readonly delete: (scenarioIds: ReadonlyArray<string>) => Effect.Effect<void>;
     readonly titlesUsing: (
       documentIds: ReadonlyArray<string>,
@@ -101,6 +102,13 @@ export class ScenarioStore extends Context.Service<
           `;
           return write(Effect.andThen(upsert, searchIndex.index(scenarioSearchEntry(scenario))));
         },
+        rename: (id, title) =>
+          write(
+            Effect.andThen(
+              sql`UPDATE scenarios SET title = ${title} WHERE id = ${id}`,
+              searchIndex.retitle(id, title),
+            ),
+          ),
         delete: (scenarioIds) =>
           write(
             Effect.andThen(

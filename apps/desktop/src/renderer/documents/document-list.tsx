@@ -3,7 +3,6 @@ import { compareText } from "#bridge/compare-text.ts";
 import { getDocumentName } from "#bridge/documents.ts";
 import { documentCommands } from "#renderer/documents/document-commands.ts";
 import { documentLink, documents } from "#renderer/documents/documents.ts";
-import { FolderDialog } from "#renderer/documents/folder-dialog.tsx";
 import {
   type FiledItem,
   FolderHeading,
@@ -30,25 +29,22 @@ export function DocumentList({ focusWhenEmpty }: Props) {
   }
 
   return (
-    <>
-      <SelectableList
-        label="Documents"
-        items={items}
-        openId={useOpenDocumentId()}
-        getLink={documentLink}
-        focusWhenEmpty={focusWhenEmpty}
-        commands={documentCommands}
-        renderHeading={({ folder }, previous) =>
-          folder !== null &&
-          folder !== previous?.folder && (
-            <FolderHeading folder={folder} documentIds={folderIds.get(folder) ?? []} />
-          )
-        }
-        renderMenuItems={(targets) => (
-          <MoveToFolderItems items={targets} folders={[...folderIds.keys()]} />
-        )}
-      />
-      <FolderDialog />
-    </>
+    <SelectableList
+      label="Documents"
+      items={items}
+      openId={useOpenDocumentId()}
+      getLink={documentLink}
+      focusWhenEmpty={focusWhenEmpty}
+      commands={documentCommands}
+      renderHeading={({ folder }, previous) =>
+        folder !== null &&
+        folder !== previous?.folder && (
+          <FolderHeading folder={folder} documentIds={folderIds.get(folder) ?? []} />
+        )
+      }
+      renderMenuItems={(targets) => (
+        <MoveToFolderItems items={targets} folders={[...folderIds.keys()]} />
+      )}
+    />
   );
 }

@@ -118,6 +118,7 @@ const layerHandlers = BackendRpcs.toLayer(
       WatchScenarios: () => scenarioStore.changes,
       GetScenario: ({ id }) => scenarioStore.get(id),
       SaveScenario: (scenario) => scenarioStore.save(scenario),
+      RenameScenario: ({ id, title }) => scenarioStore.rename(id, title),
       DeleteScenarios: ({ scenarioIds }) => scenarioStore.delete(scenarioIds),
       PlayScenario: ({ scenarioId }) => campaigns.play(scenarioId),
       WatchChats: ({ kind }) => chats.changes(kind),
@@ -136,6 +137,7 @@ const layerHandlers = BackendRpcs.toLayer(
       SaveDraftImages: ({ chatId, imageIds }) => draftStore.saveImages(chatId, imageIds),
       StopReply: ({ chatId }) => chats.stop(chatId),
       MarkChatRead: ({ chatId }) => chats.markRead(chatId),
+      RenameChat: ({ chatId, title }) => chats.rename(chatId, title),
       DeleteChats: ({ chatIds }) => chats.delete(chatIds),
       GetCompactionOffer: ({ chatId, choice }) => chats.offerCompaction(chatId, choice),
       DismissCompactionOffer: ({ chatId }) => compactor.dismissOffer(chatId),
@@ -149,6 +151,7 @@ const layerHandlers = BackendRpcs.toLayer(
       GetDocument: ({ id }) => documentStore.get(id),
       CreateDocument: (document) => documentStore.create(document),
       SaveDocument: (document) => documentStore.save(document),
+      RenameDocument: ({ id, name }) => documentStore.rename(id, name),
       GetDocumentUses: ({ documentIds }) =>
         Effect.all({
           linkingDocumentCount: documentStore.countLinkingDocuments(documentIds),

@@ -173,5 +173,6 @@ export class ChatRpcs extends RpcGroup.make(
   Rpc.make("SaveDraftImages", { payload: { ...ChatTarget, imageIds: ImageIds } }),
   Rpc.make("StopReply", { payload: ChatTarget }),
   Rpc.make("MarkChatRead", { payload: ChatTarget }),
+  Rpc.make("RenameChat", { payload: { ...ChatTarget, title: Schema.String } }),
   Rpc.make("DeleteChats", { payload: { chatIds: Schema.Array(Schema.String) } }),
 ) {}
