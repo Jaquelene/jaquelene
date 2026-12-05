@@ -2,8 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { assets } from "#renderer/assets/assets.ts";
 import { FilePage } from "#renderer/files/file-page.tsx";
 import { FileTitle } from "#renderer/files/file-title.tsx";
-import { useOpenFileId } from "#renderer/files/use-open-file-id.ts";
-import { useStoreSelection } from "#renderer/store.ts";
+import { useOpenFile } from "#renderer/files/use-open-file.ts";
 
 export const Route = createFileRoute("/files/$fileId")({
   staticData: { title: <FileTitle /> },
@@ -16,7 +15,6 @@ export const Route = createFileRoute("/files/$fileId")({
 });
 
 function File() {
-  const openId = useOpenFileId();
-  const file = useStoreSelection(assets, (list) => list?.find(({ id }) => id === openId));
-  return file && <FilePage key={file.id} file={file} />;
+  const file = useOpenFile();
+  return file && <FilePage file={file} />;
 }

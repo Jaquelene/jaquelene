@@ -6,16 +6,15 @@ import { Picture } from "#renderer/assets/picture.tsx";
 import { placePhrases } from "#renderer/files/file-usage.ts";
 import { labelFormat } from "#renderer/files/filters/facets.ts";
 import { formatDate } from "#renderer/format-time.ts";
-import { StatisticRows } from "#renderer/statistics/statistics-page.tsx";
+import { ValueRows } from "#renderer/items/value-rows.tsx";
 import { useStore } from "#renderer/store.ts";
 
 export function FilePage({ file }: { file: Asset }) {
-  const usage = useStore(assetUsage);
-  const used = usage && usageOf(usage, file.id);
-  const places = placePhrases.flatMap(([place, phrase]) => {
-    const names = used?.[place] ?? [];
-    return names.length > 0 ? [{ label: phrase, value: names.join(", ") }] : [];
-  });
+  const used = usageOf(useStore(assetUsage) ?? {}, file.id);
+  const hasSize = file.width > 0 && file.height > 0;
+  const places = placePhrases.flatMap(([place, phrase]) =>
+    used[place].length > 0 ? [{ label: phrase, value: used[place].join(", ") }] : [],
+  );
 
   return (
     <ItemPage>
@@ -23,15 +22,15 @@ export function FilePage({ file }: { file: Asset }) {
         <div className="grid place-items-center">
           <Picture image={file} label={getImageName(file)} />
         </div>
-        <StatisticRows
+        <ValueRows
           title="Details"
           rows={[
             { label: "Format", value: labelFormat(file.mime) },
-            { label: "Dimensions", value: `${file.width} × ${file.height}` },
+            ...(hasSize ? [{ label: "Dimensions", value: `${file.width} × ${file.height}` }] : []),
             { label: "Added", value: formatDate(file.createdAt) },
           ]}
         />
-        {places.length > 0 && <StatisticRows title="Used in" rows={places} />}
+        {places.length > 0 && <ValueRows title="Used in" rows={places} />}
       </Item.Sections>
     </ItemPage>
   );

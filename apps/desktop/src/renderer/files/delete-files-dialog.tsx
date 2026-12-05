@@ -4,7 +4,7 @@ import { matchHref } from "#renderer/app-shell/match-href.ts";
 import { forgetSectionPages } from "#renderer/app-shell/section-pages.ts";
 import { assetUsage, deleteFiles } from "#renderer/assets/assets.ts";
 import { placePhrases } from "#renderer/files/file-usage.ts";
-import { useOpenFileId } from "#renderer/files/use-open-file-id.ts";
+import { useOpenFileId } from "#renderer/files/use-open-file.ts";
 import { DeleteDialog, quoteNames } from "#renderer/items/delete-dialog.tsx";
 import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
 import type { ListItem } from "#renderer/items/list-item.ts";
