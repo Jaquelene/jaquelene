@@ -1,8 +1,8 @@
+import { Collapsible } from "@base-ui/react/collapsible";
 import { Field } from "@base-ui/react/field";
 import { cn } from "cn";
 import type { ComponentProps, ReactNode } from "react";
 import type { WithClassName } from "#ui/class-name.ts";
-import * as Collapsible from "#ui/collapsible/parts.tsx";
 
 export function Sections({ className, ...props }: ComponentProps<"div">) {
   return (
@@ -32,10 +32,13 @@ interface RevealProps {
   children: ReactNode;
 }
 
+const revealMotion =
+  "h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)] data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:h-0 data-starting-style:opacity-0";
+
 function Reveal({ open, className, children }: RevealProps & { className: string }) {
   return (
     <Collapsible.Root open={open} className="contents">
-      <Collapsible.Panel className={className}>{children}</Collapsible.Panel>
+      <Collapsible.Panel className={cn(revealMotion, className)}>{children}</Collapsible.Panel>
     </Collapsible.Root>
   );
 }
