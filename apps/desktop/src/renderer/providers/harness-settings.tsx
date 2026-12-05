@@ -1,7 +1,6 @@
 import { Item } from "@jaquelene/ui/item";
 import { StatusPill } from "@jaquelene/ui/status-pill";
 import type { Model, Provider, ProviderIdOf } from "#bridge/providers.ts";
-import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
 import { providers } from "#renderer/providers/providers.ts";
 import { useStore } from "#renderer/store.ts";
 
@@ -43,10 +42,6 @@ export function HarnessSettings({ id }: { id: HarnessId }) {
 
   return (
     <Item.Section>
-      <Item.SectionTitle>
-        <BrandLogo brand={provider} />
-        {provider.name}
-      </Item.SectionTitle>
       <Item.Group>
         <Item.Root>
           <Item.Content>

@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { ChatKind } from "#bridge/chats.ts";
-import { ModelChoice } from "#bridge/providers.ts";
+import { ModelChoice, ProviderId } from "#bridge/providers.ts";
 
 export const UsageRange = Schema.Literals(["sevenDays", "thirtyDays", "allTime"]);
 export type UsageRange = typeof UsageRange.Type;
@@ -9,7 +9,10 @@ export type UsageRange = typeof UsageRange.Type;
 export const UsageSource = Schema.Literals(["all", ...ChatKind.literals]);
 export type UsageSource = typeof UsageSource.Type;
 
-export const UsageFilter = Schema.Struct({ range: UsageRange, source: UsageSource });
+export const UsageScope = Schema.Struct({ provider: ProviderId, source: UsageSource });
+export type UsageScope = typeof UsageScope.Type;
+
+export const UsageFilter = Schema.Struct({ ...UsageScope.fields, range: UsageRange });
 export type UsageFilter = typeof UsageFilter.Type;
 
 export const FailureReason = Schema.Literals([

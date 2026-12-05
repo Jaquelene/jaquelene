@@ -1,6 +1,6 @@
 import { Context, type Effect, type Stream } from "effect";
 import type { ChatKind } from "#bridge/chats.ts";
-import type { ModelChoice, ProviderId } from "#bridge/providers.ts";
+import type { ModelChoice } from "#bridge/providers.ts";
 import type { ToolStep } from "#bridge/steps.ts";
 import type { ToolCall, ToolDefinition, ToolServer } from "#main/providers/chat-provider.ts";
 
@@ -26,7 +26,6 @@ export interface ChatTools {
 }
 
 export interface ChatBrief {
-  readonly providers: ReadonlyArray<ProviderId>;
   readonly showsCompactionInReply: boolean;
   readonly instructions: string;
   readonly replaceLinks: (text: string) => string;

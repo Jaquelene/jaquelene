@@ -20,6 +20,19 @@ export const modelRules: Record<ChatKind, ModelRule> = {
   assistant: { providers: ProviderId.literals, need: "tools" },
 };
 
+export const TurnedOffProviders = Schema.Struct(byChatKind(() => Schema.Array(ProviderId)));
+export type TurnedOffProviders = typeof TurnedOffProviders.Type;
+
+export const defaultTurnedOffProviders: TurnedOffProviders = byChatKind(() => []);
+
+export function supports(kind: ChatKind, provider: ProviderId) {
+  return modelRules[kind].providers.includes(provider);
+}
+
+export function canUse(kind: ChatKind, provider: ProviderId, turnedOff: TurnedOffProviders) {
+  return supports(kind, provider) && !turnedOff[kind].includes(provider);
+}
+
 const MessageStatus = Schema.Literals([
   "streaming",
   "complete",
@@ -157,4 +170,6 @@ export class ChatRpcs extends RpcGroup.make(
   Rpc.make("StopReply", { payload: ChatTarget }),
   Rpc.make("MarkChatRead", { payload: ChatTarget }),
   Rpc.make("DeleteChats", { payload: { chatIds: Schema.Array(Schema.String) } }),
+  Rpc.make("WatchTurnedOffProviders", { success: TurnedOffProviders, stream: true }),
+  Rpc.make("SetTurnedOffProviders", { payload: { turnedOff: TurnedOffProviders } }),
 ) {}

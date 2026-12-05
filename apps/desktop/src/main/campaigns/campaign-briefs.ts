@@ -1,5 +1,4 @@
 import { Effect } from "effect";
-import { modelRules } from "#bridge/chats.ts";
 import { createDocumentLinkReplacer } from "#bridge/documents.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
 import { CampaignSettingsStore } from "#main/campaigns/campaign-settings.ts";
@@ -34,7 +33,6 @@ export const makeCampaignBriefs = Effect.gen(function* () {
     });
     const narrator = yield* campaignStore.narrator(chatId);
     return {
-      providers: modelRules.campaign.providers,
       showsCompactionInReply: false,
       instructions: replaceLinks(narrator?.text ?? "").trim(),
       replaceLinks,

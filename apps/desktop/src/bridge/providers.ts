@@ -52,6 +52,16 @@ export const ModelsState = Schema.Union([
 ]);
 export type ModelsState = typeof ModelsState.Type;
 
+export const providerNames = {
+  openrouter: "OpenRouter",
+  codex: "Codex",
+  claude: "Claude Code",
+} as const satisfies Record<ProviderId, string>;
+
+export function providerBrand(id: ProviderId): Brand {
+  return { id, name: providerNames[id] };
+}
+
 export type ProviderKind = "api" | "harness";
 
 export const providerKinds = {

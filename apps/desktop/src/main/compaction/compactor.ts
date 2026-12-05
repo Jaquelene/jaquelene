@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Context, Effect, Exit, FiberSet, Layer, PubSub, Result, Semaphore, Stream } from "effect";
-import type { ChatKind, ChatMessage } from "#bridge/chats.ts";
+import { canUse, type ChatKind, type ChatMessage } from "#bridge/chats.ts";
 import {
   type CompactionActivity,
   type CompactionOutcome,
@@ -22,6 +22,7 @@ import {
 } from "#main/compaction/plan-compaction.ts";
 import { summarize } from "#main/compaction/summarize.ts";
 import { ChatProviders, findModel } from "#main/providers/chat-provider.ts";
+import { TurnedOffProvidersStore } from "#main/providers/turned-off-providers.ts";
 import { UsageStore } from "#main/usage/usage-store.ts";
 
 const summaryInputShare = 0.5;
@@ -75,6 +76,7 @@ export class Compactor extends Context.Service<
       const providers = yield* ChatProviders;
       const store = yield* CompactionStore;
       const settingsStore = yield* CompactionSettingsStore;
+      const turnedOffProviders = yield* TurnedOffProvidersStore;
       const usageStore = yield* UsageStore;
       const locks = new Map<string, Semaphore.Semaphore>();
       const forgetting = yield* FiberSet.make();
@@ -162,7 +164,11 @@ export class Compactor extends Context.Service<
         plan: Plan,
         trigger: CompactionTrigger,
       ) {
-        const summaryChoice = settings.model ?? choice;
+        const turnedOff = yield* turnedOffProviders.get;
+        const summaryChoice =
+          settings.model && canUse(kind, settings.model.provider, turnedOff)
+            ? settings.model
+            : choice;
         const summaryWindow = (yield* contextLengthOf(summaryChoice)) ?? budget.window;
         const summaryCount = yield* counterFor(chatId, summaryChoice);
         const chunkTokens = Math.max(

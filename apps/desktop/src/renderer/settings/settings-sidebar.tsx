@@ -1,7 +1,7 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
 import { Link } from "@tanstack/react-router";
 import { useReturnShortcut } from "#renderer/app-shell/use-return-shortcut.ts";
+import { SettingsPageIcon } from "#renderer/settings/settings-page-icon.tsx";
 import { settingsSections } from "#renderer/settings/settings-sections.ts";
 
 export function SettingsSidebar() {
@@ -12,10 +12,10 @@ export function SettingsSidebar() {
       {settingsSections.map((section) => (
         <Nav.Group key={section.label}>
           <Nav.GroupLabel>{section.label}</Nav.GroupLabel>
-          {section.pages.map(({ to, label, icon }) => (
-            <Nav.Item key={to} render={<Link to={to} />}>
-              <HugeiconsIcon icon={icon} />
-              {label}
+          {section.pages.map((page) => (
+            <Nav.Item key={page.to} render={<Link to={page.to} />}>
+              <SettingsPageIcon page={page} />
+              {page.label}
             </Nav.Item>
           ))}
         </Nav.Group>
