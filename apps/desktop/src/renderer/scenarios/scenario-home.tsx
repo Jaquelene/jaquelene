@@ -119,7 +119,7 @@ export function ScenarioHome() {
         <input
           autoFocus={scenario.title === ""}
           aria-label="Title"
-          className="bg-transparent font-serif text-[2rem] leading-tight outline-none"
+          className="bg-transparent text-[1.75rem] leading-tight font-semibold outline-none"
           placeholder="Name your scenario"
           value={scenario.title}
           onChange={(event) => updateScenario(openScenario, { title: event.currentTarget.value })}
