@@ -43,15 +43,18 @@ const spinner: IconSvgElement = [
   ["circle", { ...ring, key: "arc", pathLength: 4, strokeDasharray: "1 3" }],
 ];
 
-const looks = {
+interface Look {
+  icon: IconSvgElement;
+  label: string;
+  className?: string;
+}
+
+const looks: Record<Exclude<ChatStatus, "unread">, Look> = {
   replying: { icon: spinner, label: "Working", className: "motion-safe:animate-spin" },
   waiting: { icon: HandIcon, label: "Needs your OK", className: "text-foreground" },
   failed: { icon: Alert02Icon, label: "Reply failed", className: "text-danger" },
-  interrupted: { icon: PauseCircleIcon, label: "Interrupted", className: "" },
-} satisfies Record<
-  Exclude<ChatStatus, "unread">,
-  { icon: IconSvgElement; label: string; className: string }
->;
+  interrupted: { icon: PauseCircleIcon, label: "Interrupted" },
+};
 
 export function ChatStatusMark({ status }: { status: ChatStatus | undefined }) {
   if (!status) return <span className="size-4 shrink-0" />;
