@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import type { ChatKind } from "#bridge/chats.ts";
 import { CompactionThreshold, RecentLength } from "#bridge/compaction.ts";
 import { providerKinds } from "#bridge/providers.ts";
-import { RecallAmount } from "#bridge/recall.ts";
 import {
   compactionStores,
   recentLabels,
@@ -19,7 +18,6 @@ import { PreferenceSelectItem } from "#renderer/preferences/preference-select-it
 import { PreferenceSwitchItem } from "#renderer/preferences/preference-switch-item.tsx";
 import { usePreference } from "#renderer/preferences/preference.ts";
 import { providers } from "#renderer/providers/providers.ts";
-import { amountLabels, recallStores } from "#renderer/recall/recall-settings.ts";
 import { loadSettings } from "#renderer/settings/setting-store.ts";
 import { useStore } from "#renderer/store.ts";
 
@@ -47,10 +45,8 @@ interface Props {
 
 export function ContextSettings({ kind, children }: Props) {
   const compaction = compactionStores[kind];
-  const recall = recallStores[kind];
   const harnesses = useHarnessNames(kind);
   const isCompacting = useStore(compaction.enabled);
-  const isRecalling = useStore(recall.enabled);
 
   return (
     <Item.Sections>
@@ -86,28 +82,6 @@ export function ContextSettings({ kind, children }: Props) {
           </Item.RevealItems>
         </Item.Group>
       </Item.Section>
-      <Item.RevealSection open={isCompacting}>
-        <Item.SectionTitle>Recall</Item.SectionTitle>
-        <Item.Group>
-          <PreferenceSwitchItem
-            preference={recall.enabled}
-            label="Recall compacted messages"
-            description={withNote(
-              "Before each reply, passages related to your latest message come back from what compaction summarized",
-              harnesses && `Not used with ${harnesses}, which keep their own context`,
-            )}
-          />
-          <Item.RevealItems open={isRecalling}>
-            <PreferenceSelectItem
-              preference={recall.amount}
-              label="How much to recall"
-              description="More brings back more detail, but each reply costs more"
-              options={RecallAmount.literals}
-              getLabel={(amount) => amountLabels[amount]}
-            />
-          </Item.RevealItems>
-        </Item.Group>
-      </Item.RevealSection>
       {children}
     </Item.Sections>
   );

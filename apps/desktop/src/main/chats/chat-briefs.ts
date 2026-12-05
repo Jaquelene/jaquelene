@@ -1,6 +1,7 @@
 import { Context, type Effect, type Stream } from "effect";
-import type { ChatKind } from "#bridge/chats.ts";
+import type { ChatKind, ChatMessage } from "#bridge/chats.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
+import type { CompactedHistory } from "#main/compaction/compactor.ts";
 import type { ToolServer } from "#main/tools/tool-server.ts";
 
 export interface ToolApprovals {
@@ -18,6 +19,10 @@ export interface ChatBrief {
   readonly instructions: string;
   readonly replaceLinks: (text: string) => string;
   readonly tools?: ChatTools;
+  readonly recall?: (
+    history: ReadonlyArray<ChatMessage>,
+    compacted: CompactedHistory,
+  ) => Effect.Effect<string | null>;
 }
 
 export class ChatBriefs extends Context.Service<

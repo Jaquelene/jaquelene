@@ -11,7 +11,7 @@ import { appTheme } from "#bridge/theme.ts";
 
 export const allSettings: ReadonlyArray<AnySetting> = [
   ...Object.values(compactionSettings).flatMap((group) => Object.values(group)),
-  ...Object.values(recallSettings).flatMap((group) => Object.values(group)),
+  ...Object.values(recallSettings),
   narratorReadsLinkedDocuments,
   ...Object.values(turnedOffProviders),
   assistantAccess,
