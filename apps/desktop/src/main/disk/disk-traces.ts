@@ -41,11 +41,11 @@ const tableKinds: Record<string, DiskTraceKind | "chats"> = {
   campaigns: "campaigns",
   campaign_settings: "campaigns",
   scenarios: "campaigns",
-  files: "documents",
-  folders: "documents",
-  document_contents: "documents",
-  image_contents: "images",
-  file_provenance: "images",
+  files: "files",
+  folders: "files",
+  document_contents: "files",
+  image_contents: "files",
+  file_provenance: "files",
   settings: "other",
   search_entries: "other",
   search_index: "other",
@@ -84,7 +84,7 @@ interface Source {
 function getKind(place: DiskTracePlace, file: string): DiskTraceKind {
   if (place === "caches") return "caches";
   if (place !== "appData") return "other";
-  if (path.basename(file) === blobDirectory) return "images";
+  if (path.basename(file) === blobDirectory) return "files";
 
   return profileCachePattern.test(path.basename(file)) ? "caches" : "other";
 }
