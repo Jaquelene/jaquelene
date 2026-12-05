@@ -97,11 +97,9 @@ export function makeStreamChat(options: ClaudeOptions) {
     Effect.gen(function* () {
       const saved = yield* Effect.promise(() => getSessionInfo(session, { dir: options.cwd }));
       if (!saved) return yield* new ClaudeError({ reason: "Failed" });
-      if (drop === 0)
-        return yield* open(request, { instructions: request.instructions, resume: session });
-      const kept = yield* cutSession(options.cwd, session, drop);
+      const kept = drop === 0 ? session : yield* cutSession(options.cwd, session, drop);
       return yield* open(request, { instructions: request.instructions, resume: kept }).pipe(
-        Effect.onError(() => remove(kept)),
+        Effect.onError(() => (kept === session ? Effect.void : remove(kept))),
       );
     });
 

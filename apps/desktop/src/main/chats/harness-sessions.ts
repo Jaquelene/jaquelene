@@ -80,17 +80,16 @@ export class HarnessSessions extends Context.Service<
         const saved = yield* find(chatId, provider);
         const prompt = history.findLastIndex(({ role }) => role === "user");
         const previous = history[prompt - 1]?.id;
-        const last =
+        const replies =
           saved && previous && saved.instructionsHash === instructionsHash
-            ? saved.replies.lastIndexOf(previous)
-            : -1;
-        if (saved && last === -1) yield* forget(chatId, provider, saved.session);
+            ? saved.replies.slice(0, saved.replies.lastIndexOf(previous) + 1)
+            : [];
+        if (saved && replies.length === 0) yield* forget(chatId, provider, saved.session);
 
         const resume =
-          saved && last !== -1
-            ? { session: saved.session, drop: saved.replies.length - 1 - last }
+          saved && replies.length > 0
+            ? { session: saved.session, drop: saved.replies.length - replies.length }
             : null;
-        const replies = saved && last !== -1 ? saved.replies.slice(0, last + 1) : [];
         let latest = resume?.session ?? null;
         const kept: KeptSession = {
           resume,
