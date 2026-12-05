@@ -1,6 +1,6 @@
+import { placeholderArt } from "@jaquelene/ui/placeholder-art";
 import type { ArtworkOwner, ArtworkSlot } from "#bridge/scenarios.ts";
 import { assetUrl } from "#renderer/assets/assets.ts";
-import { placeholderArt } from "#renderer/scenarios/placeholder-art.ts";
 
 const fallbacks: Record<ArtworkSlot, readonly ArtworkSlot[]> = {
   coverId: ["coverId", "bannerId", "iconId"],

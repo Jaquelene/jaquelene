@@ -61,7 +61,6 @@
       "devDependencies": {
         "@astrojs/ts-content-mapper": "0.2.0",
         "@fontsource-variable/inter": "catalog:",
-        "@fontsource-variable/literata": "catalog:",
         "@jaquelene/ui": "workspace:*",
         "@tailwindcss/vite": "catalog:",
         "astro": "7.4.14",

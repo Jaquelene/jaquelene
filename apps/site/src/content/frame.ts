@@ -2,8 +2,7 @@ export const campaigns = [
   {
     title: "The Ember Guild",
     genre: "Fantasy intrigue",
-    cover:
-      "radial-gradient(at 15% 110%, #fbbf24, transparent 55%), radial-gradient(at 85% 100%, #ea580c, transparent 50%), radial-gradient(at 70% 0%, #7e22ce, transparent 60%), #2b0b25",
+    art: "The Ember Guild",
     setting: "Rain-soaked intrigue in the free city of Varo.",
     you: "Kael, a courier with debts",
     knowledge: ["Varo", "Guildmaster Ryn", "The Duke's seal", "Kael"],
@@ -22,8 +21,7 @@ export const campaigns = [
   {
     title: "Salt and Lanterns",
     genre: "Ghost story",
-    cover:
-      "radial-gradient(at 0% 0%, #bae6fd, transparent 45%), radial-gradient(at 100% 60%, #0891b2, transparent 55%), radial-gradient(at 30% 100%, #1e3a8a, transparent 60%), #04192b",
+    art: "tide",
     setting: "A lighthouse island, cut off by the winter storms.",
     you: "Mara, the new keeper",
     knowledge: ["Gull Rock", "The Ferryman", "The lamp room", "Mara"],
@@ -43,8 +41,7 @@ export const campaigns = [
   {
     title: "Night Train to Varo",
     genre: "Murder mystery",
-    cover:
-      "radial-gradient(at 80% 10%, #f9a8d4, transparent 45%), radial-gradient(at 10% 90%, #6d28d9, transparent 60%), radial-gradient(at 100% 100%, #db2777, transparent 50%), #1a0b3d",
+    art: "moon",
     setting: "A murder on the overnight express, six stops from the border.",
     you: "Inspector Hale, off duty",
     knowledge: ["Carriage seven", "Countess Vey", "The conductor", "Hale"],
@@ -64,8 +61,7 @@ export const campaigns = [
   {
     title: "The Glass Orchard",
     genre: "Fairy tale",
-    cover:
-      "radial-gradient(at 75% 5%, #ecfccb, transparent 40%), radial-gradient(at 0% 70%, #16a34a, transparent 55%), radial-gradient(at 100% 100%, #65a30d, transparent 50%), #04170d",
+    art: "apple",
     setting: "A fairy-tale orchard where every fruit grants one wish.",
     you: "Wren, a runaway apprentice",
     knowledge: ["The Gardener", "Glass apples", "The old wall", "Wren"],
