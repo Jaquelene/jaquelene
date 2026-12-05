@@ -84,8 +84,8 @@ export function SidePanelLayout({
   const setDetailsOpen = detailsDocks ? setDetailsPinned : setDetailsFloating;
   const detailsInsets = detailsDocks && isDetailsOpen;
 
-  const [hasOpenedAssistant, setHasOpenedAssistant] = useState(isAssistantOpen);
-  if (isAssistantOpen && !hasOpenedAssistant) setHasOpenedAssistant(true);
+  const [openedViews, setOpenedViews] = useState<ReadonlySet<PaneView>>(new Set());
+  if (isPaneOpen && !openedViews.has(view)) setOpenedViews(new Set([...openedViews, view]));
 
   useLayoutEffect(() => {
     const { current: available } = page;
@@ -195,7 +195,7 @@ export function SidePanelLayout({
                 className={`flex min-h-0 flex-1 ${slidesView ? `transition-transform ${motion}` : ""} ${view === "settings" ? "-translate-x-full" : ""}`}
               >
                 <div inert={view !== "assistant"} className="flex w-full shrink-0 flex-col">
-                  {hasOpenedAssistant && (
+                  {openedViews.has("assistant") && (
                     <CatchBoundary
                       getResetKey={() => assistantKey}
                       errorComponent={({ error, reset }) => (
@@ -217,7 +217,7 @@ export function SidePanelLayout({
                 </div>
                 {settings && (
                   <div inert={view !== "settings"} className="flex w-full shrink-0 flex-col">
-                    {settings.content}
+                    {openedViews.has("settings") && settings.content}
                   </div>
                 )}
               </div>
