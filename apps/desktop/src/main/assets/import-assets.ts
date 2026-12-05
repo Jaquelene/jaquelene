@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { imageExtensions } from "@jaquelene/imaging";
+import { imageExtensions } from "@jaquelene/imaging/formats";
 import { Effect } from "effect";
 import type { ImportedAssets, NamedAsset } from "#bridge/assets.ts";
 import { showOpenDialog } from "#main/dialogs.ts";

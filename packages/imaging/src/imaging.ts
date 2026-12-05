@@ -2,16 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp, { type Metadata } from "sharp";
-
-const mimes = {
-  png: "image/png",
-  jpeg: "image/jpeg",
-  webp: "image/webp",
-  gif: "image/gif",
-} as const;
-
-type Format = keyof typeof mimes;
-export type ImageMime = (typeof mimes)[Format];
+import { type ImageFormat, type ImageMime, mimes } from "./formats.ts";
 
 export interface Image {
   data: Buffer;
@@ -23,7 +14,7 @@ export interface Image {
 const maxEdge = 4096;
 export const renditionMime = "image/webp";
 
-function isFormat(format: string | undefined): format is Format {
+function isFormat(format: string | undefined): format is ImageFormat {
   return format !== undefined && format in mimes;
 }
 
@@ -57,19 +48,6 @@ export async function normalizeImage(bytes: Uint8Array): Promise<Image | null> {
     .toFormat(metadata.format)
     .toBuffer({ resolveWithObject: true });
   return { data, mime, width: info.width, height: info.pageHeight ?? info.height };
-}
-
-const fileExtensions: Record<ImageMime, readonly string[]> = {
-  "image/png": ["png"],
-  "image/jpeg": ["jpg", "jpeg"],
-  "image/webp": ["webp"],
-  "image/gif": ["gif"],
-};
-
-export const imageExtensions = Object.values(fileExtensions).flat();
-
-export function extensionOf(mime: string) {
-  return Object.hasOwn(fileExtensions, mime) ? fileExtensions[mime as ImageMime][0] : undefined;
 }
 
 export function dataUrl(mime: string, data: Uint8Array) {

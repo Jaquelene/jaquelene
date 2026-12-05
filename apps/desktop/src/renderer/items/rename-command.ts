@@ -9,6 +9,7 @@ export function renameCommand<Item>(
   noun: string,
   toListItem: (item: Item) => ListItem,
   rename: (id: string, name: string) => Promise<unknown>,
+  stem?: (name: string) => string,
 ): ItemCommand<Item> {
   return {
     id: "rename",
@@ -25,6 +26,7 @@ export function renameCommand<Item>(
         label: `${String.capitalize(noun)} name`,
         action: "Rename",
         name,
+        stem,
         submit: (newName) =>
           rename(id, newName).catch(() => toasts.add({ title: `Couldn’t rename the ${noun}` })),
       });
