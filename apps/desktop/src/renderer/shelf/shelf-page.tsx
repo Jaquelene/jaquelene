@@ -35,7 +35,7 @@ export function ShelfPage() {
     void navigate(scenarioLink(createDraftScenario()));
   }
 
-  if (list.length === 0) return <ShelfIntro onCreate={createScenario} />;
+  if (list.length === 0 && !latest) return <ShelfIntro onCreate={createScenario} />;
 
   return (
     <ScrollArea

@@ -61,7 +61,7 @@ export function AppShell() {
           <Shell.SidebarContentSlot />
           <Shell.SidebarFooter>
             <Nav.Root aria-label="App" className="flex">
-              <SectionLink to="/" section="/_main" label="Campaigns" icon={campaignIcon} />
+              <SectionLink to="/" section="/_main" label="Play" icon={campaignIcon} />
               <SectionLink to="/documents" label="Documents" icon={BookOpen01Icon} />
               <SectionLink to="/files" label="Files" icon={Files01Icon} />
               <SectionLink to="/assistant" label="Assistant" icon={Navigation03Icon} />

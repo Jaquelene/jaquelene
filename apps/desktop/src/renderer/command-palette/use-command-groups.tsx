@@ -1,5 +1,5 @@
-import Add01Icon from "@hugeicons-pro/core-stroke-rounded/Add01Icon";
 import FilePlusIcon from "@hugeicons-pro/core-stroke-rounded/FilePlusIcon";
+import GridViewIcon from "@hugeicons-pro/core-stroke-rounded/GridViewIcon";
 import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { CommandGroup } from "@jaquelene/ui/command-list";
@@ -42,9 +42,9 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
   const results = useSearchResults(mode === "create" ? "" : query);
   const actions = [
     {
-      id: "new-campaign",
-      label: "New campaign",
-      icon: <HugeiconsIcon icon={Add01Icon} />,
+      id: "browse-scenarios",
+      label: "Browse scenarios",
+      icon: <HugeiconsIcon icon={GridViewIcon} />,
       run: () => void navigate({ to: "/" }),
     },
     {
