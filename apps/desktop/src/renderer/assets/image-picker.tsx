@@ -39,6 +39,14 @@ export function ImagePicker() {
   );
 }
 
+function PasteHint() {
+  return (
+    <p className="flex shrink-0 items-center gap-1.5 text-muted">
+      Paste <Kbd shortcut={pasteShortcut} /> or drop an image
+    </p>
+  );
+}
+
 function ImagePickerForm({ action, selectedId: initialId, onPick, remove }: ImagePickRequest) {
   const images = useStore(assets) ?? [];
   const [query, setQuery] = useState("");
@@ -70,6 +78,7 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, remove }: Imag
             value={query}
             onValueChange={setQuery}
           />
+          <PasteHint />
         </Dialog.Field>
       )}
       {shown.length > 0 ? (
@@ -82,18 +91,20 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, remove }: Imag
           onOpen={pick}
         />
       ) : (
-        <p className="grid flex-1 place-content-center text-muted">
+        <div className="grid flex-1 place-content-center justify-items-center gap-1.5 text-muted">
           {images.length > 0 ? "No images match that search" : "No images yet"}
-        </p>
+          {images.length === 0 && <PasteHint />}
+        </div>
       )}
       <footer className="flex shrink-0 items-center gap-2 border-t border-line p-3">
-        <Button type="button" onClick={() => void importImages().then(revealAdded)}>
+        <Button
+          type="button"
+          className="mr-auto"
+          onClick={() => void importImages().then(revealAdded)}
+        >
           <HugeiconsIcon icon={FolderOpenIcon} />
           Import from computer…
         </Button>
-        <p className="mr-auto flex items-center gap-1.5 text-muted">
-          or paste <Kbd shortcut={pasteShortcut} /> or drop an image
-        </p>
         {remove && (
           <Dialog.Close render={<Button type="button" variant="ghost" />} onClick={remove.run}>
             {remove.label}
