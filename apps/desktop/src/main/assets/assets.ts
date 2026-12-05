@@ -91,12 +91,12 @@ export class Assets extends Context.Service<
       const decodeNames = decodeRows(Schema.Struct({ name: Schema.String }));
       const decodeAssets = decodeRows(Asset);
       const findAssets = sql`
-          SELECT id, name, mime, width, height, created_at,
-            CASE WHEN asset_provenance.asset_id IS NULL THEN 'imported' ELSE 'generated' END AS source
-          FROM assets
-          LEFT JOIN asset_provenance ON asset_provenance.asset_id = assets.id
-          ORDER BY created_at DESC
-        `.pipe(decodeAssets);
+        SELECT id, name, mime, width, height, created_at,
+          CASE WHEN asset_provenance.asset_id IS NULL THEN 'imported' ELSE 'generated' END AS source
+        FROM assets
+        LEFT JOIN asset_provenance ON asset_provenance.asset_id = assets.id
+        ORDER BY created_at DESC
+      `.pipe(decodeAssets);
 
       const removeStrayFiles = Effect.gen(function* () {
         const rows = yield* sql`SELECT id FROM assets`.pipe(decodeIds);

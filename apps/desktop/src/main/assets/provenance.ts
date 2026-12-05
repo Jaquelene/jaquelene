@@ -38,12 +38,12 @@ export function saveProvenance(
 
 export function findProvenance(sql: SqlClient.SqlClient, assetId: string) {
   return sql`
-      SELECT prompt, provider, model, reference_ids, chats.id AS chat_id,
-        chats.kind AS chat_kind, chats.title AS chat_title
-      FROM asset_provenance
-      LEFT JOIN chats ON chats.id = asset_provenance.chat_id
-      WHERE asset_id = ${assetId}
-    `.pipe(
+    SELECT prompt, provider, model, reference_ids, chats.id AS chat_id,
+      chats.kind AS chat_kind, chats.title AS chat_title
+    FROM asset_provenance
+    LEFT JOIN chats ON chats.id = asset_provenance.chat_id
+    WHERE asset_id = ${assetId}
+  `.pipe(
     decodeProvenance,
     Effect.map(([found]): Provenance | null => {
       if (!found) return null;
