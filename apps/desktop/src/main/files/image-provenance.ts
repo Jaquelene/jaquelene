@@ -1,7 +1,7 @@
 import { Effect, Schema } from "effect";
 import type { SqlClient } from "effect/sql";
-import type { Provenance } from "#bridge/assets.ts";
 import { ChatKind } from "#bridge/chats.ts";
+import type { Provenance } from "#bridge/images.ts";
 import type { ProviderId } from "#bridge/providers.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 

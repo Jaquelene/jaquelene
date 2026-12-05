@@ -1,10 +1,10 @@
 import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
-import { getImageName } from "#bridge/assets.ts";
 import { imageLabel } from "#bridge/chats.ts";
-import { assets, assetUrl } from "#renderer/assets/assets.ts";
-import { imageViewer } from "#renderer/assets/image-viewer.tsx";
+import { getImageName } from "#bridge/images.ts";
+import { imageViewer } from "#renderer/images/image-viewer.tsx";
+import { imageFiles, imageUrl } from "#renderer/images/images.ts";
 import { useStore } from "#renderer/store.ts";
 
 const tileSize = 64;
@@ -13,7 +13,7 @@ interface Props {
   imageIds: readonly string[];
   label: string;
   isNumbered?: boolean;
-  onRemove?: (assetId: string) => void;
+  onRemove?: (imageId: string) => void;
   className?: string;
 }
 
@@ -22,8 +22,8 @@ export function ImageTiles(props: Props) {
 }
 
 function Tiles({ imageIds, label, isNumbered = false, onRemove, className = "" }: Props) {
-  const images = useStore(assets);
-  const shown = imageIds.flatMap((assetId) => images?.find(({ id }) => id === assetId) ?? []);
+  const images = useStore(imageFiles);
+  const shown = imageIds.flatMap((imageId) => images?.find(({ id }) => id === imageId) ?? []);
   if (shown.length === 0) return null;
 
   return (
@@ -40,7 +40,7 @@ function Tiles({ imageIds, label, isNumbered = false, onRemove, className = "" }
               onClick={() => imageViewer.openWithPayload(image)}
             >
               <img
-                src={assetUrl(image.id, tileSize)}
+                src={imageUrl(image.id, tileSize)}
                 alt=""
                 decoding="async"
                 className="size-full object-cover"

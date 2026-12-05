@@ -5,14 +5,12 @@ import Calendar03Icon from "@hugeicons-pro/core-stroke-rounded/Calendar03Icon";
 import FileImageIcon from "@hugeicons-pro/core-stroke-rounded/FileImageIcon";
 import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import FolderOpenIcon from "@hugeicons-pro/core-stroke-rounded/FolderOpenIcon";
-import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
 import Link01Icon from "@hugeicons-pro/core-stroke-rounded/Link01Icon";
 import RectangleHorizontalIcon from "@hugeicons-pro/core-stroke-rounded/RectangleHorizontalIcon";
 import RectangleVerticalIcon from "@hugeicons-pro/core-stroke-rounded/RectangleVerticalIcon";
 import SquareIcon from "@hugeicons-pro/core-stroke-rounded/SquareIcon";
 import Unlink02Icon from "@hugeicons-pro/core-stroke-rounded/Unlink02Icon";
 import type { IconSvgElement } from "@hugeicons/react";
-import { type AssetPlace, type AssetSource, assetSources } from "#bridge/assets.ts";
 import {
   type FacetKey,
   type Format,
@@ -20,11 +18,13 @@ import {
   nowhere,
   type Period,
   periodDays,
-  places,
   type Shape,
   shapes,
 } from "#bridge/file-query.ts";
+import { type FilePlace, filePlaces } from "#bridge/files.ts";
+import { type ImageSource, imageSources } from "#bridge/images.ts";
 import { campaignIcon } from "#renderer/campaigns/campaign-icon.ts";
+import { scenarioIcon } from "#renderer/scenarios/scenario-icon.ts";
 
 export interface Choice {
   value: string;
@@ -41,13 +41,14 @@ export interface Facet {
   lookup?: "campaigns";
 }
 
-const sourceChoices: Record<AssetSource, Omit<Choice, "value">> = {
+const sourceChoices: Record<ImageSource, Omit<Choice, "value">> = {
   generated: { label: "Generated", icon: AiImageIcon },
   imported: { label: "Imported", icon: FolderOpenIcon },
 };
 
-const placeChoices: Record<AssetPlace, Omit<Choice, "value">> = {
-  artwork: { label: "Scenario artwork", icon: Image01Icon },
+const placeChoices: Record<FilePlace, Omit<Choice, "value">> = {
+  scenarios: { label: "Scenarios", icon: scenarioIcon },
+  campaigns: { label: "Campaign narrators", icon: campaignIcon },
   documents: { label: "Documents", icon: FileTextIcon },
   chats: { label: "Chats", icon: BubbleChatIcon },
 };
@@ -78,7 +79,7 @@ const facets: Record<FacetKey, Facet> = {
     noun: "sources",
     icon: AiImageIcon,
     multiple: false,
-    choices: assetSources.map((value) => ({ value, ...sourceChoices[value] })),
+    choices: imageSources.map((value) => ({ value, ...sourceChoices[value] })),
   },
   usedIn: {
     label: "Used in",
@@ -86,7 +87,7 @@ const facets: Record<FacetKey, Facet> = {
     icon: Link01Icon,
     multiple: true,
     choices: [
-      ...places.map((value) => ({ value, ...placeChoices[value] })),
+      ...filePlaces.map((value) => ({ value, ...placeChoices[value] })),
       { value: nowhere, label: "Nowhere", icon: Unlink02Icon },
     ],
   },
@@ -124,7 +125,7 @@ const facets: Record<FacetKey, Facet> = {
   },
 };
 
-export function labelSource(source: AssetSource) {
+export function labelSource(source: ImageSource) {
   return sourceChoices[source].label;
 }
 

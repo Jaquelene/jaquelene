@@ -8,12 +8,6 @@ import { ipcMain, type IpcMainEvent } from "electron";
 import { connectChannel } from "#bridge/channel.ts";
 import { LogCrashes, loggedCrashName } from "#bridge/log.ts";
 import { BackendRpcs } from "#bridge/rpc.ts";
-import { layerAssetProtocol } from "#main/assets/asset-protocol.ts";
-import { findAssetUsage } from "#main/assets/asset-usage.ts";
-import { copyAsset, saveAsset } from "#main/assets/export-assets.ts";
-import { createFileQueries } from "#main/assets/file-page.ts";
-import { ImageMaker } from "#main/assets/image-maker.ts";
-import { importAssets } from "#main/assets/import-assets.ts";
 import { makeAssistantBriefs } from "#main/assistant/assistant-briefs.ts";
 import { AssistantStore } from "#main/assistant/assistant-store.ts";
 import { AssistantToolServer } from "#main/assistant/assistant-tool-server.ts";
@@ -35,8 +29,14 @@ import { Compactor } from "#main/compaction/compactor.ts";
 import { diskTraces, showDiskTrace } from "#main/disk/disk-traces.ts";
 import { BlobStore } from "#main/files/blob-store.ts";
 import { DocumentStore } from "#main/files/document-store.ts";
+import { createFileQueries } from "#main/files/file-page.ts";
+import { findFileUsage } from "#main/files/file-usage.ts";
 import { Files } from "#main/files/files.ts";
 import { ImageStore } from "#main/files/image-store.ts";
+import { copyImage, exportImage } from "#main/images/export-images.ts";
+import { ImageMaker } from "#main/images/image-maker.ts";
+import { layerImageProtocol } from "#main/images/image-protocol.ts";
+import { importImages } from "#main/images/import-images.ts";
 import { listen } from "#main/listen.ts";
 import { layerLog } from "#main/log.ts";
 import { ChatProviders } from "#main/providers/chat-provider.ts";
@@ -75,7 +75,7 @@ const layerHandlers = BackendRpcs.toLayer(
     const files = yield* Files;
     const imageStore = yield* ImageStore;
     const sql = yield* SqlClient.SqlClient;
-    const findUsage = Effect.provideService(findAssetUsage, SqlClient.SqlClient, sql);
+    const findUsage = Effect.provideService(findFileUsage, SqlClient.SqlClient, sql);
     const fileQueries = createFileQueries(imageStore.changes, findUsage);
     const campaigns = yield* Campaigns;
     const campaignStore = yield* CampaignStore;
@@ -106,17 +106,18 @@ const layerHandlers = BackendRpcs.toLayer(
       WatchApprovals: () => approvals.changes,
       AnswerApproval: ({ id, allow }) => approvals.answer(id, allow),
       WatchAppliedChanges: () => approvals.applied,
-      WatchAssets: () => imageStore.changes,
-      AddAsset: ({ bytes, name }) => imageStore.add(bytes, name, null),
-      ImportAssets: () => Effect.provideService(importAssets, ImageStore, imageStore),
-      SaveAsset: (asset) => Effect.provideService(saveAsset(asset), ImageStore, imageStore),
-      CopyAsset: ({ id }) => Effect.provideService(copyAsset(id), ImageStore, imageStore),
-      GetAssetUsage: () => findUsage,
-      GetProvenance: ({ assetId }) => imageStore.provenance(assetId),
+      WatchImages: () => imageStore.changes,
+      AddImage: ({ bytes, name }) => imageStore.add(bytes, name, null),
+      ImportImages: () => Effect.provideService(importImages, ImageStore, imageStore),
+      ExportImage: (image) => Effect.provideService(exportImage(image), ImageStore, imageStore),
+      CopyImage: ({ id }) => Effect.provideService(copyImage(id), ImageStore, imageStore),
+      GetImageProvenance: ({ id }) => imageStore.provenance(id),
       WatchFilePage: ({ query, limit, reveal }) => fileQueries.watch(query, limit, reveal),
       ResolveFiles: ({ query, except }) => fileQueries.resolve(query, except),
-      RenameAsset: ({ id, name }) => files.rename(id, name),
-      DeleteAssets: ({ assetIds }) => files.delete(assetIds),
+      RenameFile: ({ id, name }) => files.rename(id, name),
+      MoveFiles: ({ fileIds, folder }) => files.move(fileIds, folder),
+      DeleteFiles: ({ fileIds }) => files.delete(fileIds),
+      GetFileUsage: () => findUsage,
       WatchCampaignScenarios: () => campaigns.scenarioIds,
       WatchCampaignNarrator: ({ chatId }) => campaignStore.narratorChanges(chatId),
       SetCampaignNarrator: ({ chatId, narratorId }) =>
@@ -159,15 +160,6 @@ const layerHandlers = BackendRpcs.toLayer(
       GetDocument: ({ id }) => documentStore.get(id),
       CreateDocument: (document) => documentStore.create(document),
       SaveDocument: (document) => documentStore.save(document),
-      RenameDocument: ({ id, name }) => files.rename(id, name),
-      GetDocumentUses: ({ documentIds }) =>
-        Effect.all({
-          linkingDocumentCount: documentStore.countLinkingDocuments(documentIds),
-          narratedCampaignTitles: campaignStore.titlesNarratedBy(documentIds),
-          scenarioTitles: scenarioStore.titlesUsing(documentIds),
-        }),
-      DeleteDocuments: ({ documentIds }) => files.delete(documentIds),
-      MoveDocuments: ({ documentIds, folder }) => files.move(documentIds, folder),
       Search: ({ query }) => searchIndex.search(query),
       WatchSettings: () => settings.values,
       SetSetting: ({ key, value }) => settings.set(key, value),
@@ -212,7 +204,7 @@ const layerLogCrashes = Layer.succeed(LogCrashes)((effect, { rpc }) =>
 
 export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: true }).pipe(
   Layer.provide(layerLogCrashes),
-  Layer.merge(layerAssetProtocol),
+  Layer.merge(layerImageProtocol),
   Layer.provide(layerHandlers),
   Layer.provide([
     Assistant.layer,

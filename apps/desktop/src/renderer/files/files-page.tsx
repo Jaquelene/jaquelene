@@ -2,10 +2,9 @@ import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { toasts } from "@jaquelene/ui/toast";
 import { useNavigate } from "@tanstack/react-router";
 import { type KeyboardEvent, useLayoutEffect, useState } from "react";
-import type { Asset, NamedAsset } from "#bridge/assets.ts";
+import { type NamedFile } from "#bridge/files.ts";
+import type { ImageFile } from "#bridge/images.ts";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
-import { findTileButton, ImageGrid } from "#renderer/assets/image-grid.tsx";
-import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
 import { useEscape } from "#renderer/escape.ts";
 import { fileCommands } from "#renderer/files/file-commands.ts";
@@ -28,6 +27,8 @@ import { SortMenu } from "#renderer/files/sort-menu.tsx";
 import { fileSorting } from "#renderer/files/sorting.ts";
 import { useFilePage } from "#renderer/files/use-file-page.ts";
 import type { FinalFocus } from "#renderer/final-focus.ts";
+import { findTileButton, ImageGrid } from "#renderer/images/image-grid.tsx";
+import { useImageDrop } from "#renderer/images/use-image-drop.tsx";
 import { CommandMenuItems, findCommand, type ItemCommand } from "#renderer/items/item-command.tsx";
 import { findItemId } from "#renderer/items/selectable-row.tsx";
 import { SelectionBar } from "#renderer/items/selection-bar.tsx";
@@ -35,7 +36,7 @@ import { useListFocus } from "#renderer/items/use-list-focus.ts";
 import { useStore } from "#renderer/store.ts";
 import { formatCount } from "#renderer/usage/format-usage.ts";
 
-const noFiles: readonly Asset[] = [];
+const noFiles: readonly ImageFile[] = [];
 
 function countFiles(count: number) {
   return `${formatCount(count)} ${count === 1 ? "file" : "files"}`;
@@ -60,7 +61,7 @@ export function FilesPage() {
     page,
     query: fileQuery,
     loadMore,
-  } = useFilePage({ filter, sorting, reveal: reveal?.assetId });
+  } = useFilePage({ filter, sorting, reveal: reveal?.imageId });
   const shown = page?.files ?? noFiles;
   const total = page?.total ?? 0;
   const hasNoFiles = total === 0 && page !== undefined && filter.length === 0;
@@ -82,18 +83,18 @@ export function FilesPage() {
     );
   }, [selection, shown, total]);
 
-  function finalFocusOn(assetId: string): FinalFocus {
-    const fallback = createFinalFocus(assetId);
-    return () => (listRef.current && findTileButton(listRef.current, assetId)) ?? fallback();
+  function finalFocusOn(imageId: string): FinalFocus {
+    const fallback = createFinalFocus(imageId);
+    return () => (listRef.current && findTileButton(listRef.current, imageId)) ?? fallback();
   }
 
-  function resolveSelected(): Promise<readonly NamedAsset[]> {
+  function resolveSelected(): Promise<readonly NamedFile[]> {
     const { all, ids } = selection.get();
     if (!all) return Promise.resolve(selected);
     return callBackend((backend) => backend.ResolveFiles({ query: fileQuery, except: [...ids] }));
   }
 
-  function runOnSelection(command: ItemCommand<NamedAsset>, focusId = selected[0]?.id) {
+  function runOnSelection(command: ItemCommand<NamedFile>, focusId = selected[0]?.id) {
     const finalFocus = focusId === undefined ? undefined : finalFocusOn(focusId);
     resolveSelected()
       .then((files) => {

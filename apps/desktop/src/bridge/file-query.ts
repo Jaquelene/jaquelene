@@ -1,20 +1,19 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
-import {
-  Asset,
-  type AssetPlace,
-  type AssetUsage,
-  getImageName,
-  NamedAsset,
-  type UsageByAsset,
-  usageOf,
-} from "#bridge/assets.ts";
 import { compareText } from "#bridge/compare-text.ts";
+import {
+  type FilePlace,
+  filePlaces,
+  type FileUsage,
+  NamedFile,
+  type UsageByFile,
+  usageOf,
+} from "#bridge/files.ts";
+import { getImageName, ImageFile } from "#bridge/images.ts";
 
 const dayMs = 24 * 60 * 60 * 1000;
 const squareTolerance = 0.05;
 
-export const places = ["artwork", "documents", "chats"] as const satisfies readonly AssetPlace[];
 export const nowhere = "nowhere";
 export const formats = ["image/png", "image/jpeg", "image/webp", "image/gif"] as const;
 export const shapes = ["landscape", "portrait", "square"] as const;
@@ -25,20 +24,20 @@ export type Shape = (typeof shapes)[number];
 export type Period = keyof typeof periodDays;
 
 interface FileFacts {
-  file: Asset;
-  usage: AssetUsage;
+  file: ImageFile;
+  usage: FileUsage;
   today: number;
 }
 
-function isPlace(value: string): value is AssetPlace {
-  return places.some((place) => place === value);
+function isPlace(value: string): value is FilePlace {
+  return filePlaces.some((place) => place === value);
 }
 
 function isPeriod(value: string): value is Period {
   return Object.hasOwn(periodDays, value);
 }
 
-function shapeOf({ width, height }: Asset): Shape | undefined {
+function shapeOf({ width, height }: ImageFile): Shape | undefined {
   if (width <= 0 || height <= 0) return undefined;
   const ratio = width / height;
   if (Math.abs(ratio - 1) <= squareTolerance) return "square";
@@ -54,7 +53,7 @@ const facetMatchers: Record<FacetKey, (value: string, facts: FileFacts) => boole
   usedIn: (value, { usage }) =>
     isPlace(value)
       ? usage[value].length > 0
-      : value === nowhere && places.every((place) => usage[place].length === 0),
+      : value === nowhere && filePlaces.every((place) => usage[place].length === 0),
   campaign: (value, { usage }) => usage.campaignIds.includes(value),
   format: (value, { file }) => file.mime === value,
   shape: (value, { file }) => shapeOf(file) === value,
@@ -79,14 +78,14 @@ export type Filter = typeof Filter.Type;
 export const SortDirection = Schema.Literals(["asc", "desc"]);
 export type SortDirection = typeof SortDirection.Type;
 
-function byName(a: Asset, b: Asset) {
+function byName(a: ImageFile, b: ImageFile) {
   return compareText(getImageName(a), getImageName(b));
 }
 
 export const sortFieldIds = ["added", "name", "dimensions"] as const;
 export type SortFieldId = (typeof sortFieldIds)[number];
 
-const sortComparers: Record<SortFieldId, (a: Asset, b: Asset) => number> = {
+const sortComparers: Record<SortFieldId, (a: ImageFile, b: ImageFile) => number> = {
   added: (a, b) => a.createdAt - b.createdAt,
   name: byName,
   dimensions: (a, b) => a.width * a.height - b.width * b.height,
@@ -105,7 +104,7 @@ export const FileQuery = Schema.Struct({
 });
 export type FileQuery = typeof FileQuery.Type;
 
-export const FilePage = Schema.Struct({ files: Schema.Array(Asset), total: Schema.Number });
+export const FilePage = Schema.Struct({ files: Schema.Array(ImageFile), total: Schema.Number });
 export type FilePage = typeof FilePage.Type;
 
 function clausesOf(filter: Filter) {
@@ -129,7 +128,12 @@ export function needsUsage({ filter }: FileQuery) {
   return filter.some((rule) => usageFacets.has(rule.facet));
 }
 
-function filterFiles(files: readonly Asset[], usage: UsageByAsset, filter: Filter, today: number) {
+function filterFiles(
+  files: readonly ImageFile[],
+  usage: UsageByFile,
+  filter: Filter,
+  today: number,
+) {
   if (filter.length === 0) return files;
   const clauses = clausesOf(filter);
   return files.filter((file) => {
@@ -138,13 +142,13 @@ function filterFiles(files: readonly Asset[], usage: UsageByAsset, filter: Filte
   });
 }
 
-function sortFiles(files: readonly Asset[], { field, direction }: Sorting) {
+function sortFiles(files: readonly ImageFile[], { field, direction }: Sorting) {
   const sign = direction === "asc" ? 1 : -1;
   const compare = sortComparers[field];
   return files.toSorted((a, b) => sign * compare(a, b) || byName(a, b));
 }
 
-export function queryFiles(files: readonly Asset[], usage: UsageByAsset, query: FileQuery) {
+export function queryFiles(files: readonly ImageFile[], usage: UsageByFile, query: FileQuery) {
   const filtered = filterFiles(files, usage, query.filter, query.today);
   return sortFiles(filtered, query.sorting);
 }
@@ -157,6 +161,6 @@ export class FileQueryRpcs extends RpcGroup.make(
   }),
   Rpc.make("ResolveFiles", {
     payload: { query: FileQuery, except: Schema.Array(Schema.String) },
-    success: Schema.Array(NamedAsset),
+    success: Schema.Array(NamedFile),
   }),
 ) {}

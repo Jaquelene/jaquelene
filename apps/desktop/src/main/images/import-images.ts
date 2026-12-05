@@ -2,7 +2,8 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { imageExtensions } from "@jaquelene/imaging";
 import { Effect } from "effect";
-import type { ImportedAssets, NamedAsset } from "#bridge/assets.ts";
+import { type NamedFile } from "#bridge/files.ts";
+import type { ImportedImages } from "#bridge/images.ts";
 import { showOpenDialog } from "#main/dialogs.ts";
 import { ImageStore } from "#main/files/image-store.ts";
 import { tryStorage } from "#main/storage/storage-error.ts";
@@ -15,10 +16,10 @@ const chooseFiles = Effect.promise(async () => {
   return filePaths;
 });
 
-export const importAssets = Effect.gen(function* () {
+export const importImages = Effect.gen(function* () {
   const imageStore = yield* ImageStore;
   const files = yield* chooseFiles;
-  const imported: { added: NamedAsset[]; rejected: string[] } = { added: [], rejected: [] };
+  const imported: { added: NamedFile[]; rejected: string[] } = { added: [], rejected: [] };
   for (const file of files) {
     const name = path.basename(file);
     const id = yield* tryStorage(() => readFile(file)).pipe(
@@ -28,5 +29,5 @@ export const importAssets = Effect.gen(function* () {
     if (id) imported.added.push({ id, name });
     else imported.rejected.push(name);
   }
-  return imported satisfies ImportedAssets;
+  return imported satisfies ImportedImages;
 });

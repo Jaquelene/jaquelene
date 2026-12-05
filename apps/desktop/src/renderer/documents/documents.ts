@@ -4,6 +4,7 @@ import type { Document } from "#bridge/documents.ts";
 import { type AutosavedStore, createAutosavedStore } from "#renderer/autosave.ts";
 import { callBackend, readBackend } from "#renderer/backend/client.ts";
 import { createLiveValue, loadHoldMs } from "#renderer/backend/live-value.ts";
+import { deleteFiles, moveFiles, renameFile } from "#renderer/files/files.ts";
 import { useStoreSelection } from "#renderer/store.ts";
 import { forgetVisits } from "#renderer/visits.ts";
 
@@ -95,7 +96,7 @@ export function announceDocumentChange(document: Document) {
 }
 
 export async function renameDocument(id: string, name: string) {
-  await callBackend((backend) => backend.RenameDocument({ id, name }));
+  await renameFile(id, name);
   const open = findOpenDocuments().find((openDocument) => openDocument.get().id === id);
   if (open?.saveStatus.get() === "saved") announceDocumentChange({ ...open.get(), name });
 }
@@ -193,7 +194,7 @@ export async function copyDocument(id: string, folder: string | null) {
 }
 
 export function moveDocuments(documentIds: readonly string[], folder: string | null) {
-  callBackend((backend) => backend.MoveDocuments({ documentIds, folder })).catch(() =>
+  moveFiles(documentIds, folder).catch(() =>
     toasts.add({
       title:
         documentIds.length === 1 ? "Couldn’t move the document" : "Couldn’t move the documents",
@@ -202,7 +203,7 @@ export function moveDocuments(documentIds: readonly string[], folder: string | n
 }
 
 export async function deleteDocuments(documentIds: string[]) {
-  await callBackend((backend) => backend.DeleteDocuments({ documentIds }));
+  await deleteFiles(documentIds);
   for (const documentId of documentIds) openDocuments.delete(documentId);
   forgetVisits(documentIds);
 }

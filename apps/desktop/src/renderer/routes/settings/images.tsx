@@ -1,7 +1,7 @@
 import { Item } from "@jaquelene/ui/item";
 import { createFileRoute } from "@tanstack/react-router";
-import { imageModel } from "#bridge/assets.ts";
-import { useImageProviders } from "#renderer/assets/image-model.ts";
+import { imageModel } from "#bridge/images.ts";
+import { useImageProviders } from "#renderer/images/image-model.ts";
 import { ModelSettingItem } from "#renderer/models/model-setting-item.tsx";
 import { providers } from "#renderer/providers/providers.ts";
 

@@ -1,11 +1,11 @@
-import { assetUrl } from "#renderer/assets/assets.ts";
+import { imageUrl } from "#renderer/images/images.ts";
 
 const thumbnailSize = 20;
 
-export function Thumbnail({ assetId }: { assetId: string }) {
+export function Thumbnail({ imageId }: { imageId: string }) {
   return (
     <img
-      src={assetUrl(assetId, thumbnailSize)}
+      src={imageUrl(imageId, thumbnailSize)}
       alt=""
       loading="lazy"
       decoding="async"

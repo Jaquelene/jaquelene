@@ -2,12 +2,12 @@ import type { ImageGenerationErrorReason } from "@jaquelene/image-generation";
 import { renditionMime } from "@jaquelene/imaging";
 import { Effect, Schema } from "effect";
 import { Prompt, Tool, Toolkit } from "effect/ai";
-import { imageModel } from "#bridge/assets.ts";
+import { imageModel } from "#bridge/images.ts";
 import { toolInputs } from "#bridge/steps.ts";
-import { ImageMaker, type ImageMakerError } from "#main/assets/image-maker.ts";
-import { seenSize } from "#main/assets/model-images.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { ImageStore } from "#main/files/image-store.ts";
+import { ImageMaker, type ImageMakerError } from "#main/images/image-maker.ts";
+import { seenSize } from "#main/images/model-images.ts";
 import { Settings } from "#main/settings/settings.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
 
@@ -32,8 +32,8 @@ function describeFailure(error: ImageMakerError) {
     case "CannotMakeImages":
       return cannotMakeImages;
     case "MissingImage":
-      return missingImage(error.assetId);
-    case "UnsupportedAsset":
+      return missingImage(error.imageId);
+    case "UnsupportedImage":
       return "The image couldn't be saved.";
     case "ImageGenerationError":
       return error.detail ? `${failures[error.reason]} ${error.detail}` : failures[error.reason];
@@ -54,7 +54,7 @@ function showImage({ assetId, image }: typeof SeenImage.Type) {
 
 const ViewImage = Tool.make("ViewImage", {
   description:
-    "Look at one of the user's images by its asset id, such as an image in a document embedded as ![Name](asset:assetId).",
+    "Look at one of the user's images by its asset id, such as an image embedded in a document as ![Name](file:assetId).",
   parameters: Schema.Struct(toolInputs.ViewImage),
   success: SeenImage,
   toModelOutput: showImage,
@@ -64,7 +64,7 @@ const ViewImage = Tool.make("ViewImage", {
 
 const GenerateImage = Tool.make("GenerateImage", {
   description:
-    "Make one image from a detailed description with the user's image model, and save it to the user's images under name. To edit images or draw on them, pass their asset ids as references. You and the user see the result. Returns assetId; embed the image in documents as ![name](asset:assetId).",
+    "Make one image from a detailed description with the user's image model, and save it to the user's images under name. To edit images or draw on them, pass their asset ids as references. You and the user see the result. Returns assetId; embed the image in documents as ![name](file:assetId).",
   parameters: Schema.Struct(toolInputs.GenerateImage),
   success: SeenImage,
   toModelOutput: showImage,

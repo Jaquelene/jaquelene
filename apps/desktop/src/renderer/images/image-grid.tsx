@@ -17,9 +17,10 @@ import {
   useRef,
   useState,
 } from "react";
-import { type Asset, getImageName, type NamedAsset } from "#bridge/assets.ts";
-import { assetUrl } from "#renderer/assets/assets.ts";
-import { type Box, findNeighbor, justify } from "#renderer/assets/justify.ts";
+import { type NamedFile } from "#bridge/files.ts";
+import { getImageName, type ImageFile } from "#bridge/images.ts";
+import { imageUrl } from "#renderer/images/images.ts";
+import { type Box, findNeighbor, justify } from "#renderer/images/justify.ts";
 import { findItemId } from "#renderer/items/selectable-row.tsx";
 import type { SelectOptions } from "#renderer/items/selection.ts";
 import { useElementWidth } from "#renderer/use-element-width.ts";
@@ -36,20 +37,20 @@ const tileSizes = {
 };
 const only: SelectOptions = { extend: false, toggle: false };
 
-function aspectOf({ width, height }: Asset) {
+function aspectOf({ width, height }: ImageFile) {
   return width > 0 && height > 0 ? Math.min(3, Math.max(0.5, width / height)) : 1;
 }
 
-export function findTileButton(container: Element, assetId: string) {
-  return container.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(assetId)}"] > button`);
+export function findTileButton(container: Element, imageId: string) {
+  return container.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(imageId)}"] > button`);
 }
 
 export interface Reveal {
-  assetId: string;
+  imageId: string;
 }
 
 interface PendingTile {
-  assetId: string;
+  imageId: string;
   focus: boolean;
   block: ScrollLogicalPosition;
 }
@@ -57,24 +58,24 @@ interface PendingTile {
 export function useRevealAdded(beforeReveal: () => void) {
   const [reveal, setReveal] = useState<Reveal>();
 
-  function revealAdded(added: readonly NamedAsset[]) {
+  function revealAdded(added: readonly NamedFile[]) {
     const last = added.at(-1);
     if (!last) return;
     beforeReveal();
-    setReveal({ assetId: last.id });
+    setReveal({ imageId: last.id });
   }
 
   return { reveal, revealAdded };
 }
 
 interface Props {
-  images: readonly Asset[];
+  images: readonly ImageFile[];
   reveal?: Reveal | undefined;
   selectedIds: ReadonlySet<string>;
-  onSelect: (assetId: string, options: SelectOptions) => void;
+  onSelect: (imageId: string, options: SelectOptions) => void;
   onDeselect?: () => void;
-  onOpen?: (assetId: string) => void;
-  renderMenu?: (image: Asset) => ReactNode;
+  onOpen?: (imageId: string) => void;
+  renderMenu?: (image: ImageFile) => ReactNode;
   listRef?: RefObject<HTMLDivElement | null>;
   tileRef?: (tile: HTMLDivElement) => () => void;
   tileSize: keyof typeof tileSizes;
@@ -106,12 +107,12 @@ export function ImageGrid({
   const [pending, setPending] = useState<PendingTile>();
   const [focusedId, setFocusedId] = useState<string>();
 
-  function rowOf(assetId: string | undefined) {
-    const index = images.findIndex(({ id }) => id === assetId);
+  function rowOf(imageId: string | undefined) {
+    const index = images.findIndex(({ id }) => id === imageId);
     return index < 0 ? -1 : rows.findIndex(({ end }) => index < end);
   }
 
-  const pinnedRows = [rowOf(pending?.assetId), rowOf(focusedId)].filter((row) => row >= 0);
+  const pinnedRows = [rowOf(pending?.imageId), rowOf(focusedId)].filter((row) => row >= 0);
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scroller.current,
@@ -133,7 +134,7 @@ export function ImageGrid({
 
   useLayoutEffect(() => {
     if (!pending || !container.current) return;
-    const button = findTileButton(container.current, pending.assetId);
+    const button = findTileButton(container.current, pending.imageId);
     if (!button) return;
     button.scrollIntoView({ block: pending.block });
     if (pending.focus) button.focus({ preventScroll: true });
@@ -142,10 +143,10 @@ export function ImageGrid({
 
   useLayoutEffect(() => {
     if (!reveal || reveal === revealed.current) return;
-    if (!images.some(({ id }) => id === reveal.assetId)) return;
+    if (!images.some(({ id }) => id === reveal.imageId)) return;
     revealed.current = reveal;
-    setPending({ assetId: reveal.assetId, focus: true, block: "nearest" });
-    onSelect(reveal.assetId, only);
+    setPending({ imageId: reveal.imageId, focus: true, block: "nearest" });
+    onSelect(reveal.imageId, only);
   }, [reveal, images, onSelect]);
 
   useLayoutEffect(() => {
@@ -153,7 +154,7 @@ export function ImageGrid({
     hasScrolledToSelection.current = true;
     const [selectedId] = selectedIds;
     if (selectedId !== undefined)
-      setPending({ assetId: selectedId, focus: false, block: "center" });
+      setPending({ imageId: selectedId, focus: false, block: "center" });
   }, [width, selectedIds]);
 
   function setScroller(element: HTMLDivElement | null) {
@@ -162,19 +163,19 @@ export function ImageGrid({
   }
 
   function handleKeyDown(event: KeyboardEvent) {
-    const assetId = findItemId(event.target);
-    if (assetId === undefined || event.altKey || isCommandKey(event)) return;
+    const imageId = findItemId(event.target);
+    if (imageId === undefined || event.altKey || isCommandKey(event)) return;
     if (event.key === "Enter" && onOpen) {
       event.preventDefault();
-      onOpen(assetId);
+      onOpen(imageId);
       return;
     }
-    const index = images.findIndex(({ id }) => id === assetId);
+    const index = images.findIndex(({ id }) => id === imageId);
     const neighbor = findNeighbor(boxes, index, event.key);
     const target = neighbor === undefined ? undefined : images[neighbor];
     if (!target) return;
     event.preventDefault();
-    setPending({ assetId: target.id, focus: true, block: "nearest" });
+    setPending({ imageId: target.id, focus: true, block: "nearest" });
     onSelect(target.id, { extend: event.shiftKey, toggle: false });
   }
 
@@ -232,7 +233,7 @@ export function ImageGrid({
 
 interface TileProps {
   tileRef: ((tile: HTMLDivElement) => () => void) | undefined;
-  image: Asset;
+  image: ImageFile;
   box: Box;
   isSelected: boolean;
   onSelect: (options: SelectOptions) => void;
@@ -268,7 +269,7 @@ function ImageTile({ tileRef, image, box, isSelected, onSelect, onOpen, menu }: 
           style={{ height: box.height }}
         >
           <img
-            src={assetUrl(image.id, Math.max(box.width, box.height))}
+            src={imageUrl(image.id, Math.max(box.width, box.height))}
             alt=""
             loading="lazy"
             decoding="async"

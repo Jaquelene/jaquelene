@@ -1,5 +1,5 @@
 import { useParams } from "@tanstack/react-router";
-import { assets } from "#renderer/assets/assets.ts";
+import { imageFiles } from "#renderer/images/images.ts";
 import { useStoreSelection } from "#renderer/store.ts";
 
 export function useOpenFileId() {
@@ -8,5 +8,5 @@ export function useOpenFileId() {
 
 export function useOpenFile() {
   const openId = useOpenFileId();
-  return useStoreSelection(assets, (list) => list?.find(({ id }) => id === openId));
+  return useStoreSelection(imageFiles, (list) => list?.find(({ id }) => id === openId));
 }

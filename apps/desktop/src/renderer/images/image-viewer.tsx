@@ -1,8 +1,8 @@
 import { Dialog } from "@jaquelene/ui/dialog";
-import type { Asset } from "#bridge/assets.ts";
-import { assetUrl } from "#renderer/assets/assets.ts";
+import type { ImageFile } from "#bridge/images.ts";
+import { imageUrl } from "#renderer/images/images.ts";
 
-export const imageViewer = Dialog.createHandle<Asset>();
+export const imageViewer = Dialog.createHandle<ImageFile>();
 
 export function ImageViewer() {
   return (
@@ -12,7 +12,7 @@ export function ImageViewer() {
           <Dialog.Content className="w-fit">
             <Dialog.Title className="sr-only">{image.name}</Dialog.Title>
             <img
-              src={assetUrl(image.id, image.width)}
+              src={imageUrl(image.id, image.width)}
               alt={image.name}
               decoding="async"
               className="block max-h-[76vh] max-w-full object-contain"

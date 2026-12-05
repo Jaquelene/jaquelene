@@ -4,7 +4,7 @@ import path from "node:path";
 import { createRenditionCache } from "@jaquelene/imaging";
 import { Context, Duration, Effect, Layer, Schema } from "effect";
 import { SqlClient } from "effect/sql";
-import { fitRenditionSize, renditionSizes } from "#bridge/assets.ts";
+import { fitRenditionSize, renditionSizes } from "#bridge/images.ts";
 import { listFiles } from "#main/disk/files.ts";
 import { logFailure } from "#main/log.ts";
 import { dataPath, readDataFile, removeDataFile, writeDataFile } from "#main/storage/data-file.ts";
