@@ -7,6 +7,7 @@ import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 import type { Asset, NamedAsset } from "#bridge/assets.ts";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
 import { findTileButton, ImageGrid } from "#renderer/assets/image-grid.tsx";
+import { imageJobs, noImageJobs, useImageMade } from "#renderer/assets/image-jobs.ts";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
 import { useEscape } from "#renderer/escape.ts";
@@ -77,7 +78,10 @@ export function FilesPage() {
   const searchInput = useRef<HTMLInputElement>(null);
   const { listRef, rowRef, createFinalFocus } = useListFocus(shown, searchInput, findTileButton);
 
+  const jobs = useStore(imageJobs) ?? noImageJobs;
+  const shownJobs = query || filter.length > 0 ? noImageJobs : jobs;
   const revealFiles = useRevealFiles();
+  useImageMade((image) => revealFiles([image]));
   const { dropProps, overlay } = useImageDrop(revealFiles, { pastesAnywhere: true });
 
   useLayoutEffect(() => {
@@ -145,11 +149,12 @@ export function FilesPage() {
         </HeaderActions>
       )}
       {!hasNoFiles && filter.length > 0 && <FilterBar filter={filter} onChange={filesFilter.set} />}
-      {shown.length > 0 ? (
+      {shown.length > 0 || shownJobs.length > 0 ? (
         <div className="relative flex min-h-0 flex-1 flex-col">
           <ImageGrid
             tileSize="large"
             images={shown}
+            jobs={shownJobs}
             reveal={reveal}
             selectedIds={selectedIds}
             onSelect={(id, options) => selection.select(id, options)}

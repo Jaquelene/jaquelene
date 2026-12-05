@@ -16,7 +16,7 @@ const generateShortcut: Shortcut = { key: "Enter", command: true };
 
 interface Props {
   references: readonly string[];
-  onBack: () => void;
+  onBack?: () => void;
   onGenerate: (request: ImageRequest) => void;
 }
 
@@ -43,10 +43,12 @@ export function GenerateView({ references: initialReferences, onBack, onGenerate
   return (
     <form className="flex min-h-0 flex-1 flex-col" onSubmit={submit}>
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-3">
-        <IconButton type="button" aria-label="Back to images" onClick={onBack}>
-          <HugeiconsIcon icon={ArrowLeft01Icon} />
-        </IconButton>
-        <h2 className="font-medium">Generate an image</h2>
+        {onBack && (
+          <IconButton type="button" aria-label="Back to images" onClick={onBack}>
+            <HugeiconsIcon icon={ArrowLeft01Icon} />
+          </IconButton>
+        )}
+        <h2 className="font-medium first:px-2">Generate an image</h2>
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
         <textarea

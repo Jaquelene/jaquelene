@@ -126,8 +126,6 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: Im
     );
   }
 
-  const addMenu = <AddMenu onAdd={revealAdded} onGenerate={() => setIsGenerating(true)} />;
-
   return (
     <form className="relative flex min-h-0 flex-1 flex-col" onSubmit={submit} {...dropProps}>
       {(images.length > 0 || jobs.length > 0) && (
@@ -139,7 +137,7 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: Im
             value={query}
             onValueChange={setQuery}
           />
-          {addMenu}
+          <AddMenu onAdd={revealAdded} onGenerate={() => setIsGenerating(true)} />
         </Dialog.Field>
       )}
       {shown.length > 0 || shownJobs.length > 0 ? (
@@ -164,7 +162,16 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: Im
             </p>
           }
         >
-          {addMenu}
+          <div className="flex gap-2">
+            <Button type="button" onClick={() => void importImages().then(revealAdded)}>
+              <HugeiconsIcon icon={FolderOpenIcon} />
+              Import…
+            </Button>
+            <Button type="button" onClick={() => setIsGenerating(true)}>
+              <HugeiconsIcon icon={AiImageIcon} />
+              Generate…
+            </Button>
+          </div>
         </EmptyState>
       )}
       <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-line p-3">

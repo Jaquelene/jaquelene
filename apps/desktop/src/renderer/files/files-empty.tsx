@@ -1,10 +1,11 @@
+import AiImageIcon from "@hugeicons-pro/core-stroke-rounded/AiImageIcon";
 import FilterHorizontalIcon from "@hugeicons-pro/core-stroke-rounded/FilterHorizontalIcon";
 import FolderOpenIcon from "@hugeicons-pro/core-stroke-rounded/FolderOpenIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { EmptyState } from "#renderer/empty-state.tsx";
 import { filesIcon } from "#renderer/files/files-icon.ts";
-import { useImportFiles } from "#renderer/files/files-view.ts";
+import { generateImageFile, useImportFiles } from "#renderer/files/files-view.ts";
 
 export function NoFiles() {
   const importFiles = useImportFiles();
@@ -12,12 +13,18 @@ export function NoFiles() {
     <EmptyState
       icon={filesIcon}
       title="No files yet"
-      hint="Import files or drop them anywhere on this page."
+      hint="Import or generate images, or drop them anywhere on this page."
     >
-      <Button onClick={importFiles}>
-        <HugeiconsIcon icon={FolderOpenIcon} />
-        Import files…
-      </Button>
+      <div className="flex gap-2">
+        <Button onClick={importFiles}>
+          <HugeiconsIcon icon={FolderOpenIcon} />
+          Import files…
+        </Button>
+        <Button onClick={generateImageFile}>
+          <HugeiconsIcon icon={AiImageIcon} />
+          Generate image…
+        </Button>
+      </div>
     </EmptyState>
   );
 }

@@ -17,6 +17,7 @@ import { PageTitle } from "#renderer/app-shell/page-title.tsx";
 import { SectionLink } from "#renderer/app-shell/section-link.tsx";
 import { useAnnounceReady } from "#renderer/app-shell/use-announce-ready.ts";
 import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
+import { GenerateDialog } from "#renderer/assets/generate-dialog.tsx";
 import { ImagePicker } from "#renderer/assets/image-picker.tsx";
 import { ImageViewer } from "#renderer/assets/image-viewer.tsx";
 import { assistantIcon } from "#renderer/assistant/assistant-icon.ts";
@@ -109,6 +110,7 @@ export function AppShell() {
       <DocumentDialog />
       <KnowledgeDialog />
       <ImagePicker />
+      <GenerateDialog />
       <ImageViewer />
       <DeleteAssistantChatsDialog />
       <DeleteCampaignsDialog />
