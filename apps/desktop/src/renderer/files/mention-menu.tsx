@@ -46,25 +46,35 @@ export function MentionMenu({ trigger }: { trigger: Trigger }) {
     );
   }
 
-  const linkable: Choice[] = documentList
-    .filter(({ id }) => id !== editingId)
-    .map((document) => {
-      const label = getDocumentName(document);
-      return {
-        id: document.id,
-        label,
-        icon: documentIcon,
-        choose: () => trigger.replace(insertLink(label, getFileLink(document.id))),
-      };
-    });
-  const attachable: Choice[] = mentionImage
-    ? imageList.map((image) => ({
-        id: image.id,
-        label: getImageName(image),
-        icon: <Thumbnail imageId={image.id} />,
-        choose: () => mentionImage(image, trigger),
-      }))
-    : [];
+  const candidates = [
+    ...documentList
+      .filter(({ id }) => id !== editingId)
+      .map((document) => ({
+        kind: "document" as const,
+        ...document,
+        label: getDocumentName(document),
+      })),
+    ...(mentionImage ? imageList : []).map((image) => ({
+      kind: "image" as const,
+      ...image,
+      label: getImageName(image),
+    })),
+  ];
+  const matches = search(candidates, query).map((file): Choice =>
+    file.kind === "document"
+      ? {
+          id: file.id,
+          label: file.label,
+          icon: documentIcon,
+          choose: () => trigger.replace(insertLink(file.label, getFileLink(file.id))),
+        }
+      : {
+          id: file.id,
+          label: file.label,
+          icon: <Thumbnail imageId={file.id} />,
+          choose: () => mentionImage?.(file, trigger),
+        },
+  );
 
   const newDocument: Choice = {
     id: "new",
@@ -76,9 +86,7 @@ export function MentionMenu({ trigger }: { trigger: Trigger }) {
   return (
     <TriggerMenu
       trigger={trigger}
-      groups={[
-        { label: "Files", choices: [...search([...linkable, ...attachable], query), newDocument] },
-      ]}
+      groups={[{ label: "Files", choices: [...matches, newDocument] }]}
     />
   );
 }
