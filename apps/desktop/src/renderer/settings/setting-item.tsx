@@ -2,8 +2,8 @@ import Undo02Icon from "@hugeicons-pro/core-stroke-rounded/Undo02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { Setting } from "@jaquelene/settings";
 import { Item } from "@jaquelene/ui/item";
+import { Menu } from "@jaquelene/ui/menu";
 import { Switch } from "@jaquelene/ui/switch";
-import { Tooltip } from "@jaquelene/ui/tooltip";
 import type { ReactNode } from "react";
 import { ChoiceSelect, type ChoiceSelectProps } from "#renderer/preferences/choice-select.tsx";
 import { type SettingHandle, useSetting } from "#renderer/settings/settings-scope.tsx";
@@ -36,16 +36,18 @@ export function SettingItem<Value>({
             {label}
           </Item.Label>
           {overridden && (
-            <Tooltip.Root>
-              <Tooltip.Trigger
-                onClick={overridden.reset}
-                className="interactive inline-flex h-5 items-center gap-1 rounded-md bg-accent/15 px-1.5 text-xs font-medium text-accent [&_svg]:size-3"
-              >
+            <Menu.Root>
+              <Menu.Trigger className="interactive inline-flex h-5 items-center rounded-md bg-accent/15 px-1.5 text-xs font-medium text-accent">
                 Overridden
-                <HugeiconsIcon icon={Undo02Icon} />
-              </Tooltip.Trigger>
-              <Tooltip.Content>Reset to default ({format(overridden.inherited)})</Tooltip.Content>
-            </Tooltip.Root>
+              </Menu.Trigger>
+              <Menu.Content>
+                <Menu.Item onClick={overridden.reset}>
+                  <HugeiconsIcon icon={Undo02Icon} />
+                  Reset to default
+                  <span className="ml-auto pl-4 text-muted">{format(overridden.inherited)}</span>
+                </Menu.Item>
+              </Menu.Content>
+            </Menu.Root>
           )}
         </div>
         <Item.Description>{description}</Item.Description>
