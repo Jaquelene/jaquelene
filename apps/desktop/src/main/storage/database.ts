@@ -288,6 +288,49 @@ const migrations = Migrator.fromRecord({
       SET title = substr(title, 1, 80), description = substr(description, 1, 300)
     `;
   }),
+  "0018_usage_outside_chats": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE usage_outside_chats (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        provider TEXT NOT NULL,
+        model TEXT NOT NULL,
+        upstream_provider TEXT,
+        generation_id TEXT,
+        chat_id TEXT,
+        message_id TEXT,
+        input_characters INTEGER,
+        input_tokens INTEGER,
+        cached_input_tokens INTEGER,
+        cache_write_tokens INTEGER,
+        output_tokens INTEGER,
+        reasoning_tokens INTEGER,
+        cost REAL,
+        outcome TEXT,
+        failure_reason TEXT,
+        created_at INTEGER NOT NULL,
+        context_window INTEGER
+      )
+    `;
+    yield* sql`
+      INSERT INTO usage_outside_chats (
+        id, kind, provider, model, upstream_provider, generation_id, chat_id, message_id,
+        input_characters, input_tokens, cached_input_tokens, cache_write_tokens, output_tokens,
+        reasoning_tokens, cost, outcome, failure_reason, created_at, context_window
+      )
+      SELECT
+        id, kind, provider, model, upstream_provider, generation_id, chat_id, message_id,
+        input_characters, input_tokens, cached_input_tokens, cache_write_tokens, output_tokens,
+        reasoning_tokens, cost, outcome, failure_reason, created_at, context_window
+      FROM usage
+    `;
+    yield* sql`DROP TABLE usage`;
+    yield* sql`ALTER TABLE usage_outside_chats RENAME TO usage`;
+    yield* sql`CREATE INDEX usage_created_at ON usage (created_at)`;
+    yield* sql`CREATE INDEX usage_model ON usage (provider, model)`;
+    yield* sql`CREATE INDEX usage_message ON usage (message_id)`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

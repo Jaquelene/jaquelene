@@ -1,15 +1,13 @@
 import type { ImageGenerationErrorReason } from "@jaquelene/image-generation";
 import { renditionMime } from "@jaquelene/imaging";
-import { Effect, Option, Schema, Stream } from "effect";
+import { Effect, Schema } from "effect";
 import { Prompt, Tool, Toolkit } from "effect/ai";
 import { toolInputs } from "#bridge/steps.ts";
 import { Assets } from "#main/assets/assets.ts";
-import { detailSize, seenSize, toImageUrl } from "#main/assets/model-images.ts";
+import { ImageMaker, type ImageMakerError } from "#main/assets/image-maker.ts";
+import { seenSize } from "#main/assets/model-images.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
-import { ChatProviders } from "#main/providers/chat-provider.ts";
-import { recordImageUsage } from "#main/providers/record-usage.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
-import { UsageStore } from "#main/usage/usage-store.ts";
 
 const cannotMakeImages =
   "This chat's model can't make images. Tell the user to choose a model that can.";
@@ -22,6 +20,23 @@ const failures: Record<ImageGenerationErrorReason, string> = {
   Unavailable: "Image generation is unavailable right now.",
   Failed: "The image couldn't be made.",
 };
+
+function missingImage(assetId: string) {
+  return `No image has the asset id ${assetId}.`;
+}
+
+function describeFailure(error: ImageMakerError) {
+  switch (error._tag) {
+    case "CannotMakeImages":
+      return cannotMakeImages;
+    case "MissingImage":
+      return missingImage(error.assetId);
+    case "UnsupportedAsset":
+      return "The image couldn't be saved.";
+    case "ImageGenerationError":
+      return error.detail ? `${failures[error.reason]} ${error.detail}` : failures[error.reason];
+  }
+}
 
 const SeenImage = Schema.Struct({
   assetId: Schema.String,
@@ -61,53 +76,29 @@ export const ImageToolkit = Toolkit.make(ViewImage, GenerateImage);
 export const makeImageToolHandlers = Effect.gen(function* () {
   const assets = yield* Assets;
   const chatStore = yield* ChatStore;
-  const providers = yield* ChatProviders;
-  const usageStore = yield* UsageStore;
-
-  const readImage = (assetId: string, size: number) =>
-    Effect.flatMap(assets.readRendition(assetId, size), (data) =>
-      data ? Effect.succeed(data) : Effect.fail(`No image has the asset id ${assetId}.`),
-    );
+  const imageMaker = yield* ImageMaker;
 
   return ImageToolkit.of({
     ViewImage: ({ assetId }) =>
-      Effect.map(readImage(assetId, seenSize), (image) => ({ assetId, image })),
+      Effect.flatMap(assets.readRendition(assetId, seenSize), (image) =>
+        image ? Effect.succeed({ assetId, image }) : Effect.fail(missingImage(assetId)),
+      ),
     GenerateImage: ({ name, prompt, references = [] }) =>
       Effect.gen(function* () {
         const { chatId } = yield* ToolCaller;
         const head = yield* chatStore.findHead(chatId);
-        const choice = head?.choice;
-        const images = choice && providers[choice.provider].images;
-        if (!head?.lastMessageId || !choice || !images) {
-          return yield* Effect.fail(cannotMakeImages);
-        }
-        const { provider, model } = choice;
-        if (!(yield* images.canGenerate(model))) return yield* Effect.fail(cannotMakeImages);
-
-        const referenceUrls = yield* Effect.forEach(
-          references,
-          (assetId) => Effect.map(readImage(assetId, detailSize), toImageUrl),
-          { concurrency: "unbounded" },
-        );
-        const target = { provider, model, chatId, messageId: head.lastMessageId };
-        const image = yield* recordImageUsage(
-          usageStore,
-          target,
-          images.generate({ model, prompt, references: referenceUrls }),
-        ).pipe(
-          Stream.filter((event) => event._tag === "Generated"),
-          Stream.runLast,
-        );
-        if (Option.isNone(image)) return yield* Effect.fail(failures.Failed);
-        const assetId = yield* assets.add(image.value.data, name);
-        const seen = yield* assets.readRendition(assetId, seenSize);
-        return seen ? { assetId, image: seen } : { assetId };
-      }).pipe(
-        Effect.catchTags({
-          ImageGenerationError: ({ reason, detail }) =>
-            Effect.fail(detail ? `${failures[reason]} ${detail}` : failures[reason]),
-          UnsupportedAsset: () => Effect.fail("The image couldn't be saved."),
-        }),
-      ),
+        if (!head?.lastMessageId || !head.choice) return yield* Effect.fail(cannotMakeImages);
+        const assetId = yield* imageMaker
+          .make({
+            choice: head.choice,
+            name,
+            prompt,
+            references,
+            origin: { chatId, messageId: head.lastMessageId },
+          })
+          .pipe(Effect.mapError(describeFailure));
+        const image = yield* assets.readRendition(assetId, seenSize);
+        return image ? { assetId, image } : { assetId };
+      }),
   });
 });

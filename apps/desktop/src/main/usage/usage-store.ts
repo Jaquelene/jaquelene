@@ -46,8 +46,8 @@ export interface UsageRecord extends Pick<ModelChoice, "provider" | "model"> {
   readonly kind: UsageKind;
   readonly upstreamProvider: string | null;
   readonly generationId: string | null;
-  readonly chatId: string;
-  readonly messageId: string;
+  readonly chatId: string | null;
+  readonly messageId: string | null;
   readonly inputCharacters: number | null;
   readonly contextWindow: number | null;
   readonly usage: Usage | null;
