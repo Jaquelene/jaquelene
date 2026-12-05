@@ -276,6 +276,11 @@ const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE usage ADD COLUMN context_window INTEGER`;
   }),
+  "0016_protagonist": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE scenarios RENAME COLUMN character_id TO protagonist_id`;
+    yield* sql`UPDATE message_knowledge SET role = 'protagonist' WHERE role = 'character'`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

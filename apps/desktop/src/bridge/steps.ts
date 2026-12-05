@@ -3,7 +3,7 @@ import { Schema } from "effect";
 const pieceChoice = Schema.optionalKey(Schema.NullOr(Schema.String));
 const scenarioPieceChoices = {
   worldId: pieceChoice,
-  characterId: pieceChoice,
+  protagonistId: pieceChoice,
   narratorId: pieceChoice,
   openingId: pieceChoice,
 };

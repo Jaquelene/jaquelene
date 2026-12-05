@@ -28,7 +28,7 @@ export const scenarioPieces: readonly ScenarioPiece[] = [
     icon: MapsIcon,
   },
   {
-    key: "characterId",
+    key: "protagonistId",
     slug: "protagonist",
     label: "Protagonist",
     description: "Who you play in the story.",
@@ -90,7 +90,7 @@ export function createDraftScenario() {
     bannerId: null,
     iconId: null,
     worldId: null,
-    characterId: null,
+    protagonistId: null,
     narratorId: null,
     openingId: null,
   });

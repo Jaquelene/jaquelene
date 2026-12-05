@@ -56,7 +56,7 @@ export const Chat = Schema.Struct({
 });
 export type Chat = typeof Chat.Type;
 
-export const KnowledgeRole = Schema.Literals(["world", "character"]);
+export const KnowledgeRole = Schema.Literals(["world", "protagonist"]);
 export type KnowledgeRole = typeof KnowledgeRole.Type;
 
 export const KnowledgeSnapshot = Schema.Struct({
