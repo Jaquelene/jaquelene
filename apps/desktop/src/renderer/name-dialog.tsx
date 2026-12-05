@@ -3,25 +3,25 @@ import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { type SubmitEvent, useState } from "react";
-import { moveDocuments } from "#renderer/documents/documents.ts";
 
-export interface FolderRequest {
+export interface NameRequest {
   title: string;
+  label: string;
   action: string;
-  folder: string;
-  documentIds: readonly string[];
+  name: string;
+  submit: (name: string) => void;
 }
 
-export const folderDialog = Dialog.createHandle<FolderRequest>();
+export const nameDialog = Dialog.createHandle<NameRequest>();
 
-export function FolderDialog() {
+export function NameDialog() {
   return (
-    <Dialog.Root handle={folderDialog}>
+    <Dialog.Root handle={nameDialog}>
       {({ payload: request }) =>
         request && (
           <Dialog.Content>
             <Dialog.Title className="sr-only">{request.title}</Dialog.Title>
-            <FolderForm {...request} />
+            <NameForm {...request} />
           </Dialog.Content>
         )
       }
@@ -29,25 +29,20 @@ export function FolderDialog() {
   );
 }
 
-function FolderForm({ action, folder, documentIds }: FolderRequest) {
-  const [name, setName] = useState(folder);
+function NameForm({ label, action, name: currentName, submit }: NameRequest) {
+  const [name, setName] = useState(currentName);
   const trimmedName = name.trim();
 
-  function submit(event: SubmitEvent) {
+  function onSubmit(event: SubmitEvent) {
     event.preventDefault();
-    if (trimmedName !== folder) moveDocuments(documentIds, trimmedName);
-    folderDialog.close();
+    if (trimmedName !== currentName) submit(trimmedName);
+    nameDialog.close();
   }
 
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={onSubmit}>
       <Dialog.Field>
-        <Dialog.Input
-          aria-label="Folder name"
-          placeholder="Folder name"
-          value={name}
-          onValueChange={setName}
-        />
+        <Dialog.Input aria-label={label} placeholder={label} value={name} onValueChange={setName} />
       </Dialog.Field>
       <Dialog.Actions>
         <Dialog.Action type="submit" disabled={trimmedName === ""}>

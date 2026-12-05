@@ -200,6 +200,7 @@ export class Chats extends Context.Service<
     ) => Effect.Effect<CompactionOutcome | null, ChatNotFound | ChatBusy>;
     readonly stop: (chatId: string) => Effect.Effect<void>;
     readonly markRead: (chatId: string) => Effect.Effect<void>;
+    readonly rename: (chatId: string, title: string) => Effect.Effect<void>;
     readonly delete: (chatIds: ReadonlyArray<string>) => Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/Chats") {
@@ -543,6 +544,8 @@ export class Chats extends Context.Service<
           ),
         markRead: (chatId) =>
           Effect.andThen(store.markRead(chatId), changeChat(chatId, { unread: false })),
+        rename: (chatId, title) =>
+          Effect.andThen(store.rename(chatId, title), changeChat(chatId, { title })),
         delete: Effect.fnUntraced(function* (chatIds) {
           yield* Effect.forEach(chatIds, (chatId) => FiberMap.remove(running, chatId), {
             concurrency: "unbounded",

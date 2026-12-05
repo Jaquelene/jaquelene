@@ -94,6 +94,12 @@ export function announceDocumentChange(document: Document) {
   }
 }
 
+export async function renameDocument(id: string, name: string) {
+  await callBackend((backend) => backend.RenameDocument({ id, name }));
+  const open = findOpenDocuments().find((openDocument) => openDocument.get().id === id);
+  if (open?.saveStatus.get() === "saved") announceDocumentChange({ ...open.get(), name });
+}
+
 export async function refreshOpenDocuments() {
   await Promise.all(
     findOpenDocuments().map(async (openDocument) => {

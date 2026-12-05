@@ -10,8 +10,8 @@ import { ContextMenu } from "@jaquelene/ui/context-menu";
 import { Menu } from "@jaquelene/ui/menu";
 import { Nav } from "@jaquelene/ui/nav";
 import { moveDocuments } from "#renderer/documents/documents.ts";
-import { folderDialog } from "#renderer/documents/folder-dialog.tsx";
 import type { ListItem } from "#renderer/items/list-item.ts";
+import { nameDialog } from "#renderer/name-dialog.tsx";
 
 export interface FiledItem extends ListItem {
   folder: string | null;
@@ -25,7 +25,13 @@ interface MoveProps {
 export function MoveToFolderItems({ items, folders }: MoveProps) {
   const documentIds = items.map(({ id }) => id);
   const newFolder = () =>
-    folderDialog.openWithPayload({ title: "New folder", action: "Move", folder: "", documentIds });
+    nameDialog.openWithPayload({
+      title: "New folder",
+      label: "Folder name",
+      action: "Move",
+      name: "",
+      submit: (folder) => moveDocuments(documentIds, folder),
+    });
 
   return (
     <>
@@ -79,11 +85,12 @@ export function FolderHeading({ folder, documentIds }: HeadingProps) {
     <>
       <Menu.Item
         onClick={() =>
-          folderDialog.openWithPayload({
+          nameDialog.openWithPayload({
             title: "Rename folder",
+            label: "Folder name",
             action: "Rename",
-            folder,
-            documentIds,
+            name: folder,
+            submit: (name) => moveDocuments(documentIds, name),
           })
         }
       >

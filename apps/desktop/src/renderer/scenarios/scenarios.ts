@@ -63,6 +63,10 @@ export async function saveScenario(scenario: Scenario) {
   drafts.delete(scenario.id);
 }
 
+export function renameScenario(id: string, title: string) {
+  return callBackend((backend) => backend.RenameScenario({ id, title }));
+}
+
 export function deleteScenarios(scenarioIds: string[]) {
   return callBackend((backend) => backend.DeleteScenarios({ scenarioIds }));
 }

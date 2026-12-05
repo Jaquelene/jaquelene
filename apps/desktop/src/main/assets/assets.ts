@@ -160,7 +160,7 @@ export class Assets extends Context.Service<
         rename: (assetId, name) =>
           Effect.andThen(
             sql`UPDATE assets SET name = ${name} WHERE id = ${assetId}`,
-            searchIndex.index(fileSearchEntry({ id: assetId, name })),
+            searchIndex.retitle(assetId, name),
           ).pipe(sql.withTransaction, Effect.andThen(announceChange), runQuery),
         delete: Effect.fnUntraced(function* (assetIds) {
           yield* Effect.andThen(

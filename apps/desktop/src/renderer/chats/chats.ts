@@ -70,6 +70,10 @@ export function loadOlderMessages(chatId: string) {
     .finally(() => loadingOlder.delete(chatId));
 }
 
+export function renameChat(chatId: string, title: string) {
+  return callBackend((backend) => backend.RenameChat({ chatId, title }));
+}
+
 export async function deleteChats(chatIds: readonly string[]) {
   await callBackend((backend) => backend.DeleteChats({ chatIds }));
   liveChat.forget(chatIds);

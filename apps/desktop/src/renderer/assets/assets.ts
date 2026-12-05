@@ -45,10 +45,8 @@ export async function importImages() {
   return added;
 }
 
-export function renameFile(file: NamedAsset) {
-  callBackend((backend) => backend.RenameAsset(file)).catch(() =>
-    toasts.add({ title: "Couldn’t rename the file" }),
-  );
+export function renameFile(id: string, name: string) {
+  return callBackend((backend) => backend.RenameAsset({ id, name }));
 }
 
 export async function deleteFiles(assetIds: readonly string[]) {
