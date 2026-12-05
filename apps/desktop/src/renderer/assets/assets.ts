@@ -1,6 +1,6 @@
 import { toasts } from "@jaquelene/ui/toast";
 import { Effect, Stream } from "effect";
-import { assetScheme, maxAssetBytes, type NamedAsset } from "#bridge/assets.ts";
+import { assetScheme, fitRenditionSize, maxAssetBytes, type NamedAsset } from "#bridge/assets.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 
@@ -11,7 +11,7 @@ export const assetUsage = createLiveValue((backend) =>
 );
 
 export function assetUrl(assetId: string, size: number) {
-  return `${assetScheme}://${assetId}?size=${Math.ceil(size * window.devicePixelRatio)}`;
+  return `${assetScheme}://${assetId}?size=${fitRenditionSize(size * window.devicePixelRatio)}`;
 }
 
 function reportRejected(names: readonly string[]) {
