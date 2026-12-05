@@ -67,7 +67,11 @@ function CampaignView({ loadedChat, knowledge, draft, usage, contextTokens, stat
   const modelSelection = useModelSelection("campaign", chat.choice);
   const display = useCampaignDisplay();
   const composer = useRef<Composer.Handle>(null);
-  const [deletePrompt] = useState(() => createDeletePrompt("message"));
+  const [deletePrompt] = useState(() =>
+    createDeletePrompt("message", (items) =>
+      items.length > 1 ? " You’ll delete this message and everything after it." : "",
+    ),
+  );
   const [editingId, setEditingId] = useState<string>();
   const [scrollId] = useState(() => crypto.randomUUID());
   const editing = messages.find(({ id }) => id === editingId);
@@ -103,12 +107,12 @@ function CampaignView({ loadedChat, knowledge, draft, usage, contextTokens, stat
     };
 
     if (index === 0 && !hasOlder) {
-      deleteCampaignsPrompt.open([{ id: chatId, name: chat.title }], focusComposer);
+      void deleteCampaignsPrompt.open([{ id: chatId, name: chat.title }], focusComposer);
     } else {
       const items = messages
         .slice(index)
         .map(({ id, role }) => ({ id, name: role === "user" ? "Your message" : "Reply" }));
-      deletePrompt.open(items, focusComposer);
+      void deletePrompt.open(items, focusComposer);
     }
   }
 

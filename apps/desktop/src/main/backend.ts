@@ -13,6 +13,7 @@ import { findAssetUsage } from "#main/assets/asset-usage.ts";
 import { Assets } from "#main/assets/assets.ts";
 import { copyAsset, saveAsset } from "#main/assets/export-assets.ts";
 import { createFileQueries } from "#main/assets/file-page.ts";
+import { ImageMaker } from "#main/assets/image-maker.ts";
 import { importAssets } from "#main/assets/import-assets.ts";
 import { makeAssistantBriefs } from "#main/assistant/assistant-briefs.ts";
 import { AssistantStore } from "#main/assistant/assistant-store.ts";
@@ -41,6 +42,7 @@ import { OpenRouter } from "#main/providers/openrouter/openrouter.ts";
 import { layerChatProviders, watchProviders } from "#main/providers/providers.ts";
 import { Recaller } from "#main/recall/recaller.ts";
 import { ScenarioStore } from "#main/scenarios/scenario-store.ts";
+import { Scenarios } from "#main/scenarios/scenarios.ts";
 import { SearchIndex } from "#main/search/search-index.ts";
 import { Settings } from "#main/settings/settings.ts";
 import { Statistics } from "#main/statistics/statistics.ts";
@@ -84,6 +86,7 @@ const layerHandlers = BackendRpcs.toLayer(
     const compactionStore = yield* CompactionStore;
     const compactor = yield* Compactor;
     const scenarioStore = yield* ScenarioStore;
+    const scenarios = yield* Scenarios;
     const settings = yield* Settings;
     const searchIndex = yield* SearchIndex;
     const statistics = yield* Statistics;
@@ -119,7 +122,9 @@ const layerHandlers = BackendRpcs.toLayer(
       GetScenario: ({ id }) => scenarioStore.get(id),
       SaveScenario: (scenario) => scenarioStore.save(scenario),
       RenameScenario: ({ id, title }) => scenarioStore.rename(id, title),
-      DeleteScenarios: ({ scenarioIds }) => scenarioStore.delete(scenarioIds),
+      GetKeptScenarioPieces: ({ scenarioIds }) => scenarios.keptPieceNames(scenarioIds),
+      DeleteScenarios: ({ scenarioIds }) => scenarios.delete(scenarioIds),
+      DuplicateScenario: ({ scenarioId }) => scenarios.duplicate(scenarioId),
       PlayScenario: ({ scenarioId }) => campaigns.play(scenarioId),
       WatchChats: ({ kind }) => chats.changes(kind),
       WatchReplyingChats: () => chats.replying,
@@ -208,6 +213,7 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
   Layer.provide([
     Assistant.layer,
     Campaigns.layer,
+    Scenarios.layer,
     Changelog.layer,
     DraftStore.layer,
     Statistics.layer,
@@ -219,7 +225,7 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
   Layer.provide([Compactor.layer, Recaller.layer, HarnessSessions.layer]),
   Layer.provide([AssistantToolServer.layer, NarratorToolServer.layer]),
   Layer.provide([layerAssistantToolHandlers, layerNarratorToolHandlers]),
-  Layer.provide(layerChatProviders),
+  Layer.provide(ImageMaker.layer.pipe(Layer.provideMerge(layerChatProviders))),
   Layer.provide(Approvals.layer),
   Layer.provide(ScenarioStore.layer),
   Layer.provide([

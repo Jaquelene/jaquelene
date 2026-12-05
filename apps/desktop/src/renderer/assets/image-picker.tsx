@@ -1,16 +1,22 @@
+import ArrowDown01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowDown01Icon";
+import ClipboardPasteIcon from "@hugeicons-pro/core-stroke-rounded/ClipboardPasteIcon";
 import Delete02Icon from "@hugeicons-pro/core-stroke-rounded/Delete02Icon";
 import FolderOpenIcon from "@hugeicons-pro/core-stroke-rounded/FolderOpenIcon";
+import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
+import ImageAdd02Icon from "@hugeicons-pro/core-stroke-rounded/ImageAdd02Icon";
 import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { Kbd } from "@jaquelene/ui/kbd";
 import type { Shortcut } from "@jaquelene/ui/keyboard";
+import { Menu } from "@jaquelene/ui/menu";
 import { type SubmitEvent, useState } from "react";
 import { type NamedAsset, searchImages } from "#bridge/assets.ts";
-import { assets, importImages } from "#renderer/assets/assets.ts";
+import { addClipboardImages, assets, importImages } from "#renderer/assets/assets.ts";
 import { ImageGrid, useRevealAdded } from "#renderer/assets/image-grid.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
+import { EmptyState } from "#renderer/empty-state.tsx";
 import { useStore } from "#renderer/store.ts";
 
 export interface ImagePickRequest {
@@ -30,7 +36,7 @@ export function ImagePicker() {
     <Dialog.Root handle={imagePicker}>
       {({ payload: request }) =>
         request && (
-          <Dialog.Content className="flex h-132 max-h-full w-170 flex-col">
+          <Dialog.Content className="flex h-[85vh] w-[85vw] flex-col">
             <Dialog.Title className="sr-only">{request.title}</Dialog.Title>
             <ImagePickerForm {...request} />
           </Dialog.Content>
@@ -40,11 +46,26 @@ export function ImagePicker() {
   );
 }
 
-function PasteHint() {
+function AddMenu({ onAdd }: { onAdd: (added: readonly NamedAsset[]) => void }) {
   return (
-    <p className="flex shrink-0 items-center gap-1.5 text-muted">
-      Paste <Kbd shortcut={pasteShortcut} /> or drop an image
-    </p>
+    <Menu.Root>
+      <Menu.Trigger render={<Button type="button" />}>
+        <HugeiconsIcon icon={ImageAdd02Icon} />
+        Add
+        <HugeiconsIcon icon={ArrowDown01Icon} />
+      </Menu.Trigger>
+      <Menu.Content align="end">
+        <Menu.Item onClick={() => void importImages().then(onAdd)}>
+          <HugeiconsIcon icon={FolderOpenIcon} />
+          Import from computer…
+        </Menu.Item>
+        <Menu.Item onClick={() => void addClipboardImages().then(onAdd)}>
+          <HugeiconsIcon icon={ClipboardPasteIcon} />
+          Paste
+          <Kbd shortcut={pasteShortcut} className="ml-auto" />
+        </Menu.Item>
+      </Menu.Content>
+    </Menu.Root>
   );
 }
 
@@ -68,13 +89,6 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: Im
     if (selectedId) pick(selectedId);
   }
 
-  const importButton = (
-    <Button type="button" onClick={() => void importImages().then(revealAdded)}>
-      <HugeiconsIcon icon={FolderOpenIcon} />
-      Import…
-    </Button>
-  );
-
   return (
     <form className="relative flex min-h-0 flex-1 flex-col" onSubmit={submit} {...dropProps}>
       {images.length > 0 && (
@@ -86,29 +100,32 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: Im
             value={query}
             onValueChange={setQuery}
           />
-          <PasteHint />
-          {importButton}
+          <AddMenu onAdd={revealAdded} />
         </Dialog.Field>
       )}
       {shown.length > 0 ? (
         <ImageGrid
-          tileSize="small"
+          tileSize="large"
           images={shown}
           reveal={reveal}
           selectedIds={new Set(selectedId === undefined ? [] : [selectedId])}
           onSelect={setSelectedId}
           onOpen={pick}
         />
+      ) : images.length > 0 ? (
+        <EmptyState icon={Search01Icon} title="No images match" hint="Try another search." />
       ) : (
-        <div className="grid flex-1 place-content-center justify-items-center gap-1.5 text-muted">
-          {images.length > 0 ? "No images match that search" : "No images yet"}
-          {images.length === 0 && (
-            <>
-              <PasteHint />
-              <div className="mt-2">{importButton}</div>
-            </>
-          )}
-        </div>
+        <EmptyState
+          icon={Image01Icon}
+          title="No images yet"
+          hint={
+            <p className="inline-flex items-center gap-1.5">
+              Paste <Kbd shortcut={pasteShortcut} /> or drop one here
+            </p>
+          }
+        >
+          <AddMenu onAdd={revealAdded} />
+        </EmptyState>
       )}
       <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-line p-3">
         {onRemove && (

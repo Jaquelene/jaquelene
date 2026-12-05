@@ -66,7 +66,7 @@ function SearchResults({ query, ...props }: AddProps & { query: string }) {
     const choices = search(props.choicesOf(facetOf(key)), query);
     return choices.length > 0 ? [{ key, choices }] : [];
   });
-  if (facets.length === 0 && matches.length === 0) return <Menu.Empty>No filters</Menu.Empty>;
+  if (facets.length === 0 && matches.length === 0) return <Menu.Empty>No filters match</Menu.Empty>;
   return (
     <>
       <FacetMenus keys={facets} {...props} />

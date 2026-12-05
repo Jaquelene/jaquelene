@@ -113,7 +113,7 @@ export function ModelList({
       />
       <ScrollArea ref={scroller} tabIndex={-1} className="flex-1">
         {results.length === 0 && (
-          <p className="px-3.5 py-3 text-muted">{search ? "No models found" : emptyMessage}</p>
+          <p className="px-3.5 py-3 text-muted">{search ? "No models match" : emptyMessage}</p>
         )}
         <div
           id={listId}

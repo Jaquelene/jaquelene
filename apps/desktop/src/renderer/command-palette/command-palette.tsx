@@ -42,7 +42,7 @@ function Commands({ mode }: { mode: CommandPaletteMode }) {
   return (
     <CommandList
       placeholder={commandPaletteModes[mode].placeholder}
-      emptyMessage="No results"
+      emptyMessage="No matches"
       query={query}
       onQueryChange={setQuery}
       groups={groups}

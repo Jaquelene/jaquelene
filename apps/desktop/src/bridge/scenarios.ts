@@ -1,6 +1,7 @@
 import { Schema, Struct } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { Chat } from "#bridge/chats.ts";
+import { ScenarioDescriptionText, ScenarioTitleText } from "#bridge/scenario-fields.ts";
 
 const ScenarioPieces = Schema.Struct({
   worldId: Schema.NullOr(Schema.String),
@@ -27,15 +28,12 @@ export interface ArtworkOwner extends Partial<ScenarioArtwork> {
 
 export const Scenario = Schema.Struct({
   id: Schema.String,
-  title: Schema.String,
-  description: Schema.String,
+  title: ScenarioTitleText,
+  description: ScenarioDescriptionText,
   ...ScenarioArtwork.fields,
   ...ScenarioPieces.fields,
 });
 export type Scenario = typeof Scenario.Type;
-
-export const scenarioTitleMaxLength = 80;
-export const scenarioDescriptionMaxLength = 300;
 
 const defaultScenarioTitle = "Untitled scenario";
 
@@ -48,6 +46,11 @@ export class ScenarioRpcs extends RpcGroup.make(
   Rpc.make("GetScenario", { payload: { id: Schema.String }, success: Schema.NullOr(Scenario) }),
   Rpc.make("SaveScenario", { payload: Scenario.fields }),
   Rpc.make("RenameScenario", { payload: { id: Schema.String, title: Schema.String } }),
+  Rpc.make("GetKeptScenarioPieces", {
+    payload: { scenarioIds: Schema.Array(Schema.String) },
+    success: Schema.Array(Schema.String),
+  }),
   Rpc.make("DeleteScenarios", { payload: { scenarioIds: Schema.Array(Schema.String) } }),
+  Rpc.make("DuplicateScenario", { payload: { scenarioId: Schema.String }, success: Schema.String }),
   Rpc.make("PlayScenario", { payload: { scenarioId: Schema.String }, success: Chat }),
 ) {}

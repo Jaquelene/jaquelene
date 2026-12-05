@@ -24,6 +24,9 @@ export class CampaignStore extends Context.Service<
     readonly titlesNarratedBy: (
       documentIds: ReadonlyArray<string>,
     ) => Effect.Effect<ReadonlyArray<string>>;
+    readonly narrating: (
+      documentIds: ReadonlyArray<string>,
+    ) => Effect.Effect<ReadonlyArray<string>>;
     readonly scenarioIds: Effect.Effect<CampaignScenarios>;
     readonly scenarioOf: (chatId: string) => Effect.Effect<TitledItem | null>;
     readonly playedFrom: (scenarioId: string) => Effect.Effect<ReadonlyArray<TitledItem>>;
@@ -63,6 +66,12 @@ export class CampaignStore extends Context.Service<
           WHERE campaigns.narrator_id IN (SELECT value FROM json_each(${JSON.stringify(documentIds)}))
           ORDER BY chats.updated_at DESC
         `.pipe(decodeTitles);
+
+      const findNarrating = (documentIds: ReadonlyArray<string>) =>
+        sql`
+          SELECT DISTINCT narrator_id FROM campaigns
+          WHERE narrator_id IN (SELECT value FROM json_each(${JSON.stringify(documentIds)}))
+        `.pipe(decodeNarratorIds);
 
       const decodeTitledItems = decodeRows(TitledItem);
       const findScenarioOf = (chatId: string) =>
@@ -107,6 +116,11 @@ export class CampaignStore extends Context.Service<
         titlesNarratedBy: (documentIds) =>
           findNarratedTitles(documentIds).pipe(
             Effect.map((rows) => rows.map(({ title }) => title)),
+            runQuery,
+          ),
+        narrating: (documentIds) =>
+          findNarrating(documentIds).pipe(
+            Effect.map((rows) => rows.flatMap(({ narratorId }) => narratorId ?? [])),
             runQuery,
           ),
         scenarioIds: findScenarioIds.pipe(
