@@ -35,6 +35,8 @@ export function ShelfPage() {
     void navigate(scenarioLink(createDraftScenario()));
   }
 
+  if (list.length === 0) return <ShelfIntro onCreate={createScenario} />;
+
   return (
     <ScrollArea
       className="h-full"
@@ -42,33 +44,29 @@ export function ShelfPage() {
       data-scroll-restoration-id={pageScrollId}
     >
       {latest && <ResumeBar campaign={latest} coverId={scenarioOf(latest.id)?.coverId} />}
-      {list.length === 0 ? (
-        <ShelfIntro onCreate={createScenario} />
-      ) : (
-        <section className="grid gap-4">
-          <header className="flex items-center justify-between gap-4">
-            <div className="grid gap-0.5">
-              <h2 className="font-semibold">Scenarios</h2>
-              <p className="text-muted">Play one to start a new campaign</p>
-            </div>
-            <Button onClick={createScenario}>
-              <HugeiconsIcon icon={Add01Icon} />
-              New scenario
-            </Button>
-          </header>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-6 @3xl:grid-cols-3 @5xl:grid-cols-4">
-            {list.map((scenario) => (
-              <ScenarioTile
-                key={scenario.id}
-                scenario={scenario}
-                playCount={playCounts.get(scenario.id) ?? 0}
-                isStarting={isStarting}
-                onPlay={() => void play(scenario.id)}
-              />
-            ))}
+      <section className="grid gap-4">
+        <header className="flex items-center justify-between gap-4">
+          <div className="grid gap-0.5">
+            <h2 className="font-semibold">Scenarios</h2>
+            <p className="text-muted">Play one to start a new campaign</p>
           </div>
-        </section>
-      )}
+          <Button onClick={createScenario}>
+            <HugeiconsIcon icon={Add01Icon} />
+            New scenario
+          </Button>
+        </header>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-6 @3xl:grid-cols-3 @5xl:grid-cols-4">
+          {list.map((scenario) => (
+            <ScenarioTile
+              key={scenario.id}
+              scenario={scenario}
+              playCount={playCounts.get(scenario.id) ?? 0}
+              isStarting={isStarting}
+              onPlay={() => void play(scenario.id)}
+            />
+          ))}
+        </div>
+      </section>
     </ScrollArea>
   );
 }
