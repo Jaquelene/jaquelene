@@ -166,6 +166,7 @@ const layerHandlers = BackendRpcs.toLayer(
       WatchCampaignSettings: ({ chatId }) => settings.campaignValues(chatId),
       SetCampaignSetting: ({ chatId, key, value }) => settings.setForCampaign(chatId, key, value),
       ClearCampaignSetting: ({ chatId, key }) => settings.clearForCampaign(chatId, key),
+      WatchOverridingCampaigns: () => settings.overridingCampaigns,
       WatchDiskTraces: () => diskTraces,
       ShowDiskTrace: ({ path }) => showDiskTrace(path),
       GetReleaseNotes: ({ from, to }) => changelog.getReleaseNotes(from, to),
