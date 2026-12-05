@@ -11,8 +11,7 @@ const kindDetails: Record<DiskTraceKind, { label: string; description: string; c
     color: "bg-series-1",
   },
   assistant: { label: "Assistant", description: "Assistant chats", color: "bg-series-4" },
-  documents: { label: "Documents", description: "Your writing", color: "bg-series-2" },
-  images: { label: "Files", description: "Pictures you added or generated", color: "bg-series-5" },
+  files: { label: "Files", description: "Documents, images and folders", color: "bg-series-2" },
   caches: { label: "Caches", description: "Faster loading", color: "bg-series-3" },
   other: { label: "Other", description: "Settings, logs and updates", color: "bg-series-other" },
 };
