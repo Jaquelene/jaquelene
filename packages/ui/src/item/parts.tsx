@@ -1,8 +1,8 @@
-import { Collapsible } from "@base-ui/react/collapsible";
 import { Field } from "@base-ui/react/field";
 import { cn } from "cn";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps } from "react";
 import type { WithClassName } from "#ui/class-name.ts";
+import { Reveal, type RevealProps } from "#ui/reveal/reveal.tsx";
 
 export function Sections({ className, ...props }: ComponentProps<"div">) {
   return (
@@ -27,27 +27,11 @@ export function Group({ className, ...props }: ComponentProps<"div">) {
   return <div {...props} className={cn("surface-raised rounded-xl px-4", dividers, className)} />;
 }
 
-interface RevealProps {
-  open: boolean;
-  children: ReactNode;
-}
-
-const revealMotion =
-  "h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-200 ease-emphasized data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:h-0 data-starting-style:opacity-0";
-
-function Reveal({ open, className, children }: RevealProps & { className: string }) {
-  return (
-    <Collapsible.Root open={open} className="contents">
-      <Collapsible.Panel className={cn(revealMotion, className)}>{children}</Collapsible.Panel>
-    </Collapsible.Root>
-  );
-}
-
-export function RevealItems(props: RevealProps) {
+export function RevealItems(props: Omit<RevealProps, "className">) {
   return <Reveal {...props} className={cn("border-t border-line", dividers)} />;
 }
 
-export function RevealSection({ children, ...props }: RevealProps) {
+export function RevealSection({ children, ...props }: Omit<RevealProps, "className">) {
   return (
     <Reveal {...props} className="-mt-(--sections-gap)">
       <Section className="pt-(--sections-gap)">{children}</Section>
