@@ -33,7 +33,8 @@ export type ReplyEvent =
       readonly result: unknown;
       readonly tookMs: number | null;
     }
-  | { readonly _tag: "Saved"; readonly session: string };
+  | { readonly _tag: "Saved"; readonly session: string }
+  | { readonly _tag: "ContextWindow"; readonly tokens: number };
 
 export interface ReplyFailure {
   readonly reason: FailureReason;

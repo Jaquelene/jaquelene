@@ -62,7 +62,8 @@ export type ChatEvent =
       readonly tookMs: number | null;
     } & ToolCall)
   | { readonly _tag: "Usage"; readonly usage: ChatUsage }
-  | { readonly _tag: "Saved"; readonly session: string };
+  | { readonly _tag: "Saved"; readonly session: string }
+  | { readonly _tag: "ContextWindow"; readonly tokens: number };
 
 export interface Opening {
   readonly instructions: string;

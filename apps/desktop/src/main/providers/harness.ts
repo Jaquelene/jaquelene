@@ -105,8 +105,20 @@ export const makeHarnessProvider = <Client extends HarnessClient<Reason>, Reason
       ),
     );
 
-    const load = Effect.flatMap(client, harness.models).pipe(
-      Effect.map((models): ModelsState => ({ _tag: "Ready", models })),
+    const withWindows = (models: ReadonlyArray<Model>, windows: ReadonlyMap<string, number>) =>
+      models.map((model) => ({
+        ...model,
+        contextLength: windows.get(model.id) ?? model.contextLength,
+      }));
+
+    const load = Effect.all([
+      Effect.flatMap(client, harness.models),
+      usageStore.contextWindows(harness.id),
+    ]).pipe(
+      Effect.map(([models, windows]): ModelsState => ({
+        _tag: "Ready",
+        models: withWindows(models, windows),
+      })),
       Effect.catch(({ reason }) => {
         const message = harness.modelActions[reason];
         return Effect.succeed<ModelsState>(
@@ -129,6 +141,17 @@ export const makeHarnessProvider = <Client extends HarnessClient<Reason>, Reason
         (loaded) =>
           loaded._tag === "Ready" &&
           loaded.models.some(({ id, pricing }) => id === model && pricing._tag === "Subscription"),
+      );
+
+    const learnWindow = (model: string, tokens: number) =>
+      Effect.flatMap(SubscriptionRef.get(state), (loaded) =>
+        loaded._tag === "Ready" &&
+        loaded.models.some(({ id, contextLength }) => id === model && contextLength !== tokens)
+          ? SubscriptionRef.set(state, {
+              ...loaded,
+              models: withWindows(loaded.models, new Map([[model, tokens]])),
+            })
+          : Effect.void,
       );
 
     const toReplyError = ({ reason, detail }: HarnessError<Reason>) =>
@@ -159,6 +182,11 @@ export const makeHarnessProvider = <Client extends HarnessClient<Reason>, Reason
                   Stream.map(toReplyEvents),
                   Stream.flattenIterable,
                   Stream.map((event) => chargedEvent(event, included)),
+                  Stream.tap((event) =>
+                    event._tag === "ContextWindow"
+                      ? learnWindow(request.model, event.tokens)
+                      : Effect.void,
+                  ),
                 ),
             ),
           ),

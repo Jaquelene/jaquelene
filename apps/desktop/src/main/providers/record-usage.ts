@@ -54,6 +54,7 @@ export function recordUsage<Event extends ReplyEvent | ModelEvent, R>(
       id: randomUUID(),
       upstreamProvider: null,
       generationId: null,
+      contextWindow: null,
       usage: null,
       outcome: null,
       failureReason: null,
@@ -72,6 +73,8 @@ export function recordUsage<Event extends ReplyEvent | ModelEvent, R>(
           record = { ...record, upstreamProvider, generationId };
         } else if (event._tag === "Usage") {
           record = { ...record, usage: event.usage };
+        } else if (event._tag === "ContextWindow") {
+          record = { ...record, contextWindow: event.tokens };
         } else if (saved) {
           return Effect.void;
         }
@@ -133,6 +136,7 @@ export function recordImageUsage(
             upstreamProvider: null,
             generationId: null,
             inputCharacters: null,
+            contextWindow: null,
             usage,
             ...imageOutcome(exit),
             createdAt,
