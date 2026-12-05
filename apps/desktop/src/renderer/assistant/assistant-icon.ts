@@ -1,1 +1,1 @@
-export { default as assistantIcon } from "@hugeicons-pro/core-stroke-rounded/SparklesIcon";
+export { default as assistantIcon } from "@hugeicons-pro/core-stroke-rounded/Navigation03Icon";
