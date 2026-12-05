@@ -2,6 +2,7 @@ import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import ImageAdd02Icon from "@hugeicons-pro/core-stroke-rounded/ImageAdd02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
+import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import type { ArtworkSlot } from "#bridge/scenarios.ts";
 import { imagePicker } from "#renderer/assets/image-picker.tsx";
 import { ScenarioArt } from "#renderer/scenarios/scenario-art.tsx";
@@ -13,9 +14,10 @@ interface Props {
   slot: ArtworkSlot;
   label: string;
   className: string;
+  compact?: boolean;
 }
 
-export function ArtworkButton({ slot, label, className }: Props) {
+export function ArtworkButton({ slot, label, className, compact = false }: Props) {
   const openScenario = useOpenScenario();
   const scenario = useStore(openScenario);
   const isSet = scenario[slot] !== null;
@@ -32,7 +34,7 @@ export function ArtworkButton({ slot, label, className }: Props) {
   }
 
   return (
-    <div className={`group/art @container/art relative overflow-hidden ${className}`}>
+    <div className={`group/art relative overflow-hidden ${className}`}>
       <ScenarioArt owner={scenario} slot={slot} size="fill" />
       <button
         type="button"
@@ -43,18 +45,24 @@ export function ArtworkButton({ slot, label, className }: Props) {
       />
       <div className="absolute inset-0 grid place-items-center pointer-events-none">
         <div className="pointer-events-auto flex gap-1.5 opacity-0 transition-opacity group-hover/art:opacity-100 has-focus-visible:opacity-100">
-          <Button aria-label={`${action} ${name}`} onClick={choose}>
-            <HugeiconsIcon icon={ImageAdd02Icon} />
-            <span className="@max-[7rem]/art:hidden">{action}</span>
-          </Button>
+          {compact ? (
+            <TooltipButton label={`${action} ${name}`} className="surface-control" onClick={choose}>
+              <HugeiconsIcon icon={ImageAdd02Icon} />
+            </TooltipButton>
+          ) : (
+            <Button onClick={choose}>
+              <HugeiconsIcon icon={ImageAdd02Icon} />
+              {action}
+            </Button>
+          )}
           {isSet && (
-            <Button
-              aria-label={`Remove ${name}`}
-              className="w-7 px-0"
+            <TooltipButton
+              label={`Remove ${name}`}
+              className="surface-control"
               onClick={() => updateScenario(openScenario, { [slot]: null })}
             >
               <HugeiconsIcon icon={Cancel01Icon} />
-            </Button>
+            </TooltipButton>
           )}
         </div>
       </div>
