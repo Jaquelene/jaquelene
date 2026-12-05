@@ -13,7 +13,7 @@ import { ChatCostSummary, ChatUsageDetails } from "#renderer/chats/chat-usage-pa
 import type { ChatUsage, LiveContextTokens } from "#renderer/chats/chat-usage.ts";
 import { ContextDetails, ContextSummary } from "#renderer/chats/context-panel.tsx";
 import { CompactionsDetails, CompactionsSummary } from "#renderer/compaction/compactions-panel.tsx";
-import { PanelStack } from "#renderer/side-panel/panel-stack.tsx";
+import { PanelCards } from "#renderer/side-panel/panel-cards.tsx";
 import type { LiveChatStatistics } from "#renderer/statistics/chat-statistics.ts";
 import { StatisticsDetails, TimePlayedSummary } from "#renderer/statistics/statistics-panel.tsx";
 import { useStore } from "#renderer/store.ts";
@@ -47,7 +47,7 @@ export function CampaignDetails({
   const narrator = { campaignId, narratorId };
 
   return (
-    <PanelStack
+    <PanelCards
       sections={[
         {
           id: "stats",
