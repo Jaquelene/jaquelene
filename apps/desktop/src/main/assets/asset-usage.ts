@@ -8,7 +8,6 @@ import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
 const mayEmbedFile = `%](${fileLinkPrefix}%`;
-const imageStepTag = "GenerateImage";
 const campaignKind = "campaign";
 
 const campaignId = Schema.NullOr(Schema.String);
@@ -60,14 +59,9 @@ export const findAssetUsage = Effect.gen(function* () {
         WHERE message_knowledge.text LIKE ${mayEmbedFile}
       `.pipe(decodeNamedTexts),
       sql`
-        SELECT DISTINCT step.value ->> '$.assetId' AS asset_id, chats.id AS campaign_id
-        FROM messages
-        JOIN chats ON chats.id = messages.chat_id
-        JOIN json_each(messages.steps) AS step
+        SELECT image_provenance.file_id AS asset_id, chats.id AS campaign_id
+        FROM image_provenance JOIN chats ON chats.id = image_provenance.chat_id
         WHERE chats.kind = ${campaignKind}
-          AND messages.steps LIKE ${`%"${imageStepTag}"%`}
-          AND step.value ->> '$._tag' = ${imageStepTag}
-          AND step.value ->> '$.assetId' IS NOT NULL
       `.pipe(decodeCampaignTies),
       sql`
         SELECT DISTINCT image.value AS asset_id, chats.title, ${campaignOf} AS campaign_id

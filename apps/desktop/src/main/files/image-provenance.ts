@@ -30,10 +30,7 @@ export function saveProvenance(
   fileId: string,
   { referenceIds, ...provenance }: NewProvenance,
 ) {
-  return sql`
-    INSERT INTO image_provenance ${sql.insert({ fileId, ...provenance, referenceIds: JSON.stringify(referenceIds) })}
-    ON CONFLICT (file_id) DO NOTHING
-  `;
+  return sql`INSERT INTO image_provenance ${sql.insert({ fileId, ...provenance, referenceIds: JSON.stringify(referenceIds) })}`;
 }
 
 export function findProvenance(sql: SqlClient.SqlClient, fileId: string) {
