@@ -1,12 +1,17 @@
-import { ImageGenerationError } from "@jaquelene/image-generation";
-import { Context, Data, Effect, Layer, Option, Stream } from "effect";
+import { randomUUID } from "node:crypto";
+import {
+  type ImageEvent,
+  ImageGenerationError,
+  type ImageGenerationErrorReason,
+} from "@jaquelene/image-generation";
+import { Cause, Context, Data, Effect, Exit, Layer, Option, Stream } from "effect";
 import type { UnsupportedAsset } from "#bridge/assets.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
+import type { FailureReason } from "#bridge/usage.ts";
 import { Assets } from "#main/assets/assets.ts";
 import { detailSize, toImageUrl } from "#main/assets/model-images.ts";
 import { ChatProviders } from "#main/providers/chat-provider.ts";
-import { recordImageUsage } from "#main/providers/record-usage.ts";
-import { type UsageRecord, UsageStore } from "#main/usage/usage-store.ts";
+import { type Usage, type UsageRecord, UsageStore } from "#main/usage/usage-store.ts";
 
 export class CannotMakeImages extends Data.TaggedError("CannotMakeImages") {}
 
@@ -27,6 +32,61 @@ export type ImageMakerError =
   | MissingImage
   | ImageGenerationError
   | UnsupportedAsset;
+
+const failureReasons: Record<ImageGenerationErrorReason, FailureReason> = {
+  Setup: "setup",
+  UsageLimit: "limit",
+  RateLimited: "limit",
+  Blocked: "blocked",
+  Unavailable: "unavailable",
+  Failed: "other",
+};
+
+function outcomeOf(
+  exit: Exit.Exit<unknown, ImageGenerationError>,
+): Pick<UsageRecord, "outcome" | "failureReason"> {
+  if (Exit.isSuccess(exit)) return { outcome: "complete", failureReason: null };
+  if (Cause.hasInterruptsOnly(exit.cause)) return { outcome: "stopped", failureReason: null };
+  const error = Cause.squash(exit.cause);
+  const failureReason =
+    error instanceof ImageGenerationError ? failureReasons[error.reason] : "other";
+  return { outcome: "failed", failureReason };
+}
+
+function recordUsage(
+  store: UsageStore["Service"],
+  target: Pick<UsageRecord, "provider" | "model" | "chatId" | "messageId">,
+  events: Stream.Stream<ImageEvent, ImageGenerationError>,
+) {
+  return Stream.suspend(() => {
+    const createdAt = Date.now();
+    let usage: Usage | null = null;
+    return events.pipe(
+      Stream.tap((event) =>
+        Effect.sync(() => {
+          if (event._tag === "Usage") usage = event.usage;
+        }),
+      ),
+      Stream.onExit((exit) =>
+        Effect.ignoreCause(
+          store.save({
+            ...target,
+            id: randomUUID(),
+            kind: "image",
+            upstreamProvider: null,
+            generationId: null,
+            inputCharacters: null,
+            contextWindow: null,
+            usage,
+            ...outcomeOf(exit),
+            createdAt,
+          }),
+          { log: true },
+        ),
+      ),
+    );
+  });
+}
 
 export class ImageMaker extends Context.Service<
   ImageMaker,
@@ -58,7 +118,7 @@ export class ImageMaker extends Context.Service<
           const referenceUrls = yield* Effect.forEach(references, readReference, {
             concurrency: "unbounded",
           });
-          const image = yield* recordImageUsage(
+          const image = yield* recordUsage(
             usageStore,
             { provider, model, ...origin },
             images.generate({ model, prompt, references: referenceUrls }),
