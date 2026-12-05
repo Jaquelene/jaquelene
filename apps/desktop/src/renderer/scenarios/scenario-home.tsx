@@ -108,7 +108,7 @@ export function ScenarioHome() {
       contentClassName="@container pb-16"
       data-scroll-restoration-id={pageScrollId}
     >
-      <ArtworkButton slot="bannerId" label="Banner" className="h-48" />
+      <ArtworkButton slot="bannerId" label="Banner" className="h-48 w-full" />
       <div className="mx-auto grid max-w-4xl gap-3 px-10">
         <div className="flex items-start justify-between">
           <ArtworkButton

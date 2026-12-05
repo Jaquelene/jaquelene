@@ -33,7 +33,7 @@ export function ArtworkButton({ slot, label, className }: Props) {
     <button
       type="button"
       aria-label={`${assetId ? "Change" : "Add"} ${name}`}
-      className={`relative overflow-hidden outline-2 -outline-offset-2 outline-transparent hover:outline-placeholder focus-visible:outline-muted ${className}`}
+      className={`relative block overflow-hidden outline-2 -outline-offset-2 outline-transparent hover:outline-placeholder focus-visible:outline-muted ${className}`}
       onClick={choose}
     >
       <ScenarioArt owner={scenario} slot={slot} size="fill" />
