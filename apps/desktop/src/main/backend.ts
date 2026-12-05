@@ -124,6 +124,7 @@ const layerHandlers = BackendRpcs.toLayer(
       RenameScenario: ({ id, title }) => scenarioStore.rename(id, title),
       GetKeptScenarioPieces: ({ scenarioIds }) => scenarios.keptPieceNames(scenarioIds),
       DeleteScenarios: ({ scenarioIds }) => scenarios.delete(scenarioIds),
+      DuplicateScenario: ({ scenarioId }) => scenarios.duplicate(scenarioId),
       PlayScenario: ({ scenarioId }) => campaigns.play(scenarioId),
       WatchChats: ({ kind }) => chats.changes(kind),
       WatchReplyingChats: () => chats.replying,

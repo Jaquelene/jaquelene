@@ -4,7 +4,7 @@ import { getScenarioTitle, type Scenario } from "#bridge/scenarios.ts";
 import { ItemTitle } from "#renderer/items/item-title.tsx";
 import { PieceOptions } from "#renderer/scenarios/piece-options.tsx";
 import { ScenarioArt } from "#renderer/scenarios/scenario-art.tsx";
-import { scenarioCommands } from "#renderer/scenarios/scenario-commands.ts";
+import { useScenarioCommands } from "#renderer/scenarios/scenario-commands.ts";
 import { scenarioLink, scenarioPieceLink } from "#renderer/scenarios/scenarios.ts";
 import { useOpenScenario } from "#renderer/scenarios/use-open-scenario.ts";
 import { useStore } from "#renderer/store.ts";
@@ -23,9 +23,10 @@ function ScenarioCrumb({ scenario }: { scenario: Scenario }) {
 export function ScenarioTitle() {
   const scenario = useStore(useOpenScenario());
   const name = getScenarioTitle(scenario);
+  const commands = useScenarioCommands();
 
   return (
-    <ItemTitle item={{ id: scenario.id, name }} name={name} commands={scenarioCommands}>
+    <ItemTitle item={{ id: scenario.id, name }} name={name} commands={commands}>
       <Breadcrumbs.Root>
         <ScenarioCrumb scenario={scenario} />
       </Breadcrumbs.Root>

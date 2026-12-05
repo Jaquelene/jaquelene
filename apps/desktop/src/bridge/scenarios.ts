@@ -51,5 +51,6 @@ export class ScenarioRpcs extends RpcGroup.make(
     success: Schema.Array(Schema.String),
   }),
   Rpc.make("DeleteScenarios", { payload: { scenarioIds: Schema.Array(Schema.String) } }),
+  Rpc.make("DuplicateScenario", { payload: { scenarioId: Schema.String }, success: Schema.String }),
   Rpc.make("PlayScenario", { payload: { scenarioId: Schema.String }, success: Chat }),
 ) {}

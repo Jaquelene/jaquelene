@@ -1,12 +1,27 @@
+import { randomUUID } from "node:crypto";
 import { Context, Effect, Layer } from "effect";
 import { getDocumentName } from "#bridge/documents.ts";
-import { type Scenario, scenarioPieceKeys } from "#bridge/scenarios.ts";
+import { scenarioTitleMaxLength } from "#bridge/scenario-fields.ts";
+import {
+  getScenarioTitle,
+  type Scenario,
+  type ScenarioPieceKey,
+  scenarioPieceKeys,
+} from "#bridge/scenarios.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
 import { ScenarioStore } from "#main/scenarios/scenario-store.ts";
 
+const copySuffix = " copy";
+
 function piecesOf(scenario: Scenario) {
   return scenarioPieceKeys.flatMap((key) => scenario[key] ?? []);
+}
+
+function copyTitle(scenario: Scenario) {
+  return (
+    getScenarioTitle(scenario).slice(0, scenarioTitleMaxLength - copySuffix.length) + copySuffix
+  );
 }
 
 export class Scenarios extends Context.Service<
@@ -16,6 +31,7 @@ export class Scenarios extends Context.Service<
       scenarioIds: ReadonlyArray<string>,
     ) => Effect.Effect<ReadonlyArray<string>>;
     readonly delete: (scenarioIds: ReadonlyArray<string>) => Effect.Effect<void>;
+    readonly duplicate: (scenarioId: string) => Effect.Effect<string>;
   }
 >()("@jaquelene/desktop/Scenarios") {
   static readonly layer = Layer.effect(Scenarios)(
@@ -48,6 +64,30 @@ export class Scenarios extends Context.Service<
           const { orphaned } = yield* sortPieces(scenarioIds);
           yield* scenarioStore.delete(scenarioIds);
           if (orphaned.length > 0) yield* documentStore.delete(orphaned);
+        }),
+        duplicate: Effect.fnUntraced(function* (scenarioId) {
+          const all = yield* scenarioStore.list;
+          const source = all.find(({ id }) => id === scenarioId);
+          if (!source) return yield* Effect.die(new Error(`Scenario ${scenarioId} does not exist`));
+          const shared = new Set(all.filter(({ id }) => id !== scenarioId).flatMap(piecesOf));
+          const title = copyTitle(source);
+          const pieces: { [Key in ScenarioPieceKey]?: string } = {};
+          for (const key of scenarioPieceKeys) {
+            const pieceId = source[key];
+            const document =
+              pieceId && !shared.has(pieceId) ? yield* documentStore.get(pieceId) : null;
+            if (document) {
+              const id = randomUUID();
+              pieces[key] = id;
+              yield* documentStore.create({ ...document, id });
+            }
+          }
+          const copiedIds = Object.values(pieces);
+          if (copiedIds.length > 0)
+            yield* documentStore.move(copiedIds, getScenarioTitle({ title }));
+          const copy: Scenario = { ...source, ...pieces, id: randomUUID(), title };
+          yield* scenarioStore.save(copy);
+          return copy.id;
         }),
       });
     }),
