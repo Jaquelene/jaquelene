@@ -9,7 +9,8 @@ import {
   scenarioPieceKeys,
 } from "#bridge/scenarios.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
-import { DocumentStore } from "#main/documents/document-store.ts";
+import { DocumentStore } from "#main/files/document-store.ts";
+import { Files } from "#main/files/files.ts";
 import { ScenarioStore } from "#main/scenarios/scenario-store.ts";
 
 const copySuffix = " copy";
@@ -39,6 +40,7 @@ export class Scenarios extends Context.Service<
       const scenarioStore = yield* ScenarioStore;
       const campaignStore = yield* CampaignStore;
       const documentStore = yield* DocumentStore;
+      const files = yield* Files;
 
       const sortPieces = Effect.fnUntraced(function* (scenarioIds: ReadonlyArray<string>) {
         const deleting = new Set(scenarioIds);
@@ -63,7 +65,7 @@ export class Scenarios extends Context.Service<
         delete: Effect.fnUntraced(function* (scenarioIds) {
           const { orphaned } = yield* sortPieces(scenarioIds);
           yield* scenarioStore.delete(scenarioIds);
-          if (orphaned.length > 0) yield* documentStore.delete(orphaned);
+          if (orphaned.length > 0) yield* files.delete(orphaned);
         }),
         duplicate: Effect.fnUntraced(function* (scenarioId) {
           const all = yield* scenarioStore.list;
@@ -83,8 +85,7 @@ export class Scenarios extends Context.Service<
             }
           }
           const copiedIds = Object.values(copies);
-          if (copiedIds.length > 0)
-            yield* documentStore.move(copiedIds, getScenarioTitle({ title }));
+          if (copiedIds.length > 0) yield* files.move(copiedIds, getScenarioTitle({ title }));
           const copy: Scenario = { ...source, ...copies, id: randomUUID(), title };
           yield* scenarioStore.save(copy);
           return copy.id;

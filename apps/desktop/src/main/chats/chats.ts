@@ -23,7 +23,6 @@ import {
 import type { CompactionOutcome } from "#bridge/compaction.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
 import { type CompactionStep, isToolStep, type ReplyStep, type ToolStep } from "#bridge/steps.ts";
-import { Assets } from "#main/assets/assets.ts";
 import { detailSize, toImageUrl } from "#main/assets/model-images.ts";
 import { buildConversation } from "#main/chats/build-conversation.ts";
 import { ChatBriefs } from "#main/chats/chat-briefs.ts";
@@ -33,6 +32,7 @@ import { HarnessSessions } from "#main/chats/harness-sessions.ts";
 import { makeMentionSnapshots, type MentionSnapshots } from "#main/chats/message-knowledge.ts";
 import { makePendingReplies } from "#main/chats/pending-replies.ts";
 import { type CompactionRequest, Compactor, uncompacted } from "#main/compaction/compactor.ts";
+import { ImageStore } from "#main/files/image-store.ts";
 import {
   ChatProviders,
   getReplyResult,
@@ -208,7 +208,7 @@ export class Chats extends Context.Service<
     Effect.gen(function* () {
       const providers = yield* ChatProviders;
       const settings = yield* Settings;
-      const assets = yield* Assets;
+      const imageStore = yield* ImageStore;
       const store = yield* ChatStore;
       const briefs = yield* ChatBriefs;
       const compactor = yield* Compactor;
@@ -278,7 +278,7 @@ export class Chats extends Context.Service<
       const readPromptImages = (history: ReadonlyArray<ChatMessage>) =>
         Effect.forEach(
           history.findLast(({ role }) => role === "user")?.imageIds ?? [],
-          (assetId) => assets.readRendition(assetId, detailSize),
+          (assetId) => imageStore.readRendition(assetId, detailSize),
           { concurrency: "unbounded" },
         ).pipe(
           Effect.map((renditions) =>

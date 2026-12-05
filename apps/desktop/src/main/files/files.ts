@@ -1,0 +1,125 @@
+import { randomUUID } from "node:crypto";
+import { Context, Effect, Layer, type Stream } from "effect";
+import { SqlClient, type SqlError } from "effect/sql";
+import { type FileKind, fileKinds } from "#bridge/files.ts";
+import { BlobStore } from "#main/files/blob-store.ts";
+import { SearchIndex } from "#main/search/search-index.ts";
+import { makeChangeSignals } from "#main/storage/change-signals.ts";
+import { runQuery } from "#main/storage/run-query.ts";
+import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
+
+export interface FileEntry {
+  readonly id: string;
+  readonly kind: FileKind;
+  readonly name: string;
+  readonly body: string;
+}
+
+type Statement = Effect.Effect<unknown, SqlError.SqlError>;
+
+export class Files extends Context.Service<
+  Files,
+  {
+    readonly changes: (kind: FileKind) => Stream.Stream<number>;
+    readonly create: (file: FileEntry, content: Statement) => Effect.Effect<void>;
+    readonly update: (file: FileEntry, content: Statement) => Effect.Effect<void>;
+    readonly rename: (id: string, name: string) => Effect.Effect<void>;
+    readonly move: (ids: ReadonlyArray<string>, folder: string | null) => Effect.Effect<void>;
+    readonly delete: (ids: ReadonlyArray<string>) => Effect.Effect<void>;
+  }
+>()("@jaquelene/desktop/Files") {
+  static readonly layer = Layer.effect(Files)(
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const searchIndex = yield* SearchIndex;
+      const blobStore = yield* BlobStore;
+      const writeAheadLog = yield* WriteAheadLog;
+      const signals = yield* makeChangeSignals;
+
+      const write = (kinds: ReadonlyArray<FileKind>, statement: Statement) =>
+        statement.pipe(
+          sql.withTransaction,
+          Effect.andThen(Effect.forEach(kinds, signals.announce, { discard: true })),
+          runQuery,
+        );
+
+      const index = ({ id, kind, name, body }: FileEntry) =>
+        searchIndex.index({ kind, id, title: name, body });
+
+      const pruneFolders = sql`
+        DELETE FROM folders
+        WHERE id NOT IN (SELECT folder_id FROM files WHERE folder_id IS NOT NULL)
+      `;
+
+      const ensureFolder = (folder: string | null) =>
+        folder === null
+          ? Effect.void
+          : sql`
+              INSERT INTO folders ${sql.insert({ id: randomUUID(), name: folder })}
+              ON CONFLICT (name) DO NOTHING
+            `;
+
+      return Files.of({
+        changes: signals.changes,
+        create: (file, content) => {
+          const now = Date.now();
+          const { id, kind, name } = file;
+          return write(
+            [kind],
+            Effect.all([
+              sql`INSERT INTO files ${sql.insert({ id, kind, name, createdAt: now, updatedAt: now })}`,
+              content,
+              index(file),
+            ]),
+          );
+        },
+        update: (file, content) =>
+          write(
+            [file.kind],
+            Effect.all([
+              sql`
+                UPDATE files SET name = ${file.name}, updated_at = ${Date.now()}
+                WHERE id = ${file.id}
+              `,
+              content,
+              index(file),
+            ]),
+          ),
+        rename: (id, name) =>
+          write(
+            fileKinds,
+            Effect.andThen(
+              sql`UPDATE files SET name = ${name} WHERE id = ${id}`,
+              searchIndex.retitle(id, name),
+            ),
+          ),
+        move: (ids, folder) =>
+          write(
+            fileKinds,
+            Effect.all([
+              ensureFolder(folder),
+              sql`
+                UPDATE files SET folder_id = (SELECT id FROM folders WHERE name = ${folder})
+                WHERE ${sql.in("id", ids)}
+              `,
+              pruneFolders,
+            ]),
+          ),
+        delete: Effect.fnUntraced(function* (ids) {
+          if (ids.length === 0) return;
+          const blobIds = yield* blobStore.referencedBy(ids);
+          yield* write(
+            fileKinds,
+            Effect.all([
+              sql`DELETE FROM files WHERE ${sql.in("id", ids)}`,
+              pruneFolders,
+              searchIndex.remove(ids),
+            ]),
+          );
+          yield* blobStore.collect(blobIds);
+          yield* writeAheadLog.truncate;
+        }),
+      });
+    }),
+  );
+}

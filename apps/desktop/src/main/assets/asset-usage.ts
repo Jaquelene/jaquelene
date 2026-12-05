@@ -1,17 +1,13 @@
 import { Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
-import {
-  type AssetPlace,
-  type AssetUsage,
-  findEmbeddedAssetIds,
-  getAssetLink,
-} from "#bridge/assets.ts";
+import type { AssetPlace, AssetUsage } from "#bridge/assets.ts";
 import { getDocumentName } from "#bridge/documents.ts";
+import { findEmbeddedFileIds, getFileLink } from "#bridge/files.ts";
 import { getScenarioTitle } from "#bridge/scenarios.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
-const mayEmbedAsset = `%](${getAssetLink("")}%`;
+const mayEmbedFile = `%](${getFileLink("")}%`;
 const imageStepTag = "GenerateImage";
 const campaignKind = "campaign";
 
@@ -55,11 +51,13 @@ export const findAssetUsage = Effect.gen(function* () {
         WHERE slot.value IS NOT NULL
       `.pipe(decodeAssetTitles),
       sql`
-        SELECT name, text, NULL AS campaign_id FROM documents WHERE text LIKE ${mayEmbedAsset}
+        SELECT files.name, document_contents.text, NULL AS campaign_id
+        FROM files JOIN document_contents ON document_contents.file_id = files.id
+        WHERE document_contents.text LIKE ${mayEmbedFile}
         UNION ALL
         SELECT message_knowledge.name, message_knowledge.text, ${campaignOf} AS campaign_id
         FROM message_knowledge JOIN chats ON chats.id = message_knowledge.chat_id
-        WHERE message_knowledge.text LIKE ${mayEmbedAsset}
+        WHERE message_knowledge.text LIKE ${mayEmbedFile}
       `.pipe(decodeNamedTexts),
       sql`
         SELECT DISTINCT step.value ->> '$.assetId' AS asset_id, chats.id AS campaign_id
@@ -84,7 +82,7 @@ export const findAssetUsage = Effect.gen(function* () {
   const appearances: Appearance[] = [
     ...artwork.map((art) => appearAs("artwork")({ ...art, title: getScenarioTitle(art) })),
     ...documents.flatMap((document) =>
-      findEmbeddedAssetIds(document.text).map((assetId) => ({
+      findEmbeddedFileIds(document.text).map((assetId) => ({
         place: "documents" as const,
         assetId,
         name: getDocumentName(document),

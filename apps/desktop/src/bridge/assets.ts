@@ -18,27 +18,6 @@ export function fitRenditionSize(pixels: number) {
   return renditionSizes.find((size) => size >= pixels) ?? renditionSizes[renditionSizes.length - 1];
 }
 
-const assetLinkPrefix = `${assetScheme}:`;
-const assetIdSource = "[0-9a-f]{64}";
-const assetIdPattern = new RegExp(`^${assetIdSource}$`);
-const embedPattern = new RegExp(String.raw`\]\(${assetLinkPrefix}(${assetIdSource})\)`, "g");
-
-export function isAssetId(id: string) {
-  return assetIdPattern.test(id);
-}
-
-export function getAssetLink(assetId: string) {
-  return assetLinkPrefix + assetId;
-}
-
-export function findAssetId(url: string) {
-  return url.startsWith(assetLinkPrefix) ? url.slice(assetLinkPrefix.length) : undefined;
-}
-
-export function findEmbeddedAssetIds(text: string) {
-  return Array.from(text.matchAll(embedPattern), ([, id]) => id);
-}
-
 export const NamedAsset = Schema.Struct({ id: Schema.String, name: Schema.String });
 export type NamedAsset = typeof NamedAsset.Type;
 

@@ -55,7 +55,7 @@ export const searchKinds: Record<SearchKind, SearchKindView> = {
     label: (title) => title,
     open: (navigate, id) => void navigate(assistantChatLink(id)),
   },
-  file: {
+  image: {
     group: "Files",
     icon: (id) => <Thumbnail assetId={id} />,
     label: (name) => getImageName({ name }),

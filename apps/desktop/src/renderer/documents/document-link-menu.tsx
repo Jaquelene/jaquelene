@@ -3,7 +3,8 @@ import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { insertLink, type Trigger } from "@jaquelene/markdown/editor";
 import { useContext, useState } from "react";
-import { defaultDocumentName, getDocumentName, getDocumentUrl } from "#bridge/documents.ts";
+import { defaultDocumentName, getDocumentName } from "#bridge/documents.ts";
+import { getFileLink } from "#bridge/files.ts";
 import { search } from "#bridge/search.ts";
 import { createDocument, documents } from "#renderer/documents/documents.ts";
 import { EditingDocumentId } from "#renderer/documents/editing-document-id.ts";
@@ -22,7 +23,7 @@ export function DocumentLinkMenu({ trigger }: { trigger: Trigger }) {
       id: "create",
       label: `Create “${name}”`,
       icon: <HugeiconsIcon icon={FilePlusIcon} />,
-      choose: () => trigger.replace(insertLink(name, getDocumentUrl(createDocument(query)))),
+      choose: () => trigger.replace(insertLink(name, getFileLink(createDocument(query)))),
     };
     return (
       <TriggerMenu
@@ -39,7 +40,7 @@ export function DocumentLinkMenu({ trigger }: { trigger: Trigger }) {
     id,
     label,
     icon: <HugeiconsIcon icon={FileTextIcon} />,
-    choose: () => trigger.replace(insertLink(label, getDocumentUrl(id))),
+    choose: () => trigger.replace(insertLink(label, getFileLink(id))),
   }));
 
   const newDocument: Choice = {

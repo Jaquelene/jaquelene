@@ -4,7 +4,7 @@ import { Tool, Toolkit } from "effect/ai";
 import { Document } from "#bridge/documents.ts";
 import { toolInputs } from "#bridge/steps.ts";
 import { applyEdits } from "#main/documents/apply-edits.ts";
-import { DocumentMatch, DocumentStore } from "#main/documents/document-store.ts";
+import { DocumentMatch, DocumentStore } from "#main/files/document-store.ts";
 import {
   Approvals,
   ChangeOutcome,
@@ -42,7 +42,7 @@ const SearchDocuments = Tool.make("SearchDocuments", {
 }).annotate(Tool.Readonly, true);
 
 const ReadDocument = Tool.make("ReadDocument", {
-  description: `Read a document's Markdown text. Links to other documents look like [Name](document:id) and images look like ![Name](asset:id), which you can look at with ViewImage; keep them in place. Very long text is cut, marked by isCut.`,
+  description: `Read a document's Markdown text. Links to other documents look like [Name](file:id) and images look like ![Name](file:id), which you can look at with ViewImage; keep them in place. Very long text is cut, marked by isCut.`,
   parameters: Schema.Struct(toolInputs.ReadDocument),
   success: Schema.Struct({ ...Document.fields, isCut: Schema.Boolean }),
   failure: Schema.String,

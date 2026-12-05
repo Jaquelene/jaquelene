@@ -47,8 +47,10 @@ export class CampaignStore extends Context.Service<
       const decodeNarrators = decodeRows(Document);
       const findNarrator = (chatId: string) =>
         sql`
-          SELECT documents.id, documents.name, documents.text
-          FROM campaigns JOIN documents ON documents.id = campaigns.narrator_id
+          SELECT files.id, files.name, document_contents.text
+          FROM campaigns
+          JOIN files ON files.id = campaigns.narrator_id
+          JOIN document_contents ON document_contents.file_id = files.id
           WHERE campaigns.chat_id = ${chatId}
         `.pipe(decodeNarrators);
 
