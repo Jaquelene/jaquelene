@@ -12,6 +12,7 @@ type Mode = "automatic" | "manual";
 
 const modes: readonly Mode[] = ["automatic", "manual"];
 const modeLabels: Record<Mode, string> = { automatic: "Automatic", manual: "Manual" };
+const modeLabel = "Model choice";
 
 interface Props {
   setting: Setting<ModelChoice | null>;
@@ -48,13 +49,13 @@ export function ModelSettingItems({
     <>
       <SettingItem
         setting={setting}
-        label="Model choice"
+        label={modeLabel}
         description={automaticDescription}
         format={(choice) => optionOf(choice)?.model.name ?? modeLabels.automatic}
       >
         {() => (
           <ChoiceSelect
-            label="Model choice"
+            label={modeLabel}
             value={mode}
             options={modes}
             getLabel={(option) => modeLabels[option]}
