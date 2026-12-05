@@ -1,6 +1,7 @@
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
 import { type ComponentProps, createContext, use, useId } from "react";
+import { actionVariants } from "#ui/action-variants.ts";
 import { IconButton, type IconButtonProps } from "#ui/icon-button/icon-button.tsx";
 import { iconControl } from "#ui/icon-control.ts";
 
@@ -95,5 +96,5 @@ export function RowAction({ className, ...props }: IconButtonProps) {
 }
 
 export function IconItem(props: LinkProps & { "aria-label": string }) {
-  return useLink(props, iconControl);
+  return useLink(props, cn(actionVariants.ghost, iconControl));
 }

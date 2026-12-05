@@ -215,7 +215,8 @@ export function Send() {
       label={isStopping ? "Stopping…" : "Stop"}
       shortcut={escapeShortcut}
       disabled={isStopping}
-      className="bg-danger/15 text-danger engaged:text-danger"
+      variant="danger"
+      className="bg-danger/15"
       onClick={() => keepTyping(stop)}
     >
       <HugeiconsIcon icon={StopIcon} className="fill-current" />

@@ -167,7 +167,7 @@ function CompactionDetail({ chatId, compaction, cost, isInUse, onBack }: DetailP
             <Button disabled={edited === "" || edited === summary} onClick={save}>
               Save
             </Button>
-            <Button variant="ghost" className="text-danger" onClick={undo}>
+            <Button variant="danger" onClick={undo}>
               Undo compaction
             </Button>
           </div>
