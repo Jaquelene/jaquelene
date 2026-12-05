@@ -269,7 +269,7 @@ export function MarkdownEditor({
 
   return (
     <>
-      <div ref={host} className={cn("markdown-editor", className)} data-variant={variant} />
+      <div ref={host} className={cn("markdown-editor", className)} />
       {chips.map(({ key, link, element }) => createPortal(renderLink?.(link), element, key))}
       {embedHosts.map(({ key, embed, element }) =>
         createPortal(embedRenderer?.render(embed), element, key),

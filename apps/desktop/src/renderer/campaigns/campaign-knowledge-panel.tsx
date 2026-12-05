@@ -6,7 +6,7 @@ import { knowledgeDialog } from "#renderer/chats/knowledge-dialog.tsx";
 import { useStore } from "#renderer/store.ts";
 import { formatCount } from "#renderer/usage/format-usage.ts";
 
-const roleLabels: Record<KnowledgeRole, string> = { world: "World", character: "Protagonist" };
+const roleLabels: Record<KnowledgeRole, string> = { world: "World", protagonist: "Protagonist" };
 const mentionLabel = "Mentioned";
 
 interface Props {

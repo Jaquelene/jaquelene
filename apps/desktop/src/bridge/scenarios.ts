@@ -4,11 +4,12 @@ import { Chat } from "#bridge/chats.ts";
 
 const ScenarioPieces = Schema.Struct({
   worldId: Schema.NullOr(Schema.String),
-  characterId: Schema.NullOr(Schema.String),
+  protagonistId: Schema.NullOr(Schema.String),
   narratorId: Schema.NullOr(Schema.String),
   openingId: Schema.NullOr(Schema.String),
 });
 export type ScenarioPieceKey = keyof typeof ScenarioPieces.Type;
+export const scenarioPieceKeys = Struct.keys(ScenarioPieces.fields);
 
 const ScenarioArtwork = Schema.Struct({
   coverId: Schema.NullOr(Schema.String),

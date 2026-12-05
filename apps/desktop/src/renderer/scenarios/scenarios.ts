@@ -28,7 +28,7 @@ export const scenarioPieces: readonly ScenarioPiece[] = [
     icon: MapsIcon,
   },
   {
-    key: "characterId",
+    key: "protagonistId",
     slug: "protagonist",
     label: "Protagonist",
     description: "Who you play in the story.",
@@ -58,6 +58,17 @@ export function scenarioPieceLink(scenarioId: string, { slug }: ScenarioPiece) {
   return linkOptions({ to: "/scenarios/$scenarioId/$piece", params: { scenarioId, piece: slug } });
 }
 
+export function scenariosUsing(list: readonly Scenario[], documentId: string) {
+  return list.filter((scenario) => scenarioPieces.some(({ key }) => scenario[key] === documentId));
+}
+
+export function isSharedPiece(list: readonly Scenario[], scenario: Scenario, piece: ScenarioPiece) {
+  const documentId = scenario[piece.key];
+  return (
+    documentId !== null && scenariosUsing(list, documentId).some(({ id }) => id !== scenario.id)
+  );
+}
+
 const drafts = new Map<string, Scenario>();
 
 export function isBlankScenario(scenario: Scenario) {
@@ -79,7 +90,7 @@ export function createDraftScenario() {
     bannerId: null,
     iconId: null,
     worldId: null,
-    characterId: null,
+    protagonistId: null,
     narratorId: null,
     openingId: null,
   });

@@ -1,20 +1,31 @@
+import { toasts } from "@jaquelene/ui/toast";
 import { useState } from "react";
+import { getScenarioTitle } from "#bridge/scenarios.ts";
 import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
 import { DocumentWorkspace } from "#renderer/documents/document-workspace.tsx";
-import { createDraftDocument } from "#renderer/documents/documents.ts";
+import { copyDocument, createDraftDocument, moveDocuments } from "#renderer/documents/documents.ts";
 import { useLoadedDocument } from "#renderer/documents/use-loaded-document.ts";
+import { ScenarioUses } from "#renderer/scenarios/scenario-uses.tsx";
 import { type ScenarioPiece, updateScenario } from "#renderer/scenarios/scenarios.ts";
 import { useOpenScenario } from "#renderer/scenarios/use-open-scenario.ts";
 import { useStore } from "#renderer/store.ts";
 
-function PieceDocument({ documentId, isNew }: { documentId: string; isNew: boolean }) {
+interface PieceDocumentProps {
+  documentId: string;
+  isNew: boolean;
+  onCopy: () => void;
+}
+
+function PieceDocument({ documentId, isNew, onCopy }: PieceDocumentProps) {
   const openDocument = useLoadedDocument(documentId);
+  const scenarioId = useOpenScenario().get().id;
   return (
     openDocument && (
       <DocumentWorkspace
         openDocument={openDocument}
         autoFocus={isNew ? "name" : undefined}
         scrollId={pageScrollId}
+        uses={<ScenarioUses documentId={documentId} scenarioId={scenarioId} onCopy={onCopy} />}
       />
     )
   );
@@ -26,18 +37,34 @@ export function ScenarioPiecePage({ piece }: { piece: ScenarioPiece }) {
   const [draftId, setDraftId] = useState<string>();
   const documentId = assignedId ?? draftId;
 
+  function assign(id: string) {
+    updateScenario(openScenario, { [piece.key]: id });
+  }
+
   if (!documentId) {
     setDraftId(
       createDraftDocument((id) => {
-        updateScenario(openScenario, { [piece.key]: id });
+        moveDocuments([id], getScenarioTitle(openScenario.get()));
+        assign(id);
         setDraftId(undefined);
       }),
     );
   }
 
+  function copy(id: string) {
+    copyDocument(id, getScenarioTitle(openScenario.get())).then(assign, () =>
+      toasts.add({ title: "Couldn’t copy the document" }),
+    );
+  }
+
   return (
     documentId && (
-      <PieceDocument key={documentId} documentId={documentId} isNew={documentId === draftId} />
+      <PieceDocument
+        key={documentId}
+        documentId={documentId}
+        isNew={documentId === draftId}
+        onCopy={() => copy(documentId)}
+      />
     )
   );
 }

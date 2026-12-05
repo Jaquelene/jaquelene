@@ -2,6 +2,7 @@ import ArrowDown01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowDown01Icon"
 import ClipboardPasteIcon from "@hugeicons-pro/core-stroke-rounded/ClipboardPasteIcon";
 import Delete02Icon from "@hugeicons-pro/core-stroke-rounded/Delete02Icon";
 import FolderOpenIcon from "@hugeicons-pro/core-stroke-rounded/FolderOpenIcon";
+import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
 import ImageAdd02Icon from "@hugeicons-pro/core-stroke-rounded/ImageAdd02Icon";
 import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -15,6 +16,7 @@ import { type NamedAsset, searchImages } from "#bridge/assets.ts";
 import { addClipboardImages, assets, importImages } from "#renderer/assets/assets.ts";
 import { ImageGrid, useRevealAdded } from "#renderer/assets/image-grid.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
+import { EmptyState } from "#renderer/empty-state.tsx";
 import { useStore } from "#renderer/store.ts";
 
 export interface ImagePickRequest {
@@ -110,20 +112,20 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: Im
           onSelect={setSelectedId}
           onOpen={pick}
         />
+      ) : images.length > 0 ? (
+        <EmptyState icon={Search01Icon} title="No images match" hint="Try another search." />
       ) : (
-        <div className="grid flex-1 place-content-center justify-items-center gap-1.5 text-muted">
-          {images.length > 0 ? "No images match that search" : "No images yet"}
-          {images.length === 0 && (
-            <>
-              <p className="flex items-center gap-1.5">
-                Paste <Kbd shortcut={pasteShortcut} /> or drop one here
-              </p>
-              <div className="mt-2">
-                <AddMenu onAdd={revealAdded} />
-              </div>
-            </>
-          )}
-        </div>
+        <EmptyState
+          icon={Image01Icon}
+          title="No images yet"
+          hint={
+            <p className="inline-flex items-center gap-1.5">
+              Paste <Kbd shortcut={pasteShortcut} /> or drop one here
+            </p>
+          }
+        >
+          <AddMenu onAdd={revealAdded} />
+        </EmptyState>
       )}
       <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-line p-3">
         {onRemove && (
