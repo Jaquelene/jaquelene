@@ -41,7 +41,7 @@ export function ScenarioTile({ scenario, onPlay }: TileProps) {
         )
       }
     >
-      <div className="relative aspect-video overflow-hidden rounded-xl outline-2 outline-offset-2 outline-transparent group-hover:outline-placeholder group-focus-visible:outline-muted group-data-popup-open:outline-placeholder">
+      <div className="relative aspect-video overflow-hidden rounded-xl outline-2 outline-offset-2 outline-transparent group-hover:outline-subtle group-focus-visible:outline-muted group-data-popup-open:outline-subtle">
         <ScenarioArt owner={scenario} slot="coverId" size="fill" />
       </div>
       <ScenarioTileCaption scenario={scenario} />

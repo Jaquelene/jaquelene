@@ -29,7 +29,7 @@
   }
 
   & .cm-editor .cm-placeholder {
-    @apply text-placeholder;
+    @apply text-subtle;
   }
 
   & .md-link,
