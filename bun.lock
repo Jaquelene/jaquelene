@@ -29,6 +29,7 @@
         "@jaquelene/markdown": "workspace:*",
         "@jaquelene/openrouter": "workspace:*",
         "@jaquelene/port-rpc": "workspace:*",
+        "@jaquelene/settings": "workspace:*",
         "@jaquelene/ui": "workspace:*",
         "@lobehub/icons-static-svg": "1.106.0",
         "@tailwindcss/vite": "4.3.5",

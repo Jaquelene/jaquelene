@@ -1,6 +1,7 @@
+import { defineSetting } from "@jaquelene/settings";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
-import { ChangeError, ChatKind, ChatNotFound } from "#bridge/chats.ts";
+import { byChatKind, ChangeError, type ChatKind, ChatNotFound } from "#bridge/chats.ts";
 import { ModelChoice, ProviderId } from "#bridge/providers.ts";
 
 export const CompactionThreshold = Schema.Literals(["early", "balanced", "late"]);
@@ -9,22 +10,33 @@ export type CompactionThreshold = typeof CompactionThreshold.Type;
 export const RecentLength = Schema.Literals(["short", "medium", "long"]);
 export type RecentLength = typeof RecentLength.Type;
 
-export const CompactionSettings = Schema.Struct({
-  enabled: Schema.Boolean,
-  threshold: CompactionThreshold,
-  recent: RecentLength,
-  model: Schema.NullOr(ModelChoice),
-  instructions: Schema.NullOr(Schema.String),
-});
-export type CompactionSettings = typeof CompactionSettings.Type;
-
-export const defaultCompactionSettings: CompactionSettings = {
-  enabled: true,
-  threshold: "balanced",
-  recent: "medium",
-  model: null,
-  instructions: null,
-};
+export const compactionSettings = byChatKind((kind) => ({
+  enabled: defineSetting({
+    key: `${kind}.compaction.enabled`,
+    schema: Schema.Boolean,
+    default: true,
+  }),
+  threshold: defineSetting({
+    key: `${kind}.compaction.threshold`,
+    schema: CompactionThreshold,
+    default: "balanced",
+  }),
+  recent: defineSetting({
+    key: `${kind}.compaction.recent`,
+    schema: RecentLength,
+    default: "medium",
+  }),
+  model: defineSetting({
+    key: `${kind}.compaction.model`,
+    schema: Schema.NullOr(ModelChoice),
+    default: null,
+  }),
+  instructions: defineSetting({
+    key: `${kind}.compaction.instructions`,
+    schema: Schema.NullOr(Schema.String),
+    default: null,
+  }),
+}));
 
 export const CompactionOutcome = Schema.Struct({
   status: Schema.Literals(["done", "failed"]),
@@ -87,12 +99,6 @@ Keep every fact, decision, name, number, preference, open question and commitmen
 };
 
 export class CompactionRpcs extends RpcGroup.make(
-  Rpc.make("WatchCompactionSettings", {
-    payload: { kind: ChatKind },
-    success: CompactionSettings,
-    stream: true,
-  }),
-  Rpc.make("SetCompactionSettings", { payload: { kind: ChatKind, settings: CompactionSettings } }),
   Rpc.make("GetCompactionOffer", {
     payload: { chatId: Schema.String, choice: ModelChoice },
     success: Schema.NullOr(Schema.Number),

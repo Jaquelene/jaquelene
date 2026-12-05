@@ -238,6 +238,10 @@ const migrations = Migrator.fromRecord({
       ALTER TABLE scenarios ADD COLUMN icon_id TEXT REFERENCES assets (id) ON DELETE SET NULL
     `;
   }),
+  "0010_settings": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

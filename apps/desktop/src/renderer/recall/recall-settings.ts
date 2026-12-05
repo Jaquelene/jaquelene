@@ -1,22 +1,11 @@
-import { byChatKind, type ChatKind } from "#bridge/chats.ts";
-import { defaultRecallSettings, type RecallAmount, type RecallSettings } from "#bridge/recall.ts";
-import { callBackend } from "#renderer/backend/client.ts";
-import { createLiveValue } from "#renderer/backend/live-value.ts";
-import { createSettingsFields } from "#renderer/preferences/settings-fields.ts";
+import { byChatKind } from "#bridge/chats.ts";
+import { type RecallAmount, recallSettings } from "#bridge/recall.ts";
+import { settingStore } from "#renderer/settings/setting-store.ts";
 
-function createRecallSettings(kind: ChatKind) {
-  const saved = createLiveValue((backend) => backend.WatchRecallSettings({ kind }));
-  const field = createSettingsFields(
-    saved,
-    defaultRecallSettings,
-    (settings: RecallSettings) =>
-      callBackend((backend) => backend.SetRecallSettings({ kind, settings })),
-    "Couldn’t change recall",
-  );
-  return { load: saved.load, enabled: field("enabled"), amount: field("amount") };
-}
-
-export const recallSettings = byChatKind(createRecallSettings);
+export const recallStores = byChatKind((kind) => ({
+  enabled: settingStore(recallSettings[kind].enabled),
+  amount: settingStore(recallSettings[kind].amount),
+}));
 
 export const amountLabels: Record<RecallAmount, string> = {
   small: "A little",
