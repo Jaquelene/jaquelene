@@ -9,12 +9,16 @@ function findDialog(node: EventTarget | null) {
   return node instanceof Element ? node.closest("[role=dialog]") : null;
 }
 
+export function isFreeKeyDown(event: KeyboardEvent) {
+  if (event.repeat || event.isComposing || event.defaultPrevented) return false;
+  return !(event.target instanceof Element && event.target.closest(shortcutExclusions));
+}
+
 function isAllowed(event: KeyboardEvent, shortcut: Shortcut, scope?: RefObject<Element | null>) {
   if (event.repeat || event.isComposing) return false;
   if (scope) return findDialog(event.target) === findDialog(scope.current);
   if (shortcut.command) return true;
-  if (event.defaultPrevented) return false;
-  return !(event.target instanceof Element && event.target.closest(shortcutExclusions));
+  return isFreeKeyDown(event);
 }
 
 export function isPressed(

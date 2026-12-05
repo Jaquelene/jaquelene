@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
 import { compareText } from "#bridge/compare-text.ts";
 import { getDocumentName } from "#bridge/documents.ts";
-import { deleteDocumentsPrompt } from "#renderer/documents/delete-documents-dialog.tsx";
+import { documentCommands } from "#renderer/documents/document-commands.ts";
 import { documentLink, documents } from "#renderer/documents/documents.ts";
 import { FolderDialog } from "#renderer/documents/folder-dialog.tsx";
 import {
@@ -37,7 +37,7 @@ export function DocumentList({ focusWhenEmpty }: Props) {
         openId={useOpenDocumentId()}
         getLink={documentLink}
         focusWhenEmpty={focusWhenEmpty}
-        deletePrompt={deleteDocumentsPrompt}
+        commands={documentCommands}
         renderHeading={({ folder }, previous) =>
           folder !== null &&
           folder !== previous?.folder && (

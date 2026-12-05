@@ -6,7 +6,7 @@ import { FloatingBar } from "@jaquelene/ui/floating-bar";
 import { escapeShortcut } from "@jaquelene/ui/keyboard";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { Schema } from "effect";
-import type { ItemAction } from "#renderer/items/item-action.tsx";
+import { commandsFor, type ItemCommand } from "#renderer/items/item-command.tsx";
 import { createPreference, usePreference } from "#renderer/preferences/preference.ts";
 import { formatCount } from "#renderer/usage/format-usage.ts";
 
@@ -16,14 +16,14 @@ const selectionBarPosition = createPreference(
   null,
 );
 
-interface Props<Id extends string> {
+interface Props<Item> {
   count: number;
-  actions: readonly ItemAction<Id>[];
-  onAction: (id: Id) => void;
+  commands: readonly ItemCommand<Item>[];
+  onRun: (command: ItemCommand<Item>) => void;
   onClear: () => void;
 }
 
-export function SelectionBar<Id extends string>({ count, actions, onAction, onClear }: Props<Id>) {
+export function SelectionBar<Item>({ count, commands, onRun, onClear }: Props<Item>) {
   const [position, setPosition] = usePreference(selectionBarPosition);
   return (
     <Dock.Root position={position} onPositionChange={setPosition}>
@@ -33,9 +33,14 @@ export function SelectionBar<Id extends string>({ count, actions, onAction, onCl
         </Dock.Handle>
         <span className="pr-2 text-muted tabular-nums">{formatCount(count)} selected</span>
         <FloatingBar.Separator />
-        {actions.map(({ id, label, icon, shortcut }) => (
-          <TooltipButton key={id} label={label} shortcut={shortcut} onClick={() => onAction(id)}>
-            <HugeiconsIcon icon={icon} />
+        {commandsFor(commands, count).map((command) => (
+          <TooltipButton
+            key={command.id}
+            label={command.label}
+            shortcut={command.shortcut}
+            onClick={() => onRun(command)}
+          >
+            <HugeiconsIcon icon={command.icon} />
           </TooltipButton>
         ))}
         <FloatingBar.Separator />

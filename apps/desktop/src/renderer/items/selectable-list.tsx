@@ -11,8 +11,7 @@ import {
   useEffect,
   useState,
 } from "react";
-import { DeleteMenuItem, deleteShortcut } from "#renderer/items/delete-menu-item.tsx";
-import type { DeletePrompt } from "#renderer/items/delete-prompt.ts";
+import { CommandMenuItems, findCommand, type ItemCommand } from "#renderer/items/item-command.tsx";
 import type { ItemView, ListItem } from "#renderer/items/list-item.ts";
 import { findItemId, findItemLink, SelectableRow } from "#renderer/items/selectable-row.tsx";
 import { useListFocus } from "#renderer/items/use-list-focus.ts";
@@ -29,7 +28,7 @@ interface Props<Item extends ListItem> {
   items: readonly Item[];
   openId: string | undefined;
   getLink: (id: string) => LinkProps;
-  deletePrompt: DeletePrompt;
+  commands: readonly ItemCommand<Item>[];
   focusWhenEmpty: RefObject<HTMLElement | null>;
   renderItem?: (item: Item) => ItemView;
   renderHeading?: (item: Item, previous: Item | undefined) => ReactNode;
@@ -43,7 +42,7 @@ export function SelectableList<Item extends ListItem>({
   items,
   openId,
   getLink,
-  deletePrompt,
+  commands,
   focusWhenEmpty,
   renderItem,
   renderHeading,
@@ -95,16 +94,13 @@ export function SelectableList<Item extends ListItem>({
       openNeighbor(event, event.key === "ArrowUp" ? -1 : 1);
     } else if (isCommand && event.key.toLowerCase() === "a") {
       selection.selectAll();
-    } else if (isCommand && event.key === deleteShortcut.key) {
-      const target = getMenuTarget(event.target);
-      if (target) {
-        deletePrompt.open(
-          hasSelection ? getSelectedItems() : target.items,
-          createFinalFocus(target.id),
-        );
-      }
     } else {
-      return;
+      const target = getMenuTarget(event.target);
+      if (!target) return;
+      const targets = hasSelection ? getSelectedItems() : target.items;
+      const command = findCommand(event.nativeEvent, commands, targets.length);
+      if (!command) return;
+      command.run(targets, createFinalFocus(target.id));
     }
 
     event.preventDefault();
@@ -114,10 +110,10 @@ export function SelectableList<Item extends ListItem>({
   const menuItems = menuTarget && (
     <>
       {renderMenuItems?.(menuTarget.items)}
-      <DeleteMenuItem
-        deletePrompt={deletePrompt}
-        items={menuTarget.items}
-        finalFocus={createFinalFocus(menuTarget.id)}
+      <CommandMenuItems
+        commands={commands}
+        count={menuTarget.items.length}
+        onRun={(command) => command.run(menuTarget.items, createFinalFocus(menuTarget.id))}
       />
     </>
   );

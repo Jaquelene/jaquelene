@@ -4,13 +4,13 @@ import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { toasts } from "@jaquelene/ui/toast";
 import { useNavigate } from "@tanstack/react-router";
 import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
-import { type Asset, getImageName, type NamedAsset } from "#bridge/assets.ts";
+import type { Asset, NamedAsset } from "#bridge/assets.ts";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
 import { findTileButton, ImageGrid } from "#renderer/assets/image-grid.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
 import { useEscape } from "#renderer/escape.ts";
-import { deleteFilesPrompt } from "#renderer/files/delete-files-dialog.tsx";
+import { fileCommands } from "#renderer/files/file-commands.ts";
 import {
   countSelected,
   createFileSelection,
@@ -27,13 +27,11 @@ import {
 import { fileLink } from "#renderer/files/files.ts";
 import { AddFilter } from "#renderer/files/filters/add-filter.tsx";
 import { FilterBar } from "#renderer/files/filters/filter-bar.tsx";
-import { renameFileAction, renameFileDialog } from "#renderer/files/rename-file-dialog.tsx";
 import { SortMenu } from "#renderer/files/sort-menu.tsx";
 import { fileSorting } from "#renderer/files/sorting.ts";
 import { useFilePage } from "#renderer/files/use-file-page.ts";
 import type { FinalFocus } from "#renderer/final-focus.ts";
-import { deleteAction } from "#renderer/items/delete-menu-item.tsx";
-import { ActionMenuItems, findShortcutAction } from "#renderer/items/item-action.tsx";
+import { CommandMenuItems, findCommand, type ItemCommand } from "#renderer/items/item-command.tsx";
 import { findItemId } from "#renderer/items/selectable-row.tsx";
 import { SelectionBar } from "#renderer/items/selection-bar.tsx";
 import { useListFocus } from "#renderer/items/use-list-focus.ts";
@@ -41,22 +39,6 @@ import { useStore } from "#renderer/store.ts";
 import { formatCount } from "#renderer/usage/format-usage.ts";
 
 const noFiles: readonly Asset[] = [];
-
-function toListItems(files: readonly NamedAsset[]) {
-  return files.map((file) => ({ id: file.id, name: getImageName(file) }));
-}
-
-function fileActions(count: number, sole: Asset | undefined) {
-  const remove = deleteAction(deleteFilesPrompt, count);
-  return sole ? [renameFileAction, remove] : [remove];
-}
-
-type FileActionId = ReturnType<typeof fileActions>[number]["id"];
-
-function runFileAction(id: FileActionId, sole: Asset | undefined, onDelete: () => void) {
-  if (id === "delete") onDelete();
-  else if (sole) renameFileDialog.openWithPayload(sole);
-}
 
 function countFiles(count: number) {
   return `${formatCount(count)} ${count === 1 ? "file" : "files"}`;
@@ -91,7 +73,6 @@ export function FilesPage() {
   const selected = shown.filter(({ id }) => isFileSelected(selectionState, id));
   const selectedIds = new Set(selected.map(({ id }) => id));
   const selectedCount = countSelected(selectionState, total);
-  const sole = selectedCount === 1 ? selected[0] : undefined;
   useEscape(selectedCount > 0, () => selection.clear());
   const searchInput = useRef<HTMLInputElement>(null);
   const { listRef, rowRef, createFinalFocus } = useListFocus(shown, searchInput, findTileButton);
@@ -111,24 +92,19 @@ export function FilesPage() {
     return () => (listRef.current && findTileButton(listRef.current, assetId)) ?? fallback();
   }
 
-  function promptDelete(files: readonly NamedAsset[], focusId = files[0]?.id) {
-    if (files.length === 0) return;
-    deleteFilesPrompt.open(
-      toListItems(files),
-      focusId === undefined ? undefined : finalFocusOn(focusId),
-    );
-  }
-
-  function promptDeleteSelected(focusId = selected[0]?.id) {
+  function resolveSelected(): Promise<readonly NamedAsset[]> {
     const { all, ids } = selection.get();
-    if (!all) return promptDelete(selected, focusId);
-    callBackend((backend) => backend.ResolveFiles({ query: fileQuery, except: [...ids] }))
-      .then((files) => promptDelete(files, focusId))
-      .catch(() => toasts.add({ title: "Couldn’t find the selected files. Try again." }));
+    if (!all) return Promise.resolve(selected);
+    return callBackend((backend) => backend.ResolveFiles({ query: fileQuery, except: [...ids] }));
   }
 
-  function runOnSelection(id: FileActionId, focusId?: string) {
-    runFileAction(id, sole, () => promptDeleteSelected(focusId));
+  function runOnSelection(command: ItemCommand<NamedAsset>, focusId = selected[0]?.id) {
+    const finalFocus = focusId === undefined ? undefined : finalFocusOn(focusId);
+    resolveSelected()
+      .then((files) => {
+        if (files.length > 0) command.run(files, finalFocus);
+      })
+      .catch(() => toasts.add({ title: "Couldn’t find the selected files. Try again." }));
   }
 
   function handleKeyDown(event: KeyboardEvent) {
@@ -137,11 +113,9 @@ export function FilesPage() {
     if (isCommandKey(event) && event.key.toLowerCase() === "a" && total > 0) {
       selection.selectAll();
     } else {
-      const action =
-        selectedCount > 0 &&
-        findShortcutAction(event.nativeEvent, fileActions(selectedCount, sole));
-      if (!action) return;
-      runOnSelection(action.id, findItemId(event.target));
+      const command = findCommand(event.nativeEvent, fileCommands, selectedCount);
+      if (!command) return;
+      runOnSelection(command, findItemId(event.target));
     }
     event.preventDefault();
   }
@@ -186,14 +160,16 @@ export function FilesPage() {
             onEndReached={loadMore}
             renderMenu={(file) =>
               selectedIds.has(file.id) ? (
-                <ActionMenuItems
-                  actions={fileActions(selectedCount, sole)}
-                  onAction={(id) => runOnSelection(id, file.id)}
+                <CommandMenuItems
+                  commands={fileCommands}
+                  count={selectedCount}
+                  onRun={(command) => runOnSelection(command, file.id)}
                 />
               ) : (
-                <ActionMenuItems
-                  actions={fileActions(1, file)}
-                  onAction={(id) => runFileAction(id, file, () => promptDelete([file]))}
+                <CommandMenuItems
+                  commands={fileCommands}
+                  count={1}
+                  onRun={(command) => command.run([file], finalFocusOn(file.id))}
                 />
               )
             }
@@ -201,8 +177,8 @@ export function FilesPage() {
           {selectedCount > 0 && (
             <SelectionBar
               count={selectedCount}
-              actions={fileActions(selectedCount, sole)}
-              onAction={(id) => runOnSelection(id)}
+              commands={fileCommands}
+              onRun={(command) => runOnSelection(command)}
               onClear={() => selection.clear()}
             />
           )}
