@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#14081f"/>
+      <stop offset=".5" stop-color="#4a1538"/>
+      <stop offset=".78" stop-color="#b8401a"/>
+      <stop offset="1" stop-color="#f6a23a"/>
+    </linearGradient>
+    <radialGradient id="sun" cx=".5" cy=".82" r=".55">
+      <stop offset="0" stop-color="#ffd58a" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#ffd58a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="300" height="400" fill="url(#sky)"/>
+  <rect width="300" height="400" fill="url(#sun)"/>
+  <g stroke="#fff" stroke-opacity=".14" stroke-linecap="round">
+    <path d="M30 20 22 44M80 50 72 74M140 14 132 38M200 60 192 84M260 24 252 48M110 110 102 134M230 130 222 154M50 150 42 174M170 170 162 194M280 190 272 214"/>
+  </g>
+  <path fill="#5a1a2c" d="M0 400V262h28v-20h26v28h24v-38l10-16 10 16v34h30v-20h30v30h30v-40h24v26h28v-34l10-16 10 16v42h30v132z"/>
+  <path fill="#16071c" d="M0 400v-80h20v-20l25-10 25 10v30h25v-40h10v-40l15-26 15 26v40h15v25h30v-20l25-10 25 10v30h25v-20h20v-15h10v15h15v95z"/>
+  <g fill="#ffc35c">
+    <rect x="114" y="262" width="4" height="7" rx="1"/>
+    <rect x="124" y="262" width="4" height="7" rx="1"/>
+    <rect x="119" y="280" width="4" height="7" rx="1"/>
+    <rect x="198" y="302" width="5" height="6" rx="1"/>
+    <rect x="34" y="312" width="5" height="6" rx="1"/>
+    <rect x="262" y="318" width="5" height="6" rx="1"/>
+  </g>
+</svg>

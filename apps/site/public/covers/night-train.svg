@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#140a33"/>
+      <stop offset=".55" stop-color="#5b23b8"/>
+      <stop offset="1" stop-color="#f27ab8"/>
+    </linearGradient>
+    <radialGradient id="halo" cx=".5" cy=".5" r=".5">
+      <stop offset=".45" stop-color="#ffe1f0" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#ffe1f0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="300" height="400" fill="url(#sky)"/>
+  <circle cx="196" cy="128" r="110" fill="url(#halo)"/>
+  <circle cx="196" cy="128" r="46" fill="#fde4f1"/>
+  <g fill="#fff" fill-opacity=".75">
+    <circle cx="40" cy="50" r="1"/><circle cx="90" cy="20" r="1.2"/><circle cx="270" cy="40" r=".9"/>
+    <circle cx="60" cy="120" r=".8"/><circle cx="120" cy="80" r="1"/>
+  </g>
+  <path fill="#3b1580" d="M0 250 50 200l40 30 50-56 60 62 40-30 60 50v144H0z"/>
+  <path fill="#24104f" d="M0 290l60-34 50 24 70-40 60 34 60-20v146H0z"/>
+  <path fill="#100626" d="M0 300h300v10H0zM0 310h300v90H0z"/>
+  <path fill="#24104f" d="M14 400v-60a26 26 0 0 1 52 0v60zm76 0v-60a26 26 0 0 1 52 0v60zm76 0v-60a26 26 0 0 1 52 0v60zm76 0v-60a26 26 0 0 1 52 0v60z"/>
+  <path fill="#100626" d="M28 300v-22h52v22zm56 0v-22h52v22zm56 0v-22h52v22zm56 0v-22h40c10 0 16 8 16 22z"/>
+  <g fill="#ffd27a">
+    <rect x="34" y="284" width="7" height="6" rx="1"/><rect x="47" y="284" width="7" height="6" rx="1"/><rect x="60" y="284" width="7" height="6" rx="1"/>
+    <rect x="90" y="284" width="7" height="6" rx="1"/><rect x="103" y="284" width="7" height="6" rx="1"/><rect x="116" y="284" width="7" height="6" rx="1"/>
+    <rect x="146" y="284" width="7" height="6" rx="1"/><rect x="172" y="284" width="7" height="6" rx="1"/>
+    <rect x="202" y="284" width="7" height="6" rx="1"/><rect x="215" y="284" width="7" height="6" rx="1"/>
+  </g>
+</svg>

@@ -1,10 +1,15 @@
 export const campaigns = [
   {
     title: "The Ember Guild",
-    cover: "bg-[radial-gradient(circle_at_50%_115%,#fbbf24,#c2410c_30%,#3b0764_75%)]",
+    genre: "Fantasy intrigue",
+    cover: "/covers/ember-guild.svg",
     setting: "Rain-soaked intrigue in the free city of Varo.",
     you: "Kael, a courier with debts",
     knowledge: ["Varo", "Guildmaster Ryn", "The Duke's seal", "Kael"],
+    history: {
+      action: "I shake the rain off my cloak and sit across from her.",
+      narration: "The guildhall is empty but for the two of you and a fire burning low.",
+    },
     turns: [
       "Rain hammers the guildhall roof. Ryn slides a sealed letter across the table, her eyes never leaving yours.",
       "“The Duke wants this delivered before dawn,” she says. “Nobody can know it came from us.”",
@@ -15,10 +20,16 @@ export const campaigns = [
   },
   {
     title: "Salt and Lanterns",
-    cover: "bg-[radial-gradient(circle_at_30%_20%,#e0f2fe,#0e7490_45%,#082f49)]",
+    genre: "Ghost story",
+    cover: "/covers/salt-and-lanterns.svg",
     setting: "A lighthouse island, cut off by the winter storms.",
     you: "Mara, the new keeper",
     knowledge: ["Gull Rock", "The Ferryman", "The lamp room", "Mara"],
+    history: {
+      action: "I climb the tower stairs to check the lamp.",
+      narration:
+        "Each step creaks louder than the last. The wind has found every gap in the old stone.",
+    },
     turns: [
       "The lamp gutters at midnight, though the oil is full. Below, the tide pulls back further than it ever should.",
       "On the wet sand, a line of lanterns leads out to sea, every one of them lit.",
@@ -29,10 +40,16 @@ export const campaigns = [
   },
   {
     title: "Night Train to Varo",
-    cover: "bg-[linear-gradient(#1e1b4b,#6d28d9_60%,#f472b6)]",
+    genre: "Murder mystery",
+    cover: "/covers/night-train.svg",
     setting: "A murder on the overnight express, six stops from the border.",
     you: "Inspector Hale, off duty",
     knowledge: ["Carriage seven", "Countess Vey", "The conductor", "Hale"],
+    history: {
+      action: "I follow the conductor down the corridor.",
+      narration:
+        "Compartment doors rattle as you pass. Somewhere behind you, a passenger hums the same three notes, over and over.",
+    },
     turns: [
       "The express lurches through the dark. In carriage seven, the Countess lies still, a cup of cold tea beside her hand.",
       "“Nobody has left the train,” the conductor whispers. “Nobody could have.”",
@@ -43,10 +60,15 @@ export const campaigns = [
   },
   {
     title: "The Glass Orchard",
-    cover: "bg-[radial-gradient(circle_at_70%_30%,#d9f99d,#15803d_45%,#052e16)]",
+    genre: "Fairy tale",
+    cover: "/covers/glass-orchard.svg",
     setting: "A fairy-tale orchard where every fruit grants one wish.",
     you: "Wren, a runaway apprentice",
     knowledge: ["The Gardener", "Glass apples", "The old wall", "Wren"],
+    history: {
+      action: "I climb the old wall and drop down on the other side.",
+      narration: "The grass is cold with dew. Somewhere ahead, something rings like a tiny bell.",
+    },
     turns: [
       "Beyond the old wall, the trees chime in the wind. Every apple is glass, and each one holds a tiny, moving light.",
       "“One wish each,” says the Gardener, “and the orchard keeps whatever you trade for it.”",
