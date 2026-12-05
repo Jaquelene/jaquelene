@@ -1,4 +1,5 @@
 import ArrowRight01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowRight01Icon";
+import Link01Icon from "@hugeicons-pro/core-stroke-rounded/Link01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Item } from "@jaquelene/ui/item";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
@@ -11,9 +12,11 @@ import { useLoadedDocument } from "#renderer/documents/use-loaded-document.ts";
 import { EditableArtwork } from "#renderer/scenarios/editable-artwork.tsx";
 import { PlayButton } from "#renderer/scenarios/play-button.tsx";
 import {
+  isSharedPiece,
   type ScenarioPiece,
   scenarioPieceLink,
   scenarioPieces,
+  scenarios,
   updateScenario,
 } from "#renderer/scenarios/scenarios.ts";
 import { useOpenScenario } from "#renderer/scenarios/use-open-scenario.ts";
@@ -45,9 +48,10 @@ interface PieceRowProps {
   scenarioId: string;
   piece: ScenarioPiece;
   documentId: string | null;
+  isShared: boolean;
 }
 
-function PieceRow({ scenarioId, piece, documentId }: PieceRowProps) {
+function PieceRow({ scenarioId, piece, documentId, isShared }: PieceRowProps) {
   return (
     <Item.Root
       render={<Link {...scenarioPieceLink(scenarioId, piece)} />}
@@ -64,8 +68,14 @@ function PieceRow({ scenarioId, piece, documentId }: PieceRowProps) {
           )}
         </Item.Content>
       </span>
-      <Item.Control>
-        <HugeiconsIcon icon={ArrowRight01Icon} className="size-4 text-muted" />
+      <Item.Control className="text-muted [&_svg]:size-4">
+        {isShared && (
+          <>
+            <HugeiconsIcon icon={Link01Icon} />
+            <span className="sr-only">Shared</span>
+          </>
+        )}
+        <HugeiconsIcon icon={ArrowRight01Icon} />
       </Item.Control>
     </Item.Root>
   );
@@ -102,6 +112,7 @@ function ShelfPreview() {
 export function ScenarioHome() {
   const openScenario = useOpenScenario();
   const scenario = useStore(openScenario);
+  const saved = useStore(scenarios) ?? [];
 
   return (
     <ScrollArea
@@ -150,6 +161,7 @@ export function ScenarioHome() {
               scenarioId={scenario.id}
               piece={piece}
               documentId={scenario[piece.key]}
+              isShared={isSharedPiece(saved, scenario, piece)}
             />
           ))}
         </Item.Group>

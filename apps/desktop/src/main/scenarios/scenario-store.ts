@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
-import { getScenarioTitle, Scenario } from "#bridge/scenarios.ts";
+import { getScenarioTitle, Scenario, scenarioPieceKeys } from "#bridge/scenarios.ts";
 import { Assets } from "#main/assets/assets.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
 import { idSetChanges } from "#main/id-set-changes.ts";
@@ -73,6 +73,19 @@ export class ScenarioStore extends Context.Service<
 
       const list = runQuery(findScenarios);
 
+      const refilePieces = Effect.fnUntraced(function* (id: string, title: string) {
+        const [previous] = yield* runQuery(findScenario(id));
+        if (!previous) return;
+        const from = getScenarioTitle(previous);
+        const to = getScenarioTitle({ title });
+        if (from === to) return;
+        const pieceIds = new Set(scenarioPieceKeys.map((key) => previous[key]));
+        const moved = (yield* documentStore.list)
+          .filter((document) => document.folder === from && pieceIds.has(document.id))
+          .map((document) => document.id);
+        if (moved.length > 0) yield* documentStore.move(moved, to);
+      });
+
       return ScenarioStore.of({
         list,
         changes: Stream.mergeAll(triggers, { concurrency: "unbounded" }).pipe(
@@ -100,13 +113,20 @@ export class ScenarioStore extends Context.Service<
               opening_id = excluded.opening_id,
               updated_at = excluded.updated_at
           `;
-          return write(Effect.andThen(upsert, searchIndex.index(scenarioSearchEntry(scenario))));
+          return refilePieces(scenario.id, scenario.title).pipe(
+            Effect.andThen(
+              write(Effect.andThen(upsert, searchIndex.index(scenarioSearchEntry(scenario)))),
+            ),
+          );
         },
         rename: (id, title) =>
-          write(
-            Effect.andThen(
-              sql`UPDATE scenarios SET title = ${title} WHERE id = ${id}`,
-              searchIndex.retitle(id, title),
+          Effect.andThen(
+            refilePieces(id, title),
+            write(
+              Effect.andThen(
+                sql`UPDATE scenarios SET title = ${title} WHERE id = ${id}`,
+                searchIndex.retitle(id, title),
+              ),
             ),
           ),
         delete: (scenarioIds) =>

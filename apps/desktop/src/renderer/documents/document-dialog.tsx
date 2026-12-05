@@ -22,6 +22,7 @@ import {
 } from "#renderer/documents/documents.ts";
 import type { FinalFocus } from "#renderer/final-focus.ts";
 import { ItemTitle } from "#renderer/items/item-title.tsx";
+import { ScenarioUses } from "#renderer/scenarios/scenario-uses.tsx";
 import { useStore, useStoreSelection } from "#renderer/store.ts";
 
 export function DocumentDialog() {
@@ -93,6 +94,7 @@ function DocumentDialogContent({ openDocument, previous, finalFocus }: ContentPr
             key={id}
             openDocument={openDocument}
             autoFocus={initialName === "" ? "name" : "text"}
+            uses={<ScenarioUses documentId={id} />}
           />
         </HeaderActionsTarget>
       </div>

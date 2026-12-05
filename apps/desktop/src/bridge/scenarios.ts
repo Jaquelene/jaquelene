@@ -9,6 +9,7 @@ const ScenarioPieces = Schema.Struct({
   openingId: Schema.NullOr(Schema.String),
 });
 export type ScenarioPieceKey = keyof typeof ScenarioPieces.Type;
+export const scenarioPieceKeys = Struct.keys(ScenarioPieces.fields);
 
 const ScenarioArtwork = Schema.Struct({
   coverId: Schema.NullOr(Schema.String),
