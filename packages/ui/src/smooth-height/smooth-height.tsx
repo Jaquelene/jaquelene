@@ -1,8 +1,7 @@
 import { cn } from "cn";
 import { type ComponentProps, useLayoutEffect, useRef } from "react";
+import { durationFor, emphasizedEasing } from "#ui/motion.ts";
 
-const duration = 200;
-const easing = "cubic-bezier(0.2, 0, 0, 1)";
 const reducedMotion = "(prefers-reduced-motion: reduce)";
 
 interface Props extends ComponentProps<"div"> {
@@ -25,7 +24,10 @@ export function SmoothHeight({ trigger, className, ...props }: Props) {
     if (from === null || from === to || matchMedia(reducedMotion).matches) return;
     animation.current = element.animate(
       { height: [`${from}px`, `${to}px`], overflow: ["clip", "clip"] },
-      { duration, easing },
+      {
+        duration: durationFor(Math.abs(to - from), to < from ? "out" : "in"),
+        easing: emphasizedEasing,
+      },
     );
   }, [trigger]);
 
