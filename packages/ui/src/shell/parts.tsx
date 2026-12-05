@@ -78,7 +78,7 @@ export function Sidebar({
   return (
     <>
       {floating && (
-        <div aria-hidden {...peek.edgeProps} className="absolute top-13 bottom-0 left-0 z-20 w-2" />
+        <div aria-hidden {...peek.edgeProps} className="absolute inset-y-0 left-0 z-20 w-2" />
       )}
       <aside
         {...props}

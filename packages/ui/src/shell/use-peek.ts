@@ -1,6 +1,7 @@
 import {
   type FocusEvent,
   type KeyboardEvent,
+  type MouseEvent,
   type RefObject,
   useEffectEvent,
   useLayoutEffect,
@@ -91,6 +92,11 @@ export function usePeek({ floating, open, onOpenChange, sidebarId, rootRef, side
         if (!(event.target instanceof Node) || !sidebarRef.current?.contains(event.target)) return;
         event.stopPropagation();
         onOpenChange(false);
+      },
+      onClick(event: MouseEvent<HTMLElement>) {
+        if (isPeeking && event.target instanceof Element && event.target.closest("a[href]")) {
+          onOpenChange(false);
+        }
       },
       onBlur(event: FocusEvent<HTMLElement>) {
         if (isPeeking && event.relatedTarget && !belongsToPeek(event.relatedTarget)) {
