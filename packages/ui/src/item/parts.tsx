@@ -5,7 +5,12 @@ import type { WithClassName } from "#ui/class-name.ts";
 import * as Collapsible from "#ui/collapsible/parts.tsx";
 
 export function Sections({ className, ...props }: ComponentProps<"div">) {
-  return <div {...props} className={cn("grid gap-6", className)} />;
+  return (
+    <div
+      {...props}
+      className={cn("grid gap-(--sections-gap) [--sections-gap:--spacing(6)]", className)}
+    />
+  );
 }
 
 export function Section({ className, ...props }: ComponentProps<"section">) {
@@ -41,8 +46,8 @@ export function RevealItems(props: RevealProps) {
 
 export function RevealSection({ children, ...props }: RevealProps) {
   return (
-    <Reveal {...props} className="-mt-6">
-      <Section className="pt-6">{children}</Section>
+    <Reveal {...props} className="-mt-(--sections-gap)">
+      <Section className="pt-(--sections-gap)">{children}</Section>
     </Reveal>
   );
 }
