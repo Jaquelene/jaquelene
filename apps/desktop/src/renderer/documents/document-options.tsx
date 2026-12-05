@@ -29,7 +29,7 @@ export function DocumentOptions({ documents, usedIds, onSelect }: Props) {
   return (
     <CommandList
       placeholder="Choose a document…"
-      emptyMessage="No results"
+      emptyMessage={query.trim() ? "No documents match" : "No documents yet"}
       query={query}
       onQueryChange={setQuery}
       groups={groups.filter(({ items }) => items.length > 0)}
