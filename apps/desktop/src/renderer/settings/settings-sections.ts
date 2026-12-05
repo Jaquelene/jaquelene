@@ -38,7 +38,6 @@ export const settingsSections = [
     pages: [
       { to: "/settings/assistant/access", label: "Access", icon: SquareLock02Icon },
       { to: "/settings/assistant/display", label: "Display", icon: TextFontIcon },
-      { to: "/settings/assistant/context", label: "Context", icon: FoldVerticalIcon },
     ],
   },
 ] as const;

@@ -1,7 +1,7 @@
 import { defineSetting } from "@jaquelene/settings";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
-import { byChatKind, ChangeError, type ChatKind, ChatNotFound } from "#bridge/chats.ts";
+import { ChangeError, ChatNotFound } from "#bridge/chats.ts";
 import { ModelChoice, ProviderId } from "#bridge/providers.ts";
 
 export const CompactionThreshold = Schema.Literals(["early", "balanced", "late"]);
@@ -10,33 +10,33 @@ export type CompactionThreshold = typeof CompactionThreshold.Type;
 export const RecentLength = Schema.Literals(["short", "medium", "long"]);
 export type RecentLength = typeof RecentLength.Type;
 
-export const compactionSettings = byChatKind((kind) => ({
+export const compactionSettings = {
   enabled: defineSetting({
-    key: `${kind}.compaction.enabled`,
+    key: "campaign.compaction.enabled",
     schema: Schema.Boolean,
     default: true,
   }),
   threshold: defineSetting({
-    key: `${kind}.compaction.threshold`,
+    key: "campaign.compaction.threshold",
     schema: CompactionThreshold,
     default: "balanced",
   }),
   recent: defineSetting({
-    key: `${kind}.compaction.recent`,
+    key: "campaign.compaction.recent",
     schema: RecentLength,
     default: "medium",
   }),
   model: defineSetting({
-    key: `${kind}.compaction.model`,
+    key: "campaign.compaction.model",
     schema: Schema.NullOr(ModelChoice),
     default: null,
   }),
   instructions: defineSetting({
-    key: `${kind}.compaction.instructions`,
+    key: "campaign.compaction.instructions",
     schema: Schema.NullOr(Schema.String),
     default: null,
   }),
-}));
+};
 
 export const CompactionOutcome = Schema.Struct({
   status: Schema.Literals(["done", "failed"]),
@@ -69,8 +69,7 @@ export const CompactionActivity = Schema.Union([
 ]);
 export type CompactionActivity = typeof CompactionActivity.Type;
 
-export const defaultInstructions: Record<ChatKind, string> = {
-  campaign: `You keep the memory of a roleplaying campaign. The user plays a character; the assistant narrates the world and plays everyone else. Your summary replaces the earlier transcript, so the narrator can continue the story without it and never contradict it.
+export const campaignSummaryInstructions = `You keep the memory of a roleplaying campaign. The user plays a character; the assistant narrates the world and plays everyone else. Your summary replaces the earlier transcript, so the narrator can continue the story without it and never contradict it.
 
 Write in the transcript's language, headings included, using these sections:
 
@@ -92,11 +91,7 @@ Unresolved goals, mysteries and plans, including anything the user's character s
 ## Style
 How the story is told: voice, pacing, recurring conventions, and what the user enjoys or avoids.
 
-Be concrete: keep names, numbers and the exact wording of lines that matter. Never invent or guess.`,
-  assistant: `You compress the earlier part of a conversation between a user and an AI assistant, so the assistant can continue it without the full transcript. Your summary replaces that transcript.
-
-Keep every fact, decision, name, number, preference, open question and commitment the rest of the conversation may rely on. Drop pleasantries and repetition. Never invent or guess. Write in the transcript's language.`,
-};
+Be concrete: keep names, numbers and the exact wording of lines that matter. Never invent or guess.`;
 
 export class CompactionRpcs extends RpcGroup.make(
   Rpc.make("GetCompactionOffer", {
