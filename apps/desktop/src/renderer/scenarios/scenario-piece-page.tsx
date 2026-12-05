@@ -1,4 +1,3 @@
-import { Button } from "@jaquelene/ui/button";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { Menu } from "@jaquelene/ui/menu";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -63,53 +62,50 @@ export function ScenarioPiecePage({ piece }: { piece: ScenarioPiece }) {
   const scenario = useStore(openScenario);
   const allDocuments = useStore(documents) ?? [];
   const others = (useStore(scenarios) ?? []).filter(({ id }) => id !== scenario.id);
-  const [draftId, setDraftId] = useState<string>();
   const [isChoosing, setIsChoosing] = useState(false);
   const assignedId = scenario[piece.key];
+  const [draftId, setDraftId] = useState(() => (assignedId ? undefined : createDraft()));
   const documentId = assignedId ?? draftId;
   const chosenIds = scenarioPieces.map(({ key }) => scenario[key]);
 
   function assign(id: string | null) {
-    setDraftId(undefined);
     updateScenario(openScenario, { [piece.key]: id });
   }
 
-  function startWriting() {
-    setDraftId(createDraftDocument((id) => updateScenario(openScenario, { [piece.key]: id })));
+  function createDraft() {
+    return createDraftDocument(assign);
+  }
+
+  function remove() {
+    assign(null);
+    setDraftId(createDraft());
   }
 
   return (
     <div className="flex h-full flex-col">
       <PieceBanner scenario={scenario} piece={piece} />
       <div className="min-h-0 flex-1">
-        {documentId ? (
+        {documentId && (
           <PieceDocument key={documentId} documentId={documentId} isNew={documentId === draftId} />
-        ) : (
-          <div className="grid h-full place-content-center justify-items-center gap-2 p-6 text-center">
-            <h2 className="font-serif text-[1.5rem]">{piece.label}</h2>
-            <p className="max-w-80 text-muted">{piece.description}</p>
-            <div className="mt-3 flex gap-2">
-              <Button variant="accent" autoFocus onClick={startWriting}>
-                Start writing
-              </Button>
-              {allDocuments.length > 0 && (
-                <Button onClick={() => setIsChoosing(true)}>Use an existing document…</Button>
-              )}
-            </div>
-          </div>
         )}
       </div>
-      {assignedId && (
-        <HeaderActions>
-          <OptionsMenu label={`${piece.label} options`} align="end">
-            <Menu.Item onClick={() => setIsChoosing(true)}>Use a different document…</Menu.Item>
-            <Menu.Item onClick={() => void navigate(documentLink(assignedId))}>
-              Open in Documents
+      <HeaderActions>
+        <OptionsMenu label={`${piece.label} options`} align="end">
+          {allDocuments.length > 0 && (
+            <Menu.Item onClick={() => setIsChoosing(true)}>
+              {assignedId ? "Use a different document…" : "Use an existing document…"}
             </Menu.Item>
-            <Menu.Item onClick={() => assign(null)}>Remove from scenario</Menu.Item>
-          </OptionsMenu>
-        </HeaderActions>
-      )}
+          )}
+          {assignedId && (
+            <>
+              <Menu.Item onClick={() => void navigate(documentLink(assignedId))}>
+                Open in Documents
+              </Menu.Item>
+              <Menu.Item onClick={remove}>Remove from scenario</Menu.Item>
+            </>
+          )}
+        </OptionsMenu>
+      </HeaderActions>
       <Dialog.Root open={isChoosing} onOpenChange={setIsChoosing}>
         <Dialog.Content aria-label={`Choose the ${piece.label.toLowerCase()}`} className="w-160">
           <DocumentOptions

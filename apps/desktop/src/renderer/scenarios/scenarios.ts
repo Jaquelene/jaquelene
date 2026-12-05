@@ -1,3 +1,8 @@
+import DoorOpenIcon from "@hugeicons-pro/core-stroke-rounded/DoorOpenIcon";
+import Globe02Icon from "@hugeicons-pro/core-stroke-rounded/Globe02Icon";
+import MicVocalIcon from "@hugeicons-pro/core-stroke-rounded/MicVocalIcon";
+import UserIcon from "@hugeicons-pro/core-stroke-rounded/UserIcon";
+import type { IconSvgElement } from "@hugeicons/react";
 import { linkOptions } from "@tanstack/react-router";
 import { artworkSlots, type Scenario, type ScenarioPieceKey } from "#bridge/scenarios.ts";
 import { type AutosavedStore, createAutosavedStore } from "#renderer/autosave.ts";
@@ -11,27 +16,37 @@ export interface ScenarioPiece {
   slug: string;
   label: string;
   description: string;
+  icon: IconSvgElement;
 }
 
 export const scenarioPieces: readonly ScenarioPiece[] = [
-  { key: "worldId", slug: "world", label: "World", description: "Its people, places and rules." },
+  {
+    key: "worldId",
+    slug: "world",
+    label: "World",
+    description: "Its people, places and rules.",
+    icon: Globe02Icon,
+  },
   {
     key: "characterId",
     slug: "protagonist",
     label: "Protagonist",
     description: "Who you play in the story.",
+    icon: UserIcon,
   },
   {
     key: "narratorId",
     slug: "narrator",
     label: "Narrator",
     description: "Who tells the story, and how.",
+    icon: MicVocalIcon,
   },
   {
     key: "openingId",
     slug: "opening",
     label: "Opening",
-    description: "What you read first. Leave it empty to begin the story yourself.",
+    description: "What you read first, or leave it empty to begin yourself.",
+    icon: DoorOpenIcon,
   },
 ];
 

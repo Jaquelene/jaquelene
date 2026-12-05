@@ -29,6 +29,7 @@ export function ScenarioSidebar() {
           const isWritten = scenario[piece.key] !== null;
           return (
             <Nav.Item key={piece.slug} render={<Link {...scenarioPieceLink(scenario.id, piece)} />}>
+              <HugeiconsIcon icon={piece.icon} />
               <span className="flex-1 truncate">{piece.label}</span>
               <span
                 aria-label={isWritten ? "Written" : "Empty"}

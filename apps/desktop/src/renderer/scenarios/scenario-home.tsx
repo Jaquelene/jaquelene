@@ -1,3 +1,6 @@
+import ArrowRight01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowRight01Icon";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Item } from "@jaquelene/ui/item";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { Link } from "@tanstack/react-router";
 import { createDocumentLinkReplacer, getDocumentName } from "#bridge/documents.ts";
@@ -15,7 +18,7 @@ import {
 import { useOpenScenario } from "#renderer/scenarios/use-open-scenario.ts";
 import { useStore } from "#renderer/store.ts";
 
-function PieceExcerpt({ openDocument }: { openDocument: OpenDocument }) {
+function PieceSummary({ openDocument }: { openDocument: OpenDocument }) {
   const { name, text } = useStore(openDocument);
   const replaceLinks = createDocumentLinkReplacer(useStore(documents) ?? []);
   const excerpt = replaceLinks(text)
@@ -24,38 +27,45 @@ function PieceExcerpt({ openDocument }: { openDocument: OpenDocument }) {
     .trim();
 
   return (
-    <>
-      <span className="font-serif text-base">{getDocumentName({ name })}</span>
-      {excerpt && <p className="line-clamp-2 text-muted">{excerpt}</p>}
-    </>
+    <span className="truncate text-muted">
+      <span className="text-foreground">{getDocumentName({ name })}</span>
+      {excerpt && ` · ${excerpt}`}
+    </span>
   );
 }
 
 function WrittenPiece({ documentId }: { documentId: string }) {
   const openDocument = useLoadedDocument(documentId);
-  return openDocument && <PieceExcerpt openDocument={openDocument} />;
+  return openDocument && <PieceSummary openDocument={openDocument} />;
 }
 
-function PieceCard({
-  scenarioId,
-  piece,
-  documentId,
-}: {
+interface PieceRowProps {
   scenarioId: string;
   piece: ScenarioPiece;
   documentId: string | null;
-}) {
+}
+
+function PieceRow({ scenarioId, piece, documentId }: PieceRowProps) {
   return (
     <Link
       {...scenarioPieceLink(scenarioId, piece)}
-      className={`grid content-start gap-1.5 rounded-xl border p-3.5 transition-colors ${documentId ? "surface-panel hover:border-placeholder" : "border-dashed border-line text-muted hover:border-placeholder hover:text-foreground"}`}
+      className="group/row -mx-4 flex min-h-16 items-center gap-3.5 px-4 py-2 outline-none first:rounded-t-xl last:rounded-b-xl engaged:wash focus-visible:wash"
     >
-      <span className="text-xs tracking-wider text-muted uppercase">{piece.label}</span>
-      {documentId ? (
-        <WrittenPiece documentId={documentId} />
-      ) : (
-        <span className="font-medium">Write the {piece.label.toLowerCase()}</span>
-      )}
+      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-fill text-muted [&_svg]:size-4.5">
+        <HugeiconsIcon icon={piece.icon} />
+      </span>
+      <span className="grid min-w-0 flex-1 gap-0.5">
+        <span className="font-medium">{piece.label}</span>
+        {documentId ? (
+          <WrittenPiece documentId={documentId} />
+        ) : (
+          <span className="truncate text-muted">{piece.description}</span>
+        )}
+      </span>
+      <HugeiconsIcon
+        icon={ArrowRight01Icon}
+        className="size-4 shrink-0 text-muted transition-transform group-hover/row:translate-x-0.5"
+      />
     </Link>
   );
 }
@@ -102,19 +112,19 @@ export function ScenarioHome() {
           <span className="truncate font-medium">{getScenarioTitle(scenario)}</span>
         </div>
       </div>
-      <section aria-label="Story" className="mx-auto mt-10 grid max-w-4xl gap-2.5 px-10">
-        <h2 className="text-muted">Story</h2>
-        <div className="grid gap-2.5 @2xl:grid-cols-2">
+      <Item.Section className="mx-auto mt-10 max-w-4xl px-10">
+        <Item.SectionTitle>Story</Item.SectionTitle>
+        <Item.Group>
           {scenarioPieces.map((piece) => (
-            <PieceCard
+            <PieceRow
               key={piece.slug}
               scenarioId={scenario.id}
               piece={piece}
               documentId={scenario[piece.key]}
             />
           ))}
-        </div>
-      </section>
+        </Item.Group>
+      </Item.Section>
     </ScrollArea>
   );
 }
