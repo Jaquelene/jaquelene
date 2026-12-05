@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { Resume } from "@jaquelene/harness";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import type { ChatMessage } from "#bridge/chats.ts";
@@ -9,7 +10,7 @@ import { runQuery } from "#main/storage/run-query.ts";
 
 const SavedSession = Schema.Struct({
   session: Schema.String,
-  throughId: Schema.String,
+  replies: Schema.fromJsonString(Schema.Array(Schema.String)),
   instructionsHash: Schema.String,
 });
 
@@ -24,7 +25,7 @@ export interface SessionTurn {
 }
 
 export interface KeptSession {
-  readonly resume: string | null;
+  readonly resume: Resume | null;
   readonly save: (session: string) => Effect.Effect<void>;
   readonly discard: Effect.Effect<void>;
 }
@@ -60,7 +61,7 @@ export class HarnessSessions extends Context.Service<
 
       const find = (chatId: string, provider: ProviderId) =>
         sql`
-          SELECT session, through_id, instructions_hash FROM harness_sessions
+          SELECT session, replies, instructions_hash FROM harness_sessions
           WHERE chat_id = ${chatId} AND provider = ${provider}
         `.pipe(
           decodeSaved,
@@ -78,15 +79,21 @@ export class HarnessSessions extends Context.Service<
         const instructionsHash = hash(instructions);
         const saved = yield* find(chatId, provider);
         const prompt = history.findLastIndex(({ role }) => role === "user");
-        const isCurrent =
-          saved !== null &&
-          history[prompt - 1]?.id === saved.throughId &&
-          saved.instructionsHash === instructionsHash;
-        if (saved && !isCurrent) yield* forget(chatId, provider, saved.session);
+        const previous = history[prompt - 1]?.id;
+        const last =
+          saved && previous && saved.instructionsHash === instructionsHash
+            ? saved.replies.lastIndexOf(previous)
+            : -1;
+        if (saved && last === -1) yield* forget(chatId, provider, saved.session);
 
-        let latest = isCurrent ? saved.session : null;
+        const resume =
+          saved && last !== -1
+            ? { session: saved.session, drop: saved.replies.length - 1 - last }
+            : null;
+        const replies = saved && last !== -1 ? saved.replies.slice(0, last + 1) : [];
+        let latest = resume?.session ?? null;
         const kept: KeptSession = {
-          resume: latest,
+          resume,
           save: (session) =>
             Effect.andThen(
               Effect.sync(() => (latest = session)),
@@ -95,7 +102,7 @@ export class HarnessSessions extends Context.Service<
                   chatId,
                   provider,
                   session,
-                  throughId: replyId,
+                  replies: JSON.stringify([...replies, replyId]),
                   instructionsHash,
                 })}`,
               ),

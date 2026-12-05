@@ -1,7 +1,7 @@
-import type { ChatMessage, ChatRequest, Opening, ToolServer } from "@jaquelene/harness";
+import type { ChatMessage, ChatRequest, Opening, Resume, ToolServer } from "@jaquelene/harness";
 import { Effect } from "effect";
 import type { Connection } from "./connection.ts";
-import { closeThread, resumeThread, startThread } from "./threads.ts";
+import { closeThread, dropTurns, resumeThread, startThread } from "./threads.ts";
 
 export interface Conversation {
   readonly connection: Connection;
@@ -52,12 +52,14 @@ export const startConversation = Effect.fnUntraced(function* (
   return started;
 });
 
-export const resumeConversation = (
+export const resumeConversation = Effect.fnUntraced(function* (
   connection: Connection,
   { model, instructions, toolServer }: ChatRequest,
-  threadId: string,
-) =>
-  Effect.map(
-    resumeThread(connection, threadId, { model, instructions, config: toConfig(toolServer) }),
-    (resumed): Conversation => ({ connection, threadId: resumed }),
-  );
+  { session, drop }: Resume,
+) {
+  const config = toConfig(toolServer);
+  const threadId = yield* resumeThread(connection, session, { model, instructions, config });
+  if (drop > 0) yield* dropTurns(connection, threadId, drop);
+  const resumed: Conversation = { connection, threadId };
+  return resumed;
+});

@@ -266,6 +266,12 @@ const migrations = Migrator.fromRecord({
       )
     `;
   }),
+  "0014_harness_session_replies": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE harness_sessions ADD COLUMN replies TEXT NOT NULL DEFAULT '[]'`;
+    yield* sql`UPDATE harness_sessions SET replies = json_array(through_id)`;
+    yield* sql`ALTER TABLE harness_sessions DROP COLUMN through_id`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

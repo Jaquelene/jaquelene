@@ -10,9 +10,11 @@ import {
   type ChatRequest,
   type ChatUsage,
   makeConversations,
+  type Resume,
   type ToolCall,
 } from "@jaquelene/harness";
 import { Effect, Stream } from "effect";
+import { cutSession } from "./cut.ts";
 import { ClaudeError, fromAssistantError } from "./error.ts";
 import { openSession, type Session, type SessionSetup } from "./session.ts";
 import { type ClaudeOptions, findExecutable, hasPlan } from "./setup.ts";
@@ -67,10 +69,13 @@ function failureOf(result: SDKResultMessage) {
 }
 
 export function makeStreamChat(options: ClaudeOptions) {
+  const remove = (id: string) =>
+    Effect.promise(() => deleteSession(id, { dir: options.cwd }).catch(() => {}));
+
   const conversations = makeConversations<Conversation>({
     idOf: ({ session }) => session.id(),
     close: ({ session }) => session.close,
-    remove: (id) => Effect.promise(() => deleteSession(id, { dir: options.cwd }).catch(() => {})),
+    remove,
   });
 
   const open = (
@@ -88,11 +93,16 @@ export function makeStreamChat(options: ClaudeOptions) {
       return opened;
     });
 
-  const resume = (request: ChatRequest, id: string) =>
+  const resume = (request: ChatRequest, { session, drop }: Resume) =>
     Effect.gen(function* () {
-      const saved = yield* Effect.promise(() => getSessionInfo(id, { dir: options.cwd }));
+      const saved = yield* Effect.promise(() => getSessionInfo(session, { dir: options.cwd }));
       if (!saved) return yield* new ClaudeError({ reason: "Failed" });
-      return yield* open(request, { instructions: request.instructions, resume: id });
+      if (drop === 0)
+        return yield* open(request, { instructions: request.instructions, resume: session });
+      const kept = yield* cutSession(options.cwd, session, drop);
+      return yield* open(request, { instructions: request.instructions, resume: kept }).pipe(
+        Effect.onError(() => remove(kept)),
+      );
     });
 
   const streamChat = (request: ChatRequest): Stream.Stream<ChatEvent, ClaudeError> => {
@@ -104,7 +114,7 @@ export function makeStreamChat(options: ClaudeOptions) {
         const { session, isOnPlan, cost } = yield* conversations.open(request, {
           start: ({ instructions, history }) =>
             open(request, { instructions: withHistory(instructions, history) }),
-          resume: (id) => resume(request, id),
+          resume: (saved) => resume(request, saved),
         });
         const started = new Map<string, { readonly call: ToolCall; readonly at: number }>();
         let total = cost;

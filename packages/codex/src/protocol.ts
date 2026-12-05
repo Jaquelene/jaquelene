@@ -47,6 +47,16 @@ export const results = {
   "thread/start": Schema.Struct({ thread: Schema.Struct({ id: Schema.String }) }),
   "thread/resume": Schema.Struct({ thread: Schema.Struct({ id: Schema.String }) }),
   "thread/delete": Schema.Unknown,
+  "thread/turns/list": Schema.Struct({
+    data: Schema.Array(
+      Schema.Struct({
+        id: Schema.String,
+        items: Schema.Array(Schema.Struct({ type: Schema.String })),
+      }),
+    ),
+    nextCursor: nullable(Schema.String),
+  }),
+  "thread/revert": Schema.Unknown,
   "thread/inject_items": Schema.Unknown,
   "turn/start": Schema.Struct({ turn: Schema.Struct({ id: Schema.String }) }),
   "turn/interrupt": Schema.Unknown,

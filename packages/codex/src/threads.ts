@@ -1,5 +1,7 @@
 import { Effect, type PubSub, Stream } from "effect";
 import type { Connection, ServerEvent } from "./connection.ts";
+import { CodexError } from "./error.ts";
+import type { Result } from "./protocol.ts";
 
 export interface ThreadSetup {
   readonly model: string;
@@ -53,6 +55,33 @@ export function resumeThread(
     ({ thread }) => thread.id,
   );
 }
+
+export const dropTurns = Effect.fnUntraced(function* (
+  connection: Connection,
+  threadId: string,
+  drop: number,
+) {
+  let prompts = 0;
+  let cursor: string | null | undefined = null;
+  do {
+    const page: Result<"thread/turns/list"> = yield* connection.request("thread/turns/list", {
+      threadId,
+      cursor,
+      sortDirection: "desc",
+      itemsView: "summary",
+    });
+    for (const { id, items } of page.data) {
+      if (!items.some(({ type }) => type === "userMessage")) continue;
+      prompts += 1;
+      if (prompts === drop) {
+        yield* connection.request("thread/revert", { threadId, beforeTurnId: id });
+        return;
+      }
+    }
+    cursor = page.nextCursor;
+  } while (cursor);
+  return yield* new CodexError({ reason: "Failed" });
+});
 
 export function deleteThread(connection: Connection, threadId: string) {
   return Effect.ignore(connection.request("thread/delete", { threadId }));
