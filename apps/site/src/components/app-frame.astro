@@ -18,25 +18,27 @@ const stories = campaigns.map(({ history, turns, action, reply }) => {
 const active = (index: number) => (index === 0 ? { "data-active": "" } : {});
 ---
 
-<div data-frame class="theme-jaquelene-midnight mx-auto w-full max-w-[72rem] px-edge">
-  <div class="relative">
-    <div aria-hidden="true" class="absolute -inset-x-[3%] -inset-y-[6%] -z-10">
-      {
-        campaigns.map(({ cover }, index) => (
-          <img
-            src={cover}
-            alt=""
-            data-campaign={index}
-            {...active(index)}
-            class="absolute inset-0 size-full object-cover opacity-0 blur-[80px] saturate-150 transition-opacity duration-1500 data-active:opacity-70"
-          />
-        ))
-      }
-    </div>
-    <div
+<div
+  data-frame
+  class="theme-jaquelene-midnight relative mx-edge h-[min(56vw,86svh)] min-h-[36rem] overflow-hidden rounded-xl sm:rounded-[2rem]"
+>
+  <div aria-hidden="true">
+    {
+      campaigns.map(({ cover }, index) => (
+        <div
+          data-campaign={index}
+          {...active(index)}
+          class="absolute inset-0 opacity-0 transition-opacity duration-1500 data-active:opacity-100"
+          style={`background: ${cover}`}
+        />
+      ))
+    }
+  </div>
+  <div class="absolute inset-x-[4%] inset-y-[6%] sm:inset-x-[9%] sm:inset-y-[8%]">
+<div
       role="img"
       aria-label="Jaquelene playing a campaign, with the narrator telling the story and the player choosing what to do"
-      class="h-[38rem] overflow-hidden rounded-2xl bg-app-canvas font-sans text-[13px] text-app-foreground shadow-[0_30px_100px_-20px] shadow-black/70 ring-1 ring-white/10 select-none md:aspect-16/10 md:h-auto"
+      class="h-full overflow-hidden rounded-xl bg-app-canvas font-sans text-[13px] text-app-foreground shadow-[0_30px_80px_-10px] shadow-black/60 ring-1 ring-white/15 select-none sm:rounded-2xl"
     >
       <div class="grid h-full md:grid-cols-[15rem_1fr] xl:grid-cols-[15rem_1fr_17rem]">
         <aside class="hidden flex-col gap-0.5 border-r border-app-line bg-app-sunken p-3 md:flex">
@@ -53,7 +55,7 @@ const active = (index: number) => (index === 0 ? { "data-active": "" } : {});
                 {...active(index)}
                 class="flex items-center gap-3 rounded-lg p-2 transition-colors duration-500 data-active:bg-app-selected"
               >
-                <img src={cover} alt="" class="size-9 shrink-0 rounded-md object-cover" />
+                <span class="size-9 shrink-0 rounded-md" style={`background: ${cover}`} />
                 <div class="min-w-0">
                   <p class="truncate">{title}</p>
                   <p class="truncate text-xs text-app-muted">{genre}</p>
@@ -134,7 +136,7 @@ const active = (index: number) => (index === 0 ? { "data-active": "" } : {});
                 {...active(index)}
                 class="hidden animate-enter flex-col gap-5 motion-reduce:animate-none data-active:flex"
               >
-                <img src={cover} alt="" class="aspect-3/4 w-full rounded-xl object-cover" />
+                <div class="aspect-4/3 w-full rounded-xl" style={`background: ${cover}`} />
                 <div>
                   <p class="font-medium">{title}</p>
                   <p class="mt-1 text-app-muted">{setting}</p>
