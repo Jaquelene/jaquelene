@@ -1,5 +1,5 @@
 import { mkdir } from "node:fs/promises";
-import type { ChatMessage, ChatRequest } from "@jaquelene/harness";
+import type { ChatEvent, ChatMessage, ChatRequest, ChatUsage } from "@jaquelene/harness";
 import type { ImageGenerator } from "@jaquelene/image-generation";
 import { Effect, FiberHandle, Schedule, Scope, Stream, SubscriptionRef } from "effect";
 import { ChildProcessSpawner } from "effect/process";
@@ -13,7 +13,6 @@ import {
 } from "#main/providers/chat-provider.ts";
 import { loginShellEnv } from "#main/shell-env.ts";
 import { dataPath } from "#main/storage/data-file.ts";
-import type { Usage } from "#main/usage/usage-store.ts";
 
 const toolServerName = "jaquelene";
 const retryInterval = "10 seconds";
@@ -24,34 +23,13 @@ interface HarnessModel {
   readonly efforts: ReadonlyArray<string>;
 }
 
-interface HarnessToolCall {
-  readonly id: string;
-  readonly server: string;
-  readonly tool: string;
-  readonly arguments: string;
-}
-
-type HarnessEvent =
-  | { readonly _tag: "Text" | "Thinking"; readonly text: string }
-  | ({ readonly _tag: "ToolStarted" } & HarnessToolCall)
-  | ({
-      readonly _tag: "ToolFinished";
-      readonly failed: boolean;
-      readonly result: unknown;
-      readonly tookMs: number | null;
-    } & HarnessToolCall)
-  | {
-      readonly _tag: "Usage";
-      readonly usage: Omit<Usage, "cost"> & { readonly cost?: number | null };
-    };
-
 interface HarnessError<Reason extends string> {
   readonly reason: Reason;
   readonly detail?: string;
 }
 
 interface HarnessClient<Reason extends string> {
-  readonly streamChat: (request: ChatRequest) => Stream.Stream<HarnessEvent, HarnessError<Reason>>;
+  readonly streamChat: (request: ChatRequest) => Stream.Stream<ChatEvent, HarnessError<Reason>>;
 }
 
 interface HarnessSetup {
@@ -108,11 +86,11 @@ function toConversation(messages: ReadonlyArray<RequestMessage>) {
   };
 }
 
-function charged<U extends { readonly cost?: number | null }>(usage: U, isIncluded: boolean) {
-  return { ...usage, cost: isIncluded ? 0 : (usage.cost ?? null) };
+function charged<U extends Pick<ChatUsage, "cost">>(usage: U, isIncluded: boolean): U {
+  return isIncluded ? { ...usage, cost: 0 } : usage;
 }
 
-function toReplyEvents(event: HarnessEvent, isIncluded: boolean): ReadonlyArray<HarnessReplyEvent> {
+function toReplyEvents(event: ChatEvent, isIncluded: boolean): ReadonlyArray<HarnessReplyEvent> {
   switch (event._tag) {
     case "Usage":
       return [{ _tag: "Usage", usage: charged(event.usage, isIncluded) }];

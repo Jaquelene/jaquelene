@@ -1,12 +1,6 @@
-export interface ChatUsage {
-  readonly inputTokens: number;
-  readonly cachedInputTokens: number;
-  readonly cacheWriteTokens: number;
-  readonly outputTokens: number;
-  readonly reasoningTokens: number;
-}
+import type { TokenUsage } from "@jaquelene/harness";
 
-export const noUsage: ChatUsage = {
+export const noUsage: TokenUsage = {
   inputTokens: 0,
   cachedInputTokens: 0,
   cacheWriteTokens: 0,
@@ -14,7 +8,7 @@ export const noUsage: ChatUsage = {
   reasoningTokens: 0,
 };
 
-export function subtract(totals: ChatUsage, before: ChatUsage): ChatUsage {
+export function subtract(totals: TokenUsage, before: TokenUsage): TokenUsage {
   return {
     inputTokens: totals.inputTokens - before.inputTokens,
     cachedInputTokens: totals.cachedInputTokens - before.cachedInputTokens,
