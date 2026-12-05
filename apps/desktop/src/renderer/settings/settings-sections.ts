@@ -1,6 +1,7 @@
 import Analytics01Icon from "@hugeicons-pro/core-stroke-rounded/Analytics01Icon";
 import FoldVerticalIcon from "@hugeicons-pro/core-stroke-rounded/FoldVerticalIcon";
 import HardDriveIcon from "@hugeicons-pro/core-stroke-rounded/HardDriveIcon";
+import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
 import PaintBoardIcon from "@hugeicons-pro/core-stroke-rounded/PaintBoardIcon";
 import RefreshDotIcon from "@hugeicons-pro/core-stroke-rounded/RefreshDotIcon";
 import SquareLock02Icon from "@hugeicons-pro/core-stroke-rounded/SquareLock02Icon";
@@ -14,6 +15,7 @@ export const settingsSections = [
     pages: [
       { to: "/settings/appearance", label: "Appearance", icon: PaintBoardIcon },
       { to: "/settings/disk", label: "Disk", icon: HardDriveIcon },
+      { to: "/settings/images", label: "Images", icon: Image01Icon },
       { to: "/settings/statistics", label: "Statistics", icon: Analytics01Icon },
       { to: "/settings/updates", label: "Updates", icon: RefreshDotIcon },
     ],

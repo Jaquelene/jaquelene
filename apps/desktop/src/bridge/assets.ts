@@ -1,10 +1,18 @@
+import { defineSetting } from "@jaquelene/settings";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
+import { ModelChoice } from "#bridge/providers.ts";
 import { search } from "#bridge/search.ts";
 
 export const assetScheme = "asset";
 export const maxAssetBytes = 20 * 1024 * 1024;
 export const renditionSizes = [64, 256, 512, 1024, 2048] as const;
+
+export const imageModel = defineSetting({
+  key: "images.model",
+  schema: Schema.NullOr(ModelChoice),
+  default: null,
+});
 
 export function fitRenditionSize(pixels: number) {
   return renditionSizes.find((size) => size >= pixels) ?? renditionSizes[renditionSizes.length - 1];
