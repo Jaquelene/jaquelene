@@ -155,7 +155,8 @@ export const makeHarnessProvider = <Client extends HarnessClient<Reason>, Reason
               ([{ streamChat }, included]) =>
                 streamChat(toChatRequest(request)).pipe(
                   Stream.mapError(toReplyError),
-                  Stream.flatMap((event) => Stream.fromIterable(toReplyEvents(event))),
+                  Stream.map(toReplyEvents),
+                  Stream.flattenIterable,
                   Stream.map((event) => chargedEvent(event, included)),
                 ),
             ),

@@ -11,7 +11,7 @@ export class ToolServerError extends Data.TaggedError("ToolServerError")<{
   readonly detail: string;
 }> {}
 
-export interface ToolOutcome {
+interface ToolOutcome {
   readonly output: string;
   readonly images: ReadonlyArray<string>;
   readonly result: unknown;
@@ -57,7 +57,7 @@ function toOutcome(
 
 export type Tools = Effect.Success<ReturnType<typeof connectTools>>;
 
-export const connectTools = ({ url, headers }: ToolServer) =>
+export const connectTools = ({ name: server, url, headers }: ToolServer) =>
   Effect.gen(function* () {
     const client = yield* McpClient.make(clientInfo).pipe(
       Effect.provideServiceEffect(McpClient.Transport, McpClient.http({ url, headers, protocol })),
@@ -87,5 +87,5 @@ export const connectTools = ({ url, headers }: ToolServer) =>
       );
     };
 
-    return { definitions, call };
+    return { server, definitions, call };
   }).pipe(Effect.mapError(({ message }) => new ToolServerError({ detail: message })));

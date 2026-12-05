@@ -7,15 +7,16 @@ import {
   type ChatProvider,
   makeReplyError,
   type ReplyError,
+  type ReplyFailure,
 } from "#main/providers/chat-provider.ts";
 import { toChatRequest, toReplyEvents } from "#main/providers/harness-reply.ts";
 import { countInputCharacters, recordUsage, usageTarget } from "#main/providers/record-usage.ts";
 import { UsageStore } from "#main/usage/usage-store.ts";
 
-const toolServerFailure = {
+const toolServerFailure: ReplyFailure = {
   reason: "other",
   message: "The model couldn’t reach Jaquelene’s tools.",
-} as const;
+};
 
 export interface ApiHarness<E> {
   readonly id: ProviderId;
@@ -69,7 +70,8 @@ export const makeApiProvider = <E>(api: ApiHarness<E>) =>
                   ? makeReplyError(toolServerFailure, "The tool server", error.detail)
                   : error,
               ),
-              Stream.flatMap((event) => Stream.fromIterable(toReplyEvents(event))),
+              Stream.map(toReplyEvents),
+              Stream.flattenIterable,
             );
           }),
         ).pipe(Stream.provideService(HttpClient.HttpClient, http)),

@@ -1,6 +1,6 @@
-import type { ChatEvent, ChatMessage, ChatRequest, ToolServer } from "@jaquelene/harness";
+import type { ChatEvent, ChatMessage, ChatRequest } from "@jaquelene/harness";
 import { Effect, Stream } from "effect";
-import type { Model, ModelMessage, ModelToolCall } from "./model.ts";
+import type { Model, ModelEvent, ModelMessage, ModelToolCall } from "./model.ts";
 import { connectTools, type Tools } from "./tools.ts";
 
 export type {
@@ -28,13 +28,23 @@ function toModelMessages(
   ];
 }
 
+type WritingEvent = Extract<ModelEvent, { readonly _tag: "Text" | "Thinking" }>;
+
+function isWriting(event: ModelEvent): event is WritingEvent {
+  return event._tag === "Text" || event._tag === "Thinking";
+}
+
 function runCall(
-  { name: server }: ToolServer,
   tools: Tools,
   call: ModelToolCall,
   results: ModelMessage[],
 ): Stream.Stream<ChatEvent> {
-  const toolCall = { id: call.id, server, tool: call.name, arguments: call.arguments };
+  const toolCall = {
+    id: call.id,
+    server: tools.server,
+    tool: call.name,
+    arguments: call.arguments,
+  };
   const finish = Effect.gen(function* () {
     const startedAt = Date.now();
     const { output, images, result, failed } = yield* tools.call(call);
@@ -75,24 +85,20 @@ export function streamChat<E, R>(model: Model<E, R>, request: ChatRequest) {
             messages: history,
             tools: tools?.definitions ?? [],
           }).pipe(
-            Stream.flatMap((event): Stream.Stream<ChatEvent> => {
-              if (event._tag === "ToolCall") calls.push(event.call);
-              if (event._tag === "Text") text += event.text;
-              return event._tag === "Text" || event._tag === "Thinking"
-                ? Stream.succeed(event)
-                : Stream.empty;
-            }),
+            Stream.tap((event) =>
+              Effect.sync(() => {
+                if (event._tag === "ToolCall") calls.push(event.call);
+                if (event._tag === "Text") text += event.text;
+              }),
+            ),
+            Stream.filter(isWriting),
           );
 
           const followUp = Stream.suspend(() => {
-            if (!toolServer || !tools || calls.length === 0 || round === maxRounds) {
-              return Stream.empty;
-            }
+            if (!tools || calls.length === 0 || round === maxRounds) return Stream.empty;
             const results: ModelMessage[] = [];
             return Stream.concat(
-              Stream.flatMap(Stream.fromIterable(calls), (call) =>
-                runCall(toolServer, tools, call, results),
-              ),
+              Stream.flatMap(Stream.fromIterable(calls), (call) => runCall(tools, call, results)),
               Stream.suspend(() =>
                 answer(
                   [...history, { role: "assistant", content: text, toolCalls: calls }, ...results],

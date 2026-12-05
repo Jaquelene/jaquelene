@@ -8,10 +8,10 @@ import type { Model, ModelEvent } from "./model.ts";
 
 const isEffort = Schema.is(Effort);
 
-function toModelEvents(chunk: ChatChunk, isFirst: boolean): ReadonlyArray<ModelEvent> {
+function toModelEvents(chunk: ChatChunk, isServed: boolean): ReadonlyArray<ModelEvent> {
   const { text, thinking, toolCalls, upstreamProvider, generationId, usage } = chunk;
   return [
-    ...(isFirst && (upstreamProvider || generationId)
+    ...(!isServed && (upstreamProvider || generationId)
       ? [{ _tag: "Served" as const, upstreamProvider, generationId }]
       : []),
     ...(thinking ? [{ _tag: "Thinking" as const, text: thinking }] : []),
@@ -26,11 +26,12 @@ export function openRouterModel(account: Account) {
     Stream.suspend(() => {
       let isServed = false;
       return streamChat({ ...account, ...request, effort: isEffort(effort) ? effort : null }).pipe(
-        Stream.flatMap((chunk) => {
-          const events = toModelEvents(chunk, !isServed);
+        Stream.map((chunk) => {
+          const events = toModelEvents(chunk, isServed);
           isServed ||= events.some(({ _tag }) => _tag === "Served");
-          return Stream.fromIterable(events);
+          return events;
         }),
+        Stream.flattenIterable,
       );
     });
   return model;
