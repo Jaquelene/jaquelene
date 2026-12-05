@@ -20,7 +20,6 @@ export function CampaignList({ focusWhenEmpty }: Props) {
   return (
     <SelectableList
       label="Campaigns"
-      showsLabel
       items={list.map((campaign) => ({
         id: campaign.id,
         name: campaign.title,

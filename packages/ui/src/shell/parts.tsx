@@ -160,8 +160,7 @@ export function Panel({ className, ...props }: ComponentProps<"main">) {
     <main
       {...props}
       className={cn(
-        layoutTransition,
-        "surface-panel my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl group-data-collapsed/shell:ml-2",
+        "surface-panel my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl",
         className,
       )}
     />
@@ -176,7 +175,7 @@ export function PanelHeader({ className, children, ...props }: ComponentProps<"h
       {...props}
       className={cn(
         layoutTransition,
-        "window-drag flex h-11 shrink-0 items-center gap-2 border-b border-line px-2 group-data-collapsed/shell:pl-[max(0.5rem,calc(env(titlebar-area-x,0px)-var(--shell-rail-width)-0.5rem))]",
+        "window-drag flex h-11 shrink-0 items-center gap-2 border-b border-line px-2 group-data-collapsed/shell:pl-[max(0.5rem,calc(env(titlebar-area-x,0px)-var(--shell-rail-width)))]",
         className,
       )}
     >

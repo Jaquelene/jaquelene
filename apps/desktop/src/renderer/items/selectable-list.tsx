@@ -24,7 +24,6 @@ interface MenuTarget<Item extends ListItem> {
 
 interface Props<Item extends ListItem> {
   label: string;
-  showsLabel?: boolean;
   items: readonly Item[];
   openId: string | undefined;
   getLink: (id: string) => LinkProps;
@@ -38,7 +37,6 @@ interface Props<Item extends ListItem> {
 
 export function SelectableList<Item extends ListItem>({
   label,
-  showsLabel = false,
   items,
   openId,
   getLink,
@@ -134,7 +132,6 @@ export function SelectableList<Item extends ListItem>({
               else event.preventBaseUIHandler();
             }}
           >
-            {showsLabel && <Nav.GroupLabel>{label}</Nav.GroupLabel>}
             {items.map((item, index) => (
               <Fragment key={item.id}>
                 {renderHeading?.(item, items[index - 1])}

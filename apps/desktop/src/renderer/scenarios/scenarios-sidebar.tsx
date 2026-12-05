@@ -28,7 +28,6 @@ export function ScenariosSidebar() {
       </Nav.Item>
       <SelectableList
         label="Scenarios"
-        showsLabel
         items={list.map((scenario) => ({
           id: scenario.id,
           name: getScenarioTitle(scenario),
