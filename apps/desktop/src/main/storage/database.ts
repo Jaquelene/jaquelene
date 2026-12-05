@@ -344,6 +344,42 @@ const migrations = Migrator.fromRecord({
       )
     `;
   }),
+  "0020_asset_provenance": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE asset_provenance (
+        asset_id TEXT PRIMARY KEY REFERENCES assets (id) ON DELETE CASCADE,
+        prompt TEXT,
+        provider TEXT,
+        model TEXT,
+        reference_ids TEXT NOT NULL DEFAULT '[]',
+        chat_id TEXT REFERENCES chats (id) ON DELETE SET NULL
+      )
+    `;
+    yield* sql`
+      INSERT OR IGNORE INTO asset_provenance (asset_id, provider, model, reference_ids, chat_id)
+      SELECT
+        assets.id,
+        COALESCE(usage.provider, messages.provider),
+        COALESCE(usage.model, messages.model),
+        COALESCE(step.value -> '$.references', '[]'),
+        messages.chat_id
+      FROM messages
+      JOIN json_each(messages.steps) AS step
+      JOIN assets ON assets.id = step.value ->> '$.assetId'
+      LEFT JOIN usage ON usage.kind = 'image'
+        AND usage.chat_id = messages.chat_id
+        AND usage.message_id IN (messages.id, messages.parent_id)
+      WHERE messages.steps LIKE '%"GenerateImage"%'
+        AND step.value ->> '$._tag' = 'GenerateImage'
+      ORDER BY messages.created_at
+    `;
+    yield* sql`
+      INSERT OR IGNORE INTO asset_provenance (asset_id)
+      SELECT id FROM assets WHERE source = 'generated'
+    `;
+    yield* sql`ALTER TABLE assets DROP COLUMN source`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(
