@@ -1,6 +1,7 @@
 export const toolTextLimit = 32_000;
 export const snippetLead = 80;
 export const snippetLength = 240;
+export const snippetTokens = 40;
 export const maxMatches = 20;
 
 export function cutText(text: string, limit = toolTextLimit) {

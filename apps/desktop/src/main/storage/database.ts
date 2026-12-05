@@ -375,6 +375,15 @@ const migrations = Migrator.fromRecord({
       { discard: true },
     );
   }),
+  "0007_unread_chats": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE chats ADD COLUMN unread INTEGER NOT NULL DEFAULT 0`;
+  }),
+  "0008_secure_message_search": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`INSERT INTO message_search (message_search, rank) VALUES ('secure-delete', 1)`;
+    yield* sql`INSERT INTO message_search (message_search) VALUES ('rebuild')`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

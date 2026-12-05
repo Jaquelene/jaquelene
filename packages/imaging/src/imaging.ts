@@ -21,8 +21,6 @@ export interface Image {
 }
 
 const maxEdge = 4096;
-const renditionSizes = [64, 256, 512, 1024, 2048] as const;
-const largestRendition = renditionSizes[renditionSizes.length - 1];
 export const renditionMime = "image/webp";
 
 function isFormat(format: string | undefined): format is Format {
@@ -82,16 +80,13 @@ export function encodePng(bytes: Uint8Array) {
   return sharp(bytes).png().toBuffer();
 }
 
-function fitRenditionSize(pixels: number) {
-  return renditionSizes.find((size) => size >= pixels) ?? largestRendition;
-}
-
 interface RenditionCacheOptions {
   directory: string;
   limitBytes: number;
+  sizes: readonly number[];
 }
 
-export function createRenditionCache({ directory, limitBytes }: RenditionCacheOptions) {
+export function createRenditionCache({ directory, limitBytes, sizes }: RenditionCacheOptions) {
   const pending = new Map<string, Promise<Buffer | null>>();
 
   function fileOf(sourceId: string, size: number) {
@@ -126,8 +121,7 @@ export function createRenditionCache({ directory, limitBytes }: RenditionCacheOp
   }
 
   return {
-    resolve: (sourceId: string, pixels: number, readSource: () => Promise<Buffer | null>) => {
-      const size = fitRenditionSize(pixels);
+    resolve: (sourceId: string, size: number, readSource: () => Promise<Buffer | null>) => {
       const file = fileOf(sourceId, size);
       const inflight = pending.get(file);
       if (inflight) return inflight;
@@ -136,7 +130,8 @@ export function createRenditionCache({ directory, limitBytes }: RenditionCacheOp
       return task;
     },
     forget: async (sourceId: string) => {
-      const files = renditionSizes.map((size) => fileOf(sourceId, size));
+      const files = sizes.map((size) => fileOf(sourceId, size));
+      await Promise.allSettled(files.flatMap((file) => pending.get(file) ?? []));
       await Promise.allSettled(files.map((file) => rm(file, { force: true })));
     },
     prune: async () => {

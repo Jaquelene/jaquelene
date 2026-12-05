@@ -138,6 +138,7 @@ const layerHandlers = BackendRpcs.toLayer(
       SaveDraftText: ({ chatId, text }) => draftStore.saveText(chatId, text),
       SaveDraftImages: ({ chatId, imageIds }) => draftStore.saveImages(chatId, imageIds),
       StopReply: ({ chatId }) => chats.stop(chatId),
+      MarkChatRead: ({ chatId }) => chats.markRead(chatId),
       DeleteChats: ({ chatIds }) => chats.delete(chatIds),
       WatchCompactionSettings: ({ kind }) => compactionSettings[kind].changes,
       SetCompactionSettings: ({ kind, settings }) => compactionSettings[kind].set(settings),

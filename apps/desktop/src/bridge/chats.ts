@@ -20,7 +20,13 @@ export const modelRules: Record<ChatKind, ModelRule> = {
   assistant: { providers: ProviderId.literals, need: "tools" },
 };
 
-const MessageStatus = Schema.Literals(["streaming", "complete", "stopped", "failed"]);
+const MessageStatus = Schema.Literals([
+  "streaming",
+  "complete",
+  "stopped",
+  "interrupted",
+  "failed",
+]);
 
 export const Chat = Schema.Struct({
   id: Schema.String,
@@ -29,6 +35,7 @@ export const Chat = Schema.Struct({
   choice: Schema.NullOr(ModelChoice),
   updatedAt: Schema.Number,
   lastStatus: Schema.NullOr(MessageStatus),
+  unread: Schema.Boolean,
 });
 export type Chat = typeof Chat.Type;
 
@@ -148,5 +155,6 @@ export class ChatRpcs extends RpcGroup.make(
   Rpc.make("SaveDraftText", { payload: { ...ChatTarget, text: Schema.String } }),
   Rpc.make("SaveDraftImages", { payload: { ...ChatTarget, imageIds: ImageIds } }),
   Rpc.make("StopReply", { payload: ChatTarget }),
+  Rpc.make("MarkChatRead", { payload: ChatTarget }),
   Rpc.make("DeleteChats", { payload: { chatIds: Schema.Array(Schema.String) } }),
 ) {}

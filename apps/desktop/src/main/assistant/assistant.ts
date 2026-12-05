@@ -47,6 +47,7 @@ export class Assistant extends Context.Service<
           choice: null,
           updatedAt: Date.now(),
           lastStatus: null,
+          unread: false,
         };
         yield* chatStore.create(chat, [], []);
         if (attachment) yield* assistantStore.attach(chat.id, attachment);

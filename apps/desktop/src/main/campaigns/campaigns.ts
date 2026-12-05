@@ -99,6 +99,7 @@ export class Campaigns extends Context.Service<
             choice: null,
             updatedAt: Date.now(),
             lastStatus: messages.at(-1)?.status ?? null,
+            unread: false,
           };
           yield* chatStore
             .create(chat, messages, messages.length === 0 ? knowledge : [])

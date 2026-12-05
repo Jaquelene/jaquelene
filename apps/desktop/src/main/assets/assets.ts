@@ -4,7 +4,14 @@ import path from "node:path";
 import { createRenditionCache, normalizeImage } from "@jaquelene/imaging";
 import { Context, Duration, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { SqlClient } from "effect/sql";
-import { Asset, maxAssetBytes, type NamedAsset, UnsupportedAsset } from "#bridge/assets.ts";
+import {
+  Asset,
+  fitRenditionSize,
+  maxAssetBytes,
+  type NamedAsset,
+  renditionSizes,
+  UnsupportedAsset,
+} from "#bridge/assets.ts";
 import { listFiles } from "#main/disk/files.ts";
 import { logFailure } from "#main/log.ts";
 import { type SearchEntry, SearchIndex } from "#main/search/search-index.ts";
@@ -19,6 +26,7 @@ const decodeIds = decodeRows(Schema.Struct({ id: Schema.String }));
 export const assetDirectory = "assets";
 const strayGrace = Duration.toMillis("1 day");
 const renditionCacheLimit = 1024 ** 3;
+const preparedRenditionSizes = [64, 256, 512];
 
 function assetFile(assetId: string) {
   return path.join(assetDirectory, assetId);
@@ -70,6 +78,7 @@ export class Assets extends Context.Service<
       const renditions = createRenditionCache({
         directory: dataPath("ImageCache"),
         limitBytes: renditionCacheLimit,
+        sizes: renditionSizes,
       });
 
       const decodeNames = decodeRows(Schema.Struct({ name: Schema.String }));
@@ -103,6 +112,21 @@ export class Assets extends Context.Service<
       });
 
       const runPromise = Effect.runPromiseWith(yield* Effect.context());
+      const scope = yield* Effect.scope;
+
+      const readRendition = (assetId: string, pixels: number) =>
+        Effect.promise(() =>
+          renditions
+            .resolve(assetId, fitRenditionSize(pixels), () =>
+              runPromise(read(assetId)).then((asset) => asset?.data ?? null),
+            )
+            .catch(() => null),
+        );
+
+      const prepareRenditions = (assetId: string) =>
+        Effect.forEach(preparedRenditionSizes, (size) => readRendition(assetId, size), {
+          discard: true,
+        });
 
       return Assets.of({
         changes: SubscriptionRef.changes(changeCount).pipe(
@@ -128,17 +152,11 @@ export class Assets extends Context.Service<
             runQuery,
           );
           yield* announceChange;
+          yield* Effect.forkIn(prepareRenditions(id), scope);
           return id;
         }),
         read,
-        readRendition: (assetId, size) =>
-          Effect.promise(() =>
-            renditions
-              .resolve(assetId, size, () =>
-                runPromise(read(assetId)).then((asset) => asset?.data ?? null),
-              )
-              .catch(() => null),
-          ),
+        readRendition,
         rename: (assetId, name) =>
           Effect.andThen(
             sql`UPDATE assets SET name = ${name} WHERE id = ${assetId}`,

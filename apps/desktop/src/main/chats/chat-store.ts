@@ -18,7 +18,12 @@ import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
 const ChatRow = Schema.Struct({
   ...Chat.fields,
   choice: Schema.NullOr(Schema.fromJsonString(ModelChoice)),
+  unread: Schema.BooleanFromBit,
 });
+
+export function endsUnread({ status }: ChatMessage) {
+  return status !== "stopped";
+}
 
 export function chatSearchEntry({
   kind,
@@ -141,8 +146,9 @@ export class ChatStore extends Context.Service<
     ) => Effect.Effect<{ afterId: string; reply: ChatMessage }>;
     readonly selectVersion: (chatId: string, messageId: string) => Effect.Effect<string>;
     readonly trySaveReply: (reply: ChatMessage) => Effect.Effect<boolean, SqlError.SqlError>;
+    readonly markRead: (chatId: string) => Effect.Effect<void>;
     readonly delete: (chatIds: ReadonlyArray<string>) => Effect.Effect<void>;
-    readonly stopUnfinishedReplies: Effect.Effect<void>;
+    readonly interruptUnfinishedReplies: Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/ChatStore") {
   static readonly layer = Layer.effect(ChatStore)(
@@ -171,7 +177,7 @@ export class ChatStore extends Context.Service<
 
       const decodeChats = decodeRows(ChatRow);
       const findChats = sql`
-        SELECT id, kind, title, ${choiceColumn}, updated_at,
+        SELECT id, kind, title, ${choiceColumn}, updated_at, unread,
           (SELECT status FROM messages WHERE messages.id = chats.last_message_id) AS last_status
         FROM chats
         ORDER BY updated_at DESC
@@ -477,8 +483,9 @@ export class ChatStore extends Context.Service<
             yield* sql`UPDATE chats SET last_message_id = ${messageId} WHERE id = ${chatId}`;
             return version.parentId;
           }).pipe(sql.withTransaction, Effect.tap(announceThread(chatId)), runQuery),
-        trySaveReply: ({ id, status, steps, text, error, endedAt, waitedMs }) =>
+        trySaveReply: (reply) =>
           Effect.gen(function* () {
+            const { id, status, steps, text, error, endedAt, waitedMs } = reply;
             const [saved] = yield* sql`
               UPDATE messages
               SET status = ${status}, steps = ${encodeSteps(steps)},
@@ -487,20 +494,27 @@ export class ChatStore extends Context.Service<
               RETURNING chat_id
             `.pipe(decodeChatIds);
             if (saved && endedAt !== null) {
-              yield* sql`UPDATE chats SET updated_at = ${endedAt} WHERE id = ${saved.chatId}`;
+              yield* sql`
+                UPDATE chats SET updated_at = ${endedAt}, unread = ${Number(endsUnread(reply))}
+                WHERE id = ${saved.chatId}
+              `;
             }
             return saved !== undefined;
           }).pipe(sql.withTransaction),
+        markRead: (chatId) =>
+          sql`UPDATE chats SET unread = 0 WHERE id = ${chatId}`.pipe(Effect.asVoid, runQuery),
         delete: (chatIds) =>
           Effect.andThen(
             sql`DELETE FROM chats WHERE ${sql.in("id", chatIds)}`,
             searchIndex.remove(chatIds),
           ).pipe(sql.withTransaction, Effect.andThen(writeAheadLog.truncate), runQuery),
-        stopUnfinishedReplies:
-          sql`UPDATE messages SET status = 'stopped' WHERE status = 'streaming'`.pipe(
-            Effect.asVoid,
-            runQuery,
-          ),
+        interruptUnfinishedReplies: Effect.andThen(
+          sql`
+            UPDATE chats SET unread = 1
+            WHERE id IN (SELECT chat_id FROM messages WHERE status = 'streaming')
+          `,
+          sql`UPDATE messages SET status = 'interrupted' WHERE status = 'streaming'`,
+        ).pipe(sql.withTransaction, Effect.asVoid, runQuery),
       });
     }),
   );
