@@ -1,13 +1,15 @@
 import { toasts } from "@jaquelene/ui/toast";
 import { Effect } from "effect";
 import { useEffect, useEffectEvent } from "react";
-import type { ImageFailureReason, ImageRequest, NamedAsset } from "#bridge/assets.ts";
+import type { ImageFailureReason, ImageJob, ImageRequest, NamedAsset } from "#bridge/assets.ts";
 import { assets } from "#renderer/assets/assets.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 import { createStore } from "#renderer/store.ts";
 
 export const imageJobs = createLiveValue((backend) => backend.WatchImageJobs());
+
+export const noImageJobs: readonly ImageJob[] = [];
 
 export const arrivingImages = createStore<ReadonlySet<string>>(new Set());
 

@@ -21,7 +21,7 @@ import { type Asset, getImageName, type ImageJob, type NamedAsset } from "#bridg
 import { assetUrl } from "#renderer/assets/assets.ts";
 import { BouncingDots } from "#renderer/assets/bouncing-dots.tsx";
 import { DotRevealImage } from "#renderer/assets/dot-reveal-image.tsx";
-import { arrivingImages, settleArrival } from "#renderer/assets/image-jobs.ts";
+import { arrivingImages, noImageJobs, settleArrival } from "#renderer/assets/image-jobs.ts";
 import { type Box, findNeighbor, justify } from "#renderer/assets/justify.ts";
 import { findItemId } from "#renderer/items/selectable-row.tsx";
 import type { SelectOptions } from "#renderer/items/selection.ts";
@@ -40,7 +40,6 @@ const tileSizes = {
 };
 const only: SelectOptions = { extend: false, toggle: false };
 const squareAspect = 1;
-const noJobs: readonly ImageJob[] = [];
 
 function aspectOf({ width, height }: Asset) {
   return width > 0 && height > 0 ? Math.min(3, Math.max(0.5, width / height)) : squareAspect;
@@ -90,7 +89,7 @@ interface Props {
 
 export function ImageGrid({
   images,
-  jobs = noJobs,
+  jobs = noImageJobs,
   reveal,
   selectedIds,
   onSelect,

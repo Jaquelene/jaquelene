@@ -17,7 +17,12 @@ import { type ImageRequest, type NamedAsset, searchImages } from "#bridge/assets
 import { addClipboardImages, assets, importImages } from "#renderer/assets/assets.ts";
 import { GenerateView } from "#renderer/assets/generate-view.tsx";
 import { ImageGrid, useRevealAdded } from "#renderer/assets/image-grid.tsx";
-import { generateImage, imageJobs, useImageMade } from "#renderer/assets/image-jobs.ts";
+import {
+  generateImage,
+  imageJobs,
+  noImageJobs,
+  useImageMade,
+} from "#renderer/assets/image-jobs.ts";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import { EmptyState } from "#renderer/empty-state.tsx";
 import { useStore } from "#renderer/store.ts";
@@ -84,13 +89,13 @@ function AddMenu({ onAdd, onGenerate }: AddMenuProps) {
 
 function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: ImagePickRequest) {
   const images = useStore(assets) ?? [];
-  const jobs = useStore(imageJobs) ?? [];
+  const jobs = useStore(imageJobs) ?? noImageJobs;
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState(initialId);
   const [isGenerating, setIsGenerating] = useState(false);
   const { reveal, revealAdded } = useRevealAdded(() => setQuery(""));
   const shown = searchImages(images, query);
-  const shownJobs = query ? [] : jobs;
+  const shownJobs = query ? noImageJobs : jobs;
   useImageMade((image) => revealAdded([image]));
 
   function pick(assetId: string) {
