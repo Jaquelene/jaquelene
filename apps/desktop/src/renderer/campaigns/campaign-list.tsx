@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 import { CampaignSpotlight } from "#renderer/campaigns/campaign-spotlight.tsx";
-import { campaignLink, campaigns, useScenarioOfCampaign } from "#renderer/campaigns/campaigns.ts";
+import { campaignLink, campaigns, useCampaignArtwork } from "#renderer/campaigns/campaigns.ts";
 import { deleteCampaignsPrompt } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
 import { useOpenCampaignId } from "#renderer/campaigns/use-open-campaign-id.ts";
 import { useChatAge } from "#renderer/chats/use-chat-age.ts";
@@ -17,7 +17,7 @@ interface Props {
 
 export function CampaignList({ focusWhenEmpty }: Props) {
   const list = useStore(campaigns) ?? [];
-  const scenarioOf = useScenarioOfCampaign();
+  const artworkOf = useCampaignArtwork();
   const chatAge = useChatAge();
   const openId = useOpenCampaignId();
 
@@ -38,18 +38,12 @@ export function CampaignList({ focusWhenEmpty }: Props) {
         id === openId
           ? {
               className: spotlightClassName,
-              content: (
-                <CampaignSpotlight name={name} owner={scenarioOf(id) ?? { id, title: name }} />
-              ),
+              content: <CampaignSpotlight name={name} owner={artworkOf({ id, title: name })} />,
             }
           : {
               content: (
                 <>
-                  <ScenarioArt
-                    owner={scenarioOf(id) ?? { id, title: name }}
-                    slot="iconId"
-                    size="small"
-                  />
+                  <ScenarioArt owner={artworkOf({ id, title: name })} slot="iconId" size="small" />
                   <span className="truncate">{name}</span>
                 </>
               ),

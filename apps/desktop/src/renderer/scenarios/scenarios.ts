@@ -1,5 +1,5 @@
 import { linkOptions } from "@tanstack/react-router";
-import type { Scenario, ScenarioPiece } from "#bridge/scenarios.ts";
+import { artworkSlots, type Scenario, type ScenarioPiece } from "#bridge/scenarios.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 
@@ -27,9 +27,7 @@ export function isBlankScenario(scenario: Scenario) {
   return (
     scenario.title.trim() === "" &&
     scenario.description.trim() === "" &&
-    scenario.coverId === null &&
-    scenario.bannerId === null &&
-    scenario.iconId === null &&
+    artworkSlots.every((slot) => scenario[slot] === null) &&
     scenarioPieces.every(({ key }) => scenario[key] === null)
   );
 }

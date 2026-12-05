@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { Chat } from "#bridge/chats.ts";
 
@@ -17,6 +17,7 @@ const ScenarioArtwork = Schema.Struct({
 });
 export type ScenarioArtwork = typeof ScenarioArtwork.Type;
 export type ArtworkSlot = keyof ScenarioArtwork;
+export const artworkSlots = Struct.keys(ScenarioArtwork.fields);
 
 export const Scenario = Schema.Struct({
   id: Schema.String,
