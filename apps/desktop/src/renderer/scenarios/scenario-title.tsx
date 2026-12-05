@@ -1,9 +1,11 @@
+import { Breadcrumbs } from "@jaquelene/ui/breadcrumbs";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { getScenarioTitle } from "#bridge/scenarios.ts";
 import { ItemTitle } from "#renderer/items/item-title.tsx";
+import { PieceOptions } from "#renderer/scenarios/piece-options.tsx";
 import { ScenarioArt } from "#renderer/scenarios/scenario-art.tsx";
 import { scenarioCommands } from "#renderer/scenarios/scenario-commands.ts";
-import { scenarioLink } from "#renderer/scenarios/scenarios.ts";
+import { scenarioLink, scenarioPieceLink } from "#renderer/scenarios/scenarios.ts";
 import { useOpenScenario } from "#renderer/scenarios/use-open-scenario.ts";
 import { useStore } from "#renderer/store.ts";
 
@@ -26,13 +28,17 @@ export function ScenarioPieceTitle() {
   const { piece } = pieceRoute.useRouteContext();
 
   return (
-    <span className="flex min-w-0 items-center gap-2">
-      <ScenarioArt owner={scenario} slot="iconId" size="small" />
-      <Link {...scenarioLink(scenario.id)} className="truncate text-muted hover:text-foreground">
-        {getScenarioTitle(scenario)}
-      </Link>
-      <span className="text-muted">/</span>
-      <span className="shrink-0">{piece.label}</span>
+    <span className="flex min-w-0 items-center gap-1">
+      <Breadcrumbs.Root>
+        <Breadcrumbs.Item render={<Link {...scenarioLink(scenario.id)} />}>
+          <ScenarioArt owner={scenario} slot="iconId" size="small" />
+          <span className="truncate">{getScenarioTitle(scenario)}</span>
+        </Breadcrumbs.Item>
+        <Breadcrumbs.Item render={<Link {...scenarioPieceLink(scenario.id, piece)} />}>
+          {piece.label}
+        </Breadcrumbs.Item>
+      </Breadcrumbs.Root>
+      <PieceOptions piece={piece} />
     </span>
   );
 }
