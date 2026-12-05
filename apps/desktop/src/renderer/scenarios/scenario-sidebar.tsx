@@ -21,7 +21,7 @@ export function ScenarioSidebar() {
 
   return (
     <Nav.Root aria-label="Scenario">
-      <Nav.Item render={<Link to="/" />}>
+      <Nav.Item render={<Link to="/scenarios" />}>
         <HugeiconsIcon icon={ArrowLeft01Icon} />
         All scenarios
       </Nav.Item>

@@ -5,7 +5,7 @@ import { ScenarioSidebar } from "#renderer/scenarios/scenario-sidebar.tsx";
 import { ScenarioTitle } from "#renderer/scenarios/scenario-title.tsx";
 import { openScenario, scenarios } from "#renderer/scenarios/scenarios.ts";
 
-export const Route = createFileRoute("/_main/scenarios/$scenarioId")({
+export const Route = createFileRoute("/scenarios/$scenarioId")({
   staticData: { title: <ScenarioTitle />, sidebar: <ScenarioSidebar /> },
   staleTime: Infinity,
   gcTime: 0,

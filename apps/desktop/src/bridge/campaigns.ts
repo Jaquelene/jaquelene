@@ -13,10 +13,6 @@ export const narratorReadsLinkedDocuments = defineSetting({
 
 export class CampaignRpcs extends RpcGroup.make(
   Rpc.make("WatchCampaignScenarios", { success: CampaignScenarios, stream: true }),
-  Rpc.make("GetCampaignExcerpt", {
-    payload: { chatId: Schema.String },
-    success: Schema.NullOr(Schema.String),
-  }),
   Rpc.make("WatchCampaignNarrator", {
     payload: { chatId: Schema.String },
     success: Schema.NullOr(Schema.String),

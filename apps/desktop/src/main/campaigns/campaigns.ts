@@ -19,25 +19,11 @@ const knowledgePieces = {
   protagonistId: "protagonist",
 } satisfies Partial<Record<ScenarioPieceKey, KnowledgeRole>>;
 
-const excerptLength = 160;
-
-function excerptOf(text: string) {
-  const paragraph = text
-    .split(/\n\s*\n/)
-    .map((part) => part.replace(/[*_#>`]/g, "").trim())
-    .findLast((part) => part !== "");
-  if (!paragraph) return null;
-  if (paragraph.length <= excerptLength) return paragraph;
-  const tail = paragraph.slice(-excerptLength);
-  return `…${tail.slice(tail.indexOf(" ") + 1)}`;
-}
-
 export class Campaigns extends Context.Service<
   Campaigns,
   {
     readonly play: (scenarioId: string) => Effect.Effect<Chat>;
     readonly scenarioIds: Stream.Stream<CampaignScenarios>;
-    readonly excerpt: (chatId: string) => Effect.Effect<string | null>;
   }
 >()("@jaquelene/desktop/Campaigns") {
   static readonly layer = Layer.effect(Campaigns)(
@@ -60,12 +46,6 @@ export class Campaigns extends Context.Service<
           Stream.mapEffect(() => campaignStore.scenarioIds),
           Stream.changes,
         ),
-        excerpt: Effect.fnUntraced(function* (chatId) {
-          const text = yield* chatStore.lastText(chatId);
-          if (text === null) return null;
-          const replaceLinks = createDocumentLinkReplacer(yield* documentStore.list);
-          return excerptOf(replaceLinks(text));
-        }),
         play: Effect.fnUntraced(function* (scenarioId) {
           const scenario = yield* scenarioStore.get(scenarioId);
           if (!scenario)

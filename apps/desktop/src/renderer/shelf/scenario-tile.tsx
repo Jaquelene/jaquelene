@@ -9,6 +9,12 @@ interface Props {
   scenario: Scenario;
 }
 
+interface TileProps extends Props {
+  onPlay?: (() => void) | undefined;
+}
+
+const tileClassName = "group grid content-start gap-2 text-left outline-none";
+
 export function ScenarioTileCaption({ scenario }: Props) {
   const description = scenario.description.trim();
 
@@ -20,7 +26,7 @@ export function ScenarioTileCaption({ scenario }: Props) {
   );
 }
 
-export function ScenarioTile({ scenario }: Props) {
+export function ScenarioTile({ scenario, onPlay }: TileProps) {
   const commands = useScenarioCommands();
 
   return (
@@ -28,10 +34,11 @@ export function ScenarioTile({ scenario }: Props) {
       item={{ id: scenario.id, name: getScenarioTitle(scenario) }}
       commands={commands}
       render={
-        <Link
-          {...scenarioLink(scenario.id)}
-          className="group grid content-start gap-2 outline-none"
-        />
+        onPlay ? (
+          <button type="button" className={tileClassName} onClick={onPlay} />
+        ) : (
+          <Link {...scenarioLink(scenario.id)} className={tileClassName} />
+        )
       }
     >
       <div className="relative aspect-video overflow-hidden rounded-xl outline-2 outline-offset-2 outline-transparent group-hover:outline-placeholder group-focus-visible:outline-muted group-data-popup-open:outline-placeholder">

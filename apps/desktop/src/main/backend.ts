@@ -114,7 +114,6 @@ const layerHandlers = BackendRpcs.toLayer(
       RenameAsset: ({ id, name }) => assets.rename(id, name),
       DeleteAssets: ({ assetIds }) => assets.delete(assetIds),
       WatchCampaignScenarios: () => campaigns.scenarioIds,
-      GetCampaignExcerpt: ({ chatId }) => campaigns.excerpt(chatId),
       WatchCampaignNarrator: ({ chatId }) => campaignStore.narratorChanges(chatId),
       SetCampaignNarrator: ({ chatId, narratorId }) =>
         campaignStore.setNarrator(chatId, narratorId),

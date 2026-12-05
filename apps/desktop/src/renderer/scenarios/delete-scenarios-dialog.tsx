@@ -14,7 +14,7 @@ export function DeleteScenariosDialog() {
 
   async function deleteAll(scenarioIds: string[]) {
     if (openId !== undefined && scenarioIds.includes(openId)) {
-      await router.navigate({ to: "/", replace: true });
+      await router.navigate({ to: "/scenarios", replace: true });
     }
     await deleteScenarios(scenarioIds);
     forgetItemPages(router, "scenarioId", scenarioIds);
