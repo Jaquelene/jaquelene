@@ -27,7 +27,7 @@ export function PlayButton() {
       disabled={isStarting || isBlank}
       onClick={() => void play(openScenario.get().id, saveAll)}
     >
-      <HugeiconsIcon icon={PlayIcon} />
+      <HugeiconsIcon icon={PlayIcon} className="[&_path]:fill-current" />
     </TooltipButton>
   );
 }
