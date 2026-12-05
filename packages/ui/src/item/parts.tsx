@@ -16,13 +16,10 @@ export function SectionTitle({ className, ...props }: ComponentProps<"h2">) {
   return <Title {...props} className={cn("flex items-center gap-2 px-4", className)} />;
 }
 
+const dividers = "*:not-first:border-t *:not-first:border-line";
+
 export function Group({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      {...props}
-      className={cn("surface-raised divide-y divide-line rounded-xl px-4", className)}
-    />
-  );
+  return <div {...props} className={cn("surface-raised rounded-xl px-4", dividers, className)} />;
 }
 
 interface RevealProps {
@@ -39,7 +36,7 @@ function Reveal({ open, className, children }: RevealProps & { className: string
 }
 
 export function RevealItems(props: RevealProps) {
-  return <Reveal {...props} className="divide-y divide-line border-t border-line" />;
+  return <Reveal {...props} className={cn("border-t border-line", dividers)} />;
 }
 
 export function RevealSection({ children, ...props }: RevealProps) {
