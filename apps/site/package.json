@@ -4,10 +4,13 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
+    "check": "tsrs -p tsconfig.astro.json --runExternalCode",
     "build": "astro build",
     "preview": "astro preview"
   },
   "devDependencies": {
-    "astro": "7.4.14"
+    "@astrojs/ts-content-mapper": "0.2.0",
+    "astro": "7.4.14",
+    "tsrs": "catalog:"
   }
 }
