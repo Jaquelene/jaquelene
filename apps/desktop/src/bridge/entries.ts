@@ -7,7 +7,7 @@ import { getImageName, ImageFile } from "#bridge/images.ts";
 export const FolderEntry = Schema.Struct({ kind: Schema.Literal("folder"), ...Folder.fields });
 export type FolderEntry = typeof FolderEntry.Type;
 
-export const DocumentEntry = Schema.Struct({
+const DocumentEntry = Schema.Struct({
   kind: Schema.Literal("document"),
   id: Schema.String,
   name: Schema.String,
@@ -15,7 +15,6 @@ export const DocumentEntry = Schema.Struct({
   createdAt: Schema.Number,
   excerpt: Schema.String,
 });
-export type DocumentEntry = typeof DocumentEntry.Type;
 
 export const ImageEntry = Schema.Struct({ kind: Schema.Literal("image"), ...ImageFile.fields });
 export type ImageEntry = typeof ImageEntry.Type;

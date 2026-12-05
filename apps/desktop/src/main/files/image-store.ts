@@ -11,7 +11,7 @@ import { runQuery } from "#main/storage/run-query.ts";
 
 const kind = "image";
 
-export interface ImagePlacement {
+interface ImagePlacement {
   readonly folderId: string | null;
   readonly provenance: NewProvenance | null;
 }

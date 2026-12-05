@@ -34,7 +34,7 @@ const tileSizes = {
 };
 const only: SelectOptions = { extend: false, toggle: false };
 
-export type TileLayout = "grid" | "list";
+type TileLayout = "grid" | "list";
 
 export function findTileButton(container: Element, itemId: string) {
   return container.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(itemId)}"] > button`);
