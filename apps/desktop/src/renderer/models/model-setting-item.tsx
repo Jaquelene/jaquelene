@@ -1,7 +1,4 @@
-import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
 import type { Setting } from "@jaquelene/settings";
-import { IconButton } from "@jaquelene/ui/icon-button";
 import type { ModelChoice, Provider } from "#bridge/providers.ts";
 import { findOption } from "#renderer/models/model-choice.ts";
 import { ModelPicker } from "#renderer/models/model-picker.tsx";
@@ -13,9 +10,10 @@ interface Props {
   setting: Setting<ModelChoice | null>;
   providers: readonly Provider[];
   description: string;
+  choosesEffort?: boolean;
 }
 
-export function ModelSettingItem({ setting, providers, description }: Props) {
+export function ModelSettingItem({ setting, providers, description, choosesEffort = true }: Props) {
   const optionOf = (choice: ModelChoice | null) =>
     choice ? findOption(providers, choice) : undefined;
 
@@ -26,22 +24,17 @@ export function ModelSettingItem({ setting, providers, description }: Props) {
       description={description}
       format={(choice) => optionOf(choice)?.model.name ?? chatsOwnModel}
     >
-      {({ value, set }) => {
-        const selected = optionOf(value);
-        return (
-          <>
-            <ModelPicker
-              modelSelection={{ providers, selected, choose: set }}
-              emptyLabel={chatsOwnModel}
-            />
-            {selected && (
-              <IconButton aria-label="Use the chat’s own model" onClick={() => set(null)}>
-                <HugeiconsIcon icon={Cancel01Icon} />
-              </IconButton>
-            )}
-          </>
-        );
-      }}
+      {({ value, set }) => (
+        <ModelPicker
+          modelSelection={{
+            providers,
+            selected: optionOf(value),
+            choose: (choice) => set(choosesEffort ? choice : { ...choice, effort: null }),
+          }}
+          emptyLabel={chatsOwnModel}
+          choosesEffort={choosesEffort}
+        />
+      )}
     </SettingItem>
   );
 }

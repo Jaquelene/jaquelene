@@ -5,13 +5,13 @@ import { useImageProviders } from "#renderer/assets/image-model.ts";
 import { ModelSettingItem } from "#renderer/models/model-setting-item.tsx";
 import { providers } from "#renderer/providers/providers.ts";
 
-export const Route = createFileRoute("/settings/images")({
-  staticData: { title: "Images" },
+export const Route = createFileRoute("/settings/image-generation")({
+  staticData: { title: "Image generation" },
   loader: providers.load,
-  component: ImageSettings,
+  component: ImageGenerationSettings,
 });
 
-function ImageSettings() {
+function ImageGenerationSettings() {
   const imageProviders = useImageProviders();
 
   return (
@@ -19,7 +19,8 @@ function ImageSettings() {
       <ModelSettingItem
         setting={imageModel}
         providers={imageProviders}
-        description="Makes images in every chat, even when the chat’s own model can’t"
+        description="Makes every image. Without one, each chat uses its own model, if it can"
+        choosesEffort={false}
       />
     </Item.Group>
   );

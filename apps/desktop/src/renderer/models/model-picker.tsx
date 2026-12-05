@@ -13,9 +13,15 @@ interface Props {
   modelSelection: ModelSelection;
   getFinalFocus?: () => HTMLElement | null;
   emptyLabel?: string;
+  choosesEffort?: boolean;
 }
 
-export function ModelPicker({ modelSelection, getFinalFocus, emptyLabel }: Props) {
+export function ModelPicker({
+  modelSelection,
+  getFinalFocus,
+  emptyLabel,
+  choosesEffort = true,
+}: Props) {
   const { providers, selected, choose } = modelSelection;
   const search = useRef<HTMLInputElement>(null);
 
@@ -26,7 +32,7 @@ export function ModelPicker({ modelSelection, getFinalFocus, emptyLabel }: Props
         className="interactive-quiet flex h-7 min-w-0 items-center gap-1.5 rounded-lg px-2.5"
       >
         {selected ? (
-          <SelectedModel option={selected} />
+          <SelectedModel option={selected} showsEffort={choosesEffort} />
         ) : (
           <NoModel providers={providers} emptyLabel={emptyLabel} />
         )}
@@ -46,18 +52,26 @@ export function ModelPicker({ modelSelection, getFinalFocus, emptyLabel }: Props
           onChoose={choose}
           searchRef={search}
         />
-        {selected && <ReasoningList selected={selected} onChoose={choose} />}
+        {selected && choosesEffort && <ReasoningList selected={selected} onChoose={choose} />}
       </Popover.Content>
     </Popover.Root>
   );
 }
 
-function SelectedModel({ option: { model, choice } }: { option: ModelOption }) {
+function SelectedModel({
+  option: { model, choice },
+  showsEffort,
+}: {
+  option: ModelOption;
+  showsEffort: boolean;
+}) {
   return (
     <>
       <BrandLogo brand={model.maker} />
       <span className="truncate">{model.name}</span>
-      {choice.effort && <span className="shrink-0 opacity-60">{effortLabels[choice.effort]}</span>}
+      {showsEffort && choice.effort && (
+        <span className="shrink-0 opacity-60">{effortLabels[choice.effort]}</span>
+      )}
     </>
   );
 }
