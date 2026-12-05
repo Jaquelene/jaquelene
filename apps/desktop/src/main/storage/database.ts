@@ -1,10 +1,14 @@
 import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-node";
 import { Effect, Layer, Schema, String } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
+import { NamedAsset } from "#bridge/assets.ts";
 import { Chat } from "#bridge/chats.ts";
 import { Document } from "#bridge/documents.ts";
+import { Scenario } from "#bridge/scenarios.ts";
+import { fileSearchEntry } from "#main/assets/assets.ts";
 import { chatSearchEntry } from "#main/chats/chat-store.ts";
 import { documentSearchEntry } from "#main/documents/document-store.ts";
+import { scenarioSearchEntry } from "#main/scenarios/scenario-store.ts";
 import { indexEntry } from "#main/search/search-index.ts";
 import { dataPath } from "#main/storage/data-file.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
@@ -355,6 +359,18 @@ const migrations = Migrator.fromRecord({
     );
     yield* Effect.forEach(
       [...documents.map(documentSearchEntry), ...chats.map(chatSearchEntry)],
+      (entry) => indexEntry(sql, entry),
+      { discard: true },
+    );
+  }),
+  "0006_search_files_and_scenarios": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const files = yield* sql`SELECT id, name FROM assets`.pipe(decodeRows(NamedAsset));
+    const scenarios = yield* sql`SELECT id, title, description FROM scenarios`.pipe(
+      decodeRows(Scenario.mapFields(({ id, title, description }) => ({ id, title, description }))),
+    );
+    yield* Effect.forEach(
+      [...files.map(fileSearchEntry), ...scenarios.map(scenarioSearchEntry)],
       (entry) => indexEntry(sql, entry),
       { discard: true },
     );
