@@ -21,6 +21,7 @@ export interface CodexClient {
   readonly isSignedIn: Effect.Effect<boolean, CodexError>;
   readonly listModels: Effect.Effect<ReadonlyArray<CodexModel>, CodexError>;
   readonly streamChat: (request: ChatRequest) => Stream.Stream<ChatEvent, CodexError>;
+  readonly forget: (session: string) => Effect.Effect<void>;
   readonly canGenerateImages: Effect.Effect<boolean, CodexError>;
   readonly generateImage: (request: ImageRequest) => Stream.Stream<ImageEvent, CodexError>;
 }
@@ -73,7 +74,7 @@ export const makeCodexClient = Effect.fnUntraced(function* (options: ServerOptio
     return models.filter(({ hidden }) => !hidden).map(toModel);
   });
 
-  const streamChat = makeStreamChat();
+  const chats = makeStreamChat(connection);
 
   const client: CodexClient = {
     isSignedIn: Effect.gen(function* () {
@@ -82,8 +83,8 @@ export const makeCodexClient = Effect.fnUntraced(function* (options: ServerOptio
       return account !== null;
     }),
     listModels,
-    streamChat: (request) =>
-      Stream.unwrap(Effect.map(connection, (opened) => streamChat(opened, request))),
+    streamChat: chats.streamChat,
+    forget: chats.forget,
     canGenerateImages: Effect.gen(function* () {
       const { request } = yield* connection;
       const { imageGeneration } = yield* request("modelProvider/capabilities/read", {});

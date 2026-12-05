@@ -1,19 +1,33 @@
-import type { TokenUsage } from "@jaquelene/harness";
+import type { ChatUsage, TokenUsage } from "@jaquelene/harness";
+import type { Notification } from "./protocol.ts";
 
-export const noUsage: TokenUsage = {
-  inputTokens: 0,
-  cachedInputTokens: 0,
-  cacheWriteTokens: 0,
-  outputTokens: 0,
-  reasoningTokens: 0,
-};
+type ThreadTokenUsage = Extract<Notification, { _tag: "thread/tokenUsage/updated" }>["tokenUsage"];
 
-export function subtract(totals: TokenUsage, before: TokenUsage): TokenUsage {
+function toTokenUsage(usage: ThreadTokenUsage["total"]): TokenUsage {
+  return {
+    inputTokens: usage.inputTokens,
+    cachedInputTokens: usage.cachedInputTokens,
+    cacheWriteTokens: usage.cacheWriteInputTokens,
+    outputTokens: usage.outputTokens,
+    reasoningTokens: usage.reasoningOutputTokens,
+  };
+}
+
+function subtract(totals: TokenUsage, before: TokenUsage): TokenUsage {
   return {
     inputTokens: totals.inputTokens - before.inputTokens,
     cachedInputTokens: totals.cachedInputTokens - before.cachedInputTokens,
     cacheWriteTokens: totals.cacheWriteTokens - before.cacheWriteTokens,
     outputTokens: totals.outputTokens - before.outputTokens,
     reasoningTokens: totals.reasoningTokens - before.reasoningTokens,
+  };
+}
+
+export function makeTurnUsage() {
+  let before: TokenUsage | undefined;
+  return ({ total, last }: ThreadTokenUsage): ChatUsage => {
+    const totals = toTokenUsage(total);
+    before ??= subtract(totals, toTokenUsage(last));
+    return { ...subtract(totals, before), cost: null };
   };
 }

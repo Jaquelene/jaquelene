@@ -23,10 +23,13 @@ const efforts: ReadonlySet<string> = new Set<EffortLevel>([
 export interface SessionSetup {
   readonly instructions: string;
   readonly toolServer: ToolServer | null;
+  readonly persists: boolean;
+  readonly resume?: string;
 }
 
 export interface Session {
   readonly setup: SessionSetup;
+  readonly id: () => string | null;
   readonly models: Effect.Effect<ReadonlyArray<ModelInfo>, ClaudeError>;
   readonly account: Effect.Effect<AccountInfo, ClaudeError>;
   readonly turn: (
@@ -106,24 +109,30 @@ export function openSession(
       systemPrompt: setup.instructions,
       settingSources: [],
       strictMcpConfig: true,
-      persistSession: false,
+      persistSession: setup.persists,
+      resume: setup.resume,
       includePartialMessages: true,
       thinking: { type: "adaptive", display: "summarized" },
       ...toolOptions(setup.toolServer),
     },
   });
 
+  let id = setup.resume ?? null;
   let model: string | undefined;
   let effort: EffortLevel | null | undefined;
 
   const next = Effect.flatMap(
     control(() => session.next()),
-    ({ value, done }) =>
-      done ? Effect.fail(new ClaudeError({ reason: "Stopped" })) : Effect.succeed(value),
+    ({ value, done }) => {
+      if (done) return Effect.fail(new ClaudeError({ reason: "Stopped" }));
+      id = value.session_id ?? id;
+      return Effect.succeed(value);
+    },
   );
 
   return {
     setup,
+    id: () => id,
     models: control(() => session.supportedModels()),
     account: control(() => session.accountInfo()),
     turn: (prompt, nextModel, nextEffort) =>

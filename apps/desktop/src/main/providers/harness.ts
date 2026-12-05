@@ -38,6 +38,7 @@ interface HarnessError<Reason extends string> {
 
 interface HarnessClient<Reason extends string> {
   readonly streamChat: (request: ChatRequest) => Stream.Stream<ChatEvent, HarnessError<Reason>>;
+  readonly forget: (session: string) => Effect.Effect<void>;
 }
 
 interface HarnessSetup {
@@ -162,6 +163,7 @@ export const makeHarnessProvider = <Client extends HarnessClient<Reason>, Reason
             ),
           ),
         ),
+      forget: (session) => Effect.flatMap(client, (connected) => connected.forget(session)),
       images: generator && {
         canGenerate: (model) => Effect.flatMap(generator, (images) => images.canGenerate(model)),
         generate: (request) =>

@@ -21,6 +21,7 @@ export interface ClaudeClient {
   readonly account: Effect.Effect<ClaudeAccount | null, ClaudeError>;
   readonly listModels: Effect.Effect<ReadonlyArray<ClaudeModel>, ClaudeError>;
   readonly streamChat: (request: ChatRequest) => Stream.Stream<ChatEvent, ClaudeError>;
+  readonly forget: (session: string) => Effect.Effect<void>;
 }
 
 export const makeClaudeClient = Effect.fnUntraced(function* (options: ClaudeOptions) {
@@ -30,7 +31,11 @@ export const makeClaudeClient = Effect.fnUntraced(function* (options: ClaudeOpti
 
   const listModels = Effect.gen(function* () {
     const executable = yield* findExecutable(options);
-    const probe = openSession(options, executable, { instructions: "", toolServer: null });
+    const probe = openSession(options, executable, {
+      instructions: "",
+      toolServer: null,
+      persists: false,
+    });
     const models = yield* probe.models.pipe(Effect.ensuring(probe.close));
     return models
       .filter(({ value }) => value !== defaultModel)
@@ -45,6 +50,7 @@ export const makeClaudeClient = Effect.fnUntraced(function* (options: ClaudeOpti
     account: readAccount(options).pipe(Effect.provideContext(spawner)),
     listModels,
     streamChat: chats.streamChat,
+    forget: chats.forget,
   };
   return client;
 });

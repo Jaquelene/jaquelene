@@ -1,13 +1,11 @@
-import type { ChatMessage, ChatRequest, Opening, TokenUsage, ToolServer } from "@jaquelene/harness";
+import type { ChatMessage, ChatRequest, Opening, ToolServer } from "@jaquelene/harness";
 import { Effect } from "effect";
 import type { Connection } from "./connection.ts";
-import { closeThread, startThread } from "./threads.ts";
-import { noUsage } from "./usage.ts";
+import { closeThread, resumeThread, startThread } from "./threads.ts";
 
 export interface Conversation {
   readonly connection: Connection;
   readonly threadId: string;
-  readonly totals: TokenUsage;
 }
 
 const toolTimeoutSeconds = 60 * 60;
@@ -37,19 +35,29 @@ export const closeConversation = ({ connection, threadId }: Conversation) =>
 
 export const startConversation = Effect.fnUntraced(function* (
   connection: Connection,
-  { model, toolServer }: ChatRequest,
+  { model, toolServer, conversation }: ChatRequest,
   { instructions, history }: Opening,
 ) {
-  const threadId = yield* startThread(connection, {
-    model,
-    instructions,
-    config: toConfig(toolServer),
-  });
+  const threadId = yield* startThread(
+    connection,
+    { model, instructions, config: toConfig(toolServer) },
+    conversation !== null,
+  );
   if (history.length > 0) {
     yield* connection
       .request("thread/inject_items", { threadId, items: history.map(toItem) })
       .pipe(Effect.onError(() => closeThread(connection, threadId)));
   }
-  const conversation: Conversation = { connection, threadId, totals: noUsage };
-  return conversation;
+  const started: Conversation = { connection, threadId };
+  return started;
 });
+
+export const resumeConversation = (
+  connection: Connection,
+  { model, instructions, toolServer }: ChatRequest,
+  threadId: string,
+) =>
+  Effect.map(
+    resumeThread(connection, threadId, { model, instructions, config: toConfig(toolServer) }),
+    (resumed): Conversation => ({ connection, threadId: resumed }),
+  );

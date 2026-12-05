@@ -29,6 +29,7 @@ import { buildConversation } from "#main/chats/build-conversation.ts";
 import { ChatBriefs } from "#main/chats/chat-briefs.ts";
 import { ChatStore, endsUnread } from "#main/chats/chat-store.ts";
 import { createMessage } from "#main/chats/create-message.ts";
+import { HarnessSessions } from "#main/chats/harness-sessions.ts";
 import { makeMentionSnapshots, type MentionSnapshots } from "#main/chats/message-knowledge.ts";
 import { makePendingReplies } from "#main/chats/pending-replies.ts";
 import { type CompactionRequest, Compactor, uncompacted } from "#main/compaction/compactor.ts";
@@ -210,6 +211,7 @@ export class Chats extends Context.Service<
       const store = yield* ChatStore;
       const briefs = yield* ChatBriefs;
       const compactor = yield* Compactor;
+      const sessions = yield* HarnessSessions;
       const snapshotMentions = yield* makeMentionSnapshots;
       yield* store.interruptUnfinishedReplies;
 
@@ -378,6 +380,15 @@ export class Chats extends Context.Service<
           return buildConversation(brief, compacted, recalled, promptImages);
         });
 
+        const conversation = buildConversation(brief, uncompacted(history), null, promptImages);
+        const kept = yield* sessions.keep({
+          chatId,
+          provider,
+          replyId: messageId,
+          instructions: conversation.instructions,
+          history,
+        });
+
         const replying = providers[provider]
           .reply({
             purpose: "reply",
@@ -385,11 +396,14 @@ export class Chats extends Context.Service<
             messageId,
             model,
             effort,
-            ...buildConversation(brief, uncompacted(history), null, promptImages),
+            ...conversation,
             toolServer: tools?.server,
-            session: { seed },
+            session: { seed, resume: kept.resume },
           })
           .pipe(
+            Stream.tap((event) =>
+              event._tag === "Saved" ? kept.save(event.session) : Effect.void,
+            ),
             Stream.filter(isShown),
             Stream.groupedWithin(maxEventsPerUpdate, updateInterval),
             Stream.runForEach((events) =>
@@ -397,19 +411,21 @@ export class Chats extends Context.Service<
             ),
           );
         const approvals = tools?.approvals;
-        yield* approvals
-          ? Effect.forkScoped(countWaits(chatId, approvals.waiting(chatId))).pipe(
-              Effect.andThen(replying),
-              Effect.scoped,
-              Effect.ensuring(approvals.cancel(chatId)),
-            )
-          : replying;
-        if (!replies.get(chatId)?.text.trim()) {
-          return yield* new ReplyError({
-            reason: "other",
-            message: "The model didn’t write a reply.",
-          });
-        }
+        yield* Effect.gen(function* () {
+          yield* approvals
+            ? Effect.forkScoped(countWaits(chatId, approvals.waiting(chatId))).pipe(
+                Effect.andThen(replying),
+                Effect.scoped,
+                Effect.ensuring(approvals.cancel(chatId)),
+              )
+            : replying;
+          if (!replies.get(chatId)?.text.trim()) {
+            return yield* new ReplyError({
+              reason: "other",
+              message: "The model didn’t write a reply.",
+            });
+          }
+        }).pipe(Effect.onError(() => kept.discard));
       });
 
       const startReply = (chat: Chat, reply: ChatMessage, choice: ModelChoice) =>
@@ -532,6 +548,7 @@ export class Chats extends Context.Service<
             concurrency: "unbounded",
             discard: true,
           });
+          yield* sessions.forgetChats(chatIds);
           yield* store.delete(chatIds);
           yield* refreshChats;
         }, runExclusively),

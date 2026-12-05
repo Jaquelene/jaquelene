@@ -253,6 +253,19 @@ const migrations = Migrator.fromRecord({
       )
     `;
   }),
+  "0013_harness_sessions": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE harness_sessions (
+        chat_id TEXT NOT NULL REFERENCES chats (id) ON DELETE CASCADE,
+        provider TEXT NOT NULL,
+        session TEXT NOT NULL,
+        through_id TEXT NOT NULL,
+        instructions_hash TEXT NOT NULL,
+        PRIMARY KEY (chat_id, provider)
+      )
+    `;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

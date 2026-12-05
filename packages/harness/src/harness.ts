@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 
 export interface ChatMessage {
   readonly role: "user" | "assistant";
@@ -18,7 +18,11 @@ export interface Seed {
 }
 
 export interface ChatRequest extends Seed {
-  readonly conversation: { readonly id: string; readonly seed: Effect.Effect<Seed> } | null;
+  readonly conversation: {
+    readonly id: string;
+    readonly resume: string | null;
+    readonly seed: Effect.Effect<Seed>;
+  } | null;
   readonly model: string;
   readonly effort: string | null;
   readonly toolServer: ToolServer | null;
@@ -52,79 +56,76 @@ export type ChatEvent =
       readonly result: unknown;
       readonly tookMs: number | null;
     } & ToolCall)
-  | { readonly _tag: "Usage"; readonly usage: ChatUsage };
+  | { readonly _tag: "Usage"; readonly usage: ChatUsage }
+  | { readonly _tag: "Saved"; readonly session: string };
 
 export interface Opening {
   readonly instructions: string;
   readonly history: ReadonlyArray<ChatMessage>;
 }
 
-interface Kept<Session> {
-  readonly session: Session;
-  readonly instructions: string;
-  readonly toolServerUrl: string | null;
-  readonly history: ReadonlyArray<ChatMessage>;
+interface Sessions<Session> {
+  readonly idOf: (session: Session) => string | null;
+  readonly close: (session: Session) => Effect.Effect<void>;
+  readonly remove: (id: string) => Effect.Effect<void>;
 }
 
-const maxConversations = 20;
-
-function isSameHistory(a: ReadonlyArray<ChatMessage>, b: ReadonlyArray<ChatMessage>) {
-  return (
-    a.length === b.length &&
-    a.every((message, index) => message.role === b[index]?.role && message.text === b[index].text)
-  );
+interface Openers<Session, E, R> {
+  readonly start: (opening: Opening) => Effect.Effect<Session, E, R>;
+  readonly resume: (id: string) => Effect.Effect<Session, E, R>;
+  readonly isAlive?: (session: Session) => boolean;
 }
 
-export function makeConversations<Session>(close: (session: Session) => Effect.Effect<void>) {
-  const kept = new Map<string, Kept<Session>>();
+const maxLiveSessions = 20;
+
+export function makeConversations<Session>({ idOf, close, remove }: Sessions<Session>) {
+  const live = new Map<string, Session>();
 
   const take = (id: string) => {
-    const conversation = kept.get(id);
-    kept.delete(id);
-    return conversation;
+    const session = live.get(id);
+    live.delete(id);
+    return session;
   };
 
   const open = <E, R>(
     request: ChatRequest,
-    start: (opening: Opening) => Effect.Effect<Session, E, R>,
-    isAlive: (session: Session) => boolean = () => true,
+    { start, resume, isAlive = () => true }: Openers<Session, E, R>,
   ) =>
     Effect.gen(function* () {
-      const { conversation, instructions, toolServer, messages } = request;
-      const known = conversation && take(conversation.id);
-      if (
-        known &&
-        isAlive(known.session) &&
-        known.instructions === instructions &&
-        known.toolServerUrl === (toolServer?.url ?? null) &&
-        isSameHistory(known.history, messages.slice(0, -1))
-      ) {
-        return known.session;
+      const { conversation } = request;
+      if (conversation?.resume) {
+        const kept = take(conversation.resume);
+        if (kept && isAlive(kept)) return kept;
+        if (kept) yield* close(kept);
+        const resumed = yield* Effect.option(resume(conversation.resume));
+        if (Option.isSome(resumed)) return resumed.value;
       }
-      if (known) yield* close(known.session);
       const seed = conversation ? yield* conversation.seed : request;
       return yield* start({ instructions: seed.instructions, history: seed.messages.slice(0, -1) });
     });
 
-  const release = (request: ChatRequest, session: Session, reply: string | null) =>
+  const release = (request: ChatRequest, session: Session, isComplete: boolean) =>
     Effect.suspend(() => {
-      if (reply === null || !request.conversation) return close(session);
-      kept.set(request.conversation.id, {
-        session,
-        instructions: request.instructions,
-        toolServerUrl: request.toolServer?.url ?? null,
-        history: [...request.messages, { role: "assistant", text: reply }],
-      });
-      const [oldest] = kept.keys();
-      const evicted = kept.size > maxConversations && oldest ? take(oldest) : undefined;
-      return evicted ? close(evicted.session) : Effect.void;
+      const id = idOf(session);
+      if (!request.conversation || !id) return close(session);
+      if (!isComplete) return Effect.andThen(close(session), remove(id));
+      live.set(id, session);
+      const [oldest] = live.keys();
+      const evicted = live.size > maxLiveSessions && oldest ? take(oldest) : undefined;
+      return evicted ? close(evicted) : Effect.void;
+    });
+
+  const forget = (id: string) =>
+    Effect.suspend(() => {
+      const kept = take(id);
+      return Effect.andThen(kept ? close(kept) : Effect.void, remove(id));
     });
 
   const closeAll = Effect.suspend(() => {
-    const all = [...kept.values()];
-    kept.clear();
-    return Effect.forEach(all, ({ session }) => close(session), { discard: true });
+    const all = [...live.values()];
+    live.clear();
+    return Effect.forEach(all, close, { discard: true });
   });
 
-  return { open, release, closeAll };
+  return { open, release, forget, closeAll };
 }

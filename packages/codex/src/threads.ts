@@ -7,6 +7,8 @@ export interface ThreadSetup {
   readonly config: Readonly<Record<string, unknown>>;
 }
 
+const lockedDown = { sandbox: "read-only", approvalPolicy: "never" } as const;
+
 export interface TurnSetup {
   readonly model: string;
   readonly text: string;
@@ -15,19 +17,45 @@ export interface TurnSetup {
   readonly summary?: "auto";
 }
 
-export function startThread(connection: Connection, { model, instructions, config }: ThreadSetup) {
+export function startThread(
+  connection: Connection,
+  { model, instructions, config }: ThreadSetup,
+  persists: boolean,
+) {
   return Effect.map(
     connection.request("thread/start", {
+      ...lockedDown,
       model,
       cwd: connection.cwd,
-      sandbox: "read-only",
-      approvalPolicy: "never",
       baseInstructions: instructions,
       config,
-      ephemeral: true,
+      ephemeral: !persists,
     }),
     ({ thread }) => thread.id,
   );
+}
+
+export function resumeThread(
+  connection: Connection,
+  threadId: string,
+  { model, instructions, config }: ThreadSetup,
+) {
+  return Effect.map(
+    connection.request("thread/resume", {
+      ...lockedDown,
+      threadId,
+      model,
+      cwd: connection.cwd,
+      baseInstructions: instructions,
+      config,
+      excludeTurns: true,
+    }),
+    ({ thread }) => thread.id,
+  );
+}
+
+export function deleteThread(connection: Connection, threadId: string) {
+  return Effect.ignore(connection.request("thread/delete", { threadId }));
 }
 
 export function closeThread(connection: Connection, threadId: string) {
