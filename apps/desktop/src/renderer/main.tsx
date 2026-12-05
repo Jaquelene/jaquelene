@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { logError } from "#renderer/backend/client.ts";
 import { router } from "#renderer/router.ts";
+import { loadSettings } from "#renderer/settings/setting-store.ts";
 import { StoreFailure } from "#renderer/store.ts";
 import "#renderer/styles.css";
 
@@ -12,13 +13,19 @@ if (!root) throw new Error("Missing #root element");
 window.addEventListener("error", ({ error, message }) => logError(error ?? message));
 window.addEventListener("unhandledrejection", ({ reason }) => logError(reason));
 
-createRoot(root, {
-  onCaughtError: (error) => {
-    if (!(error instanceof StoreFailure)) logError(error);
-  },
-  onUncaughtError: logError,
-}).render(
-  <StrictMode>
-    <RouterProvider router={router} />
-  </StrictMode>,
-);
+function render(container: HTMLElement) {
+  createRoot(container, {
+    onCaughtError: (error) => {
+      if (!(error instanceof StoreFailure)) logError(error);
+    },
+    onUncaughtError: logError,
+  }).render(
+    <StrictMode>
+      <RouterProvider router={router} />
+    </StrictMode>,
+  );
+}
+
+void loadSettings()
+  .catch(logError)
+  .finally(() => render(root));

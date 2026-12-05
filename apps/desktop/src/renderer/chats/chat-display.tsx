@@ -1,11 +1,5 @@
-import { Schema } from "effect";
 import { type ComponentProps, createContext, use } from "react";
-
-export const ChatFont = Schema.Literals(["serif", "sans", "mono"]);
-export type ChatFont = typeof ChatFont.Type;
-
-export const ChatTextSize = Schema.Literals(["smaller", "small", "default", "large", "larger"]);
-export type ChatTextSize = typeof ChatTextSize.Type;
+import type { ChatFont, ChatTextSize } from "#bridge/display.ts";
 
 export const chatFontLabels: Record<ChatFont, string> = {
   serif: "Serif",
@@ -26,11 +20,6 @@ export interface ChatDisplay {
   textSize: ChatTextSize;
   showThinking: boolean;
 }
-
-export const defaultChatText = {
-  font: "serif",
-  textSize: "default",
-} satisfies Pick<ChatDisplay, "font" | "textSize">;
 
 const ChatDisplayContext = createContext<ChatDisplay | null>(null);
 

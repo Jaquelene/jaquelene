@@ -18,14 +18,14 @@ export const makeCampaignBriefs = Effect.gen(function* () {
   const recaller = yield* Recaller;
   const tools: ChatTools = { server: yield* NarratorToolServer };
 
-  const canFollowLinks = Effect.fnUntraced(function* (choice: ModelChoice) {
-    const isOn = yield* appSettings.get(narratorReadsLinkedDocuments);
+  const canFollowLinks = Effect.fnUntraced(function* (chatId: string, choice: ModelChoice) {
+    const isOn = yield* appSettings.get(narratorReadsLinkedDocuments, chatId);
     const model = yield* findModel(chatProviders, choice);
     return isOn && model?.capabilities.includes("tools") === true;
   });
 
   return Effect.fnUntraced(function* (chatId: string, choice: ModelChoice) {
-    const followsLinks = yield* canFollowLinks(choice);
+    const followsLinks = yield* canFollowLinks(chatId, choice);
     const replaceLinks = createDocumentLinkReplacer(yield* documentStore.list, {
       keepsLinks: followsLinks,
     });

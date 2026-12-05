@@ -1,10 +1,10 @@
-import { Schema } from "effect";
 import { useMemo } from "react";
-import { type ChatDisplay, defaultChatText } from "#renderer/chats/chat-display.tsx";
-import { createPreference } from "#renderer/preferences/preference.ts";
+import { defaultChatText, displaySettings } from "#bridge/display.ts";
+import type { ChatDisplay } from "#renderer/chats/chat-display.tsx";
+import { settingStore } from "#renderer/settings/setting-store.ts";
 import { useStore } from "#renderer/store.ts";
 
-export const campaignShowThinking = createPreference("campaign.showThinking", Schema.Boolean, true);
+export const campaignShowThinking = settingStore(displaySettings.showThinking.campaign);
 
 export function useCampaignDisplay(): ChatDisplay {
   const showThinking = useStore(campaignShowThinking);

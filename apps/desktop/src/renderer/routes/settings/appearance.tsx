@@ -1,6 +1,7 @@
 import { Item } from "@jaquelene/ui/item";
 import { createFileRoute } from "@tanstack/react-router";
-import { InterfaceSize, interfaceSize } from "#renderer/preferences/interface-size.ts";
+import { InterfaceSize } from "#bridge/display.ts";
+import { interfaceSize } from "#renderer/preferences/interface-size.ts";
 import { pointerCursors } from "#renderer/preferences/pointer-cursors.ts";
 import { PreferenceSelectItem } from "#renderer/preferences/preference-select-item.tsx";
 import { PreferenceSwitchItem } from "#renderer/preferences/preference-switch-item.tsx";

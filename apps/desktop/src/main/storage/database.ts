@@ -242,7 +242,18 @@ const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`;
   }),
-  "0012_harness_sessions": Effect.gen(function* () {
+  "0012_campaign_settings": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE campaign_settings (
+        chat_id TEXT NOT NULL REFERENCES campaigns (chat_id) ON DELETE CASCADE,
+        key TEXT NOT NULL,
+        value TEXT NOT NULL,
+        PRIMARY KEY (chat_id, key)
+      )
+    `;
+  }),
+  "0013_harness_sessions": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`
       CREATE TABLE harness_sessions (
