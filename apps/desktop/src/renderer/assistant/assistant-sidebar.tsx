@@ -24,7 +24,7 @@ export function AssistantSidebar() {
   const chatAge = useChatAge();
   const openId = useOpenAssistantChatId();
   const chatStatus = useChatStatus(openId);
-  const [isHovered, setIsHovered] = useState(false);
+  const [isHeld, setIsHeld] = useState(false);
   const groups = useChatGroups(
     list.map((chat) => ({
       id: chat.id,
@@ -34,7 +34,7 @@ export function AssistantSidebar() {
       ...chatStatus(chat),
     })),
     openId,
-    isHovered,
+    isHeld,
   );
 
   return (
@@ -43,34 +43,29 @@ export function AssistantSidebar() {
         <HugeiconsIcon icon={PencilEdit02Icon} />
         {newChatTitle}
       </Nav.Item>
-      <div
-        className="contents"
-        onPointerEnter={() => setIsHovered(true)}
-        onPointerLeave={() => setIsHovered(false)}
-      >
-        <SelectableList
-          label="Chats"
-          items={groups.chats}
-          renderHeading={(chat, previous) => {
-            const heading = groups.headingOf(chat, previous);
-            return heading && <ChatGroupHeading {...heading} isFirst={!previous} />;
-          }}
-          renderItem={({ name, status, isEmphasized }) => ({
-            content: (
-              <>
-                <ChatStatusMark status={status} />
-                <span className={`truncate ${isEmphasized ? "font-semibold text-foreground" : ""}`}>
-                  {name}
-                </span>
-              </>
-            ),
-          })}
-          openId={openId}
-          getLink={assistantChatLink}
-          focusWhenEmpty={newChat}
-          deletePrompt={deleteAssistantChatsPrompt}
-        />
-      </div>
+      <SelectableList
+        label="Chats"
+        items={groups.chats}
+        renderHeading={(chat, previous) => {
+          const heading = groups.headingOf(chat, previous);
+          return heading && <ChatGroupHeading {...heading} isFirst={!previous} />;
+        }}
+        renderItem={({ name, status, isEmphasized }) => ({
+          content: (
+            <>
+              <ChatStatusMark status={status} />
+              <span className={`truncate ${isEmphasized ? "font-semibold text-foreground" : ""}`}>
+                {name}
+              </span>
+            </>
+          ),
+        })}
+        openId={openId}
+        getLink={assistantChatLink}
+        focusWhenEmpty={newChat}
+        deletePrompt={deleteAssistantChatsPrompt}
+        onHoldChange={setIsHeld}
+      />
     </Nav.Root>
   );
 }

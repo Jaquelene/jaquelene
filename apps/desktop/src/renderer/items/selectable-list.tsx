@@ -3,13 +3,21 @@ import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
 import { Nav } from "@jaquelene/ui/nav";
 import { type LinkProps, useNavigate } from "@tanstack/react-router";
-import { Fragment, type KeyboardEvent, type ReactNode, type RefObject, useState } from "react";
+import {
+  Fragment,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useState,
+} from "react";
 import { DeleteMenuItem, deleteShortcut } from "#renderer/items/delete-menu-item.tsx";
 import type { DeletePrompt } from "#renderer/items/delete-prompt.ts";
 import type { ItemView, ListItem } from "#renderer/items/list-item.ts";
 import { findItemId, findItemLink, SelectableRow } from "#renderer/items/selectable-row.tsx";
 import { useListFocus } from "#renderer/items/use-list-focus.ts";
 import { useSelection } from "#renderer/items/use-selection.ts";
+import { useStoreSelection } from "#renderer/store.ts";
 
 interface MenuTarget<Item extends ListItem> {
   id: string;
@@ -27,6 +35,7 @@ interface Props<Item extends ListItem> {
   renderItem?: (item: Item) => ItemView;
   renderHeading?: (item: Item, previous: Item | undefined) => ReactNode;
   renderMenuItems?: (items: readonly Item[]) => ReactNode;
+  onHoldChange?: (isHeld: boolean) => void;
 }
 
 export function SelectableList<Item extends ListItem>({
@@ -40,6 +49,7 @@ export function SelectableList<Item extends ListItem>({
   renderItem,
   renderHeading,
   renderMenuItems,
+  onHoldChange,
 }: Props<Item>) {
   const navigate = useNavigate();
   const selection = useSelection(items, openId);
@@ -47,6 +57,11 @@ export function SelectableList<Item extends ListItem>({
   const [menu] = useState(() => Menu.createHandle());
   const [menuTarget, setMenuTarget] = useState<MenuTarget<Item>>();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const hasSelection = useStoreSelection(selection, ({ ids }) => ids.size > 0);
+  const isHeld = isHovered || hasSelection;
+
+  useEffect(() => onHoldChange?.(isHeld), [onHoldChange, isHeld]);
 
   function getSelectedItems() {
     const { ids } = selection.get();
@@ -118,6 +133,8 @@ export function SelectableList<Item extends ListItem>({
             ref={listRef}
             render={<Nav.Group aria-label={label} />}
             onKeyDown={handleKeyDown}
+            onPointerEnter={() => setIsHovered(true)}
+            onPointerLeave={() => setIsHovered(false)}
             onContextMenu={(event) => {
               const target = getMenuTarget(event.target);
               if (target) setMenuTarget(target);
