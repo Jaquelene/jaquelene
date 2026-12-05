@@ -19,7 +19,6 @@ import {
   minSidebarWidth,
   sidebarWidthProperty,
 } from "#ui/shell/sidebar-width.ts";
-import { usePeek } from "#ui/shell/use-peek.ts";
 
 export { defaultSidebarWidth } from "#ui/shell/sidebar-width.ts";
 
@@ -56,9 +55,9 @@ export function Root({ sidebar, className, ...props }: RootProps) {
         {...props}
         ref={rootRef}
         style={style}
-        data-floating={sidebar.floating ? "" : undefined}
+        data-collapsed={sidebar.collapsed ? "" : undefined}
         className={cn(
-          "group/shell relative flex h-dvh overflow-hidden bg-canvas data-resizing:cursor-col-resize",
+          "group/shell flex h-dvh overflow-hidden bg-canvas data-resizing:cursor-col-resize",
           className,
         )}
       />
@@ -70,45 +69,33 @@ export function Sidebar({
   className,
   children,
   ...props
-}: Omit<ComponentProps<"aside">, "id" | "inert" | "ref" | "tabIndex">) {
-  const { floating, open, onOpenChange, sidebarId, width, onWidthChange, rootRef } = useShell();
-  const sidebarRef = useRef<HTMLElement>(null);
-  const peek = usePeek({ floating, open, onOpenChange, sidebarId, rootRef, sidebarRef });
+}: Omit<ComponentProps<"aside">, "id" | "inert">) {
+  const { collapsed, sidebarId, width, onWidthChange, rootRef } = useShell();
 
   return (
-    <>
-      {floating && (
-        <div aria-hidden {...peek.edgeProps} className="absolute inset-y-0 left-0 z-20 w-2" />
+    <aside
+      {...props}
+      id={sidebarId}
+      inert={collapsed}
+      className={cn(
+        layoutTransition,
+        "relative flex w-(--shell-sidebar-width) shrink-0 flex-col group-data-collapsed/shell:-ml-(--shell-sidebar-width) group-data-resizing/shell:transition-none",
+        className,
       )}
-      <aside
-        {...props}
-        {...peek.sidebarProps}
-        ref={sidebarRef}
-        id={sidebarId}
-        tabIndex={-1}
-        inert={floating && !open}
-        data-open={floating && open ? "" : undefined}
-        className={cn(
-          "relative flex w-(--shell-sidebar-width) shrink-0 flex-col outline-none transition-[margin,translate,box-shadow] duration-200 ease-out group-data-resizing/shell:transition-none",
-          "group-data-floating/shell:z-30 group-data-floating/shell:my-2 group-data-floating/shell:-ml-(--shell-sidebar-width) group-data-floating/shell:rounded-xl group-data-floating/shell:bg-canvas",
-          "data-open:translate-x-[calc(100%+var(--spacing)*2)] data-open:shadow-overlay",
-          className,
-        )}
-      >
-        {children}
-        <ResizeHandle
-          label="Resize sidebar"
-          edge="right"
-          target={rootRef}
-          property={sidebarWidthProperty}
-          value={width}
-          min={minSidebarWidth}
-          max={maxSidebarWidth}
-          defaultValue={defaultSidebarWidth}
-          onChange={onWidthChange}
-        />
-      </aside>
-    </>
+    >
+      {children}
+      <ResizeHandle
+        label="Resize sidebar"
+        edge="right"
+        target={rootRef}
+        property={sidebarWidthProperty}
+        value={width}
+        min={minSidebarWidth}
+        max={maxSidebarWidth}
+        defaultValue={defaultSidebarWidth}
+        onChange={onWidthChange}
+      />
+    </aside>
   );
 }
 
@@ -151,16 +138,16 @@ export function SidebarFooter({ className, ...props }: ComponentProps<"div">) {
 type SidebarToggleProps = Omit<IconButtonProps, "aria-controls" | "aria-expanded">;
 
 export function SidebarToggle({ onClick, ...props }: SidebarToggleProps) {
-  const { open, onOpenChange, sidebarId } = useShell();
+  const { collapsed, onCollapsedChange, sidebarId } = useShell();
 
   return (
     <IconButton
       {...props}
       aria-controls={sidebarId}
-      aria-expanded={open}
+      aria-expanded={!collapsed}
       onClick={(event) => {
         onClick?.(event);
-        onOpenChange(!open);
+        onCollapsedChange(!collapsed);
       }}
     />
   );
@@ -176,7 +163,7 @@ export function Panel({ className, ...props }: ComponentProps<"main">) {
       {...props}
       className={cn(
         layoutTransition,
-        "surface-panel my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl group-data-floating/shell:ml-2",
+        "surface-panel my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl group-data-collapsed/shell:ml-2",
         className,
       )}
     />
@@ -191,7 +178,7 @@ export function PanelHeader({ className, children, ...props }: ComponentProps<"h
       {...props}
       className={cn(
         layoutTransition,
-        "window-drag flex h-11 shrink-0 items-center gap-2 border-b border-line px-2 group-data-floating/shell:pl-[max(0.5rem,calc(env(titlebar-area-x,0px)-0.5rem))]",
+        "window-drag flex h-11 shrink-0 items-center gap-2 border-b border-line px-2 group-data-collapsed/shell:pl-[max(0.5rem,calc(env(titlebar-area-x,0px)-0.5rem))]",
         className,
       )}
     >

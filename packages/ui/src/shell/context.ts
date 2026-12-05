@@ -1,9 +1,8 @@
 import { createContext, type RefObject, use } from "react";
 
 export interface SidebarState {
-  floating: boolean;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  collapsed: boolean;
+  onCollapsedChange: (collapsed: boolean) => void;
   width: number;
   onWidthChange: (width: number) => void;
 }
