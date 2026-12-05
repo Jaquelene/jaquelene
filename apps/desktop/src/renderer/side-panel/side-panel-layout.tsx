@@ -152,7 +152,7 @@ export function SidePanelLayout({
             id={detailsId}
             aria-label={label}
             inert={!isDetailsOpen}
-            className={`pointer-events-none absolute top-3 right-[calc(var(--assistant-inset)+var(--spacing)*3)] z-10 grid w-side-panel gap-2 transition-[right,translate] ${motion} [&_button]:pointer-events-auto ${isDetailsOpen ? "" : "translate-x-side-panel-inset"}`}
+            className={`pointer-events-none absolute top-3 right-[calc(var(--assistant-inset)+var(--spacing)*3)] z-10 grid w-side-panel gap-2 transition-[right,translate] ${motion} [&_:is(a,button)]:pointer-events-auto ${isDetailsOpen ? "" : "translate-x-side-panel-inset"}`}
           >
             {details}
           </aside>

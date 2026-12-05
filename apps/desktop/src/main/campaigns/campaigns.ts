@@ -16,7 +16,7 @@ import { runQuery } from "#main/storage/run-query.ts";
 
 const knowledgePieces = {
   worldId: "world",
-  characterId: "character",
+  protagonistId: "protagonist",
 } satisfies Partial<Record<ScenarioPieceKey, KnowledgeRole>>;
 
 const excerptLength = 160;

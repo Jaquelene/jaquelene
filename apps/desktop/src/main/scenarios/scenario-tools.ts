@@ -19,7 +19,7 @@ const notFound = "No scenario has this id.";
 
 const pieceLabels = {
   worldId: "World",
-  characterId: "Character",
+  protagonistId: "Protagonist",
   narratorId: "Narrator",
   openingId: "Opening",
 } satisfies Record<ScenarioPieceKey, string>;
@@ -39,14 +39,14 @@ const ListScenarios = Tool.make("ListScenarios", {
 
 const ReadScenario = Tool.make("ReadScenario", {
   description:
-    "Read a scenario: its title, description, the documents every campaign played from it starts with (world, the character the user plays, narrator and opening, each null when unset) and the campaigns played from it. ReadDocument reads a piece's text.",
+    "Read a scenario: its title, description, the documents every campaign played from it starts with (world, the protagonist the user plays, narrator and opening, each null when unset) and the campaigns played from it. ReadDocument reads a piece's text.",
   parameters: Schema.Struct(toolInputs.ReadScenario),
   success: Schema.Struct({
     id: Schema.String,
     title: Schema.String,
     description: Schema.String,
     world: PieceDocument,
-    character: PieceDocument,
+    protagonist: PieceDocument,
     narrator: PieceDocument,
     opening: PieceDocument,
     campaigns: Schema.Array(Schema.Struct({ id: Schema.String, title: Schema.String })),
@@ -56,7 +56,7 @@ const ReadScenario = Tool.make("ReadScenario", {
 }).annotate(Tool.Readonly, true);
 
 const CreateScenario = Tool.make("CreateScenario", {
-  description: `Propose a new scenario: a reusable setup the user plays as campaigns. Its pieces are document ids: worldId, characterId for the character the user plays, narratorId for how the story is told and openingId for the first message; leave one out for none. ${changeOutcomeHelp} id is the new scenario's id when it was applied.`,
+  description: `Propose a new scenario: a reusable setup the user plays as campaigns. Its pieces are document ids: worldId, protagonistId for the protagonist the user plays, narratorId for how the story is told and openingId for the first message; leave one out for none. ${changeOutcomeHelp} id is the new scenario's id when it was applied.`,
   parameters: Schema.Struct(toolInputs.CreateScenario),
   success: Schema.Struct({ outcome: ChangeOutcome, id: Schema.NullOr(Schema.String) }),
   failure: Schema.String,
@@ -98,7 +98,7 @@ export const makeScenarioToolHandlers = Effect.gen(function* () {
   const findPieces = (scenario: Scenario) =>
     Effect.all({
       worldId: findPiece(scenario.worldId),
-      characterId: findPiece(scenario.characterId),
+      protagonistId: findPiece(scenario.protagonistId),
       narratorId: findPiece(scenario.narratorId),
       openingId: findPiece(scenario.openingId),
     });
@@ -141,7 +141,7 @@ export const makeScenarioToolHandlers = Effect.gen(function* () {
           title: getScenarioTitle(scenario),
           description: scenario.description,
           world: found.worldId,
-          character: found.characterId,
+          protagonist: found.protagonistId,
           narrator: found.narratorId,
           opening: found.openingId,
           campaigns: yield* campaignStore.playedFrom(id),
@@ -158,7 +158,7 @@ export const makeScenarioToolHandlers = Effect.gen(function* () {
           bannerId: null,
           iconId: null,
           worldId: input.worldId ?? null,
-          characterId: input.characterId ?? null,
+          protagonistId: input.protagonistId ?? null,
           narratorId: input.narratorId ?? null,
           openingId: input.openingId ?? null,
         };
