@@ -33,48 +33,48 @@ const collapsedSections = createPreference(
 
 function SectionCard({ section: { id: sectionId, title, pages } }: { section: PanelSection }) {
   const [collapsed, setCollapsed] = usePreference(collapsedSections);
-  const [isOpen, setOpen] = useState(false);
+  const [isShowingPage, setShowingPage] = useState(false);
   const [shownId, setShownId] = useState<string>();
   const opener = useRef<HTMLButtonElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
   const shown = pages.find(({ id }) => id === shownId);
 
-  const open = (id: string, button: HTMLButtonElement) => {
+  const showPage = (id: string, button: HTMLButtonElement) => {
     opener.current = button;
     flushSync(() => {
       setShownId(id);
-      setOpen(true);
+      setShowingPage(true);
     });
     backButton.current?.focus();
   };
 
-  const close = () => {
-    flushSync(() => setOpen(false));
+  const showList = () => {
+    flushSync(() => setShowingPage(false));
     opener.current?.focus();
   };
 
   return (
     <SmoothHeight
-      trigger={isOpen}
+      trigger={isShowingPage}
       className="overflow-x-clip"
       onKeyDown={(event) => {
-        if (event.key !== "Escape" || !isOpen) return;
+        if (event.key !== "Escape" || !isShowingPage) return;
         event.stopPropagation();
-        close();
+        showList();
       }}
     >
       <div
-        className={`grid w-[200%] grid-cols-2 items-start transition-transform duration-200 ease-out motion-reduce:transition-none ${isOpen ? "-translate-x-1/2" : ""}`}
+        className={`grid w-[200%] grid-cols-2 items-start transition-transform duration-200 ease-out motion-reduce:transition-none ${isShowingPage ? "-translate-x-1/2" : ""}`}
       >
         <Collapsible.Root
-          inert={isOpen}
+          inert={isShowingPage}
           open={!collapsed.includes(sectionId)}
           onOpenChange={(isExpanded) =>
             setCollapsed(
               isExpanded ? collapsed.filter((id) => id !== sectionId) : [...collapsed, sectionId],
             )
           }
-          className={`${card} ${isOpen ? "h-0" : ""}`}
+          className={`${card} ${isShowingPage ? "h-0" : ""}`}
         >
           <h2>
             <Collapsible.Summary className="font-medium">
@@ -91,7 +91,7 @@ function SectionCard({ section: { id: sectionId, title, pages } }: { section: Pa
                   <Button
                     variant="ghost"
                     className="w-full justify-between"
-                    onClick={(event) => open(id, event.currentTarget)}
+                    onClick={(event) => showPage(id, event.currentTarget)}
                   >
                     <span className="truncate">{label}</span>
                     <span className="flex shrink-0 items-center gap-1.5 text-muted tabular-nums">
@@ -104,11 +104,11 @@ function SectionCard({ section: { id: sectionId, title, pages } }: { section: Pa
             </ul>
           </Collapsible.Panel>
         </Collapsible.Root>
-        <section inert={!isOpen} className={`${card} ${isOpen ? "" : "h-0"}`}>
+        <section inert={!isShowingPage} className={`${card} ${isShowingPage ? "" : "h-0"}`}>
           {shown && (
             <>
               <h2>
-                <Button ref={backButton} variant="ghost" className="px-1.5" onClick={close}>
+                <Button ref={backButton} variant="ghost" className="px-1.5" onClick={showList}>
                   <HugeiconsIcon icon={ArrowLeft01Icon} className="text-muted" />
                   {shown.title}
                 </Button>
