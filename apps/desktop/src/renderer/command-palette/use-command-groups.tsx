@@ -14,6 +14,7 @@ import { useCollapsed } from "#renderer/command-palette/use-collapsed.tsx";
 import { useSearchResults } from "#renderer/command-palette/use-search-results.ts";
 import { documents } from "#renderer/documents/documents.ts";
 import { useOpenNewDocument } from "#renderer/documents/use-open-new-document.ts";
+import { SettingsPageIcon } from "#renderer/settings/settings-page-icon.tsx";
 import { settingsSections } from "#renderer/settings/settings-sections.ts";
 import { useSortedByVisit } from "#renderer/visits.ts";
 
@@ -83,11 +84,11 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
 
   const folders = new Map(documentList.map(({ id, folder }) => [id, folder]));
   const settings = settingsSections.flatMap((section) =>
-    section.pages.map(({ to, label, icon }) => ({
-      id: to,
-      label: `${section.label} › ${label}`,
-      icon: <HugeiconsIcon icon={icon} />,
-      run: () => void navigate({ to }),
+    section.pages.map((page) => ({
+      id: page.to,
+      label: `${section.label} › ${page.label}`,
+      icon: <SettingsPageIcon page={page} />,
+      run: () => void navigate({ to: page.to }),
     })),
   );
   return withItems([

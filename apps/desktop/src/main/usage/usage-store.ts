@@ -9,7 +9,7 @@ import {
   UsageKind,
   type UsageOutcome,
   UsagePeriod,
-  UsageSource,
+  type UsageScope,
   type UsageSummary,
 } from "#bridge/usage.ts";
 import { logFailure } from "#main/log.ts";
@@ -52,8 +52,7 @@ export interface UsageRecord extends Pick<ModelChoice, "provider" | "model"> {
 
 const ModelTotals = ModelUsage.mapFields(Struct.omit(["failures"]));
 
-interface SourceSince {
-  readonly source: UsageSource;
+interface ScopeSince extends UsageScope {
   readonly start: number;
 }
 
@@ -84,18 +83,18 @@ export class UsageStore extends Context.Service<
       const saveCount = yield* SubscriptionRef.make(0);
       yield* runQuery(sql`UPDATE usage SET outcome = 'stopped' WHERE outcome IS NULL`);
 
-      const settledFrom = (source: UsageSource) =>
+      const settledFrom = ({ provider, source }: UsageScope) =>
         source === "all"
-          ? sql`outcome IS NOT NULL`
-          : sql`outcome IS NOT NULL AND chat_id IN (SELECT id FROM chats WHERE kind = ${source})`;
+          ? sql`outcome IS NOT NULL AND provider = ${provider}`
+          : sql`outcome IS NOT NULL AND provider = ${provider} AND chat_id IN (SELECT id FROM chats WHERE kind = ${source})`;
 
       const costOf = (kind: UsageKind) =>
         sql`IIF(COUNT(id) FILTER (WHERE kind = ${kind}) = 0, 0, SUM(cost) FILTER (WHERE kind = ${kind}))`;
 
       const decodeFirstUses = decodeRows(Schema.Struct({ createdAt: Schema.Number }));
-      const findFirstUse = (source: UsageSource) =>
+      const findFirstUse = (scope: UsageScope) =>
         sql`
-          SELECT created_at FROM usage WHERE ${settledFrom(source)} ORDER BY created_at LIMIT 1
+          SELECT created_at FROM usage WHERE ${settledFrom(scope)} ORDER BY created_at LIMIT 1
         `.pipe(decodeFirstUses);
 
       const costsByKind = sql.csv(UsageKind.literals.map((kind) => sql`${kind}, ${costOf(kind)}`));
@@ -106,13 +105,7 @@ export class UsageStore extends Context.Service<
           costs: Schema.fromJsonString(UsagePeriod.fields.costs),
         }),
       );
-      const findPeriods = ({
-        source,
-        starts,
-      }: {
-        source: UsageSource;
-        starts: ReadonlyArray<number>;
-      }) =>
+      const findPeriods = ({ starts, ...scope }: UsageScope & { starts: ReadonlyArray<number> }) =>
         sql`
           WITH periods AS (
             SELECT value AS start, LEAD(value, 1, ${Number.MAX_SAFE_INTEGER}) OVER (ORDER BY value) AS next_start
@@ -125,13 +118,13 @@ export class UsageStore extends Context.Service<
             json_object(${costsByKind}) AS costs
           FROM periods
           LEFT JOIN usage
-            ON created_at >= start AND created_at < next_start AND ${settledFrom(source)}
+            ON created_at >= start AND created_at < next_start AND ${settledFrom(scope)}
           GROUP BY start
           ORDER BY start
         `.pipe(decodePeriods);
 
       const decodeModels = decodeRows(ModelTotals);
-      const findModels = ({ source, start }: SourceSince) =>
+      const findModels = ({ start, ...scope }: ScopeSince) =>
         sql`
           SELECT
             provider, model, kind, COUNT(*) AS requests,
@@ -146,17 +139,17 @@ export class UsageStore extends Context.Service<
             SUM(reasoning_tokens) AS reasoning_tokens,
             SUM(cost) AS cost
           FROM usage
-          WHERE created_at >= ${start} AND ${settledFrom(source)}
+          WHERE created_at >= ${start} AND ${settledFrom(scope)}
           GROUP BY provider, model, kind
           ORDER BY SUM(cost) DESC NULLS LAST, requests DESC
         `.pipe(decodeModels);
 
       const decodeFailures = decodeRows(FailureCount);
-      const findFailures = ({ source, start }: SourceSince) =>
+      const findFailures = ({ start, ...scope }: ScopeSince) =>
         sql`
           SELECT provider, model, kind, IFNULL(failure_reason, 'other') AS reason, COUNT(*) AS count
           FROM usage
-          WHERE created_at >= ${start} AND outcome = 'failed' AND ${settledFrom(source)}
+          WHERE created_at >= ${start} AND outcome = 'failed' AND ${settledFrom(scope)}
           GROUP BY provider, model, kind, reason
           ORDER BY count DESC
         `.pipe(decodeFailures);
@@ -169,11 +162,11 @@ export class UsageStore extends Context.Service<
           WHERE chat_id = ${chatId} AND outcome IN ('complete', 'stopped')
         `.pipe(decodeChatRecords);
 
-      const summarize = Effect.fnUntraced(function* ({ range, source }: UsageFilter) {
-        const [first] = yield* findFirstUse(source);
+      const summarize = Effect.fnUntraced(function* ({ range, ...scope }: UsageFilter) {
+        const [first] = yield* findFirstUse(scope);
         const starts = getPeriodStarts(range, first?.createdAt ?? Date.now());
-        const periods = yield* findPeriods({ source, starts });
-        const since = { source, start: Math.min(...starts) };
+        const periods = yield* findPeriods({ ...scope, starts });
+        const since = { ...scope, start: Math.min(...starts) };
         const failures = yield* findFailures(since);
         const models = (yield* findModels(since)).map((totals) => ({
           ...totals,

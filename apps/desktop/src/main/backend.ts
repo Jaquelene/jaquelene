@@ -39,6 +39,7 @@ import { layerLog } from "#main/log.ts";
 import { ChatProviders } from "#main/providers/chat-provider.ts";
 import { OpenRouter } from "#main/providers/openrouter/openrouter.ts";
 import { layerChatProviders, watchProviders } from "#main/providers/providers.ts";
+import { TurnedOffProvidersStore } from "#main/providers/turned-off-providers.ts";
 import { RecallSettingsStore } from "#main/recall/recall-settings.ts";
 import { Recaller } from "#main/recall/recaller.ts";
 import { ScenarioStore } from "#main/scenarios/scenario-store.ts";
@@ -86,6 +87,7 @@ const layerHandlers = BackendRpcs.toLayer(
     const compactionStore = yield* CompactionStore;
     const compactor = yield* Compactor;
     const recallSettings = yield* RecallSettingsStore;
+    const turnedOffProviders = yield* TurnedOffProvidersStore;
     const scenarioStore = yield* ScenarioStore;
     const searchIndex = yield* SearchIndex;
     const statistics = yield* Statistics;
@@ -145,6 +147,8 @@ const layerHandlers = BackendRpcs.toLayer(
       StopReply: ({ chatId }) => chats.stop(chatId),
       MarkChatRead: ({ chatId }) => chats.markRead(chatId),
       DeleteChats: ({ chatIds }) => chats.delete(chatIds),
+      WatchTurnedOffProviders: () => turnedOffProviders.changes,
+      SetTurnedOffProviders: ({ turnedOff }) => turnedOffProviders.set(turnedOff),
       WatchCompactionSettings: ({ kind }) => compactionSettings[kind].changes,
       SetCompactionSettings: ({ kind, settings }) => compactionSettings[kind].set(settings),
       GetCompactionOffer: ({ chatId, choice }) => chats.offerCompaction(chatId, choice),
@@ -237,7 +241,12 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
     DocumentStore.layer,
   ]),
   Layer.provide(ChatStore.layer),
-  Layer.provide([OpenRouter.layer, SearchIndex.layer, UsageStore.layer]),
+  Layer.provide([
+    OpenRouter.layer,
+    SearchIndex.layer,
+    TurnedOffProvidersStore.layer,
+    UsageStore.layer,
+  ]),
   Layer.provide(layerDatabase),
   Layer.provide([FetchHttpClient.layer, layerChildProcesses]),
   Layer.provide(layerServerProtocol(listenForPorts)),

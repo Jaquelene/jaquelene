@@ -41,6 +41,7 @@ import {
   type ToolCall,
   type WritingEvent,
 } from "#main/providers/chat-provider.ts";
+import { TurnedOffProvidersStore } from "#main/providers/turned-off-providers.ts";
 import { Recaller } from "#main/recall/recaller.ts";
 
 const updateInterval = "33 millis";
@@ -186,6 +187,7 @@ export class Chats extends Context.Service<
   static readonly layer = Layer.effect(Chats)(
     Effect.gen(function* () {
       const providers = yield* ChatProviders;
+      const turnedOffProviders = yield* TurnedOffProvidersStore;
       const assets = yield* Assets;
       const store = yield* ChatStore;
       const briefs = yield* ChatBriefs;
@@ -338,7 +340,8 @@ export class Chats extends Context.Service<
         const { provider, model, effort } = choice;
         const request = yield* compactionRequest(chat, choice);
         const { brief, history } = request;
-        if (!brief.providers.includes(provider)) {
+        const turnedOff = yield* turnedOffProviders.get;
+        if (!brief.providers.includes(provider) || turnedOff[chat.kind].includes(provider)) {
           return yield* new ReplyError({
             reason: "unavailable",
             message: `This chat can’t use ${providers[provider].name}. Choose another model.`,

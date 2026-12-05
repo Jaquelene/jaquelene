@@ -6,6 +6,6 @@ export const usageRange = createPreference("usage.range", UsageRange, "thirtyDay
 export const usageSource = createPreference("usage.source", UsageSource, "all");
 
 export const getUsage = createLiveValues(
-  ({ range, source }: UsageFilter) => `${range} ${source}`,
+  ({ provider, range, source }: UsageFilter) => `${provider} ${range} ${source}`,
   (backend, filter) => backend.WatchUsage(filter),
 );

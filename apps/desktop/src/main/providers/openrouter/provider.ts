@@ -4,6 +4,7 @@ import { type ChatChunk, streamChat } from "@jaquelene/openrouter/chat";
 import type { RequestError, RequestErrorReason } from "@jaquelene/openrouter/error";
 import { Effect, Option, Stream } from "effect";
 import { HttpClient } from "effect/http";
+import { providerNames } from "#bridge/providers.ts";
 import {
   type ApiProvider,
   type ApiReplyEvent,
@@ -113,7 +114,7 @@ export const makeOpenRouterProvider = Effect.gen(function* () {
     );
 
   const provider: ApiProvider = {
-    name: "OpenRouter",
+    name: providerNames.openrouter,
     kind: "api",
     models,
     images,
