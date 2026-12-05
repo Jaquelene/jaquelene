@@ -102,32 +102,6 @@ const migrations = Migrator.fromRecord({
       )
     `;
     yield* sql`
-      CREATE TABLE usage (
-        id TEXT PRIMARY KEY,
-        kind TEXT NOT NULL,
-        provider TEXT NOT NULL,
-        model TEXT NOT NULL,
-        upstream_provider TEXT,
-        generation_id TEXT,
-        chat_id TEXT,
-        message_id TEXT,
-        input_characters INTEGER,
-        input_tokens INTEGER,
-        cached_input_tokens INTEGER,
-        cache_write_tokens INTEGER,
-        output_tokens INTEGER,
-        reasoning_tokens INTEGER,
-        cost REAL,
-        outcome TEXT,
-        failure_reason TEXT,
-        created_at INTEGER NOT NULL,
-        context_window INTEGER
-      )
-    `;
-    yield* sql`CREATE INDEX usage_created_at ON usage (created_at)`;
-    yield* sql`CREATE INDEX usage_model ON usage (provider, model)`;
-    yield* sql`CREATE INDEX usage_message ON usage (message_id)`;
-    yield* sql`
       CREATE TABLE events (
         id INTEGER PRIMARY KEY,
         chat_id TEXT NOT NULL REFERENCES chats (id) ON DELETE CASCADE,
@@ -171,6 +145,42 @@ const migrations = Migrator.fromRecord({
         PRIMARY KEY (chat_id, attachment)
       )
     `;
+    yield* sql`
+      CREATE TABLE harness_sessions (
+        chat_id TEXT NOT NULL REFERENCES chats (id) ON DELETE CASCADE,
+        provider TEXT NOT NULL,
+        session TEXT NOT NULL,
+        instructions_hash TEXT NOT NULL,
+        replies TEXT NOT NULL DEFAULT '[]',
+        PRIMARY KEY (chat_id, provider)
+      )
+    `;
+    yield* sql`
+      CREATE TABLE usage (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        provider TEXT NOT NULL,
+        model TEXT NOT NULL,
+        upstream_provider TEXT,
+        generation_id TEXT,
+        chat_id TEXT,
+        message_id TEXT,
+        input_characters INTEGER,
+        input_tokens INTEGER,
+        cached_input_tokens INTEGER,
+        cache_write_tokens INTEGER,
+        output_tokens INTEGER,
+        reasoning_tokens INTEGER,
+        cost REAL,
+        outcome TEXT,
+        failure_reason TEXT,
+        created_at INTEGER NOT NULL,
+        context_window INTEGER
+      )
+    `;
+    yield* sql`CREATE INDEX usage_created_at ON usage (created_at)`;
+    yield* sql`CREATE INDEX usage_model ON usage (provider, model)`;
+    yield* sql`CREATE INDEX usage_message ON usage (message_id)`;
     yield* sql`CREATE TABLE folders (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE)`;
     yield* sql`
       CREATE TABLE files (
@@ -240,16 +250,6 @@ const migrations = Migrator.fromRecord({
       )
     `;
     yield* sql`CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`;
-    yield* sql`
-      CREATE TABLE harness_sessions (
-        chat_id TEXT NOT NULL REFERENCES chats (id) ON DELETE CASCADE,
-        provider TEXT NOT NULL,
-        session TEXT NOT NULL,
-        instructions_hash TEXT NOT NULL,
-        replies TEXT NOT NULL DEFAULT '[]',
-        PRIMARY KEY (chat_id, provider)
-      )
-    `;
     yield* sql`
       CREATE TABLE search_entries (
         key INTEGER PRIMARY KEY,
