@@ -124,6 +124,12 @@
         "effect": "catalog:",
       },
     },
+    "packages/settings": {
+      "name": "@jaquelene/settings",
+      "dependencies": {
+        "effect": "catalog:",
+      },
+    },
     "packages/ui": {
       "name": "@jaquelene/ui",
       "dependencies": {
@@ -358,6 +364,8 @@
     "@jaquelene/openrouter": ["@jaquelene/openrouter@workspace:packages/openrouter"],
 
     "@jaquelene/port-rpc": ["@jaquelene/port-rpc@workspace:packages/port-rpc"],
+
+    "@jaquelene/settings": ["@jaquelene/settings@workspace:packages/settings"],
 
     "@jaquelene/ui": ["@jaquelene/ui@workspace:packages/ui"],
 

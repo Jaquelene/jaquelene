@@ -1,0 +1,11 @@
+{
+  "name": "@jaquelene/settings",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/settings.ts"
+  },
+  "dependencies": {
+    "effect": "catalog:"
+  }
+}
