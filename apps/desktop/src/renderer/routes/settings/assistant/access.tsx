@@ -7,12 +7,10 @@ import {
   accessLevelLabels,
 } from "#renderer/assistant/access-level.ts";
 import { PreferenceSelectItem } from "#renderer/preferences/preference-select-item.tsx";
-import { loadSettings } from "#renderer/settings/setting-store.ts";
 import { useStore } from "#renderer/store.ts";
 
 export const Route = createFileRoute("/settings/assistant/access")({
   staticData: { title: "Assistant access" },
-  loader: loadSettings,
   component: AssistantAccess,
 });
 

@@ -1,17 +1,13 @@
 import { Item } from "@jaquelene/ui/item";
 import { createFileRoute } from "@tanstack/react-router";
+import { ChatFont, ChatTextSize } from "#bridge/display.ts";
 import {
   assistantFont,
   assistantShowThinking,
   assistantTextSize,
 } from "#renderer/assistant/assistant-display.ts";
 import { AssistantPreview } from "#renderer/assistant/assistant-preview.tsx";
-import {
-  ChatFont,
-  chatFontLabels,
-  ChatTextSize,
-  chatTextSizeLabels,
-} from "#renderer/chats/chat-display.tsx";
+import { chatFontLabels, chatTextSizeLabels } from "#renderer/chats/chat-display.tsx";
 import { ShowThinkingItem } from "#renderer/chats/show-thinking-item.tsx";
 import { PreferenceSelectItem } from "#renderer/preferences/preference-select-item.tsx";
 import { providers } from "#renderer/providers/providers.ts";

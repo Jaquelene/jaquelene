@@ -1,9 +1,9 @@
-import { Schema } from "effect";
 import { useLayoutEffect } from "react";
-import { createPreference } from "#renderer/preferences/preference.ts";
+import { displaySettings } from "#bridge/display.ts";
+import { settingStore } from "#renderer/settings/setting-store.ts";
 import { useStore } from "#renderer/store.ts";
 
-export const pointerCursors = createPreference("appearance.pointerCursors", Schema.Boolean, false);
+export const pointerCursors = settingStore(displaySettings.pointerCursors);
 
 export function useApplyPointerCursors() {
   const enabled = useStore(pointerCursors);

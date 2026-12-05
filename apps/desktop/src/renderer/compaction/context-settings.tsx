@@ -18,13 +18,12 @@ import { PreferenceSelectItem } from "#renderer/preferences/preference-select-it
 import { PreferenceSwitchItem } from "#renderer/preferences/preference-switch-item.tsx";
 import { usePreference } from "#renderer/preferences/preference.ts";
 import { providers } from "#renderer/providers/providers.ts";
-import { loadSettings } from "#renderer/settings/setting-store.ts";
 import { useStore } from "#renderer/store.ts";
 
 const listFormat = new Intl.ListFormat("en", { type: "conjunction" });
 
 export function loadContextSettings() {
-  return Promise.all([providers.load(), loadSettings()]);
+  return providers.load();
 }
 
 function useHarnessNames(kind: ChatKind) {

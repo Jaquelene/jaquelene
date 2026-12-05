@@ -5,6 +5,7 @@ import { assistantAccess } from "#bridge/approvals.ts";
 import { narratorReadsLinkedDocuments } from "#bridge/campaigns.ts";
 import { turnedOffProviders } from "#bridge/chats.ts";
 import { compactionSettings } from "#bridge/compaction.ts";
+import { displaySettings } from "#bridge/display.ts";
 import { openRouterZeroDataRetention } from "#bridge/openrouter.ts";
 import { recallSettings } from "#bridge/recall.ts";
 import { appTheme } from "#bridge/theme.ts";
@@ -17,6 +18,11 @@ export const allSettings: ReadonlyArray<AnySetting> = [
   assistantAccess,
   appTheme,
   openRouterZeroDataRetention,
+  displaySettings.interfaceSize,
+  displaySettings.pointerCursors,
+  displaySettings.assistantFont,
+  displaySettings.assistantTextSize,
+  ...Object.values(displaySettings.showThinking),
 ];
 
 export class SettingRejected extends Schema.TaggedError<SettingRejected>()("SettingRejected", {
