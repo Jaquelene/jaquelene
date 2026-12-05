@@ -27,11 +27,6 @@ function saveDocument(document: Document) {
   return callBackend((backend) => backend.SaveDocument(document));
 }
 
-export async function renameDocument(id: string, name: string) {
-  await callBackend((backend) => backend.RenameDocument({ id, name }));
-  await refreshOpenDocuments();
-}
-
 export function documentLink(documentId: string) {
   return linkOptions({ to: "/documents/$documentId", params: { documentId } });
 }
@@ -97,6 +92,12 @@ export function announceDocumentChange(document: Document) {
   for (const openDocument of findOpenDocuments()) {
     if (openDocument.get().id === document.id) receiveChange(openDocument, document);
   }
+}
+
+export async function renameDocument(id: string, name: string) {
+  await callBackend((backend) => backend.RenameDocument({ id, name }));
+  const open = findOpenDocuments().find((openDocument) => openDocument.get().id === id);
+  if (open?.saveStatus.get() === "saved") announceDocumentChange({ ...open.get(), name });
 }
 
 export async function refreshOpenDocuments() {
