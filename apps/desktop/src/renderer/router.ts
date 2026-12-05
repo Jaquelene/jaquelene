@@ -32,5 +32,6 @@ declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {
     title?: ReactNode;
     sidebar?: ReactNode;
+    immersive?: boolean;
   }
 }

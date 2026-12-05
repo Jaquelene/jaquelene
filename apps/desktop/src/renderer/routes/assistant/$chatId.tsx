@@ -4,7 +4,7 @@ import { AssistantPage } from "#renderer/assistant/assistant-page.tsx";
 import { liveChat } from "#renderer/chats/chats.ts";
 
 export const Route = createFileRoute("/assistant/$chatId")({
-  staticData: { title: <AssistantChatTitle /> },
+  staticData: { title: <AssistantChatTitle />, immersive: true },
   gcTime: 0,
   loader: async ({ params: { chatId } }) => {
     const loadedChat = await liveChat(chatId).load();

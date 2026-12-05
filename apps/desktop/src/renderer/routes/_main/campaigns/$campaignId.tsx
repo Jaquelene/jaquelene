@@ -10,7 +10,7 @@ import { providers } from "#renderer/providers/providers.ts";
 import { chatStatistics } from "#renderer/statistics/chat-statistics.ts";
 
 export const Route = createFileRoute("/_main/campaigns/$campaignId")({
-  staticData: { title: <CampaignTitle /> },
+  staticData: { title: <CampaignTitle />, immersive: true },
   gcTime: 0,
   loader: async ({ params: { campaignId } }) => {
     const knowledge = chatKnowledge(campaignId);

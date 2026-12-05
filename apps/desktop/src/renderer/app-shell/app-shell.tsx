@@ -78,22 +78,25 @@ export function AppShell() {
         <Shell.Column>
           <Shell.Panel>
             <Shell.PanelHeader>
-              <Tooltip.Root>
-                <Tooltip.Trigger
-                  render={
-                    <Shell.SidebarToggle
-                      aria-label="Toggle sidebar"
-                      aria-keyshortcuts={shortcutAria(sidebarShortcut)}
-                    />
-                  }
-                >
-                  <HugeiconsIcon icon={PanelLeftIcon} />
-                </Tooltip.Trigger>
-                <Tooltip.Content side="bottom">
-                  Toggle sidebar
-                  <Kbd shortcut={sidebarShortcut} />
-                </Tooltip.Content>
-              </Tooltip.Root>
+              {sidebar.floating && (
+                <Tooltip.Root>
+                  <Tooltip.Trigger
+                    render={
+                      <Shell.SidebarToggle
+                        aria-label="Sidebar"
+                        aria-keyshortcuts={shortcutAria(sidebarShortcut)}
+                        className="aria-expanded:bg-fill aria-expanded:text-foreground"
+                      />
+                    }
+                  >
+                    <HugeiconsIcon icon={PanelLeftIcon} />
+                  </Tooltip.Trigger>
+                  <Tooltip.Content side="bottom">
+                    Sidebar
+                    <Kbd shortcut={sidebarShortcut} />
+                  </Tooltip.Content>
+                </Tooltip.Root>
+              )}
               <HistoryControls />
               <PageTitle />
             </Shell.PanelHeader>
