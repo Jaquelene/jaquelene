@@ -10,7 +10,9 @@ export function cutText(text: string, limit = toolTextLimit) {
     : { text: text.slice(0, Math.max(0, limit)), isCut: true };
 }
 
-export function snippetAround(text: string, query: string) {
-  const start = Math.max(0, text.toLowerCase().indexOf(query.toLowerCase()) - snippetLead);
+export function snippetAround(text: string, terms: readonly string[]) {
+  const lower = text.toLowerCase();
+  const found = terms.map((term) => lower.indexOf(term.toLowerCase())).filter((at) => at >= 0);
+  const start = found.length > 0 ? Math.max(0, Math.min(...found) - snippetLead) : 0;
   return text.slice(start, start + snippetLength);
 }

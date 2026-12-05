@@ -37,7 +37,7 @@ const ReadCampaignMessages = Tool.make("ReadCampaignMessages", {
 
 const SearchCampaign = Tool.make("SearchCampaign", {
   description:
-    "Search a campaign's transcript for text, newest matches first. Returns each match's index and a snippet; read around it with ReadCampaignMessages.",
+    "Search a campaign's transcript by words, best matches first. Returns each match's index and a snippet; read around it with ReadCampaignMessages.",
   parameters: Schema.Struct(toolInputs.SearchCampaign),
   success: Schema.Array(TranscriptMatch),
   failure: Schema.String,

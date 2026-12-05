@@ -115,6 +115,11 @@ export class ChatStore extends Context.Service<
       afterId: string | null,
     ) => Effect.Effect<ReadonlyArray<ChatMessage>>;
     readonly message: (chatId: string, messageId: string) => Effect.Effect<ChatMessage | null>;
+    readonly searchMessages: (
+      match: string,
+      messageIds: ReadonlyArray<string>,
+      limit: number,
+    ) => Effect.Effect<ReadonlyArray<string>>;
     readonly pendingKnowledge: (chatId: string) => Effect.Effect<ReadonlyArray<KnowledgeSnapshot>>;
     readonly knowledge: (chatId: string) => Stream.Stream<ChatKnowledge>;
     readonly threadChanges: (chatId: string) => Stream.Stream<number>;
@@ -368,6 +373,20 @@ export class ChatStore extends Context.Service<
         message: (chatId, messageId) =>
           findMessage(chatId, messageId).pipe(
             Effect.map(([message]) => message ?? null),
+            runQuery,
+          ),
+        searchMessages: (match, messageIds, limit) =>
+          sql`
+            SELECT messages.id
+            FROM message_search
+            JOIN messages ON messages.rowid = message_search.rowid
+            WHERE message_search MATCH ${match}
+              AND messages.id IN (SELECT value FROM json_each(${JSON.stringify(messageIds)}))
+            ORDER BY bm25(message_search)
+            LIMIT ${limit}
+          `.pipe(
+            decodeIds,
+            Effect.map((rows) => rows.map(({ id }) => id)),
             runQuery,
           ),
         pendingKnowledge: (chatId) => findPendingKnowledge(chatId).pipe(runQuery),
