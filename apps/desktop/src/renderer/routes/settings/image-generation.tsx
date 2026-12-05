@@ -2,7 +2,7 @@ import { Item } from "@jaquelene/ui/item";
 import { createFileRoute } from "@tanstack/react-router";
 import { imageModel } from "#bridge/assets.ts";
 import { useImageProviders } from "#renderer/assets/image-model.ts";
-import { ModelSettingItem } from "#renderer/models/model-setting-item.tsx";
+import { ModelSettingItems } from "#renderer/models/model-setting-items.tsx";
 import { providers } from "#renderer/providers/providers.ts";
 
 export const Route = createFileRoute("/settings/image-generation")({
@@ -16,12 +16,11 @@ function ImageGenerationSettings() {
 
   return (
     <Item.Group>
-      <ModelSettingItem
+      <ModelSettingItems
         setting={imageModel}
         providers={imageProviders}
-        label="Image model"
-        description="Makes every image, in any chat"
-        automaticDescription="Uses the chat’s own model when it can make images"
+        automaticDescription="Automatic uses each chat’s own model, when it can make images"
+        modelDescription="Makes every image, whichever model the chat uses"
         choosesEffort={false}
       />
     </Item.Group>

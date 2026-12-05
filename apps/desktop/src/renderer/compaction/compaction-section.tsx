@@ -3,7 +3,7 @@ import { compactionSettings, CompactionThreshold, RecentLength } from "#bridge/c
 import { recentLabels, thresholdLabels } from "#renderer/compaction/compaction-settings.ts";
 import { InstructionsItem } from "#renderer/compaction/instructions-item.tsx";
 import { useAllowedProviders } from "#renderer/models/model-choice.ts";
-import { ModelSettingItem } from "#renderer/models/model-setting-item.tsx";
+import { ModelSettingItems } from "#renderer/models/model-setting-items.tsx";
 import { SettingSelect, SettingSwitch } from "#renderer/settings/setting-item.tsx";
 import { useSetting } from "#renderer/settings/settings-scope.tsx";
 
@@ -35,12 +35,11 @@ export function CompactionSection() {
             options={RecentLength.literals}
             getLabel={(recent) => recentLabels[recent]}
           />
-          <ModelSettingItem
+          <ModelSettingItems
             setting={compactionSettings.model}
             providers={campaignProviders}
-            label="Model"
-            description="Writes the summaries. Pick a cheaper one to save usage"
-            automaticDescription="Uses the campaign’s own model"
+            automaticDescription="Automatic uses the campaign’s own model"
+            modelDescription="Writes the summaries. Pick a cheaper one to save usage"
           />
           <InstructionsItem />
         </Item.RevealItems>
