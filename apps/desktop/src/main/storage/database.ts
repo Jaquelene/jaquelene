@@ -281,6 +281,13 @@ const migrations = Migrator.fromRecord({
     yield* sql`ALTER TABLE scenarios RENAME COLUMN character_id TO protagonist_id`;
     yield* sql`UPDATE message_knowledge SET role = 'protagonist' WHERE role = 'character'`;
   }),
+  "0017_scenario_text_limits": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      UPDATE scenarios
+      SET title = substr(title, 1, 80), description = substr(description, 1, 300)
+    `;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

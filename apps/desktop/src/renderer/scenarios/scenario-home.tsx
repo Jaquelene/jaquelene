@@ -5,7 +5,7 @@ import { Item } from "@jaquelene/ui/item";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { Link } from "@tanstack/react-router";
 import { createDocumentLinkReplacer, getDocumentName } from "#bridge/documents.ts";
-import { scenarioDescriptionMaxLength, scenarioTitleMaxLength } from "#bridge/scenarios.ts";
+import { scenarioDescriptionMaxLength, scenarioTitleMaxLength } from "#bridge/scenario-fields.ts";
 import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
 import { documents, type OpenDocument } from "#renderer/documents/documents.ts";
 import { useLoadedDocument } from "#renderer/documents/use-loaded-document.ts";
