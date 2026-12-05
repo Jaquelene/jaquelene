@@ -1,13 +1,13 @@
 import { Context, Effect, Layer } from "effect";
 import type { ChatMessage } from "#bridge/chats.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
-import type { RecallAmount } from "#bridge/recall.ts";
+import { type RecallAmount, recallSettings } from "#bridge/recall.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { makeTokenCounter } from "#main/chats/count-tokens.ts";
 import { formatTranscript } from "#main/chats/format-transcript.ts";
 import type { CompactedHistory } from "#main/compaction/compactor.ts";
 import { pickPassages, toSearchQuery } from "#main/recall/pick-passages.ts";
-import { RecallSettingsStore } from "#main/recall/recall-settings.ts";
+import { Settings } from "#main/settings/settings.ts";
 import { UsageStore } from "#main/usage/usage-store.ts";
 
 const maxHits = 40;
@@ -34,7 +34,7 @@ export class Recaller extends Context.Service<
   static readonly layer = Layer.effect(Recaller)(
     Effect.gen(function* () {
       const chatStore = yield* ChatStore;
-      const settingsStore = yield* RecallSettingsStore;
+      const appSettings = yield* Settings;
       const usageStore = yield* UsageStore;
 
       const recall = Effect.fnUntraced(function* ({
@@ -44,8 +44,8 @@ export class Recaller extends Context.Service<
         history,
         compacted,
       }: RecallRequest) {
-        const settings = yield* settingsStore.get;
-        if (!settings.enabled || compacted.summary === null) return null;
+        const read = yield* appSettings.read;
+        if (!read(recallSettings.enabled) || compacted.summary === null) return null;
         const sent = new Set(compacted.history.map(({ id }) => id));
         const omitted = history.filter(({ id, text }) => text !== "" && !sent.has(id));
         const latest = (role: ChatMessage["role"]) =>
@@ -62,7 +62,7 @@ export class Recaller extends Context.Service<
           makeTokenCounter(yield* usageStore.charactersPerToken(chatId, choice)),
           omitted,
           hits,
-          recallTokens[settings.amount],
+          recallTokens[read(recallSettings.amount)],
         );
         return passages.length === 0
           ? null

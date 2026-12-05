@@ -10,10 +10,10 @@ import { FileQueryRpcs } from "#bridge/file-query.ts";
 import { LogCrashes, LogRpcs } from "#bridge/log.ts";
 import { OpenRouterRpcs } from "#bridge/openrouter.ts";
 import { ProviderRpcs } from "#bridge/providers.ts";
-import { RecallRpcs } from "#bridge/recall.ts";
 import { ReleaseNotesRpcs } from "#bridge/release-notes.ts";
 import { ScenarioRpcs } from "#bridge/scenarios.ts";
 import { SearchRpcs } from "#bridge/search-index.ts";
+import { SettingsRpcs } from "#bridge/settings.ts";
 import { StatisticsRpcs } from "#bridge/statistics.ts";
 import { ThemeRpcs } from "#bridge/theme.ts";
 import { UpdaterRpcs } from "#bridge/updater.ts";
@@ -31,10 +31,10 @@ export class BackendRpcs extends OpenRouterRpcs.merge(
   DocumentRpcs,
   FileQueryRpcs,
   LogRpcs,
-  RecallRpcs,
   ReleaseNotesRpcs,
   ScenarioRpcs,
   SearchRpcs,
+  SettingsRpcs,
   StatisticsRpcs,
   ThemeRpcs,
   UpdaterRpcs,

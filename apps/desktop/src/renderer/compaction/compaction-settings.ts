@@ -1,34 +1,21 @@
-import { byChatKind, type ChatKind } from "#bridge/chats.ts";
+import { byChatKind } from "#bridge/chats.ts";
 import {
-  type CompactionSettings,
+  compactionSettings,
   type CompactionThreshold,
-  defaultCompactionSettings,
   type RecentLength,
 } from "#bridge/compaction.ts";
-import { callBackend } from "#renderer/backend/client.ts";
-import { createLiveValue } from "#renderer/backend/live-value.ts";
-import { createSettingsFields } from "#renderer/preferences/settings-fields.ts";
+import { settingStore } from "#renderer/settings/setting-store.ts";
 
-function createCompactionSettings(kind: ChatKind) {
-  const saved = createLiveValue((backend) => backend.WatchCompactionSettings({ kind }));
-  const field = createSettingsFields(
-    saved,
-    defaultCompactionSettings,
-    (settings: CompactionSettings) =>
-      callBackend((backend) => backend.SetCompactionSettings({ kind, settings })),
-    "Couldn’t change compaction",
-  );
+export const compactionStores = byChatKind((kind) => {
+  const kindSettings = compactionSettings[kind];
   return {
-    load: saved.load,
-    enabled: field("enabled"),
-    threshold: field("threshold"),
-    recent: field("recent"),
-    model: field("model"),
-    instructions: field("instructions"),
+    enabled: settingStore(kindSettings.enabled),
+    threshold: settingStore(kindSettings.threshold),
+    recent: settingStore(kindSettings.recent),
+    model: settingStore(kindSettings.model),
+    instructions: settingStore(kindSettings.instructions),
   };
-}
-
-export const compactionSettings = byChatKind(createCompactionSettings);
+});
 
 export const thresholdLabels: Record<CompactionThreshold, string> = {
   early: "Half full",

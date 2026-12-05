@@ -1,20 +1,9 @@
-import { defaultRecallSettings, type RecallAmount, type RecallSettings } from "#bridge/recall.ts";
-import { callBackend } from "#renderer/backend/client.ts";
-import { createLiveValue } from "#renderer/backend/live-value.ts";
-import { createSettingsFields } from "#renderer/preferences/settings-fields.ts";
+import { type RecallAmount, recallSettings } from "#bridge/recall.ts";
+import { settingStore } from "#renderer/settings/setting-store.ts";
 
-const saved = createLiveValue((backend) => backend.WatchRecallSettings());
-const field = createSettingsFields(
-  saved,
-  defaultRecallSettings,
-  (settings: RecallSettings) => callBackend((backend) => backend.SetRecallSettings({ settings })),
-  "Couldn’t change recall",
-);
-
-export const recallSettings = {
-  load: saved.load,
-  enabled: field("enabled"),
-  amount: field("amount"),
+export const recallStores = {
+  enabled: settingStore(recallSettings.enabled),
+  amount: settingStore(recallSettings.amount),
 };
 
 export const amountLabels: Record<RecallAmount, string> = {

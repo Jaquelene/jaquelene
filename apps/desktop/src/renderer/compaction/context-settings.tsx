@@ -7,7 +7,7 @@ import type { ChatKind } from "#bridge/chats.ts";
 import { CompactionThreshold, RecentLength } from "#bridge/compaction.ts";
 import { providerKinds } from "#bridge/providers.ts";
 import {
-  compactionSettings,
+  compactionStores,
   recentLabels,
   thresholdLabels,
 } from "#renderer/compaction/compaction-settings.ts";
@@ -18,12 +18,13 @@ import { PreferenceSelectItem } from "#renderer/preferences/preference-select-it
 import { PreferenceSwitchItem } from "#renderer/preferences/preference-switch-item.tsx";
 import { usePreference } from "#renderer/preferences/preference.ts";
 import { providers } from "#renderer/providers/providers.ts";
+import { loadSettings } from "#renderer/settings/setting-store.ts";
 import { useStore } from "#renderer/store.ts";
 
 const listFormat = new Intl.ListFormat("en", { type: "conjunction" });
 
-export function loadContextSettings(kind: ChatKind) {
-  return Promise.all([providers.load(), compactionSettings[kind].load()]);
+export function loadContextSettings() {
+  return Promise.all([providers.load(), loadSettings()]);
 }
 
 function useHarnessNames(kind: ChatKind) {
@@ -43,7 +44,7 @@ interface Props {
 }
 
 export function ContextSettings({ kind, children }: Props) {
-  const compaction = compactionSettings[kind];
+  const compaction = compactionStores[kind];
   const harnesses = useHarnessNames(kind);
   const isCompacting = useStore(compaction.enabled);
 
@@ -88,7 +89,7 @@ export function ContextSettings({ kind, children }: Props) {
 
 function ModelItem({ kind }: { kind: ChatKind }) {
   const list = useAllowedProviders(kind);
-  const [model, setModel] = usePreference(compactionSettings[kind].model);
+  const [model, setModel] = usePreference(compactionStores[kind].model);
   const selected = model ? findOption(list, model) : undefined;
 
   return (

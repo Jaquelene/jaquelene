@@ -8,19 +8,19 @@ import { Item } from "@jaquelene/ui/item";
 import { type SubmitEvent, useState } from "react";
 import type { ChatKind } from "#bridge/chats.ts";
 import { defaultInstructions } from "#bridge/compaction.ts";
-import { compactionSettings } from "#renderer/compaction/compaction-settings.ts";
+import { compactionStores } from "#renderer/compaction/compaction-settings.ts";
 import { useStore } from "#renderer/store.ts";
 
 function setInstructions(kind: ChatKind, text: string | null) {
   const custom = text?.trim();
-  compactionSettings[kind].instructions.set(
+  compactionStores[kind].instructions.set(
     custom && custom !== defaultInstructions[kind] ? custom : null,
   );
 }
 
 export function InstructionsItem({ kind }: { kind: ChatKind }) {
   const [open, setOpen] = useState(false);
-  const custom = useStore(compactionSettings[kind].instructions);
+  const custom = useStore(compactionStores[kind].instructions);
 
   return (
     <Item.Root>

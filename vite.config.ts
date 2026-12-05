@@ -89,17 +89,12 @@ export default defineConfig({
       {
         files: ["apps/desktop/src/bridge/**"],
         rules: forbidImports(
-          [
-            "#main",
-            "#preload",
-            "#renderer",
-            "@jaquelene",
-            "electron",
-            "node",
-            "react",
-            "react-dom",
-          ],
-          "Bridge contracts cannot depend on a process or package.",
+          ["#main", "#preload", "#renderer", "electron", "node", "react", "react-dom"],
+          "Bridge contracts cannot depend on a process.",
+          {
+            group: ["@jaquelene/**", "!@jaquelene/settings"],
+            message: "Bridge contracts can only depend on the settings package.",
+          },
         ),
       },
       {
@@ -115,9 +110,10 @@ export default defineConfig({
               "!@jaquelene/ui",
               "!@jaquelene/ui/**",
               "!@jaquelene/port-rpc/client",
+              "!@jaquelene/settings",
             ],
             message:
-              "The renderer can only depend on the ui and markdown packages and the RPC client.",
+              "The renderer can only depend on the ui, markdown and settings packages and the RPC client.",
           },
         ),
       },
