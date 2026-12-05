@@ -34,7 +34,7 @@ export function SectionLink({ to, section, label, icon, shortcut }: Props) {
       >
         <HugeiconsIcon icon={icon} />
       </Tooltip.Trigger>
-      <Tooltip.Content>
+      <Tooltip.Content side="right">
         {label}
         {shortcut && <Kbd shortcut={shortcut} />}
       </Tooltip.Content>

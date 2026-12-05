@@ -51,7 +51,7 @@ function UpdatePopover({ installedVersion, status }: UpdatePopoverProps) {
           >
             <HugeiconsIcon icon={RefreshDotIcon} />
           </Tooltip.Trigger>
-          <Tooltip.Content>{label}</Tooltip.Content>
+          <Tooltip.Content side="right">{label}</Tooltip.Content>
         </Tooltip.Root>
         {status._tag === "Downloading" && (
           <ProgressRing
@@ -65,6 +65,8 @@ function UpdatePopover({ installedVersion, status }: UpdatePopoverProps) {
         )}
       </div>
       <Popover.Content
+        side="right"
+        align="end"
         aria-label={`Jaquelene ${formatVersion(status.version)}`}
         className="max-h-[min(28rem,var(--available-height))] w-80 grid-rows-[minmax(0,1fr)_auto]"
       >

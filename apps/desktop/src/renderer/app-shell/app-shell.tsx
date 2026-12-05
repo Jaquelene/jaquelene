@@ -56,28 +56,30 @@ export function AppShell() {
   return (
     <Tooltip.Provider>
       <Shell.Root sidebar={sidebar}>
-        <Shell.Sidebar>
-          <Shell.SidebarHeader>
-            <PaletteButton mode="create" />
-            <PaletteButton mode="search" />
-          </Shell.SidebarHeader>
-          <Shell.SidebarContentSlot />
-          <Shell.SidebarFooter>
-            <Nav.Root aria-label="App" className="flex">
-              <SectionLink to="/" section="/_main" label="Campaigns" icon={campaignIcon} />
-              <SectionLink to="/scenarios" label="Scenarios" icon={scenarioIcon} />
-              <SectionLink to="/documents" label="Documents" icon={documentsIcon} />
-              <SectionLink to="/files" label="Files" icon={filesIcon} />
-              <SectionLink to="/assistant" label="Assistant" icon={assistantIcon} />
+        <Shell.Rail>
+          <Nav.Root aria-label="App" className="flex flex-1 flex-col items-center gap-1">
+            <SectionLink to="/" section="/_main" label="Campaigns" icon={campaignIcon} />
+            <SectionLink to="/scenarios" label="Scenarios" icon={scenarioIcon} />
+            <SectionLink to="/documents" label="Documents" icon={documentsIcon} />
+            <SectionLink to="/files" label="Files" icon={filesIcon} />
+            <SectionLink to="/assistant" label="Assistant" icon={assistantIcon} />
+            <div className="mt-auto grid gap-1">
+              <UpdateButton />
               <SectionLink
                 to="/settings"
                 label="Settings"
                 icon={Settings01Icon}
                 shortcut={settingsShortcut}
               />
-            </Nav.Root>
-            <UpdateButton />
-          </Shell.SidebarFooter>
+            </div>
+          </Nav.Root>
+        </Shell.Rail>
+        <Shell.Sidebar>
+          <Shell.SidebarHeader>
+            <PaletteButton mode="create" />
+            <PaletteButton mode="search" />
+          </Shell.SidebarHeader>
+          <Shell.SidebarContentSlot />
         </Shell.Sidebar>
         <Shell.Column>
           <Shell.Panel>

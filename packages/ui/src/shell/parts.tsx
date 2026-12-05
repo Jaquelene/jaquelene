@@ -57,11 +57,23 @@ export function Root({ sidebar, className, ...props }: RootProps) {
         style={style}
         data-collapsed={sidebar.collapsed ? "" : undefined}
         className={cn(
-          "group/shell flex h-dvh overflow-hidden bg-canvas data-resizing:cursor-col-resize",
+          "group/shell flex h-dvh overflow-hidden bg-canvas [--shell-rail-width:--spacing(12)] data-resizing:cursor-col-resize",
           className,
         )}
       />
     </ShellContext>
+  );
+}
+
+export function Rail({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      {...props}
+      className={cn(
+        "window-drag relative z-10 flex w-(--shell-rail-width) shrink-0 flex-col items-center bg-canvas pt-13 pb-2",
+        className,
+      )}
+    />
   );
 }
 
@@ -129,12 +141,6 @@ export function SidebarContent(
   );
 }
 
-export function SidebarFooter({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div {...props} className={cn("flex shrink-0 items-center justify-between p-2", className)} />
-  );
-}
-
 type SidebarToggleProps = Omit<IconButtonProps, "aria-controls" | "aria-expanded">;
 
 export function SidebarToggle({ onClick, ...props }: SidebarToggleProps) {
@@ -178,7 +184,7 @@ export function PanelHeader({ className, children, ...props }: ComponentProps<"h
       {...props}
       className={cn(
         layoutTransition,
-        "window-drag flex h-11 shrink-0 items-center gap-2 border-b border-line px-2 group-data-collapsed/shell:pl-[max(0.5rem,calc(env(titlebar-area-x,0px)-0.5rem))]",
+        "window-drag flex h-11 shrink-0 items-center gap-2 border-b border-line px-2 group-data-collapsed/shell:pl-[max(0.5rem,calc(env(titlebar-area-x,0px)-var(--shell-rail-width)-0.5rem))]",
         className,
       )}
     >
