@@ -4,8 +4,10 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { Collapsible } from "@jaquelene/ui/collapsible";
 import { SmoothHeight } from "@jaquelene/ui/smooth-height";
+import { Schema } from "effect";
 import { type ReactNode, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { createPreference, usePreference } from "#renderer/preferences/preference.ts";
 
 export interface PanelPage {
   id: string;
@@ -23,12 +25,19 @@ export interface PanelSection {
 
 const card = "surface-raised rounded-xl p-1.5";
 
+const collapsedSections = createPreference(
+  "sidePanel.collapsedSections",
+  Schema.Array(Schema.String),
+  [],
+);
+
 interface SectionProps {
   section: PanelSection;
   onOpen: (id: string, button: HTMLButtonElement) => void;
 }
 
-function SectionCard({ section: { title, pages }, onOpen }: SectionProps) {
+function SectionCard({ section: { id: sectionId, title, pages }, onOpen }: SectionProps) {
+  const [collapsed, setCollapsed] = usePreference(collapsedSections);
   const rows = (
     <ul className="grid">
       {pages.map(({ id, label, summary }) => (
@@ -50,7 +59,13 @@ function SectionCard({ section: { title, pages }, onOpen }: SectionProps) {
   );
 
   return (
-    <Collapsible.Root defaultOpen className={card}>
+    <Collapsible.Root
+      open={!collapsed.includes(sectionId)}
+      onOpenChange={(open) =>
+        setCollapsed(open ? collapsed.filter((id) => id !== sectionId) : [...collapsed, sectionId])
+      }
+      className={card}
+    >
       <h2>
         <Collapsible.Summary className="font-medium">
           {title}
