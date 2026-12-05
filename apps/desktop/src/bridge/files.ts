@@ -93,7 +93,7 @@ const FileTargets = { fileIds: Schema.Array(Schema.String) };
 
 export class FileRpcs extends RpcGroup.make(
   Rpc.make("RenameFile", { payload: NamedFile.fields }),
-  Rpc.make("MoveFiles", { payload: { ...FileTargets, folder: Schema.NullOr(Schema.String) } }),
+  Rpc.make("MoveFiles", { payload: { ...FileTargets, folderId: Schema.NullOr(Schema.String) } }),
   Rpc.make("DeleteFiles", { payload: FileTargets }),
   Rpc.make("GetFileUsage", { success: Schema.Record(Schema.String, FileUsage) }),
   Rpc.make("GetFileProvenance", {

@@ -1,23 +1,39 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { callBackend } from "#renderer/backend/client.ts";
-import { FilePage } from "#renderer/files/file-page.tsx";
+import { DocumentPage } from "#renderer/documents/document-page.tsx";
+import { documents, loadDocument } from "#renderer/documents/documents.ts";
 import { FileTitle } from "#renderer/files/file-title.tsx";
-import { useOpenFile } from "#renderer/files/use-open-file.ts";
+import { fileReveal } from "#renderer/files/files-view.ts";
+import { ImagePage } from "#renderer/files/image-page.tsx";
+import { useOpenImage } from "#renderer/files/use-open-file.ts";
 import { imageFiles } from "#renderer/images/images.ts";
 
 export const Route = createFileRoute("/files/$fileId")({
   staticData: { title: <FileTitle /> },
+  gcTime: 0,
   loader: async ({ params: { fileId } }) => {
-    if (!(await imageFiles.load()).some(({ id }) => id === fileId)) {
-      throw redirect({ to: "/files", replace: true });
+    if ((await documents.load()).some(({ id }) => id === fileId)) {
+      const openDocument = await loadDocument(fileId);
+      if (openDocument) return { kind: "document" as const, openDocument };
     }
-    return callBackend((backend) => backend.GetFileProvenance({ id: fileId }));
+    if ((await imageFiles.load()).some(({ id }) => id === fileId)) {
+      const provenance = await callBackend((backend) => backend.GetFileProvenance({ id: fileId }));
+      return { kind: "image" as const, provenance };
+    }
+    throw redirect({ to: "/files", replace: true });
   },
   component: File,
 });
 
 function File() {
-  const file = useOpenFile();
-  const provenance = Route.useLoaderData();
-  return file && <FilePage file={file} provenance={provenance} />;
+  const { fileId } = Route.useParams();
+  const loaded = Route.useLoaderData();
+  const image = useOpenImage();
+  useEffect(() => fileReveal.set({ itemId: fileId }), [fileId]);
+  if (loaded.kind === "document") {
+    const { openDocument } = loaded;
+    return <DocumentPage key={openDocument.get().id} loadedDocument={openDocument} />;
+  }
+  return image && <ImagePage image={image} provenance={loaded.provenance} />;
 }

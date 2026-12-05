@@ -16,7 +16,7 @@ export type Document = typeof Document.Type;
 
 export const ListedDocument = Schema.Struct({
   ...DocumentSummary.fields,
-  folder: Schema.NullOr(Schema.String),
+  folderId: Schema.NullOr(Schema.String),
 });
 export type ListedDocument = typeof ListedDocument.Type;
 
@@ -45,6 +45,8 @@ export function createDocumentLinkReplacer(
 export class DocumentRpcs extends RpcGroup.make(
   Rpc.make("WatchDocuments", { success: Schema.Array(ListedDocument), stream: true }),
   Rpc.make("GetDocument", { payload: { id: Schema.String }, success: Schema.NullOr(Document) }),
-  Rpc.make("CreateDocument", { payload: Document.fields }),
+  Rpc.make("CreateDocument", {
+    payload: { ...Document.fields, folderId: Schema.NullOr(Schema.String) },
+  }),
   Rpc.make("SaveDocument", { payload: Document.fields }),
 ) {}

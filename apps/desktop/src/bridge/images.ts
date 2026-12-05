@@ -25,6 +25,7 @@ export type ImageSource = typeof ImageSource.Type;
 
 export const ImageFile = Schema.Struct({
   ...NamedFile.fields,
+  folderId: Schema.NullOr(Schema.String),
   source: ImageSource,
   mime: Schema.String,
   width: Schema.Number,
@@ -59,11 +60,18 @@ export class ImageNotFound extends Schema.TaggedError<ImageNotFound>()("ImageNot
 export class ImageRpcs extends RpcGroup.make(
   Rpc.make("WatchImages", { success: Schema.Array(ImageFile), stream: true }),
   Rpc.make("AddImage", {
-    payload: { bytes: Schema.Uint8Array, name: Schema.String },
+    payload: {
+      bytes: Schema.Uint8Array,
+      name: Schema.String,
+      folderId: Schema.NullOr(Schema.String),
+    },
     success: Schema.String,
     error: UnsupportedImage,
   }),
-  Rpc.make("ImportImages", { success: ImportedImages }),
+  Rpc.make("ImportImages", {
+    payload: { folderId: Schema.NullOr(Schema.String) },
+    success: ImportedImages,
+  }),
   Rpc.make("ExportImage", { payload: NamedFile.fields, error: ImageNotFound }),
   Rpc.make("CopyImage", { payload: { id: Schema.String }, error: ImageNotFound }),
 ) {}

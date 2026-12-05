@@ -7,6 +7,7 @@ import { DiskRpcs } from "#bridge/disk.ts";
 import { DocumentRpcs } from "#bridge/documents.ts";
 import { FileQueryRpcs } from "#bridge/file-query.ts";
 import { FileRpcs } from "#bridge/files.ts";
+import { FolderRpcs } from "#bridge/folders.ts";
 import { ImageRpcs } from "#bridge/images.ts";
 import { LogCrashes, LogRpcs } from "#bridge/log.ts";
 import { OpenRouterRpcs } from "#bridge/openrouter.ts";
@@ -30,6 +31,7 @@ export class BackendRpcs extends OpenRouterRpcs.merge(
   DocumentRpcs,
   FileQueryRpcs,
   FileRpcs,
+  FolderRpcs,
   ImageRpcs,
   LogRpcs,
   ReleaseNotesRpcs,

@@ -3,6 +3,7 @@ import { SqlClient, type SqlError } from "effect/sql";
 import { getScenarioTitle, Scenario, scenarioPieceKeys } from "#bridge/scenarios.ts";
 import { DocumentStore } from "#main/files/document-store.ts";
 import { Files } from "#main/files/files.ts";
+import { Folders } from "#main/files/folders.ts";
 import { ImageStore } from "#main/files/image-store.ts";
 import { idSetChanges } from "#main/id-set-changes.ts";
 import { type SearchEntry, SearchIndex } from "#main/search/search-index.ts";
@@ -34,6 +35,7 @@ export class ScenarioStore extends Context.Service<
       const documentStore = yield* DocumentStore;
       const imageStore = yield* ImageStore;
       const files = yield* Files;
+      const folders = yield* Folders;
       const searchIndex = yield* SearchIndex;
       const changeCount = yield* SubscriptionRef.make(0);
 
@@ -68,11 +70,15 @@ export class ScenarioStore extends Context.Service<
         const from = getScenarioTitle(previous);
         const to = getScenarioTitle({ title });
         if (from === to) return;
+        const fromId = yield* folders.named(from, null);
+        if (fromId === null) return;
         const pieceIds = new Set(scenarioPieceKeys.map((key) => previous[key]));
         const moved = (yield* documentStore.list)
-          .filter((document) => document.folder === from && pieceIds.has(document.id))
+          .filter((document) => document.folderId === fromId && pieceIds.has(document.id))
           .map((document) => document.id);
-        if (moved.length > 0) yield* files.move(moved, to);
+        if (moved.length === 0) return;
+        yield* files.move(moved, yield* folders.ensure(to, null));
+        yield* folders.deleteIfEmpty(fromId);
       });
 
       return ScenarioStore.of({

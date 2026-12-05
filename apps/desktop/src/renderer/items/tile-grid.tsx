@@ -1,4 +1,3 @@
-import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
 import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ContextMenu } from "@jaquelene/ui/context-menu";
@@ -17,73 +16,82 @@ import {
   useRef,
   useState,
 } from "react";
-import { type NamedFile } from "#bridge/files.ts";
-import { getImageName, type ImageFile } from "#bridge/images.ts";
-import { imageUrl } from "#renderer/images/images.ts";
-import { type Box, findNeighbor, justify } from "#renderer/images/justify.ts";
 import { findItemId } from "#renderer/items/selectable-row.tsx";
 import type { SelectOptions } from "#renderer/items/selection.ts";
+import { type Box, findNeighbor, justify, stack } from "#renderer/items/tile-layout.ts";
 import { useElementWidth } from "#renderer/use-element-width.ts";
 
 const captionHeight = 28;
+const rowHeight = 40;
+const rowPreviewSize = 28;
 const contentPadding = 12;
 const overscanRows = 2;
 const endThresholdRows = 3;
 const tileGap = 12;
-const spacing = { gap: tileGap, rowGap: tileGap + captionHeight };
 const tileSizes = {
   small: { targetHeight: 130, maxHeight: 190 },
   large: { targetHeight: 200, maxHeight: 320 },
 };
 const only: SelectOptions = { extend: false, toggle: false };
 
-function aspectOf({ width, height }: ImageFile) {
-  return width > 0 && height > 0 ? Math.min(3, Math.max(0.5, width / height)) : 1;
-}
+type TileLayout = "grid" | "list";
 
-export function findTileButton(container: Element, imageId: string) {
-  return container.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(imageId)}"] > button`);
+export function findTileButton(container: Element, itemId: string) {
+  return container.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(itemId)}"] > button`);
 }
 
 export interface Reveal {
-  imageId: string;
-}
-
-interface PendingTile {
-  imageId: string;
-  focus: boolean;
-  block: ScrollLogicalPosition;
+  itemId: string;
 }
 
 export function useRevealAdded(beforeReveal: () => void) {
   const [reveal, setReveal] = useState<Reveal>();
 
-  function revealAdded(added: readonly NamedFile[]) {
+  function revealAdded(added: readonly { id: string }[]) {
     const last = added.at(-1);
     if (!last) return;
     beforeReveal();
-    setReveal({ imageId: last.id });
+    setReveal({ itemId: last.id });
   }
 
   return { reveal, revealAdded };
 }
 
-interface Props {
-  images: readonly ImageFile[];
+export interface TileLook<Item> {
+  label: (item: Item) => string;
+  icon: (item: Item) => ReactNode;
+  aspect: (item: Item) => number;
+  preview: (item: Item, box: Box) => ReactNode;
+  detail?: (item: Item) => ReactNode;
+}
+
+interface PendingTile {
+  itemId: string;
+  focus: boolean;
+  block: ScrollLogicalPosition;
+}
+
+interface Props<Item extends { id: string }> {
+  items: readonly Item[];
+  look: TileLook<Item>;
+  layout?: TileLayout;
+  tileSize: keyof typeof tileSizes;
   reveal?: Reveal | undefined;
   selectedIds: ReadonlySet<string>;
-  onSelect: (imageId: string, options: SelectOptions) => void;
+  onSelect: (itemId: string, options: SelectOptions) => void;
   onDeselect?: () => void;
-  onOpen?: (imageId: string) => void;
-  renderMenu?: (image: ImageFile) => ReactNode;
+  onOpen?: (item: Item) => void;
+  renderMenu?: (item: Item) => ReactNode;
   listRef?: RefObject<HTMLDivElement | null>;
   tileRef?: (tile: HTMLDivElement) => () => void;
-  tileSize: keyof typeof tileSizes;
   onEndReached?: () => void;
 }
 
-export function ImageGrid({
-  images,
+export function TileGrid<Item extends { id: string }>({
+  items,
+  look,
+  layout = "grid",
+  tileSize,
   reveal,
   selectedIds,
   onSelect,
@@ -92,31 +100,40 @@ export function ImageGrid({
   renderMenu,
   listRef,
   tileRef,
-  tileSize,
   onEndReached,
-}: Props) {
+}: Props<Item>) {
   const scroller = useRef<HTMLDivElement>(null);
   const container = useRef<HTMLDivElement>(null);
   const width = useElementWidth(container);
+  const isGrid = layout === "grid";
+  const rowGap = isGrid ? tileGap + captionHeight : 0;
   const { boxes, rows, height } = useMemo(
-    () => justify(images.map(aspectOf), { width, ...spacing, ...tileSizes[tileSize] }),
-    [images, width, tileSize],
+    () =>
+      isGrid
+        ? justify(items.map(look.aspect), {
+            width,
+            gap: tileGap,
+            rowGap,
+            ...tileSizes[tileSize],
+          })
+        : stack(items.length, { width, rowHeight }),
+    [isGrid, items, look, width, rowGap, tileSize],
   );
   const revealed = useRef<Reveal>(undefined);
   const hasScrolledToSelection = useRef(false);
   const [pending, setPending] = useState<PendingTile>();
   const [focusedId, setFocusedId] = useState<string>();
 
-  function rowOf(imageId: string | undefined) {
-    const index = images.findIndex(({ id }) => id === imageId);
+  function rowOf(itemId: string | undefined) {
+    const index = items.findIndex(({ id }) => id === itemId);
     return index < 0 ? -1 : rows.findIndex(({ end }) => index < end);
   }
 
-  const pinnedRows = [rowOf(pending?.imageId), rowOf(focusedId)].filter((row) => row >= 0);
+  const pinnedRows = [rowOf(pending?.itemId), rowOf(focusedId)].filter((row) => row >= 0);
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scroller.current,
-    estimateSize: (index) => (rows[index]?.height ?? 0) + spacing.rowGap,
+    estimateSize: (index) => (rows[index]?.height ?? 0) + rowGap,
     paddingStart: contentPadding,
     overscan: overscanRows,
     rangeExtractor: (range) =>
@@ -134,7 +151,7 @@ export function ImageGrid({
 
   useLayoutEffect(() => {
     if (!pending || !container.current) return;
-    const button = findTileButton(container.current, pending.imageId);
+    const button = findTileButton(container.current, pending.itemId);
     if (!button) return;
     button.scrollIntoView({ block: pending.block });
     if (pending.focus) button.focus({ preventScroll: true });
@@ -143,18 +160,17 @@ export function ImageGrid({
 
   useLayoutEffect(() => {
     if (!reveal || reveal === revealed.current) return;
-    if (!images.some(({ id }) => id === reveal.imageId)) return;
+    if (!items.some(({ id }) => id === reveal.itemId)) return;
     revealed.current = reveal;
-    setPending({ imageId: reveal.imageId, focus: true, block: "nearest" });
-    onSelect(reveal.imageId, only);
-  }, [reveal, images, onSelect]);
+    setPending({ itemId: reveal.itemId, focus: true, block: "nearest" });
+    onSelect(reveal.itemId, only);
+  }, [reveal, items, onSelect]);
 
   useLayoutEffect(() => {
     if (hasScrolledToSelection.current || width === 0) return;
     hasScrolledToSelection.current = true;
     const [selectedId] = selectedIds;
-    if (selectedId !== undefined)
-      setPending({ imageId: selectedId, focus: false, block: "center" });
+    if (selectedId !== undefined) setPending({ itemId: selectedId, focus: false, block: "center" });
   }, [width, selectedIds]);
 
   function setScroller(element: HTMLDivElement | null) {
@@ -163,19 +179,20 @@ export function ImageGrid({
   }
 
   function handleKeyDown(event: KeyboardEvent) {
-    const imageId = findItemId(event.target);
-    if (imageId === undefined || event.altKey || isCommandKey(event)) return;
-    if (event.key === "Enter" && onOpen) {
+    const itemId = findItemId(event.target);
+    if (itemId === undefined || event.altKey || isCommandKey(event)) return;
+    const index = items.findIndex(({ id }) => id === itemId);
+    const item = items[index];
+    if (event.key === "Enter" && onOpen && item) {
       event.preventDefault();
-      onOpen(imageId);
+      onOpen(item);
       return;
     }
-    const index = images.findIndex(({ id }) => id === imageId);
     const neighbor = findNeighbor(boxes, index, event.key);
-    const target = neighbor === undefined ? undefined : images[neighbor];
+    const target = neighbor === undefined ? undefined : items[neighbor];
     if (!target) return;
     event.preventDefault();
-    setPending({ imageId: target.id, focus: true, block: "nearest" });
+    setPending({ itemId: target.id, focus: true, block: "nearest" });
     onSelect(target.id, { extend: event.shiftKey, toggle: false });
   }
 
@@ -196,6 +213,7 @@ export function ImageGrid({
       ? Array.from({ length: row.end - row.start }, (_, offset) => row.start + offset)
       : [];
   });
+  const Tile = isGrid ? GridTile : ListRow;
 
   return (
     <ScrollArea
@@ -206,22 +224,27 @@ export function ImageGrid({
       onClick={handleClick}
       onFocus={handleFocus}
     >
-      <div ref={container} className="relative" style={{ height: height + captionHeight }}>
+      <div
+        ref={container}
+        className="relative"
+        style={{ height: height + (isGrid ? captionHeight : 0) }}
+      >
         {visibleIndexes.map((index) => {
-          const image = images[index];
+          const item = items[index];
           const box = boxes[index];
           return (
-            image &&
+            item &&
             box && (
-              <ImageTile
-                key={image.id}
+              <Tile
+                key={item.id}
                 tileRef={tileRef}
-                image={image}
+                item={item}
+                look={look}
                 box={box}
-                isSelected={selectedIds.has(image.id)}
-                onSelect={(options) => onSelect(image.id, options)}
-                onOpen={() => onOpen?.(image.id)}
-                menu={renderMenu?.(image)}
+                isSelected={selectedIds.has(item.id)}
+                onSelect={(options) => onSelect(item.id, options)}
+                onOpen={() => onOpen?.(item)}
+                menu={renderMenu?.(item)}
               />
             )
           );
@@ -231,9 +254,10 @@ export function ImageGrid({
   );
 }
 
-interface TileProps {
+interface TileProps<Item extends { id: string }> {
   tileRef: ((tile: HTMLDivElement) => () => void) | undefined;
-  image: ImageFile;
+  item: Item;
+  look: TileLook<Item>;
   box: Box;
   isSelected: boolean;
   onSelect: (options: SelectOptions) => void;
@@ -241,40 +265,64 @@ interface TileProps {
   menu: ReactNode;
 }
 
-function ImageTile({ tileRef, image, box, isSelected, onSelect, onOpen, menu }: TileProps) {
-  const name = getImageName(image);
-
-  function selectIfUnselected() {
-    if (!isSelected) onSelect(only);
-  }
-
+function TileFrame<Item extends { id: string }>({
+  tileRef,
+  item,
+  look,
+  box,
+  isSelected,
+  onSelect,
+  onOpen,
+  menu,
+  children,
+}: TileProps<Item> & { children: ReactNode }) {
   const tile = (
     <div
       ref={tileRef}
-      data-item-id={image.id}
+      data-item-id={item.id}
       className="group absolute"
       style={{ left: box.left, top: box.top, width: box.width }}
-      onContextMenu={selectIfUnselected}
+      onContextMenu={() => {
+        if (!isSelected) onSelect(only);
+      }}
     >
       <button
         type="button"
         aria-pressed={isSelected}
-        title={name}
-        className="group/tile flex w-full flex-col text-left outline-none"
+        title={look.label(item)}
+        className="group/tile flex w-full text-left outline-none"
         onClick={(event) => onSelect({ extend: event.shiftKey, toggle: isCommandKey(event) })}
         onDoubleClick={onOpen}
       >
+        {children}
+      </button>
+    </div>
+  );
+
+  if (!menu) return tile;
+  return (
+    <ContextMenu.Root>
+      <ContextMenu.Trigger render={tile} />
+      <ContextMenu.Content>{menu}</ContextMenu.Content>
+    </ContextMenu.Root>
+  );
+}
+
+const outline = (isSelected: boolean) =>
+  isSelected
+    ? "outline-accent"
+    : "outline-transparent group-hover:outline-subtle group-focus-visible/tile:outline-muted";
+
+function GridTile<Item extends { id: string }>(props: TileProps<Item>) {
+  const { item, look, box, isSelected } = props;
+  return (
+    <TileFrame {...props}>
+      <span className="flex w-full flex-col">
         <span
-          className={`relative block overflow-hidden rounded-md bg-fill outline-2 outline-offset-2 ${isSelected ? "outline-accent" : "outline-transparent group-hover:outline-subtle group-focus-visible/tile:outline-muted"}`}
+          className={`relative block overflow-hidden rounded-md bg-fill outline-2 outline-offset-2 ${outline(isSelected)}`}
           style={{ height: box.height }}
         >
-          <img
-            src={imageUrl(image.id, Math.max(box.width, box.height))}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="size-full object-cover"
-          />
+          {look.preview(item, box)}
           {isSelected && (
             <>
               <span className="absolute inset-0 bg-accent/15" />
@@ -288,18 +336,33 @@ function ImageTile({ tileRef, image, box, isSelected, onSelect, onOpen, menu }: 
           className="flex min-w-0 items-center gap-1.5 px-1 text-muted group-aria-pressed/tile:text-foreground"
           style={{ height: captionHeight }}
         >
-          <HugeiconsIcon icon={Image01Icon} className="size-3.5 shrink-0" />
-          <span className="truncate">{name}</span>
+          {look.icon(item)}
+          <span className="truncate">{look.label(item)}</span>
         </span>
-      </button>
-    </div>
+      </span>
+    </TileFrame>
   );
+}
 
-  if (!menu) return tile;
+function ListRow<Item extends { id: string }>(props: TileProps<Item>) {
+  const { item, look, box, isSelected } = props;
   return (
-    <ContextMenu.Root>
-      <ContextMenu.Trigger render={tile} />
-      <ContextMenu.Content>{menu}</ContextMenu.Content>
-    </ContextMenu.Root>
+    <TileFrame {...props}>
+      <span
+        className={`flex w-full min-w-0 items-center gap-3 rounded-md px-2 outline-2 -outline-offset-2 ${isSelected ? "bg-accent/15 outline-accent" : "outline-transparent group-hover:bg-fill group-focus-visible/tile:outline-muted"}`}
+        style={{ height: box.height }}
+      >
+        <span
+          className="relative shrink-0 overflow-hidden rounded-sm bg-fill"
+          style={{ width: rowPreviewSize, height: rowPreviewSize }}
+        >
+          {look.preview(item, { left: 0, top: 0, width: rowPreviewSize, height: rowPreviewSize })}
+        </span>
+        <span className="min-w-0 flex-1 truncate">{look.label(item)}</span>
+        {look.detail && (
+          <span className="shrink-0 text-muted tabular-nums">{look.detail(item)}</span>
+        )}
+      </span>
+    </TileFrame>
   );
 }

@@ -128,11 +128,14 @@ export class ImageMaker extends Context.Service<
           );
           if (Option.isNone(image)) return yield* new ImageGenerationError({ reason: "Failed" });
           return yield* imageStore.add(image.value.data, name, {
-            prompt,
-            provider,
-            model,
-            referenceIds: references,
-            chatId: origin.chatId,
+            folderId: null,
+            provenance: {
+              prompt,
+              provider,
+              model,
+              referenceIds: references,
+              chatId: origin.chatId,
+            },
           });
         }),
       });

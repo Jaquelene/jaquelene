@@ -9,8 +9,8 @@ export interface FileSelection {
 
 const none: FileSelection = { all: false, ids: new Set(), anchor: undefined };
 
-export function isFileSelected({ all, ids }: FileSelection, imageId: string) {
-  return ids.has(imageId) !== all;
+export function isFileSelected({ all, ids }: FileSelection, itemId: string) {
+  return ids.has(itemId) !== all;
 }
 
 export function countSelected({ all, ids }: FileSelection, total: number) {

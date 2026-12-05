@@ -20,6 +20,18 @@ interface JustifyOptions {
   rowGap: number;
 }
 
+export function stack(count: number, { width, rowHeight }: { width: number; rowHeight: number }) {
+  const boxes: Box[] = [];
+  const rows: Row[] = [];
+  if (width <= 0) return { boxes, rows, height: 0 };
+  for (let index = 0; index < count; index++) {
+    const top = index * rowHeight;
+    boxes.push({ left: 0, top, width, height: rowHeight });
+    rows.push({ start: index, end: index + 1, top, height: rowHeight });
+  }
+  return { boxes, rows, height: count * rowHeight };
+}
+
 export function justify(aspects: readonly number[], options: JustifyOptions) {
   const { width, targetHeight, maxHeight, gap, rowGap } = options;
   const boxes: Box[] = [];

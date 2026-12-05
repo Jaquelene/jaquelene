@@ -11,22 +11,28 @@ function startOfToday() {
 }
 
 interface Request {
+  folderId: string | null;
   filter: Filter;
   sorting: Sorting;
 }
 
-export function useFilePage({ filter, sorting, reveal }: Request & { reveal: string | undefined }) {
+export function useFilePage({
+  folderId,
+  filter,
+  sorting,
+  reveal,
+}: Request & { reveal: string | undefined }) {
   const [today] = useState(startOfToday);
-  const [paging, setPaging] = useState({ filter, sorting, limit: pageSize });
+  const [paging, setPaging] = useState({ folderId, filter, sorting, limit: pageSize });
   const limit = isSameQuery(paging) ? paging.limit : pageSize;
   const [result, setResult] = useState<Request & { limit: number; page: FilePage }>();
   const isCurrent = result !== undefined && isSameQuery(result) && result.limit === limit;
   const [failure, setFailure] = useState<StoreFailure>();
 
-  const query = { filter, sorting, today };
+  const query = { folderId, filter, sorting, today };
 
   function isSameQuery(other: Request) {
-    return other.filter === filter && other.sorting === sorting;
+    return other.folderId === folderId && other.filter === filter && other.sorting === sorting;
   }
 
   useEffect(
@@ -34,21 +40,21 @@ export function useFilePage({ filter, sorting, reveal }: Request & { reveal: str
       watchBackend(
         (backend) =>
           backend.WatchFilePage({
-            query: { filter, sorting, today },
+            query: { folderId, filter, sorting, today },
             limit,
             reveal: reveal ?? null,
           }),
-        (page) => setResult({ filter, sorting, limit, page }),
+        (page) => setResult({ folderId, filter, sorting, limit, page }),
         () => setFailure(new StoreFailure(() => setFailure(undefined))),
       ),
-    [filter, sorting, today, limit, reveal],
+    [folderId, filter, sorting, today, limit, reveal],
   );
 
   if (failure) throw failure;
 
   function loadMore() {
-    if (!isCurrent || result.page.files.length >= result.page.total) return;
-    setPaging({ filter, sorting, limit: result.page.files.length + pageSize });
+    if (!isCurrent || result.page.entries.length >= result.page.total) return;
+    setPaging({ folderId, filter, sorting, limit: result.page.entries.length + pageSize });
   }
 
   return { page: result?.page, query, loadMore };

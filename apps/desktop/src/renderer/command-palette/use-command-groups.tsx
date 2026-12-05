@@ -14,6 +14,7 @@ import { useCollapsed } from "#renderer/command-palette/use-collapsed.tsx";
 import { useSearchResults } from "#renderer/command-palette/use-search-results.ts";
 import { documents } from "#renderer/documents/documents.ts";
 import { useOpenNewDocument } from "#renderer/documents/use-open-new-document.ts";
+import { useFolderPath } from "#renderer/files/folders.ts";
 import { scenarioIcon } from "#renderer/scenarios/scenario-icon.ts";
 import { useOpenNewScenario } from "#renderer/scenarios/use-open-new-scenario.ts";
 import { SettingsPageIcon } from "#renderer/settings/settings-page-icon.tsx";
@@ -30,9 +31,10 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
   const openNewScenario = useOpenNewScenario();
   const toCommand = useTargetCommand();
 
+  const folderPath = useFolderPath();
   const documentList = useSortedByVisit(documents);
-  const documentCommands = documentList.map(({ id, name, folder }) =>
-    toCommand("document", { id, title: name, detail: folder }),
+  const documentCommands = documentList.map(({ id, name, folderId }) =>
+    toCommand("document", { id, title: name, detail: folderPath(folderId) }),
   );
   const campaignCommands = useSortedByVisit(campaigns).map((campaign) =>
     toCommand("campaign", campaign),
@@ -91,7 +93,7 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
     ]);
   }
 
-  const folders = new Map(documentList.map(({ id, folder }) => [id, folder]));
+  const folders = new Map(documentList.map(({ id, folderId }) => [id, folderPath(folderId)]));
   const settings = settingsSections.flatMap((section) =>
     section.pages.map((page) => ({
       id: page.to,

@@ -32,7 +32,9 @@ import { DocumentStore } from "#main/files/document-store.ts";
 import { createFileQueries } from "#main/files/file-page.ts";
 import { findFileUsage } from "#main/files/file-usage.ts";
 import { Files } from "#main/files/files.ts";
+import { Folders } from "#main/files/folders.ts";
 import { ImageStore } from "#main/files/image-store.ts";
+import { makeLibrary } from "#main/files/library.ts";
 import { copyImage, exportImage } from "#main/images/export-images.ts";
 import { ImageMaker } from "#main/images/image-maker.ts";
 import { layerImageProtocol } from "#main/images/image-protocol.ts";
@@ -76,7 +78,8 @@ const layerHandlers = BackendRpcs.toLayer(
     const imageStore = yield* ImageStore;
     const sql = yield* SqlClient.SqlClient;
     const findUsage = Effect.provideService(findFileUsage, SqlClient.SqlClient, sql);
-    const fileQueries = createFileQueries(imageStore.changes, findUsage);
+    const folders = yield* Folders;
+    const fileQueries = createFileQueries(yield* makeLibrary, findUsage);
     const campaigns = yield* Campaigns;
     const campaignStore = yield* CampaignStore;
     const changelog = yield* Changelog;
@@ -107,14 +110,22 @@ const layerHandlers = BackendRpcs.toLayer(
       AnswerApproval: ({ id, allow }) => approvals.answer(id, allow),
       WatchAppliedChanges: () => approvals.applied,
       WatchImages: () => imageStore.changes,
-      AddImage: ({ bytes, name }) => imageStore.add(bytes, name, null),
-      ImportImages: () => Effect.provideService(importImages, ImageStore, imageStore),
+      AddImage: ({ bytes, name, folderId }) =>
+        imageStore.add(bytes, name, { folderId, provenance: null }),
+      ImportImages: ({ folderId }) =>
+        Effect.provideService(importImages(folderId), ImageStore, imageStore),
       ExportImage: (image) => Effect.provideService(exportImage(image), ImageStore, imageStore),
       CopyImage: ({ id }) => Effect.provideService(copyImage(id), ImageStore, imageStore),
       WatchFilePage: ({ query, limit, reveal }) => fileQueries.watch(query, limit, reveal),
-      ResolveFiles: ({ query, except }) => fileQueries.resolve(query, except),
+      ResolveEntries: ({ query, except }) => fileQueries.resolve(query, except),
       RenameFile: ({ id, name }) => files.rename(id, name),
-      MoveFiles: ({ fileIds, folder }) => files.move(fileIds, folder),
+      MoveFiles: ({ fileIds, folderId }) => files.move(fileIds, folderId),
+      WatchFolders: () => folders.changes,
+      CreateFolder: ({ name, parentId }) => folders.create(name, parentId),
+      EnsureFolder: ({ name, parentId }) => folders.ensure(name, parentId),
+      RenameFolder: ({ id, name }) => folders.rename(id, name),
+      MoveFolders: ({ folderIds, parentId }) => folders.move(folderIds, parentId),
+      DeleteFolders: ({ folderIds }) => folders.delete(folderIds),
       DeleteFiles: ({ fileIds }) => files.delete(fileIds),
       GetFileUsage: () => findUsage,
       GetFileProvenance: ({ id }) => files.provenance(id),
@@ -158,7 +169,7 @@ const layerHandlers = BackendRpcs.toLayer(
       UndoCompaction: ({ chatId, throughId }) => compactor.undo(chatId, throughId),
       WatchDocuments: () => documentStore.changes,
       GetDocument: ({ id }) => documentStore.get(id),
-      CreateDocument: (document) => documentStore.create(document),
+      CreateDocument: ({ folderId, ...document }) => documentStore.create(document, folderId),
       SaveDocument: (document) => documentStore.save(document),
       Search: ({ query }) => searchIndex.search(query),
       WatchSettings: () => settings.values,
@@ -229,6 +240,7 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
     CampaignStore.layer,
     CompactionStore.layer,
     DocumentStore.layer,
+    Folders.layer,
     ImageStore.layer,
     UsageStore.layer,
   ]),

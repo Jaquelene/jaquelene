@@ -15,8 +15,8 @@ export function renameFile(id: string, name: string) {
   return callBackend((backend) => backend.RenameFile({ id, name }));
 }
 
-export function moveFiles(fileIds: readonly string[], folder: string | null) {
-  return callBackend((backend) => backend.MoveFiles({ fileIds, folder }));
+export function moveFiles(fileIds: readonly string[], folderId: string | null) {
+  return callBackend((backend) => backend.MoveFiles({ fileIds, folderId }));
 }
 
 export function deleteFiles(fileIds: readonly string[]) {

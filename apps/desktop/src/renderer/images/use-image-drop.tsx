@@ -15,17 +15,18 @@ function hasFiles(event: DragEvent) {
 
 interface Options {
   pastesAnywhere?: boolean;
+  folderId?: string | null;
 }
 
 export function useImageDrop(
   onAdd: (added: readonly NamedFile[]) => void,
-  { pastesAnywhere = false }: Options = {},
+  { pastesAnywhere = false, folderId = null }: Options = {},
 ) {
   const [isDragging, setIsDragging] = useState(false);
   const dragDepth = useRef(0);
 
   function add(files: readonly File[]) {
-    void addImageFiles(files).then(onAdd);
+    void addImageFiles(files, folderId).then(onAdd);
   }
 
   function pasteImages(event: ClipboardEvent | PasteEvent) {
