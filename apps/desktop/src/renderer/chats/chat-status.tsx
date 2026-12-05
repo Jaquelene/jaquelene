@@ -1,17 +1,20 @@
+import Alert02Icon from "@hugeicons-pro/core-stroke-rounded/Alert02Icon";
 import HandIcon from "@hugeicons-pro/core-stroke-rounded/HandIcon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import type { Chat } from "#bridge/chats.ts";
 import { approvals } from "#renderer/assistant/approvals.ts";
 import { replyingChatIds } from "#renderer/chats/chats.ts";
 import { useStore } from "#renderer/store.ts";
 
-export type ChatStatus = "replying" | "waiting";
+export type ChatStatus = "replying" | "waiting" | "failed";
 
 export function useChatStatus() {
   const replying = useStore(replyingChatIds) ?? [];
   const pending = useStore(approvals) ?? [];
-  return (chatId: string): ChatStatus | undefined => {
-    if (pending.some((approval) => approval.chatId === chatId)) return "waiting";
-    return replying.includes(chatId) ? "replying" : undefined;
+  return ({ id, lastStatus }: Chat): ChatStatus | undefined => {
+    if (pending.some((approval) => approval.chatId === id)) return "waiting";
+    if (replying.includes(id)) return "replying";
+    return lastStatus === "failed" ? "failed" : undefined;
   };
 }
 
@@ -25,6 +28,7 @@ const spinner: IconSvgElement = [
 const looks = {
   replying: { icon: spinner, label: "Working", className: "motion-safe:animate-spin" },
   waiting: { icon: HandIcon, label: "Needs your OK", className: "text-foreground" },
+  failed: { icon: Alert02Icon, label: "Reply failed", className: "text-danger" },
 } satisfies Record<ChatStatus, { icon: IconSvgElement; label: string; className: string }>;
 
 export function ChatStatusMark({ status }: { status: ChatStatus | undefined }) {
