@@ -71,21 +71,21 @@ export class Scenarios extends Context.Service<
           if (!source) return yield* Effect.die(new Error(`Scenario ${scenarioId} does not exist`));
           const shared = new Set(all.filter(({ id }) => id !== scenarioId).flatMap(piecesOf));
           const title = copyTitle(source);
-          const pieces: { [Key in ScenarioPieceKey]?: string } = {};
+          const copies: { [Key in ScenarioPieceKey]?: string } = {};
           for (const key of scenarioPieceKeys) {
             const pieceId = source[key];
             const document =
               pieceId && !shared.has(pieceId) ? yield* documentStore.get(pieceId) : null;
             if (document) {
               const id = randomUUID();
-              pieces[key] = id;
+              copies[key] = id;
               yield* documentStore.create({ ...document, id });
             }
           }
-          const copiedIds = Object.values(pieces);
+          const copiedIds = Object.values(copies);
           if (copiedIds.length > 0)
             yield* documentStore.move(copiedIds, getScenarioTitle({ title }));
-          const copy: Scenario = { ...source, ...pieces, id: randomUUID(), title };
+          const copy: Scenario = { ...source, ...copies, id: randomUUID(), title };
           yield* scenarioStore.save(copy);
           return copy.id;
         }),
