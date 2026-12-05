@@ -63,52 +63,48 @@ export function ContextSettings({ kind }: { kind: ChatKind }) {
                 `${harnesses} compact their own chats and use this only when a chat restarts`,
             )}
           />
-          {isCompacting && (
-            <>
-              <PreferenceSelectItem
-                preference={compaction.threshold}
-                label="Compact when context is"
-                description="Later keeps more word for word, but each reply costs more"
-                options={CompactionThreshold.literals}
-                getLabel={(threshold) => thresholdLabels[threshold]}
-              />
-              <PreferenceSelectItem
-                preference={compaction.recent}
-                label="Recent messages kept word for word"
-                description="How much of the latest conversation is never compacted"
-                options={RecentLength.literals}
-                getLabel={(recent) => recentLabels[recent]}
-              />
-              <ModelItem kind={kind} />
-              <InstructionsItem kind={kind} />
-            </>
-          )}
+          <Item.RevealItems open={isCompacting}>
+            <PreferenceSelectItem
+              preference={compaction.threshold}
+              label="Compact when context is"
+              description="Later keeps more word for word, but each reply costs more"
+              options={CompactionThreshold.literals}
+              getLabel={(threshold) => thresholdLabels[threshold]}
+            />
+            <PreferenceSelectItem
+              preference={compaction.recent}
+              label="Recent messages kept word for word"
+              description="How much of the latest conversation is never compacted"
+              options={RecentLength.literals}
+              getLabel={(recent) => recentLabels[recent]}
+            />
+            <ModelItem kind={kind} />
+            <InstructionsItem kind={kind} />
+          </Item.RevealItems>
         </Item.Group>
       </Item.Section>
-      {isCompacting && (
-        <Item.Section>
-          <Item.SectionTitle>Recall</Item.SectionTitle>
-          <Item.Group>
-            <PreferenceSwitchItem
-              preference={recall.enabled}
-              label="Recall compacted messages"
-              description={withNote(
-                "Before each reply, passages related to your latest message come back from what compaction summarized",
-                harnesses && `Not used with ${harnesses}, which keep their own context`,
-              )}
-            />
-            {isRecalling && (
-              <PreferenceSelectItem
-                preference={recall.amount}
-                label="How much to recall"
-                description="More brings back more detail, but each reply costs more"
-                options={RecallAmount.literals}
-                getLabel={(amount) => amountLabels[amount]}
-              />
+      <Item.RevealSection open={isCompacting}>
+        <Item.SectionTitle>Recall</Item.SectionTitle>
+        <Item.Group>
+          <PreferenceSwitchItem
+            preference={recall.enabled}
+            label="Recall compacted messages"
+            description={withNote(
+              "Before each reply, passages related to your latest message come back from what compaction summarized",
+              harnesses && `Not used with ${harnesses}, which keep their own context`,
             )}
-          </Item.Group>
-        </Item.Section>
-      )}
+          />
+          <Item.RevealItems open={isRecalling}>
+            <PreferenceSelectItem
+              preference={recall.amount}
+              label="How much to recall"
+              description="More brings back more detail, but each reply costs more"
+              options={RecallAmount.literals}
+              getLabel={(amount) => amountLabels[amount]}
+            />
+          </Item.RevealItems>
+        </Item.Group>
+      </Item.RevealSection>
     </Item.Sections>
   );
 }

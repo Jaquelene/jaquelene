@@ -1,10 +1,16 @@
+import { Collapsible } from "@base-ui/react/collapsible";
 import { Field } from "@base-ui/react/field";
 import { cn } from "cn";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { WithClassName } from "#ui/class-name.ts";
 
 export function Sections({ className, ...props }: ComponentProps<"div">) {
-  return <div {...props} className={cn("grid gap-6", className)} />;
+  return (
+    <div
+      {...props}
+      className={cn("grid gap-(--sections-gap) [--sections-gap:--spacing(6)]", className)}
+    />
+  );
 }
 
 export function Section({ className, ...props }: ComponentProps<"section">) {
@@ -15,12 +21,37 @@ export function SectionTitle({ className, ...props }: ComponentProps<"h2">) {
   return <Title {...props} className={cn("flex items-center gap-2 px-4", className)} />;
 }
 
+const dividers = "*:not-first:border-t *:not-first:border-line";
+
 export function Group({ className, ...props }: ComponentProps<"div">) {
+  return <div {...props} className={cn("surface-raised rounded-xl px-4", dividers, className)} />;
+}
+
+interface RevealProps {
+  open: boolean;
+  children: ReactNode;
+}
+
+const revealMotion =
+  "h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-200 ease-emphasized data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:h-0 data-starting-style:opacity-0";
+
+function Reveal({ open, className, children }: RevealProps & { className: string }) {
   return (
-    <div
-      {...props}
-      className={cn("surface-raised divide-y divide-line rounded-xl px-4", className)}
-    />
+    <Collapsible.Root open={open} className="contents">
+      <Collapsible.Panel className={cn(revealMotion, className)}>{children}</Collapsible.Panel>
+    </Collapsible.Root>
+  );
+}
+
+export function RevealItems(props: RevealProps) {
+  return <Reveal {...props} className={cn("border-t border-line", dividers)} />;
+}
+
+export function RevealSection({ children, ...props }: RevealProps) {
+  return (
+    <Reveal {...props} className="-mt-(--sections-gap)">
+      <Section className="pt-(--sections-gap)">{children}</Section>
+    </Reveal>
   );
 }
 
