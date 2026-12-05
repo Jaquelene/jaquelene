@@ -1,11 +1,11 @@
 import RefreshIcon from "@hugeicons-pro/core-stroke-rounded/RefreshIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { IconButton } from "@jaquelene/ui/icon-button";
+import { Reveal } from "@jaquelene/ui/reveal";
 import { Switch } from "@jaquelene/ui/switch";
 import type { ReactNode } from "react";
 import { CompactionThreshold, RecentLength } from "#bridge/compaction.ts";
 import { RecallAmount } from "#bridge/recall.ts";
-import { campaignOverrides } from "#bridge/settings.ts";
 import { recentLabels, thresholdLabels } from "#renderer/compaction/compaction-settings.ts";
 import { PreferenceSelect } from "#renderer/preferences/preference-select.tsx";
 import { amountLabels } from "#renderer/recall/recall-settings.ts";
@@ -21,7 +21,7 @@ interface Props {
 
 export function CampaignSettingsSummary({ settings }: Props) {
   const overrides = useStore(settings.overrides) ?? {};
-  return Object.keys(overrides).some(campaignOverrides.accepts) ? "Custom" : "Default";
+  return Object.keys(overrides).length > 0 ? "Custom" : "Default";
 }
 
 function onOff(isOn: boolean) {
@@ -97,32 +97,41 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function CampaignSettingsDetails({ settings }: Props) {
+  const isCompacting = useStore(settings.compactionEnabled);
+  const isRecalling = useStore(settings.recallEnabled);
+
   return (
     <>
       <Group title="Compaction">
         <SwitchRow store={settings.compactionEnabled} label="Compact long chats" />
-        <SelectRow
-          store={settings.compactionThreshold}
-          label="Compact when context is"
-          options={CompactionThreshold.literals}
-          labels={thresholdLabels}
-        />
-        <SelectRow
-          store={settings.recentLength}
-          label="Recent messages kept"
-          options={RecentLength.literals}
-          labels={recentLabels}
-        />
+        <Reveal open={isCompacting}>
+          <SelectRow
+            store={settings.compactionThreshold}
+            label="Compact when context is"
+            options={CompactionThreshold.literals}
+            labels={thresholdLabels}
+          />
+          <SelectRow
+            store={settings.recentLength}
+            label="Recent messages kept"
+            options={RecentLength.literals}
+            labels={recentLabels}
+          />
+        </Reveal>
       </Group>
-      <Group title="Recall">
-        <SwitchRow store={settings.recallEnabled} label="Recall compacted messages" />
-        <SelectRow
-          store={settings.recallAmount}
-          label="How much to recall"
-          options={RecallAmount.literals}
-          labels={amountLabels}
-        />
-      </Group>
+      <Reveal open={isCompacting}>
+        <Group title="Recall">
+          <SwitchRow store={settings.recallEnabled} label="Recall compacted messages" />
+          <Reveal open={isRecalling}>
+            <SelectRow
+              store={settings.recallAmount}
+              label="How much to recall"
+              options={RecallAmount.literals}
+              labels={amountLabels}
+            />
+          </Reveal>
+        </Group>
+      </Reveal>
       <Group title="Narrator">
         <SwitchRow store={settings.readsLinkedDocuments} label="Reads linked documents" />
       </Group>
