@@ -13,6 +13,7 @@ import { findAssetUsage } from "#main/assets/asset-usage.ts";
 import { Assets } from "#main/assets/assets.ts";
 import { copyAsset, saveAsset } from "#main/assets/export-assets.ts";
 import { createFileQueries } from "#main/assets/file-page.ts";
+import { ImageMaker } from "#main/assets/image-maker.ts";
 import { importAssets } from "#main/assets/import-assets.ts";
 import { makeAssistantBriefs } from "#main/assistant/assistant-briefs.ts";
 import { AssistantStore } from "#main/assistant/assistant-store.ts";
@@ -220,7 +221,7 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
   Layer.provide([Compactor.layer, Recaller.layer, HarnessSessions.layer]),
   Layer.provide([AssistantToolServer.layer, NarratorToolServer.layer]),
   Layer.provide([layerAssistantToolHandlers, layerNarratorToolHandlers]),
-  Layer.provide(layerChatProviders),
+  Layer.provide(ImageMaker.layer.pipe(Layer.provideMerge(layerChatProviders))),
   Layer.provide(Approvals.layer),
   Layer.provide(ScenarioStore.layer),
   Layer.provide([
