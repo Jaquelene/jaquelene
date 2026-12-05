@@ -4,11 +4,7 @@ import { Button } from "@jaquelene/ui/button";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { useNavigate } from "@tanstack/react-router";
 import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
-import {
-  campaigns,
-  campaignScenarios,
-  useScenarioOfCampaign,
-} from "#renderer/campaigns/campaigns.ts";
+import { campaigns, useScenarioOfCampaign } from "#renderer/campaigns/campaigns.ts";
 import { createDraftScenario, scenarioLink, scenarios } from "#renderer/scenarios/scenarios.ts";
 import { ResumeBar } from "#renderer/shelf/resume-bar.tsx";
 import { ScenarioTile } from "#renderer/shelf/scenario-tile.tsx";
@@ -16,17 +12,10 @@ import { ShelfIntro } from "#renderer/shelf/shelf-intro.tsx";
 import { useStore } from "#renderer/store.ts";
 import { useSortedByVisit } from "#renderer/visits.ts";
 
-function countPlays(scenarioIds: Readonly<Record<string, string>>) {
-  const counts = new Map<string, number>();
-  for (const id of Object.values(scenarioIds)) counts.set(id, (counts.get(id) ?? 0) + 1);
-  return counts;
-}
-
 export function ShelfPage() {
   const navigate = useNavigate();
   const [latest] = useSortedByVisit(campaigns);
   const scenarioOf = useScenarioOfCampaign();
-  const playCounts = countPlays(useStore(campaignScenarios) ?? {});
   const list = useStore(scenarios) ?? [];
 
   function createScenario() {
@@ -55,11 +44,7 @@ export function ShelfPage() {
         </header>
         <div className="grid grid-cols-2 gap-x-4 gap-y-6 @3xl:grid-cols-3 @5xl:grid-cols-4">
           {list.map((scenario) => (
-            <ScenarioTile
-              key={scenario.id}
-              scenario={scenario}
-              playCount={playCounts.get(scenario.id) ?? 0}
-            />
+            <ScenarioTile key={scenario.id} scenario={scenario} />
           ))}
         </div>
       </section>
