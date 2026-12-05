@@ -1,35 +1,18 @@
 import { Schema } from "effect";
 import { useLayoutEffect } from "react";
 import { zoomChannel, zoomStepChannel } from "#bridge/channel.ts";
+import { displaySettings, InterfaceSize } from "#bridge/display.ts";
 import { ZoomStep } from "#bridge/zoom.ts";
-import { createPreference } from "#renderer/preferences/preference.ts";
+import { settingStore } from "#renderer/settings/setting-store.ts";
 import { useStore } from "#renderer/store.ts";
 import { useMenuCommand } from "#renderer/use-menu-command.ts";
 
-export const InterfaceSize = Schema.Literals([
-  "80",
-  "90",
-  "100",
-  "110",
-  "120",
-  "130",
-  "150",
-  "175",
-  "200",
-]);
-export type InterfaceSize = typeof InterfaceSize.Type;
-
-const defaultSize: InterfaceSize = "100";
 const isZoomStep = Schema.is(ZoomStep);
 
-export const interfaceSize = createPreference(
-  "appearance.interfaceSize",
-  InterfaceSize,
-  defaultSize,
-);
+export const interfaceSize = settingStore(displaySettings.interfaceSize);
 
 function stepSize(size: InterfaceSize, step: ZoomStep) {
-  if (step === "reset") return defaultSize;
+  if (step === "reset") return displaySettings.interfaceSize.default;
   const sizes = InterfaceSize.literals;
   return sizes[sizes.indexOf(size) + (step === "in" ? 1 : -1)] ?? size;
 }
