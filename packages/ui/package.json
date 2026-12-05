@@ -7,6 +7,7 @@
   },
   "exports": {
     "./styles.css": "./src/styles.css",
+    "./themes/*": "./src/themes/*",
     "./*": "./src/*/index.ts"
   },
   "dependencies": {

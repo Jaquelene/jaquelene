@@ -1,57 +1,34 @@
 @import "tailwindcss";
+@import "@jaquelene/ui/themes/jaquelene-midnight.css";
 
 @theme {
   --font-sans: var(--font-inter);
   --font-serif: var(--font-literata);
 
-  --color-night: oklch(0.12 0.028 305);
-  --color-heading: oklch(0.97 0.012 300);
-  --color-default: oklch(0.85 0.025 300);
-  --color-muted: oklch(0.68 0.035 300);
-  --color-line: oklch(0.86 0.04 300 / 14%);
-  --color-nebula: oklch(0.48 0.2 300);
-  --color-ember: oklch(0.76 0.15 18);
-  --color-on-ember: oklch(0.2 0.045 10);
+  --color-page: oklch(0.12 0.018 290);
+  --color-heading: oklch(0.97 0.008 290);
+  --color-default: oklch(0.78 0.02 290);
+  --color-glow: oklch(0.5 0.21 300);
 
-  --text-display: clamp(3.5rem, 10vw, 9rem);
-  --text-display--line-height: 0.92;
-  --text-display--letter-spacing: -0.035em;
-  --text-lead: clamp(1.125rem, 1.6vw, 1.375rem);
-  --text-lead--line-height: 1.55;
-
-  --animate-rise: rise linear infinite;
-  --animate-breathe: breathe 9s ease-in-out infinite alternate;
-
-  @keyframes rise {
-    from {
-      transform: translate3d(0, 0, 0);
-      opacity: 0;
-    }
-
-    15% {
-      opacity: 1;
-    }
-
-    to {
-      transform: translate3d(var(--drift), -85svh, 0);
-      opacity: 0;
-    }
-  }
-
-  @keyframes breathe {
-    from {
-      opacity: 0.7;
-      transform: scale(1);
-    }
-
-    to {
-      opacity: 1;
-      transform: scale(1.08);
-    }
-  }
+  --text-display: clamp(2.75rem, 6.2vw, 5.75rem);
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.045em;
+  --text-lead: clamp(1.0625rem, 1.4vw, 1.25rem);
+  --text-lead--line-height: 1.5;
 }
 
-@utility grain {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  mix-blend-mode: soft-light;
+@theme inline {
+  --color-app-canvas: var(--theme-canvas);
+  --color-app-sunken: var(--theme-sunken);
+  --color-app-surface: var(--theme-surface);
+  --color-app-raised: var(--theme-raised);
+  --color-app-edge: var(--theme-edge);
+  --color-app-line: var(--theme-line);
+  --color-app-fill: var(--theme-fill);
+  --color-app-selected: var(--theme-selected);
+  --color-app-bubble: var(--theme-bubble);
+  --color-app-foreground: var(--theme-foreground);
+  --color-app-muted: var(--theme-muted);
+  --color-app-accent: var(--theme-accent);
+  --color-app-on-accent: var(--theme-on-accent);
 }

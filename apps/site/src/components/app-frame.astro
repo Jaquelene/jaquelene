@@ -1,0 +1,100 @@
+---
+import { campaigns, story } from "#content/frame.ts";
+
+const [open] = campaigns;
+const lastTurn = story.turns.length - 1;
+---
+
+<div class="theme-jaquelene-midnight relative mx-auto w-full max-w-6xl">
+  <div
+    aria-hidden="true"
+    class="absolute -inset-x-[12%] -top-[20%] bottom-[25%] -z-10 bg-radial-[closest-side] from-glow/40 to-transparent blur-2xl"
+  >
+  </div>
+  <div
+    role="img"
+    aria-label={`Jaquelene playing the campaign ${open?.title}`}
+    class="overflow-hidden rounded-2xl bg-app-canvas font-sans text-[13px] text-app-foreground shadow-[0_40px_120px_-30px] shadow-black/80 ring-1 ring-white/12 select-none"
+  >
+    <div
+      class="grid h-[clamp(30rem,56vw,44rem)] md:grid-cols-[14rem_1fr] lg:grid-cols-[14rem_1fr_17rem]"
+    >
+      <aside class="hidden flex-col gap-0.5 border-r border-app-line bg-app-sunken p-3 md:flex">
+        <div class="flex gap-2 px-1 pt-1 pb-5">
+          <span class="size-3 rounded-full bg-[#ff5f57]"></span>
+          <span class="size-3 rounded-full bg-[#febc2e]"></span>
+          <span class="size-3 rounded-full bg-[#28c840]"></span>
+        </div>
+        <p class="px-2 pb-1.5 text-[11px] font-medium text-app-muted">Campaigns</p>
+        {
+          campaigns.map(({ title, time, cover }) => (
+            <div
+              class:list={[
+                "flex items-center gap-2.5 rounded-lg px-2 py-1.5",
+                title === open?.title && "bg-app-selected",
+              ]}
+            >
+              <span class:list={["size-7 shrink-0 rounded-md", cover]} />
+              <span class="min-w-0 flex-1 truncate">{title}</span>
+              <span class="text-[11px] text-app-muted">{time}</span>
+            </div>
+          ))
+        }
+      </aside>
+      <section class="flex min-w-0 flex-col">
+        <header class="flex h-12 shrink-0 items-center justify-center border-b border-app-line font-medium">
+          {open?.title}
+        </header>
+        <div class="flex-1 overflow-hidden px-6">
+          <div class="mx-auto flex max-w-lg flex-col gap-4 pt-8 font-serif text-[15px]/[1.65]">
+            {
+              story.turns.map(({ role, text }, index) =>
+                role === "player" ? (
+                  <p class="max-w-[85%] self-end rounded-2xl bg-app-bubble px-3.5 py-2">{text}</p>
+                ) : (
+                  <p>
+                    {text}
+                    {index === lastTurn && (
+                      <span class="ml-0.5 inline-block h-[1.1em] w-0.5 translate-y-[0.2em] animate-pulse bg-app-foreground" />
+                    )}
+                  </p>
+                ),
+              )
+            }
+          </div>
+        </div>
+        <div class="px-6 pb-5">
+          <div class="mx-auto max-w-lg rounded-2xl border border-app-edge bg-app-raised p-3">
+            <p class="pb-6 text-app-muted">What do you do?</p>
+            <div class="flex items-center justify-between">
+              <span class="rounded-full bg-app-fill px-2.5 py-1 text-[11px] text-app-muted">Narrator</span>
+              <span class="grid size-7 place-items-center rounded-full bg-app-accent text-app-on-accent">
+                <svg viewBox="0 0 16 16" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" stroke-linecap="round" stroke-linejoin="round"
+                  ></path>
+                </svg>
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+      <aside class="hidden flex-col gap-5 border-l border-app-line bg-app-surface p-4 lg:flex">
+        <div class:list={["aspect-4/3 rounded-xl", open?.cover]}></div>
+        <div>
+          <p class="font-medium">{open?.title}</p>
+          <p class="mt-1 text-app-muted">{story.setting}</p>
+        </div>
+        <div>
+          <p class="pb-1.5 text-[11px] font-medium text-app-muted">You play</p>
+          <p>{story.you}</p>
+        </div>
+        <div>
+          <p class="pb-2 text-[11px] font-medium text-app-muted">Knowledge</p>
+          <div class="flex flex-wrap gap-1.5">
+            {story.knowledge.map((name) => <span class="rounded-full bg-app-fill px-2.5 py-1">{name}</span>)}
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>

@@ -8,13 +8,13 @@ import Hero from "#sections/hero.astro";
   <header
     class="absolute inset-x-0 top-0 z-10 flex items-center justify-between p-[clamp(1.25rem,2.5vw,2.5rem)]"
   >
-    <div class="flex items-center gap-3 font-serif text-2xl font-medium text-heading">
-      <img src="/icon.svg" alt="" width="36" height="36" />
+    <div class="flex items-center gap-3 text-xl font-semibold tracking-tight text-heading">
+      <img src="/icon.svg" alt="" width="32" height="32" />
       {NAME}
     </div>
     <a
       href={REPOSITORY_URL}
-      class="rounded-full px-4 py-2 text-sm text-muted transition hover:bg-line hover:text-heading focus-visible:outline-2 focus-visible:outline-ember"
+      class="rounded-full px-4 py-2 text-sm transition hover:bg-white/8 hover:text-heading focus-visible:outline-2 focus-visible:outline-heading"
     >
       GitHub
     </a>

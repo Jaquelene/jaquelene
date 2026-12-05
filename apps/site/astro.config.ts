@@ -17,11 +17,6 @@ export default defineConfig({
             style: "normal",
             src: ["@fontsource-variable/literata/files/literata-latin-opsz-normal.woff2"],
           },
-          {
-            weight: "200 900",
-            style: "italic",
-            src: ["@fontsource-variable/literata/files/literata-latin-opsz-italic.woff2"],
-          },
         ],
       },
     },
