@@ -1,7 +1,7 @@
 import { Schema, Struct } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { Chat } from "#bridge/chats.ts";
-import { ScenarioDescription, ScenarioTitle } from "#bridge/scenario-fields.ts";
+import { ScenarioDescriptionText, ScenarioTitleText } from "#bridge/scenario-fields.ts";
 
 const ScenarioPieces = Schema.Struct({
   worldId: Schema.NullOr(Schema.String),
@@ -28,8 +28,8 @@ export interface ArtworkOwner extends Partial<ScenarioArtwork> {
 
 export const Scenario = Schema.Struct({
   id: Schema.String,
-  title: ScenarioTitle,
-  description: ScenarioDescription,
+  title: ScenarioTitleText,
+  description: ScenarioDescriptionText,
   ...ScenarioArtwork.fields,
   ...ScenarioPieces.fields,
 });

@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { ScenarioDescription, ScenarioTitle } from "#bridge/scenario-fields.ts";
+import { ScenarioDescriptionText, ScenarioTitleText } from "#bridge/scenario-fields.ts";
 
 const pieceChoice = Schema.optionalKey(Schema.NullOr(Schema.String));
 const scenarioPieceChoices = {
@@ -22,14 +22,14 @@ export const toolInputs = {
   SearchCampaign: { id: Schema.String, query: Schema.String },
   ReadScenario: { id: Schema.String },
   CreateScenario: {
-    title: ScenarioTitle,
-    description: Schema.optionalKey(ScenarioDescription),
+    title: ScenarioTitleText,
+    description: Schema.optionalKey(ScenarioDescriptionText),
     ...scenarioPieceChoices,
   },
   EditScenario: {
     id: Schema.String,
-    title: Schema.optionalKey(ScenarioTitle),
-    description: Schema.optionalKey(ScenarioDescription),
+    title: Schema.optionalKey(ScenarioTitleText),
+    description: Schema.optionalKey(ScenarioDescriptionText),
     ...scenarioPieceChoices,
   },
   GenerateImage: {
