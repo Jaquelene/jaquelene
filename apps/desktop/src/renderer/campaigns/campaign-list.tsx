@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
+import { campaignCommands } from "#renderer/campaigns/campaign-commands.ts";
 import { CampaignSpotlight } from "#renderer/campaigns/campaign-spotlight.tsx";
 import { campaignLink, campaigns, useScenarioOfCampaign } from "#renderer/campaigns/campaigns.ts";
-import { deleteCampaignsPrompt } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
 import { useOpenCampaignId } from "#renderer/campaigns/use-open-campaign-id.ts";
 import { useChatAge } from "#renderer/chats/use-chat-age.ts";
 import { SelectableList } from "#renderer/items/selectable-list.tsx";
@@ -33,7 +33,7 @@ export function CampaignList({ focusWhenEmpty }: Props) {
       openId={openId}
       getLink={campaignLink}
       focusWhenEmpty={focusWhenEmpty}
-      deletePrompt={deleteCampaignsPrompt}
+      commands={campaignCommands}
       renderItem={({ id, name }) =>
         id === openId
           ? {

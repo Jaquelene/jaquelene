@@ -4,12 +4,12 @@ import { Nav } from "@jaquelene/ui/nav";
 import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useReturnShortcut } from "#renderer/app-shell/use-return-shortcut.ts";
+import { assistantChatCommands } from "#renderer/assistant/assistant-chat-commands.ts";
 import {
   assistantChatLink,
   assistantChats,
   newChatTitle,
 } from "#renderer/assistant/assistant-chats.ts";
-import { deleteAssistantChatsPrompt } from "#renderer/assistant/delete-assistant-chats-dialog.tsx";
 import { useOpenAssistantChatId } from "#renderer/assistant/use-open-assistant-chat-id.ts";
 import { type ChatHeading, useChatGroups } from "#renderer/chats/chat-groups.ts";
 import { ChatStatusMark, useChatStatus } from "#renderer/chats/chat-status.tsx";
@@ -63,7 +63,7 @@ export function AssistantSidebar() {
         openId={openId}
         getLink={assistantChatLink}
         focusWhenEmpty={newChat}
-        deletePrompt={deleteAssistantChatsPrompt}
+        commands={assistantChatCommands}
         onHoldChange={setIsHeld}
       />
     </Nav.Root>

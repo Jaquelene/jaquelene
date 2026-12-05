@@ -7,7 +7,7 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { getDocumentName } from "#bridge/documents.ts";
 import { HeaderActionsTarget } from "#renderer/app-shell/header-actions.tsx";
-import { deleteDocumentsPrompt } from "#renderer/documents/delete-documents-dialog.tsx";
+import { documentCommands } from "#renderer/documents/document-commands.ts";
 import {
   closeDocumentDialog,
   documentDialog,
@@ -72,7 +72,7 @@ function DocumentDialogContent({ openDocument, previous, finalFocus }: ContentPr
         )}
         <div className="mr-auto min-w-0 pl-1 font-medium">
           {isSaved ? (
-            <ItemTitle id={id} name={name} deletePrompt={deleteDocumentsPrompt} />
+            <ItemTitle item={{ id, name }} name={name} commands={documentCommands} />
           ) : (
             <span className="block truncate">{name}</span>
           )}
