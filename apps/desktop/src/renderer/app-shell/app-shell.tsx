@@ -1,8 +1,6 @@
-import BookOpen01Icon from "@hugeicons-pro/core-stroke-rounded/BookOpen01Icon";
 import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
-import Files01Icon from "@hugeicons-pro/core-stroke-rounded/Files01Icon";
-import Navigation03Icon from "@hugeicons-pro/core-stroke-rounded/Navigation03Icon";
 import PanelLeftIcon from "@hugeicons-pro/core-stroke-rounded/PanelLeftIcon";
+import PlayCircleIcon from "@hugeicons-pro/core-stroke-rounded/PlayCircleIcon";
 import Settings01Icon from "@hugeicons-pro/core-stroke-rounded/Settings01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useConfineHeldPress } from "@jaquelene/ui/held-press";
@@ -21,17 +19,19 @@ import { useAnnounceReady } from "#renderer/app-shell/use-announce-ready.ts";
 import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
 import { ImagePicker } from "#renderer/assets/image-picker.tsx";
 import { ImageViewer } from "#renderer/assets/image-viewer.tsx";
+import { assistantIcon } from "#renderer/assistant/assistant-icon.ts";
 import { DeleteAssistantChatsDialog } from "#renderer/assistant/delete-assistant-chats-dialog.tsx";
 import { useAppliedChanges } from "#renderer/assistant/use-applied-changes.ts";
 import { useAssistantShortcut } from "#renderer/assistant/use-assistant-shortcut.ts";
-import { campaignIcon } from "#renderer/campaigns/campaign-icon.ts";
 import { DeleteCampaignsDialog } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
 import { KnowledgeDialog } from "#renderer/chats/knowledge-dialog.tsx";
 import { CommandPalette } from "#renderer/command-palette/command-palette.tsx";
 import { PaletteButton } from "#renderer/command-palette/palette-button.tsx";
 import { DeleteDocumentsDialog } from "#renderer/documents/delete-documents-dialog.tsx";
 import { DocumentDialog } from "#renderer/documents/document-dialog.tsx";
+import { documentsIcon } from "#renderer/documents/documents-icon.ts";
 import { DeleteFilesDialog } from "#renderer/files/delete-files-dialog.tsx";
+import { filesIcon } from "#renderer/files/files-icon.ts";
 import { RenameFileDialog } from "#renderer/files/rename-file-dialog.tsx";
 import { useApplyInterfaceSize } from "#renderer/preferences/interface-size.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
@@ -61,10 +61,10 @@ export function AppShell() {
           <Shell.SidebarContentSlot />
           <Shell.SidebarFooter>
             <Nav.Root aria-label="App" className="flex">
-              <SectionLink to="/" section="/_main" label="Play" icon={campaignIcon} />
-              <SectionLink to="/documents" label="Documents" icon={BookOpen01Icon} />
-              <SectionLink to="/files" label="Files" icon={Files01Icon} />
-              <SectionLink to="/assistant" label="Assistant" icon={Navigation03Icon} />
+              <SectionLink to="/" section="/_main" label="Play" icon={PlayCircleIcon} />
+              <SectionLink to="/documents" label="Documents" icon={documentsIcon} />
+              <SectionLink to="/files" label="Files" icon={filesIcon} />
+              <SectionLink to="/assistant" label="Assistant" icon={assistantIcon} />
               <SectionLink
                 to="/settings"
                 label="Settings"

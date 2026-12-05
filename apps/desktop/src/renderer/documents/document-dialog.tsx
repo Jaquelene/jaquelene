@@ -1,5 +1,4 @@
 import ArrowLeft02Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft02Icon";
-import BookOpen01Icon from "@hugeicons-pro/core-stroke-rounded/BookOpen01Icon";
 import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Dialog } from "@jaquelene/ui/dialog";
@@ -15,6 +14,7 @@ import {
   openDocumentDialog,
 } from "#renderer/documents/document-dialog-state.ts";
 import { DocumentWorkspace } from "#renderer/documents/document-workspace.tsx";
+import { documentsIcon } from "#renderer/documents/documents-icon.ts";
 import {
   documentLink,
   type OpenDocument,
@@ -80,7 +80,7 @@ function DocumentDialogContent({ openDocument, previous, finalFocus }: ContentPr
         <div ref={setActions} className="flex shrink-0 items-center" />
         {isSaved && (
           <TooltipButton label="Open in Documents" onClick={() => void navigate(documentLink(id))}>
-            <HugeiconsIcon icon={BookOpen01Icon} />
+            <HugeiconsIcon icon={documentsIcon} />
           </TooltipButton>
         )}
         <TooltipButton label="Close" onClick={closeDocumentDialog}>
