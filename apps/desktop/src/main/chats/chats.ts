@@ -18,6 +18,7 @@ import {
   type ChatKind,
   type ChatMessage,
   ChatNotFound,
+  turnedOffProviders,
 } from "#bridge/chats.ts";
 import type { CompactionOutcome } from "#bridge/compaction.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
@@ -38,8 +39,8 @@ import {
   type ReplyEvent,
   type WritingEvent,
 } from "#main/providers/chat-provider.ts";
-import { TurnedOffProvidersStore } from "#main/providers/turned-off-providers.ts";
 import { Recaller } from "#main/recall/recaller.ts";
+import { Settings } from "#main/settings/settings.ts";
 import { describeTool, settleTool } from "#main/tools/tool-steps.ts";
 
 const updateInterval = "33 millis";
@@ -205,7 +206,7 @@ export class Chats extends Context.Service<
   static readonly layer = Layer.effect(Chats)(
     Effect.gen(function* () {
       const providers = yield* ChatProviders;
-      const turnedOffProviders = yield* TurnedOffProvidersStore;
+      const settings = yield* Settings;
       const assets = yield* Assets;
       const store = yield* ChatStore;
       const briefs = yield* ChatBriefs;
@@ -356,7 +357,7 @@ export class Chats extends Context.Service<
       ) {
         const chatId = chat.id;
         const { provider, model, effort } = choice;
-        if (!canUse(chat.kind, provider, yield* turnedOffProviders.get)) {
+        if (!canUse(chat.kind, provider, (yield* settings.read)(turnedOffProviders[chat.kind]))) {
           return yield* new ReplyError({
             reason: "unavailable",
             message: `This chat can’t use ${providers[provider].name}. Choose another model.`,

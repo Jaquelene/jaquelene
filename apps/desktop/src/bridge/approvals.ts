@@ -1,3 +1,4 @@
+import { defineSetting } from "@jaquelene/settings";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { Document } from "#bridge/documents.ts";
@@ -23,7 +24,11 @@ export type ApprovalAction = typeof ApprovalAction.Type;
 export const AccessLevel = Schema.Literals(["read", "ask", "edit"]);
 export type AccessLevel = typeof AccessLevel.Type;
 
-export const defaultAccessLevel: AccessLevel = "ask";
+export const assistantAccess = defineSetting({
+  key: "assistant.access",
+  schema: AccessLevel,
+  default: "ask",
+});
 
 export const Approval = Schema.Struct({
   id: Schema.String,
@@ -43,6 +48,4 @@ export class ApprovalRpcs extends RpcGroup.make(
     error: ApprovalFailed,
   }),
   Rpc.make("WatchAppliedChanges", { success: Document, stream: true }),
-  Rpc.make("WatchAccessLevel", { success: AccessLevel, stream: true }),
-  Rpc.make("SetAccessLevel", { payload: { level: AccessLevel } }),
 ) {}

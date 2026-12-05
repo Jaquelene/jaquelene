@@ -15,7 +15,6 @@ import { ScenarioRpcs } from "#bridge/scenarios.ts";
 import { SearchRpcs } from "#bridge/search-index.ts";
 import { SettingsRpcs } from "#bridge/settings.ts";
 import { StatisticsRpcs } from "#bridge/statistics.ts";
-import { ThemeRpcs } from "#bridge/theme.ts";
 import { UpdaterRpcs } from "#bridge/updater.ts";
 import { UsageRpcs } from "#bridge/usage.ts";
 
@@ -36,7 +35,6 @@ export class BackendRpcs extends OpenRouterRpcs.merge(
   SearchRpcs,
   SettingsRpcs,
   StatisticsRpcs,
-  ThemeRpcs,
   UpdaterRpcs,
   UsageRpcs,
 ).middleware(LogCrashes) {}

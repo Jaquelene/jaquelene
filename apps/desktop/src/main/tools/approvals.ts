@@ -7,23 +7,18 @@ import {
   PubSub,
   Result,
   Schema,
-  Semaphore,
   Stream,
   SubscriptionRef,
 } from "effect";
 import {
-  AccessLevel,
+  type AccessLevel,
   type Approval,
   type ApprovalAction,
   ApprovalFailed,
-  defaultAccessLevel,
+  assistantAccess,
 } from "#bridge/approvals.ts";
 import type { Document } from "#bridge/documents.ts";
-import { logFailure } from "#main/log.ts";
-import { readDataFile, writeDataFile } from "#main/storage/data-file.ts";
-
-const levelFile = "assistant-access.json";
-const SavedLevel = Schema.fromJsonString(AccessLevel);
+import { Settings } from "#main/settings/settings.ts";
 
 export type ApprovalOutcome =
   | { readonly _tag: "Applied" }
@@ -59,23 +54,12 @@ interface Pending {
   readonly outcome: Deferred.Deferred<ApprovalOutcome>;
 }
 
-const restoreLevel = Effect.gen(function* () {
-  const file = yield* readDataFile(levelFile);
-  return file ? yield* Schema.decodeUnknownEffect(SavedLevel)(file.toString()) : defaultAccessLevel;
-}).pipe(
-  Effect.catch((error) =>
-    Effect.as(logFailure("Couldn't restore the assistant's access", error), defaultAccessLevel),
-  ),
-);
-
 export class Approvals extends Context.Service<
   Approvals,
   {
     readonly changes: Stream.Stream<ReadonlyArray<Approval>>;
     readonly waiting: (chatId: string) => Stream.Stream<boolean>;
     readonly applied: Stream.Stream<Document>;
-    readonly levels: Stream.Stream<AccessLevel>;
-    readonly setLevel: (level: AccessLevel) => Effect.Effect<void>;
     readonly request: (
       chatId: string,
       action: ApprovalAction,
@@ -87,10 +71,10 @@ export class Approvals extends Context.Service<
 >()("@jaquelene/desktop/Approvals") {
   static readonly layer = Layer.effect(Approvals)(
     Effect.gen(function* () {
+      const settings = yield* Settings;
       const pending = yield* SubscriptionRef.make<ReadonlyArray<Pending>>([]);
-      const level = yield* SubscriptionRef.make(yield* restoreLevel);
       const applied = yield* PubSub.unbounded<Document>();
-      const saving = yield* Semaphore.make(1);
+      const currentVerdict = Effect.map(settings.read, (read) => verdictOn(read(assistantAccess)));
 
       const take = (id: string) =>
         SubscriptionRef.modify(pending, (list) => [
@@ -132,12 +116,14 @@ export class Approvals extends Context.Service<
         );
       };
 
+      yield* Effect.forkScoped(Stream.runForEach(settings.watch(assistantAccess), reconsider));
+
       const ask = (chatId: string, action: ApprovalAction, apply: ChangedDocuments) =>
         Effect.gen(function* () {
           const outcome = yield* Deferred.make<ApprovalOutcome>();
           const approval: Approval = { id: randomUUID(), chatId, action };
           yield* SubscriptionRef.update(pending, (list) => [...list, { approval, apply, outcome }]);
-          const verdict = verdictOn(yield* SubscriptionRef.get(level));
+          const verdict = yield* currentVerdict;
           if (verdict !== "ask") {
             const changed = yield* take(approval.id);
             if (changed) yield* decide(changed, verdict);
@@ -155,21 +141,10 @@ export class Approvals extends Context.Service<
             Stream.changes,
           ),
         applied: Stream.fromPubSub(applied),
-        levels: SubscriptionRef.changes(level),
-        setLevel: (newLevel) =>
-          SubscriptionRef.set(level, newLevel).pipe(
-            Effect.andThen(reconsider(newLevel)),
-            Effect.andThen(
-              writeDataFile(levelFile, JSON.stringify(newLevel)).pipe(Semaphore.withPermit(saving)),
-            ),
-            Effect.catch(({ cause }) => logFailure("Couldn't save the assistant's access", cause)),
-            Effect.uninterruptible,
-          ),
         request: (chatId, action, apply) =>
-          Effect.flatMap(SubscriptionRef.get(level), (current) => {
-            const verdict = verdictOn(current);
-            return verdict === "ask" ? ask(chatId, action, apply) : outcomeOf(verdict, apply);
-          }),
+          Effect.flatMap(currentVerdict, (verdict) =>
+            verdict === "ask" ? ask(chatId, action, apply) : outcomeOf(verdict, apply),
+          ),
         cancel: (chatId) =>
           Effect.flatMap(takeForChat(chatId), (cancelled) =>
             Effect.forEach(cancelled, ({ outcome }) => Deferred.interrupt(outcome), {
