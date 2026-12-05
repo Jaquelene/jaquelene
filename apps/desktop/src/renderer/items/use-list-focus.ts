@@ -13,7 +13,7 @@ type FindItemElement = (container: Element, id: string) => HTMLElement | null;
 
 export function useListFocus(
   items: readonly ListItem[],
-  focusWhenEmpty: RefObject<HTMLElement | null>,
+  focusWhenEmpty: RefObject<HTMLElement | null> | undefined,
   findItemElement: FindItemElement = findItemLink,
 ) {
   const listRef = useRef<HTMLDivElement>(null);
@@ -29,7 +29,7 @@ export function useListFocus(
 
   function findNearestElement(previousItems: readonly ListItem[], id: string) {
     const nearest = findNearest(previousItems, id, currentItems.current);
-    if (!nearest) return focusWhenEmpty.current;
+    if (!nearest) return focusWhenEmpty?.current ?? null;
     return listRef.current && findItemElement(listRef.current, nearest.id);
   }
 

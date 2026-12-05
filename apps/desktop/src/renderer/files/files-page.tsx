@@ -1,9 +1,7 @@
-import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { toasts } from "@jaquelene/ui/toast";
 import { useNavigate } from "@tanstack/react-router";
-import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useLayoutEffect, useState } from "react";
 import type { Asset, NamedAsset } from "#bridge/assets.ts";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
 import { findTileButton, ImageGrid } from "#renderer/assets/image-grid.tsx";
@@ -20,7 +18,6 @@ import { NoFiles, NoMatchingFiles } from "#renderer/files/files-empty.tsx";
 import {
   fileReveal,
   filesFilter,
-  filesSearch,
   showAllFiles,
   useRevealFiles,
 } from "#renderer/files/files-view.ts";
@@ -56,7 +53,6 @@ function FilesFooter({ total, selectedCount }: { total: number; selectedCount: n
 
 export function FilesPage() {
   const navigate = useNavigate();
-  const query = useStore(filesSearch);
   const filter = useStore(filesFilter);
   const sorting = useStore(fileSorting);
   const reveal = useStore(fileReveal);
@@ -64,18 +60,17 @@ export function FilesPage() {
     page,
     query: fileQuery,
     loadMore,
-  } = useFilePage({ filter, sorting, search: query, reveal: reveal?.assetId });
+  } = useFilePage({ filter, sorting, reveal: reveal?.assetId });
   const shown = page?.files ?? noFiles;
   const total = page?.total ?? 0;
-  const hasNoFiles = total === 0 && page !== undefined && !query && filter.length === 0;
+  const hasNoFiles = total === 0 && page !== undefined && filter.length === 0;
   const [selection] = useState(createFileSelection);
   const selectionState = useStore(selection);
   const selected = shown.filter(({ id }) => isFileSelected(selectionState, id));
   const selectedIds = new Set(selected.map(({ id }) => id));
   const selectedCount = countSelected(selectionState, total);
   useEscape(selectedCount > 0, () => selection.clear());
-  const searchInput = useRef<HTMLInputElement>(null);
-  const { listRef, rowRef, createFinalFocus } = useListFocus(shown, searchInput, findTileButton);
+  const { listRef, rowRef, createFinalFocus } = useListFocus(shown, undefined, findTileButton);
 
   const revealFiles = useRevealFiles();
   const { dropProps, overlay } = useImageDrop(revealFiles, { pastesAnywhere: true });
@@ -125,18 +120,6 @@ export function FilesPage() {
       {page && !hasNoFiles && (
         <HeaderActions>
           <div className="flex items-center gap-1">
-            <label className="flex h-7 w-52 items-center gap-2 rounded-lg bg-fill px-2.5">
-              <HugeiconsIcon icon={Search01Icon} className="size-4 shrink-0 text-muted" />
-              <input
-                ref={searchInput}
-                type="search"
-                aria-label="Search files"
-                placeholder="Search"
-                className="min-w-0 flex-1 appearance-none bg-transparent outline-none placeholder:text-placeholder"
-                value={query}
-                onChange={(event) => filesSearch.set(event.currentTarget.value)}
-              />
-            </label>
             {filter.length === 0 && (
               <AddFilter filter={filter} onChange={filesFilter.set} compact={false} />
             )}
