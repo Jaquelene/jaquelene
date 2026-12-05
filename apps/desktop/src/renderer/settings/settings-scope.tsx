@@ -17,11 +17,11 @@ export interface SettingHandle<Value> {
   readonly overridden: { readonly inherited: Value; readonly reset: () => void } | null;
 }
 
+export type SettingsReader = <Value>(setting: Setting<Value>) => SettingHandle<Value>;
+
 export interface SettingsScope {
-  readonly name: "global" | "campaign";
   readonly subscribe: (listener: () => void) => () => void;
-  readonly snapshot: () => unknown;
-  readonly read: <Value>(setting: Setting<Value>) => SettingHandle<Value>;
+  readonly reader: () => SettingsReader;
 }
 
 const noValues: SettingValues = {};
@@ -37,21 +37,40 @@ function savedValues() {
   return saved.values() ?? noValues;
 }
 
+function setGlobal<Value>(setting: Setting<Value>, value: Value) {
+  saved.write(setting.key, setting.encode(value));
+}
+
 export const globalSettings = {
   get: <Value,>(setting: Setting<Value>) => resolve(setting, [globalLayer(savedValues())]).value,
-  set: <Value,>(setting: Setting<Value>, value: Value) =>
-    saved.write(setting.key, setting.encode(value)),
+  set: setGlobal,
 };
 
-export const globalScope: SettingsScope = {
-  name: "global",
-  subscribe: saved.subscribe,
-  snapshot: saved.values,
-  read: (setting) => ({
-    value: globalSettings.get(setting),
-    set: (value) => globalSettings.set(setting, value),
+function readGlobal(values: SettingValues): SettingsReader {
+  return (setting) => ({
+    value: resolve(setting, [globalLayer(values)]).value,
+    set: (value) => setGlobal(setting, value),
     overridden: null,
-  }),
+  });
+}
+
+function cachedReader<Inputs extends unknown[]>(
+  inputs: () => Inputs,
+  build: (...inputs: Inputs) => SettingsReader,
+) {
+  let cached: { inputs: Inputs; reader: SettingsReader } | undefined;
+  return () => {
+    const current = inputs();
+    if (!cached || current.some((input, index) => input !== cached?.inputs[index])) {
+      cached = { inputs: current, reader: build(...current) };
+    }
+    return cached.reader;
+  };
+}
+
+export const globalScope: SettingsScope = {
+  subscribe: saved.subscribe,
+  reader: cachedReader((): [SettingValues] => [savedValues()], readGlobal),
 };
 
 export function createCampaignScope(chatId: string): SettingsScope {
@@ -63,30 +82,14 @@ export function createCampaignScope(chatId: string): SettingsScope {
       clear: (key) => callBackend((backend) => backend.ClearCampaignSetting({ chatId, key })),
     },
   );
-  let shown: { saved: unknown; overrides: unknown } | undefined;
 
-  return {
-    name: "campaign",
-    subscribe(listener) {
-      const stopSaved = saved.subscribe(listener);
-      const stopOverrides = overrides.subscribe(listener);
-      return () => {
-        stopSaved();
-        stopOverrides();
-      };
-    },
-    snapshot() {
-      const current = { saved: saved.values(), overrides: overrides.values() };
-      if (!shown || shown.saved !== current.saved || shown.overrides !== current.overrides) {
-        shown = current;
-      }
-      return shown;
-    },
-    read(setting) {
-      if (!campaignOverrides.accepts(setting.key)) return globalScope.read(setting);
-      const inherited = globalSettings.get(setting);
-      const layers = [scopeLayer(campaignOverrides, overrides.values() ?? noValues)];
-      const { value, source } = resolve(setting, [...layers, globalLayer(savedValues())]);
+  function readCampaign(global: SettingValues, campaign: SettingValues): SettingsReader {
+    const readGlobalValue = readGlobal(global);
+    return (setting) => {
+      if (!campaignOverrides.accepts(setting.key)) return readGlobalValue(setting);
+      const inherited = resolve(setting, [globalLayer(global)]).value;
+      const layers = [scopeLayer(campaignOverrides, campaign), globalLayer(global)];
+      const { value, source } = resolve(setting, layers);
       const reset = () => overrides.clear(setting.key);
       return {
         value,
@@ -96,7 +99,22 @@ export function createCampaignScope(chatId: string): SettingsScope {
             : overrides.write(setting.key, setting.encode(next)),
         overridden: source === "campaign" ? { inherited, reset } : null,
       };
+    };
+  }
+
+  return {
+    subscribe(listener) {
+      const stopSaved = saved.subscribe(listener);
+      const stopOverrides = overrides.subscribe(listener);
+      return () => {
+        stopSaved();
+        stopOverrides();
+      };
     },
+    reader: cachedReader(
+      (): [SettingValues, SettingValues] => [savedValues(), overrides.values() ?? noValues],
+      readCampaign,
+    ),
   };
 }
 
@@ -112,12 +130,8 @@ export function SettingsScopeProvider({
   return <SettingsScopeContext value={scope}>{children}</SettingsScopeContext>;
 }
 
-export function useSettingsScope() {
-  return use(SettingsScopeContext);
-}
-
 export function useSetting<Value>(setting: Setting<Value>): SettingHandle<Value> {
-  const scope = useSettingsScope();
-  useSyncExternalStore(scope.subscribe, scope.snapshot);
-  return scope.read(setting);
+  const scope = use(SettingsScopeContext);
+  const read = useSyncExternalStore(scope.subscribe, scope.reader);
+  return read(setting);
 }

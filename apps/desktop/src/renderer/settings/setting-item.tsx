@@ -5,14 +5,8 @@ import { IconButton } from "@jaquelene/ui/icon-button";
 import { Item } from "@jaquelene/ui/item";
 import { Switch } from "@jaquelene/ui/switch";
 import type { ReactNode } from "react";
-import { campaignOverrides } from "#bridge/settings.ts";
 import { ChoiceSelect, type ChoiceSelectProps } from "#renderer/preferences/choice-select.tsx";
-import { OverriddenIn } from "#renderer/settings/overridden-in.tsx";
-import {
-  type SettingHandle,
-  useSetting,
-  useSettingsScope,
-} from "#renderer/settings/settings-scope.tsx";
+import { type SettingHandle, useSetting } from "#renderer/settings/settings-scope.tsx";
 
 interface ItemProps<Value> {
   setting: Setting<Value>;
@@ -32,8 +26,6 @@ export function SettingItem<Value>({
   children,
 }: ItemProps<Value>) {
   const handle = useSetting(setting);
-  const showsOverriding =
-    useSettingsScope().name === "global" && campaignOverrides.accepts(setting.key);
   const { overridden } = handle;
 
   return (
@@ -49,7 +41,6 @@ export function SettingItem<Value>({
         </Item.Label>
         <Item.Description>{description}</Item.Description>
         {overridden && <p className="text-muted">Default: {format(overridden.inherited)}</p>}
-        {showsOverriding && <OverriddenIn setting={setting} />}
       </Item.Content>
       <Item.Control>
         {overridden && (

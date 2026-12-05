@@ -53,8 +53,4 @@ export class SettingsRpcs extends RpcGroup.make(
     error: SettingRejected,
   }),
   Rpc.make("ClearCampaignSetting", { payload: { chatId: Schema.String, key: Schema.String } }),
-  Rpc.make("WatchOverridingCampaigns", {
-    success: Schema.Record(Schema.String, Schema.Array(Schema.String)),
-    stream: true,
-  }),
 ) {}
