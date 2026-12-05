@@ -1,9 +1,7 @@
-import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
-import { Kbd } from "@jaquelene/ui/kbd";
-import { type Shortcut, shortcutAria } from "@jaquelene/ui/keyboard";
-import { Nav } from "@jaquelene/ui/nav";
-import { Tooltip } from "@jaquelene/ui/tooltip";
+import type { IconSvgElement } from "@hugeicons/react";
+import type { Shortcut } from "@jaquelene/ui/keyboard";
 import { Link, useMatches } from "@tanstack/react-router";
+import { RailItem } from "#renderer/app-shell/rail-item.tsx";
 import type { SectionId } from "#renderer/app-shell/section-pages.ts";
 import { findSection } from "#renderer/app-shell/section.ts";
 
@@ -21,23 +19,12 @@ export function SectionLink({ to, section, label, icon, shortcut }: Props) {
   });
 
   return (
-    <Tooltip.Root>
-      <Tooltip.Trigger
-        render={
-          <Nav.IconItem
-            aria-label={label}
-            aria-keyshortcuts={shortcut && shortcutAria(shortcut)}
-            aria-current={current ? "page" : undefined}
-            render={<Link to={to} />}
-          />
-        }
-      >
-        <HugeiconsIcon icon={icon} />
-      </Tooltip.Trigger>
-      <Tooltip.Content side="right">
-        {label}
-        {shortcut && <Kbd shortcut={shortcut} />}
-      </Tooltip.Content>
-    </Tooltip.Root>
+    <RailItem
+      label={label}
+      icon={icon}
+      shortcut={shortcut}
+      aria-current={current ? "page" : undefined}
+      render={<Link to={to} />}
+    />
   );
 }

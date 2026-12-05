@@ -1,8 +1,8 @@
-import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
-import { Link } from "@tanstack/react-router";
+import { Shell } from "@jaquelene/ui/shell";
+import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
+import { CreateButton } from "#renderer/app-shell/create-button.tsx";
 import { useReturnShortcut } from "#renderer/app-shell/use-return-shortcut.ts";
 import { assistantChatCommands } from "#renderer/assistant/assistant-chat-commands.ts";
 import {
@@ -19,7 +19,8 @@ import { useStore } from "#renderer/store.ts";
 
 export function AssistantSidebar() {
   useReturnShortcut();
-  const newChat = useRef<HTMLAnchorElement>(null);
+  const navigate = useNavigate();
+  const newChat = useRef<HTMLButtonElement>(null);
   const list = useStore(assistantChats) ?? [];
   const chatAge = useChatAge();
   const openId = useOpenAssistantChatId();
@@ -38,35 +39,40 @@ export function AssistantSidebar() {
   );
 
   return (
-    <Nav.Root aria-label="Assistant">
-      <Nav.Item render={<Link ref={newChat} to="/assistant/new" />}>
-        <HugeiconsIcon icon={PencilEdit02Icon} />
-        {newChatTitle}
-      </Nav.Item>
-      <SelectableList
-        label="Chats"
-        items={groups.chats}
-        renderHeading={(chat, previous) => {
-          const heading = groups.headingOf(chat, previous);
-          return heading && <ChatGroupHeading {...heading} isFirst={!previous} />;
-        }}
-        renderItem={({ name, status, isEmphasized }) => ({
-          content: (
-            <>
-              <ChatStatusMark status={status} />
-              <span className={`truncate ${isEmphasized ? "font-semibold text-foreground" : ""}`}>
-                {name}
-              </span>
-            </>
-          ),
-        })}
-        openId={openId}
-        getLink={assistantChatLink}
-        focusWhenEmpty={newChat}
-        commands={assistantChatCommands}
-        onHoldChange={setIsHeld}
-      />
-    </Nav.Root>
+    <>
+      <Shell.SidebarHeader title="Assistant">
+        <CreateButton
+          ref={newChat}
+          label={newChatTitle}
+          onClick={() => void navigate({ to: "/assistant/new" })}
+        />
+      </Shell.SidebarHeader>
+      <Nav.Root aria-label="Assistant">
+        <SelectableList
+          label="Chats"
+          items={groups.chats}
+          renderHeading={(chat, previous) => {
+            const heading = groups.headingOf(chat, previous);
+            return heading && <ChatGroupHeading {...heading} isFirst={!previous} />;
+          }}
+          renderItem={({ name, status, isEmphasized }) => ({
+            content: (
+              <>
+                <ChatStatusMark status={status} />
+                <span className={`truncate ${isEmphasized ? "font-semibold text-foreground" : ""}`}>
+                  {name}
+                </span>
+              </>
+            ),
+          })}
+          openId={openId}
+          getLink={assistantChatLink}
+          focusWhenEmpty={newChat}
+          commands={assistantChatCommands}
+          onHoldChange={setIsHeld}
+        />
+      </Nav.Root>
+    </>
   );
 }
 

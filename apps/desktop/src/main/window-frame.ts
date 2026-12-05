@@ -6,7 +6,7 @@ interface WindowFrame {
   positionButtons?: (window: BrowserWindow, zoomFactor: number) => void;
 }
 
-const trafficLightPosition = { x: 18, y: 23 };
+const trafficLightPosition = { x: 12, y: 23 };
 const headerCenterY = 30;
 
 const hiddenTitleBar: WindowFrame = {

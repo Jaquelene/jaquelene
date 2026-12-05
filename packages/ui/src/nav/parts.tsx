@@ -1,8 +1,7 @@
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
-import { type ComponentProps, createContext, use, useId } from "react";
+import { type ComponentProps, createContext, type ReactNode, use, useId } from "react";
 import { IconButton, type IconButtonProps } from "#ui/icon-button/icon-button.tsx";
-import { iconControl } from "#ui/icon-control.ts";
 
 const GroupLabelContext = createContext<string | undefined>(undefined);
 
@@ -19,7 +18,7 @@ export function Group({ className, ...props }: ComponentProps<"div">) {
         role="group"
         aria-labelledby={labelId}
         {...props}
-        className={cn("grid grid-cols-1 gap-px pt-4", className)}
+        className={cn("grid grid-cols-1 gap-px pt-4 first:pt-0", className)}
       />
     </GroupLabelContext>
   );
@@ -94,6 +93,29 @@ export function RowAction({ className, ...props }: IconButtonProps) {
   );
 }
 
-export function IconItem(props: LinkProps & { "aria-label": string }) {
-  return useLink(props, iconControl);
+interface RailItemProps extends LinkProps {
+  label: string;
+  icon: ReactNode;
+}
+
+export function RailItem({ label, icon, render, className, ...props }: RailItemProps) {
+  return useRender({
+    defaultTagName: "a",
+    render,
+    props: {
+      ...props,
+      className: cn(
+        "group/rail grid w-full justify-items-center gap-1 text-xs text-muted engaged:text-foreground aria-[current=page]:text-foreground",
+        className,
+      ),
+      children: (
+        <>
+          <span className="grid size-8 place-items-center rounded-lg parent-engaged:wash group-aria-[current=page]/rail:bg-selected [&_svg]:size-4.5">
+            {icon}
+          </span>
+          {label}
+        </>
+      ),
+    },
+  });
 }

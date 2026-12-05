@@ -12,6 +12,8 @@ interface ShellContextValue extends SidebarState {
   rootRef: RefObject<HTMLDivElement | null>;
   headerActions: HTMLElement | null;
   setHeaderActions: (element: HTMLElement | null) => void;
+  sidebarHeader: HTMLElement | null;
+  setSidebarHeader: (element: HTMLElement | null) => void;
   sidebarContent: HTMLElement | null;
   setSidebarContent: (element: HTMLElement | null) => void;
 }

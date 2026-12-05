@@ -22,7 +22,7 @@ import {
 
 export { defaultSidebarWidth } from "#ui/shell/sidebar-width.ts";
 
-const layoutTransition = "transition-[margin,padding] duration-200 ease-out";
+const layoutTransition = "transition-[margin] duration-200 ease-out";
 
 interface RootProps extends Omit<ComponentProps<"div">, "ref" | "style"> {
   sidebar: SidebarState;
@@ -32,6 +32,7 @@ export function Root({ sidebar, className, ...props }: RootProps) {
   const sidebarId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const [headerActions, setHeaderActions] = useState<HTMLElement | null>(null);
+  const [sidebarHeader, setSidebarHeader] = useState<HTMLElement | null>(null);
   const [sidebarContent, setSidebarContent] = useState<HTMLElement | null>(null);
   const width = clampSidebarWidth(sidebar.width);
   const style: CSSProperties & Record<typeof sidebarWidthProperty, string> = {
@@ -47,6 +48,8 @@ export function Root({ sidebar, className, ...props }: RootProps) {
         rootRef,
         headerActions,
         setHeaderActions,
+        sidebarHeader,
+        setSidebarHeader,
         sidebarContent,
         setSidebarContent,
       }}
@@ -57,7 +60,7 @@ export function Root({ sidebar, className, ...props }: RootProps) {
         style={style}
         data-collapsed={sidebar.collapsed ? "" : undefined}
         className={cn(
-          "group/shell flex h-dvh overflow-hidden bg-canvas data-resizing:cursor-col-resize",
+          "group/shell flex h-dvh overflow-hidden bg-sunken data-resizing:cursor-col-resize",
           className,
         )}
       />
@@ -65,16 +68,12 @@ export function Root({ sidebar, className, ...props }: RootProps) {
   );
 }
 
-export function Rail({ className, ...props }: Omit<ComponentProps<"div">, "inert">) {
-  const { collapsed } = useShell();
-
+export function Rail({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       {...props}
-      inert={collapsed}
       className={cn(
-        layoutTransition,
-        "window-drag relative z-10 flex w-12 shrink-0 flex-col items-center bg-canvas pt-13 pb-2 group-data-collapsed/shell:-ml-12",
+        "window-drag relative z-10 flex w-19 shrink-0 flex-col items-center bg-canvas px-1.5 pt-13 pb-2",
         className,
       )}
     />
@@ -115,8 +114,28 @@ export function Sidebar({
   );
 }
 
-export function SidebarHeader() {
-  return <div className="window-drag h-13 shrink-0" />;
+export function SidebarHeaderSlot() {
+  const { setSidebarHeader } = useShell();
+  return (
+    <div
+      ref={setSidebarHeader}
+      className="window-drag flex h-13 shrink-0 items-center gap-2 pt-2 pr-2 pl-4"
+    />
+  );
+}
+
+export function SidebarHeader({ title, children }: { title: string; children?: ReactNode }) {
+  const { sidebarHeader } = useShell();
+  return (
+    sidebarHeader &&
+    createPortal(
+      <>
+        <h2 className="flex-1 truncate font-semibold">{title}</h2>
+        {children}
+      </>,
+      sidebarHeader,
+    )
+  );
 }
 
 export function SidebarContentSlot() {
@@ -179,8 +198,7 @@ export function PanelHeader({ className, children, ...props }: ComponentProps<"h
     <header
       {...props}
       className={cn(
-        layoutTransition,
-        "window-drag flex h-11 shrink-0 items-center gap-2 border-b border-line px-2 group-data-collapsed/shell:pl-[max(0.5rem,calc(env(titlebar-area-x,0px)-0.5rem))]",
+        "window-drag flex h-11 shrink-0 items-center gap-2 border-b border-line px-2",
         className,
       )}
     >

@@ -26,7 +26,7 @@ import { campaignIcon } from "#renderer/campaigns/campaign-icon.ts";
 import { DeleteCampaignsDialog } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
 import { KnowledgeDialog } from "#renderer/chats/knowledge-dialog.tsx";
 import { CommandPalette } from "#renderer/command-palette/command-palette.tsx";
-import { PaletteButton } from "#renderer/command-palette/palette-button.tsx";
+import { PaletteRailItem } from "#renderer/command-palette/palette-rail-item.tsx";
 import { DeleteDocumentsDialog } from "#renderer/documents/delete-documents-dialog.tsx";
 import { DocumentDialog } from "#renderer/documents/document-dialog.tsx";
 import { documentsIcon } from "#renderer/documents/documents-icon.ts";
@@ -57,17 +57,14 @@ export function AppShell() {
     <Tooltip.Provider>
       <Shell.Root sidebar={sidebar}>
         <Shell.Rail>
-          <div className="mb-3 grid gap-1">
-            <PaletteButton mode="create" />
-            <PaletteButton mode="search" />
-          </div>
-          <Nav.Root aria-label="App" className="flex flex-1 flex-col items-center gap-1">
+          <Nav.Root aria-label="App" className="flex w-full flex-1 flex-col gap-2">
+            <PaletteRailItem mode="search" />
             <SectionLink to="/" section="/_main" label="Campaigns" icon={campaignIcon} />
             <SectionLink to="/scenarios" label="Scenarios" icon={scenarioIcon} />
             <SectionLink to="/documents" label="Documents" icon={documentsIcon} />
             <SectionLink to="/files" label="Files" icon={filesIcon} />
             <SectionLink to="/assistant" label="Assistant" icon={assistantIcon} />
-            <div className="mt-auto grid gap-1">
+            <div className="mt-auto grid justify-items-center gap-2">
               <UpdateButton />
               <SectionLink
                 to="/settings"
@@ -79,7 +76,7 @@ export function AppShell() {
           </Nav.Root>
         </Shell.Rail>
         <Shell.Sidebar>
-          <Shell.SidebarHeader />
+          <Shell.SidebarHeaderSlot />
           <Shell.SidebarContentSlot />
         </Shell.Sidebar>
         <Shell.Column>

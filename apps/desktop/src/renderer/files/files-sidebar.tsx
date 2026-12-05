@@ -1,6 +1,5 @@
-import FolderOpenIcon from "@hugeicons-pro/core-stroke-rounded/FolderOpenIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Nav } from "@jaquelene/ui/nav";
+import { Shell } from "@jaquelene/ui/shell";
+import { CreateButton } from "#renderer/app-shell/create-button.tsx";
 import { useReturnShortcut } from "#renderer/app-shell/use-return-shortcut.ts";
 import { useImportFiles } from "#renderer/files/files-view.ts";
 
@@ -9,11 +8,8 @@ export function FilesSidebar() {
   const importFiles = useImportFiles();
 
   return (
-    <Nav.Root aria-label="Files">
-      <Nav.Item render={<button type="button" />} onClick={importFiles}>
-        <HugeiconsIcon icon={FolderOpenIcon} />
-        Import files…
-      </Nav.Item>
-    </Nav.Root>
+    <Shell.SidebarHeader title="Files">
+      <CreateButton label="Import files…" onClick={importFiles} />
+    </Shell.SidebarHeader>
   );
 }

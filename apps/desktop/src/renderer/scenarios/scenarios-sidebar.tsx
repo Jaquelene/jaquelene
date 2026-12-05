@@ -1,8 +1,8 @@
-import Add01Icon from "@hugeicons-pro/core-stroke-rounded/Add01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
+import { Shell } from "@jaquelene/ui/shell";
 import { useRef } from "react";
 import { getScenarioTitle } from "#bridge/scenarios.ts";
+import { CreateButton } from "#renderer/app-shell/create-button.tsx";
 import { SelectableList } from "#renderer/items/selectable-list.tsx";
 import { ScenarioArt } from "#renderer/scenarios/scenario-art.tsx";
 import { useScenarioCommands } from "#renderer/scenarios/scenario-commands.ts";
@@ -19,33 +19,36 @@ export function ScenariosSidebar() {
   const openId = useOpenScenarioId();
 
   return (
-    <Nav.Root aria-label="Scenarios">
-      <Nav.Item
-        render={<button ref={newScenario} type="button" onClick={() => void openNewScenario()} />}
-      >
-        <HugeiconsIcon icon={Add01Icon} />
-        New scenario
-      </Nav.Item>
-      <SelectableList
-        label="Scenarios"
-        items={list.map((scenario) => ({
-          id: scenario.id,
-          name: getScenarioTitle(scenario),
-          scenario,
-        }))}
-        openId={openId}
-        getLink={scenarioLink}
-        focusWhenEmpty={newScenario}
-        commands={commands}
-        renderItem={({ name, scenario }) => ({
-          content: (
-            <>
-              <ScenarioArt owner={scenario} slot="iconId" size="small" />
-              <span className="truncate">{name}</span>
-            </>
-          ),
-        })}
-      />
-    </Nav.Root>
+    <>
+      <Shell.SidebarHeader title="Scenarios">
+        <CreateButton
+          ref={newScenario}
+          label="New scenario"
+          onClick={() => void openNewScenario()}
+        />
+      </Shell.SidebarHeader>
+      <Nav.Root aria-label="Scenarios">
+        <SelectableList
+          label="Scenarios"
+          items={list.map((scenario) => ({
+            id: scenario.id,
+            name: getScenarioTitle(scenario),
+            scenario,
+          }))}
+          openId={openId}
+          getLink={scenarioLink}
+          focusWhenEmpty={newScenario}
+          commands={commands}
+          renderItem={({ name, scenario }) => ({
+            content: (
+              <>
+                <ScenarioArt owner={scenario} slot="iconId" size="small" />
+                <span className="truncate">{name}</span>
+              </>
+            ),
+          })}
+        />
+      </Nav.Root>
+    </>
   );
 }

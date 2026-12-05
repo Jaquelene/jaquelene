@@ -1,20 +1,26 @@
-import Add01Icon from "@hugeicons-pro/core-stroke-rounded/Add01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
-import { Link } from "@tanstack/react-router";
+import { Shell } from "@jaquelene/ui/shell";
+import { useNavigate } from "@tanstack/react-router";
 import { useRef } from "react";
+import { CreateButton } from "#renderer/app-shell/create-button.tsx";
 import { CampaignList } from "#renderer/campaigns/campaign-list.tsx";
 
 export function CampaignsSidebar() {
-  const newCampaign = useRef<HTMLAnchorElement>(null);
+  const navigate = useNavigate();
+  const newCampaign = useRef<HTMLButtonElement>(null);
 
   return (
-    <Nav.Root aria-label="Campaigns">
-      <Nav.Item render={<Link ref={newCampaign} to="/campaigns/new" />}>
-        <HugeiconsIcon icon={Add01Icon} />
-        New campaign
-      </Nav.Item>
-      <CampaignList focusWhenEmpty={newCampaign} />
-    </Nav.Root>
+    <>
+      <Shell.SidebarHeader title="Campaigns">
+        <CreateButton
+          ref={newCampaign}
+          label="New campaign"
+          onClick={() => void navigate({ to: "/campaigns/new" })}
+        />
+      </Shell.SidebarHeader>
+      <Nav.Root aria-label="Campaigns">
+        <CampaignList focusWhenEmpty={newCampaign} />
+      </Nav.Root>
+    </>
   );
 }
