@@ -3,6 +3,7 @@ import { Shell } from "@jaquelene/ui/shell";
 import { useLocation, useMatches } from "@tanstack/react-router";
 import { Schema } from "effect";
 import { useState } from "react";
+import { useEscape } from "#renderer/escape.ts";
 import { createPreference, usePreference } from "#renderer/preferences/preference.ts";
 import { useMediaQuery } from "#renderer/use-media-query.ts";
 import { useShortcut } from "#renderer/use-shortcut.ts";
@@ -30,6 +31,7 @@ export function useSidebar() {
   useShortcut(sidebarShortcut, () => {
     if (floating) onOpenChange(!open);
   });
+  useEscape(open, () => onOpenChange(false));
 
   return { floating, open, onOpenChange, width, onWidthChange };
 }

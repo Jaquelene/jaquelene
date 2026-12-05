@@ -1,6 +1,5 @@
 import {
   type FocusEvent,
-  type KeyboardEvent,
   type MouseEvent,
   type RefObject,
   useEffectEvent,
@@ -87,12 +86,6 @@ export function usePeek({ floating, open, onOpenChange, sidebarId, rootRef, side
     sidebarProps: {
       onPointerEnter: cancelClose,
       onPointerLeave: scheduleClose,
-      onKeyDown(event: KeyboardEvent<HTMLElement>) {
-        if (!isPeeking || event.key !== "Escape") return;
-        if (!(event.target instanceof Node) || !sidebarRef.current?.contains(event.target)) return;
-        event.stopPropagation();
-        onOpenChange(false);
-      },
       onClick(event: MouseEvent<HTMLElement>) {
         if (isPeeking && event.target instanceof Element && event.target.closest("a[href]")) {
           onOpenChange(false);
