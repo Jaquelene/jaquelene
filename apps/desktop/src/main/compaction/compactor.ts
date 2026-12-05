@@ -209,7 +209,7 @@ export class Compactor extends Context.Service<
           }
           summary = result.success;
           folded += chunk.length;
-          yield* store.save({
+          yield* store.save(chatId, {
             throughId: through.id,
             summary,
             createdAt: Date.now(),
@@ -221,7 +221,7 @@ export class Compactor extends Context.Service<
             model: summaryChoice.model,
             runId,
           });
-          if (savedThroughId) yield* store.remove(savedThroughId);
+          if (savedThroughId) yield* store.remove(chatId, savedThroughId);
           savedThroughId = through.id;
         }
 
@@ -319,7 +319,7 @@ export class Compactor extends Context.Service<
 
       const forgetCovering = (chatId: string, messageId: string) =>
         Effect.asVoid(
-          FiberSet.run(forgetting, exclusively(chatId, store.forgetCovering(messageId))),
+          FiberSet.run(forgetting, exclusively(chatId, store.forgetCovering(chatId, messageId))),
         );
 
       const activity = (chatId: string) =>
@@ -344,8 +344,8 @@ export class Compactor extends Context.Service<
         dismissOffer: (chatId) => Effect.sync(() => dismissedAt.set(chatId, Date.now())),
         activity,
         edit: (chatId, throughId, summary) =>
-          exclusively(chatId, store.rewrite(throughId, summary)),
-        undo: (chatId, throughId) => exclusively(chatId, store.remove(throughId)),
+          exclusively(chatId, store.rewrite(chatId, throughId, summary)),
+        undo: (chatId, throughId) => exclusively(chatId, store.remove(chatId, throughId)),
         forgetCovering,
         shown: (kind, chatId, history) =>
           Effect.map(resumeFor(kind, chatId, history), ({ resumed }) => resumed.history),

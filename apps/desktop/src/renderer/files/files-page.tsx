@@ -1,4 +1,3 @@
-import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
 import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { isCommandKey } from "@jaquelene/ui/keyboard";
@@ -28,17 +27,13 @@ import {
 import { fileLink } from "#renderer/files/files.ts";
 import { AddFilter } from "#renderer/files/filters/add-filter.tsx";
 import { FilterBar } from "#renderer/files/filters/filter-bar.tsx";
-import { renameFileDialog } from "#renderer/files/rename-file-dialog.tsx";
+import { renameFileAction, renameFileDialog } from "#renderer/files/rename-file-dialog.tsx";
 import { SortMenu } from "#renderer/files/sort-menu.tsx";
 import { fileSorting } from "#renderer/files/sorting.ts";
 import { useFilePage } from "#renderer/files/use-file-page.ts";
 import type { FinalFocus } from "#renderer/final-focus.ts";
 import { deleteAction } from "#renderer/items/delete-menu-item.tsx";
-import {
-  ActionMenuItems,
-  findShortcutAction,
-  type ItemAction,
-} from "#renderer/items/item-action.tsx";
+import { ActionMenuItems, findShortcutAction } from "#renderer/items/item-action.tsx";
 import { findItemId } from "#renderer/items/selectable-row.tsx";
 import { SelectionBar } from "#renderer/items/selection-bar.tsx";
 import { useListFocus } from "#renderer/items/use-list-focus.ts";
@@ -51,17 +46,9 @@ function toListItems(files: readonly NamedAsset[]) {
   return files.map((file) => ({ id: file.id, name: getImageName(file) }));
 }
 
-const renameAction: ItemAction<"rename"> = {
-  id: "rename",
-  label: "Rename",
-  menuLabel: "Rename…",
-  icon: PencilEdit02Icon,
-  shortcut: { key: "F2" },
-};
-
 function fileActions(count: number, sole: Asset | undefined) {
   const remove = deleteAction(deleteFilesPrompt, count);
-  return sole ? [renameAction, remove] : [remove];
+  return sole ? [renameFileAction, remove] : [remove];
 }
 
 type FileActionId = ReturnType<typeof fileActions>[number]["id"];

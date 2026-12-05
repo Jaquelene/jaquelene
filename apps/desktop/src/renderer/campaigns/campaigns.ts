@@ -1,4 +1,5 @@
 import { linkOptions } from "@tanstack/react-router";
+import type { ArtworkOwner } from "#bridge/scenarios.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 import { scenarios } from "#renderer/scenarios/scenarios.ts";
 import { useStore } from "#renderer/store.ts";
@@ -7,12 +8,12 @@ export const campaigns = createLiveValue((backend) => backend.WatchChats({ kind:
 
 export const campaignScenarios = createLiveValue((backend) => backend.WatchCampaignScenarios());
 
-export function useScenarioOfCampaign() {
+export function useCampaignArtwork() {
   const scenarioIds = useStore(campaignScenarios) ?? {};
   const byId = new Map((useStore(scenarios) ?? []).map((scenario) => [scenario.id, scenario]));
-  return (campaignId: string) => {
-    const scenarioId = scenarioIds[campaignId];
-    return scenarioId === undefined ? undefined : byId.get(scenarioId);
+  return (campaign: ArtworkOwner): ArtworkOwner => {
+    const scenarioId = scenarioIds[campaign.id];
+    return (scenarioId !== undefined && byId.get(scenarioId)) || campaign;
   };
 }
 

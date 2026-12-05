@@ -42,12 +42,14 @@ function appearAs(place: AssetPlace) {
 export const findAssetUsage = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const campaignOf = sql`CASE WHEN chats.kind = ${campaignKind} THEN chats.id END`;
-  const [covers, documents, chats] = yield* runQuery(
+  const [artwork, documents, chats] = yield* runQuery(
     Effect.all([
       sql`
-        SELECT scenarios.cover_id AS asset_id, scenarios.title, campaigns.chat_id AS campaign_id
-        FROM scenarios LEFT JOIN campaigns ON campaigns.scenario_id = scenarios.id
-        WHERE scenarios.cover_id IS NOT NULL
+        SELECT slot.value AS asset_id, scenarios.title, campaigns.chat_id AS campaign_id
+        FROM scenarios
+        JOIN json_each(json_array(scenarios.cover_id, scenarios.banner_id, scenarios.icon_id)) AS slot
+        LEFT JOIN campaigns ON campaigns.scenario_id = scenarios.id
+        WHERE slot.value IS NOT NULL
       `.pipe(decodeAssetTitles),
       sql`
         SELECT name, text, NULL AS campaign_id FROM documents WHERE text LIKE ${mayEmbedAsset}
@@ -75,7 +77,7 @@ export const findAssetUsage = Effect.gen(function* () {
   );
 
   const appearances: Appearance[] = [
-    ...covers.map((cover) => appearAs("covers")({ ...cover, title: getScenarioTitle(cover) })),
+    ...artwork.map((art) => appearAs("artwork")({ ...art, title: getScenarioTitle(art) })),
     ...documents.flatMap((document) =>
       findEmbeddedAssetIds(document.text).map((assetId) => ({
         place: "documents" as const,
@@ -88,7 +90,7 @@ export const findAssetUsage = Effect.gen(function* () {
   ];
   const usage: Record<string, { -readonly [Key in keyof AssetUsage]: string[] }> = {};
   for (const { place, assetId, name, campaignId } of appearances) {
-    const found = (usage[assetId] ??= { covers: [], documents: [], chats: [], campaignIds: [] });
+    const found = (usage[assetId] ??= { artwork: [], documents: [], chats: [], campaignIds: [] });
     if (!found[place].includes(name)) found[place].push(name);
     if (campaignId !== null && !found.campaignIds.includes(campaignId)) {
       found.campaignIds.push(campaignId);

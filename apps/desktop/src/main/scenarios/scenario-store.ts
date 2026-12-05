@@ -8,7 +8,7 @@ import { type SearchEntry, SearchIndex } from "#main/search/search-index.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
-export function scenarioSearchEntry({
+function scenarioSearchEntry({
   id,
   title,
   description,
@@ -39,7 +39,7 @@ export class ScenarioStore extends Context.Service<
 
       const decodeScenarios = decodeRows(Scenario);
       const columns = sql`
-        id, title, description, cover_id, world_id, character_id, narrator_id, opening_id
+        id, title, description, cover_id, banner_id, icon_id, world_id, character_id, narrator_id, opening_id
       `;
       const findScenarios = sql`
         SELECT ${columns} FROM scenarios ORDER BY updated_at DESC
@@ -91,6 +91,8 @@ export class ScenarioStore extends Context.Service<
               title = excluded.title,
               description = excluded.description,
               cover_id = excluded.cover_id,
+              banner_id = excluded.banner_id,
+              icon_id = excluded.icon_id,
               world_id = excluded.world_id,
               character_id = excluded.character_id,
               narrator_id = excluded.narrator_id,

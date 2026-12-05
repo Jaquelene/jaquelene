@@ -1,12 +1,22 @@
 import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon";
+import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
 import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { type SubmitEvent, useState } from "react";
 import type { NamedAsset } from "#bridge/assets.ts";
 import { renameFile } from "#renderer/assets/assets.ts";
+import type { ItemAction } from "#renderer/items/item-action.tsx";
 
 export const renameFileDialog = Dialog.createHandle<NamedAsset>();
+
+export const renameFileAction: ItemAction<"rename"> = {
+  id: "rename",
+  label: "Rename",
+  menuLabel: "Rename…",
+  icon: PencilEdit02Icon,
+  shortcut: { key: "F2" },
+};
 
 export function RenameFileDialog() {
   return (
