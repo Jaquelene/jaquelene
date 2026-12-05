@@ -1,6 +1,6 @@
 import { linkOptions } from "@tanstack/react-router";
+import type { ArtworkOwner } from "#bridge/scenarios.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
-import type { ArtworkOwner } from "#renderer/scenarios/scenario-art.tsx";
 import { scenarios } from "#renderer/scenarios/scenarios.ts";
 import { useStore } from "#renderer/store.ts";
 

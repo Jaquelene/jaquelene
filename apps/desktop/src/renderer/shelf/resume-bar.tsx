@@ -2,11 +2,12 @@ import { Button } from "@jaquelene/ui/button";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { Chat } from "#bridge/chats.ts";
+import type { ArtworkOwner } from "#bridge/scenarios.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { campaignLink } from "#renderer/campaigns/campaigns.ts";
 import { formatAge } from "#renderer/format-time.ts";
 import { minuteClock } from "#renderer/minute-clock.ts";
-import { type ArtworkOwner, ScenarioArt } from "#renderer/scenarios/scenario-art.tsx";
+import { ScenarioArt } from "#renderer/scenarios/scenario-art.tsx";
 import { useStore } from "#renderer/store.ts";
 
 function useExcerpt(chatId: string) {

@@ -1,4 +1,4 @@
-import type { ArtworkSlot, ScenarioArtwork } from "#bridge/scenarios.ts";
+import type { ArtworkOwner, ArtworkSlot } from "#bridge/scenarios.ts";
 import { assetUrl } from "#renderer/assets/assets.ts";
 import { placeholderArt } from "#renderer/scenarios/placeholder-art.ts";
 
@@ -12,11 +12,6 @@ const sizes = {
   small: { className: "relative size-5 shrink-0 rounded", pixels: 20 },
   fill: { className: "absolute inset-0 size-full", pixels: 480 },
 };
-
-export interface ArtworkOwner extends Partial<ScenarioArtwork> {
-  id: string;
-  title: string;
-}
 
 interface Props {
   owner: ArtworkOwner;

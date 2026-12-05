@@ -19,6 +19,11 @@ export type ScenarioArtwork = typeof ScenarioArtwork.Type;
 export type ArtworkSlot = keyof ScenarioArtwork;
 export const artworkSlots = Struct.keys(ScenarioArtwork.fields);
 
+export interface ArtworkOwner extends Partial<ScenarioArtwork> {
+  id: string;
+  title: string;
+}
+
 export const Scenario = Schema.Struct({
   id: Schema.String,
   title: Schema.String,

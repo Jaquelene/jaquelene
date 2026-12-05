@@ -1,4 +1,5 @@
-import { type ArtworkOwner, ScenarioArt } from "#renderer/scenarios/scenario-art.tsx";
+import type { ArtworkOwner } from "#bridge/scenarios.ts";
+import { ScenarioArt } from "#renderer/scenarios/scenario-art.tsx";
 
 interface Props {
   name: string;
