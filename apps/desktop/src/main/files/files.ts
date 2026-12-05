@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { Context, Effect, Layer, type Stream } from "effect";
+import { Context, Effect, Layer, Schema, type Stream } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
-import { type FileKind, fileKinds } from "#bridge/files.ts";
+import { FileKind } from "#bridge/files.ts";
 import { BlobStore } from "#main/files/blob-store.ts";
 import { SearchIndex } from "#main/search/search-index.ts";
 import { makeChangeSignals } from "#main/storage/change-signals.ts";
+import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
 
@@ -36,10 +37,18 @@ export class Files extends Context.Service<
       const writeAheadLog = yield* WriteAheadLog;
       const signals = yield* makeChangeSignals;
 
-      const write = (kinds: ReadonlyArray<FileKind>, statement: Statement) =>
-        statement.pipe(
+      const decodeKinds = decodeRows(Schema.Struct({ kind: FileKind }));
+
+      const write = (
+        changed: Effect.Effect<ReadonlyArray<{ kind: FileKind }>, SqlError.SqlError>,
+      ) =>
+        changed.pipe(
           sql.withTransaction,
-          Effect.andThen(Effect.forEach(kinds, signals.announce, { discard: true })),
+          Effect.flatMap((rows) =>
+            Effect.forEach(new Set(rows.map(({ kind }) => kind)), signals.announce, {
+              discard: true,
+            }),
+          ),
           runQuery,
         );
 
@@ -65,56 +74,47 @@ export class Files extends Context.Service<
           const now = Date.now();
           const { id, kind, name } = file;
           return write(
-            [kind],
-            Effect.all([
-              sql`INSERT INTO files ${sql.insert({ id, kind, name, createdAt: now, updatedAt: now })}`,
-              content,
-              index(file),
-            ]),
+            sql`
+              INSERT INTO files ${sql.insert({ id, kind, name, createdAt: now, updatedAt: now })}
+              RETURNING kind
+            `.pipe(decodeKinds, Effect.tap(content), Effect.tap(index(file))),
           );
         },
         update: (file, content) =>
           write(
-            [file.kind],
-            Effect.all([
-              sql`
-                UPDATE files SET name = ${file.name}, updated_at = ${Date.now()}
-                WHERE id = ${file.id}
-              `,
-              content,
-              index(file),
-            ]),
+            sql`
+              UPDATE files SET name = ${file.name}, updated_at = ${Date.now()}
+              WHERE id = ${file.id}
+              RETURNING kind
+            `.pipe(decodeKinds, Effect.tap(content), Effect.tap(index(file))),
           ),
         rename: (id, name) =>
           write(
-            fileKinds,
-            Effect.andThen(
-              sql`UPDATE files SET name = ${name} WHERE id = ${id}`,
-              searchIndex.retitle(id, name),
+            sql`UPDATE files SET name = ${name} WHERE id = ${id} RETURNING kind`.pipe(
+              decodeKinds,
+              Effect.tap(searchIndex.retitle(id, name)),
             ),
           ),
         move: (ids, folder) =>
           write(
-            fileKinds,
-            Effect.all([
+            Effect.andThen(
               ensureFolder(folder),
               sql`
                 UPDATE files SET folder_id = (SELECT id FROM folders WHERE name = ${folder})
                 WHERE ${sql.in("id", ids)}
-              `,
-              pruneFolders,
-            ]),
+                RETURNING kind
+              `.pipe(decodeKinds, Effect.tap(pruneFolders)),
+            ),
           ),
         delete: Effect.fnUntraced(function* (ids) {
           if (ids.length === 0) return;
           const blobIds = yield* blobStore.blobsOf(ids);
           yield* write(
-            fileKinds,
-            Effect.all([
-              sql`DELETE FROM files WHERE ${sql.in("id", ids)}`,
-              pruneFolders,
-              searchIndex.remove(ids),
-            ]),
+            sql`DELETE FROM files WHERE ${sql.in("id", ids)} RETURNING kind`.pipe(
+              decodeKinds,
+              Effect.tap(pruneFolders),
+              Effect.tap(searchIndex.remove(ids)),
+            ),
           );
           yield* blobStore.removeUnreferenced(blobIds);
           yield* writeAheadLog.truncate;
