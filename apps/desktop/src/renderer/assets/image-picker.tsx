@@ -1,3 +1,4 @@
+import AiImageIcon from "@hugeicons-pro/core-stroke-rounded/AiImageIcon";
 import ArrowDown01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowDown01Icon";
 import ClipboardPasteIcon from "@hugeicons-pro/core-stroke-rounded/ClipboardPasteIcon";
 import Delete02Icon from "@hugeicons-pro/core-stroke-rounded/Delete02Icon";
@@ -16,6 +17,7 @@ import { type NamedAsset, searchImages } from "#bridge/assets.ts";
 import { addClipboardImages, assets, importImages } from "#renderer/assets/assets.ts";
 import { ImageGrid, useRevealAdded } from "#renderer/assets/image-grid.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
+import { useStartImageChat } from "#renderer/assistant/new-chat-draft.ts";
 import { EmptyState } from "#renderer/empty-state.tsx";
 import { useStore } from "#renderer/store.ts";
 
@@ -46,7 +48,12 @@ export function ImagePicker() {
   );
 }
 
-function AddMenu({ onAdd }: { onAdd: (added: readonly NamedAsset[]) => void }) {
+interface AddMenuProps {
+  onAdd: (added: readonly NamedAsset[]) => void;
+  onGenerate: () => void;
+}
+
+function AddMenu({ onAdd, onGenerate }: AddMenuProps) {
   return (
     <Menu.Root>
       <Menu.Trigger render={<Button type="button" />}>
@@ -64,6 +71,11 @@ function AddMenu({ onAdd }: { onAdd: (added: readonly NamedAsset[]) => void }) {
           Paste
           <Kbd shortcut={pasteShortcut} className="ml-auto" />
         </Menu.Item>
+        <Menu.Separator />
+        <Menu.Item onClick={onGenerate}>
+          <HugeiconsIcon icon={AiImageIcon} />
+          Generate…
+        </Menu.Item>
       </Menu.Content>
     </Menu.Root>
   );
@@ -73,6 +85,7 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: Im
   const images = useStore(assets) ?? [];
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState(initialId);
+  const startImageChat = useStartImageChat();
   const { reveal, revealAdded } = useRevealAdded(() => setQuery(""));
   const shown = searchImages(images, query);
 
@@ -89,6 +102,11 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: Im
     if (selectedId) pick(selectedId);
   }
 
+  function generate() {
+    imagePicker.close();
+    startImageChat(selectedId === undefined ? [] : [selectedId]);
+  }
+
   return (
     <form className="relative flex min-h-0 flex-1 flex-col" onSubmit={submit} {...dropProps}>
       {images.length > 0 && (
@@ -100,7 +118,7 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: Im
             value={query}
             onValueChange={setQuery}
           />
-          <AddMenu onAdd={revealAdded} />
+          <AddMenu onAdd={revealAdded} onGenerate={generate} />
         </Dialog.Field>
       )}
       {shown.length > 0 ? (
@@ -124,7 +142,16 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: Im
             </p>
           }
         >
-          <AddMenu onAdd={revealAdded} />
+          <div className="flex gap-2">
+            <Button type="button" onClick={() => void importImages().then(revealAdded)}>
+              <HugeiconsIcon icon={FolderOpenIcon} />
+              Import…
+            </Button>
+            <Button type="button" onClick={generate}>
+              <HugeiconsIcon icon={AiImageIcon} />
+              Generate…
+            </Button>
+          </div>
         </EmptyState>
       )}
       <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-line p-3">
