@@ -16,9 +16,6 @@ export function DeleteMessagesDialog({ chatId, deletePrompt }: Props) {
           backend.DeleteMessages({ chatId, firstId: ids[0], lastId: ids[ids.length - 1] }),
         )
       }
-      renderWarning={(items) =>
-        items.length > 1 && " You’ll delete this message and everything after it."
-      }
     />
   );
 }

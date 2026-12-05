@@ -4,14 +4,12 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { HoldButton } from "@jaquelene/ui/hold-button";
 import { toasts } from "@jaquelene/ui/toast";
-import { type ReactNode, useRef } from "react";
+import { useRef } from "react";
 import type { DeletePrompt, DeleteRequest } from "#renderer/items/delete-prompt.ts";
-import type { ListItem } from "#renderer/items/list-item.ts";
 
 interface Props {
   deletePrompt: DeletePrompt;
   onDelete: (ids: string[]) => Promise<void>;
-  renderWarning?: (items: readonly ListItem[]) => ReactNode;
 }
 
 export function DeleteDialog({ deletePrompt, ...content }: Props) {
@@ -24,19 +22,9 @@ export function DeleteDialog({ deletePrompt, ...content }: Props) {
   );
 }
 
-export function quoteNames(names: Iterable<string>) {
-  return Array.from(names, (name) => `“${name}”`).join(", ");
-}
-
 type ContentProps = Props & DeleteRequest;
 
-function DeleteDialogContent({
-  deletePrompt,
-  items,
-  finalFocus,
-  onDelete,
-  renderWarning,
-}: ContentProps) {
+function DeleteDialogContent({ deletePrompt, items, finalFocus, onDelete, warning }: ContentProps) {
   const popup = useRef<HTMLDivElement>(null);
   const noun = deletePrompt.getNoun(items.length);
   const subject = items.length === 1 ? items[0].name : `${items.length} ${noun}`;
@@ -62,7 +50,7 @@ function DeleteDialogContent({
       <Dialog.Description>
         <span>
           This can’t be undone.
-          {renderWarning?.(items)}
+          {warning}
         </span>
       </Dialog.Description>
       <Dialog.Actions>
