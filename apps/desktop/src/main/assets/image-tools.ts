@@ -2,7 +2,7 @@ import type { ImageGenerationErrorReason } from "@jaquelene/image-generation";
 import { renditionMime } from "@jaquelene/imaging";
 import { Effect, Schema } from "effect";
 import { Prompt, Tool, Toolkit } from "effect/ai";
-import { imageModel } from "#bridge/images.ts";
+import { imageModel } from "#bridge/assets.ts";
 import { toolInputs } from "#bridge/steps.ts";
 import { Assets } from "#main/assets/assets.ts";
 import { ImageMaker, type ImageMakerError } from "#main/assets/image-maker.ts";

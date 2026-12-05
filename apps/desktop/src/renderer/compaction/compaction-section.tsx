@@ -56,9 +56,7 @@ function ModelItem() {
     <ModelSettingItem
       preference={compactionStores.model}
       providers={useAllowedProviders("campaign")}
-      label="Model"
       description="Writes the summaries. Pick a cheaper one to save usage"
-      emptyLabel="Chat’s own model"
     />
   );
 }

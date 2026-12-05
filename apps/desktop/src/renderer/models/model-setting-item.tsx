@@ -11,12 +11,10 @@ import type { Store } from "#renderer/store.ts";
 interface Props {
   preference: Store<ModelChoice | null>;
   providers: readonly Provider[];
-  label: string;
   description: string;
-  emptyLabel: string;
 }
 
-export function ModelSettingItem({ preference, providers, label, description, emptyLabel }: Props) {
+export function ModelSettingItem({ preference, providers, description }: Props) {
   const [model, setModel] = usePreference(preference);
   const selected = model ? findOption(providers, model) : undefined;
 
@@ -24,20 +22,17 @@ export function ModelSettingItem({ preference, providers, label, description, em
     <Item.Root>
       <Item.Content>
         <Item.Label nativeLabel={false} render={<div />}>
-          {label}
+          Model
         </Item.Label>
         <Item.Description>{description}</Item.Description>
       </Item.Content>
       <Item.Control>
         <ModelPicker
           modelSelection={{ providers, selected, choose: setModel }}
-          emptyLabel={emptyLabel}
+          emptyLabel="Chat’s own model"
         />
         {selected && (
-          <IconButton
-            aria-label={`Use the ${emptyLabel.toLowerCase()}`}
-            onClick={() => setModel(null)}
-          >
+          <IconButton aria-label="Use the chat’s own model" onClick={() => setModel(null)}>
             <HugeiconsIcon icon={Cancel01Icon} />
           </IconButton>
         )}
