@@ -17,7 +17,6 @@ import type { ItemView, ListItem } from "#renderer/items/list-item.ts";
 import { findItemId, findItemLink, SelectableRow } from "#renderer/items/selectable-row.tsx";
 import { useListFocus } from "#renderer/items/use-list-focus.ts";
 import { useSelection } from "#renderer/items/use-selection.ts";
-import { useStoreSelection } from "#renderer/store.ts";
 
 interface MenuTarget<Item extends ListItem> {
   id: string;
@@ -52,13 +51,12 @@ export function SelectableList<Item extends ListItem>({
   onHoldChange,
 }: Props<Item>) {
   const navigate = useNavigate();
-  const selection = useSelection(items, openId);
+  const { selection, hasSelection } = useSelection(items, openId);
   const { listRef, rowRef, createFinalFocus } = useListFocus(items, focusWhenEmpty);
   const [menu] = useState(() => Menu.createHandle());
   const [menuTarget, setMenuTarget] = useState<MenuTarget<Item>>();
   const [menuOpen, setMenuOpen] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
-  const hasSelection = useStoreSelection(selection, ({ ids }) => ids.size > 0);
   const isHeld = isHovered || hasSelection;
 
   useEffect(() => onHoldChange?.(isHeld), [onHoldChange, isHeld]);
@@ -92,7 +90,6 @@ export function SelectableList<Item extends ListItem>({
     const isCommand = isCommandKey(event) && !hasOtherModifier;
     const isPlain = !event.metaKey && !event.ctrlKey && !hasOtherModifier;
     const isArrow = event.key === "ArrowUp" || event.key === "ArrowDown";
-    const hasSelection = selection.get().ids.size > 0;
 
     if (isArrow && isPlain && event.target instanceof HTMLAnchorElement) {
       openNeighbor(event, event.key === "ArrowUp" ? -1 : 1);
