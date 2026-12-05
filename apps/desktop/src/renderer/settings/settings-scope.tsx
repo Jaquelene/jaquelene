@@ -9,7 +9,11 @@ import { createContext, type ReactNode, use, useSyncExternalStore } from "react"
 import { campaignOverrides } from "#bridge/settings.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
-import { createSettingsSource, type SettingsSource } from "#renderer/settings/settings-source.ts";
+import {
+  type ClearableSettingsSource,
+  createSettingsSource,
+  isSameJson,
+} from "#renderer/settings/settings-source.ts";
 
 export interface SettingHandle<Value> {
   readonly value: Value;
@@ -25,7 +29,7 @@ export interface SettingsScope {
 }
 
 export interface CampaignScope extends SettingsScope {
-  readonly overrides: SettingsSource;
+  readonly overrides: ClearableSettingsSource;
 }
 
 const noValues: SettingValues = {};
@@ -57,10 +61,6 @@ export const globalScope: SettingsScope = {
     overridden: null,
   }),
 };
-
-function isSame<Value>(setting: Setting<Value>, a: Value, b: Value) {
-  return JSON.stringify(setting.encode(a)) === JSON.stringify(setting.encode(b));
-}
 
 export function createCampaignScope(chatId: string): CampaignScope {
   const overrides = createSettingsSource(
@@ -100,7 +100,7 @@ export function createCampaignScope(chatId: string): CampaignScope {
       return {
         value,
         set: (next) =>
-          isSame(setting, next, inherited)
+          isSameJson(setting.encode(next), setting.encode(inherited))
             ? reset()
             : overrides.write(setting.key, setting.encode(next)),
         overridden: source === "campaign" ? { inherited, reset } : null,

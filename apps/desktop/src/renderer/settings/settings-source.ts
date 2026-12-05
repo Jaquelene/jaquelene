@@ -15,13 +15,20 @@ export interface SettingsSource {
   readonly subscribe: (listener: () => void) => () => void;
   readonly load: () => Promise<unknown>;
   readonly write: (key: string, value: Schema.Json) => void;
+}
+
+export interface ClearableSettingsSource extends SettingsSource {
   readonly clear: (key: string) => void;
+}
+
+export function isSameJson(a: Schema.Json | undefined, b: Schema.Json | undefined) {
+  return JSON.stringify(a) === JSON.stringify(b);
 }
 
 function isSettled(saved: SettingValues | undefined, key: string, change: Change) {
   if (!saved) return false;
   if (change === null) return !Object.hasOwn(saved, key);
-  return Object.hasOwn(saved, key) && JSON.stringify(saved[key]) === JSON.stringify(change.value);
+  return Object.hasOwn(saved, key) && isSameJson(saved[key], change.value);
 }
 
 function withChanges(saved: SettingValues, changes: ReadonlyMap<string, Change>): SettingValues {
@@ -35,8 +42,16 @@ function withChanges(saved: SettingValues, changes: ReadonlyMap<string, Change>)
 
 export function createSettingsSource(
   saved: LiveValue<SettingValues>,
+  writes: Required<Writes>,
+): ClearableSettingsSource;
+export function createSettingsSource(
+  saved: LiveValue<SettingValues>,
+  writes: Pick<Writes, "write">,
+): SettingsSource;
+export function createSettingsSource(
+  saved: LiveValue<SettingValues>,
   writes: Writes,
-): SettingsSource {
+): ClearableSettingsSource {
   const listeners = new Set<() => void>();
   const unsaved = new Map<string, Change>();
   let version = 0;
