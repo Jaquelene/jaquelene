@@ -6,7 +6,7 @@ import { compactionSettings } from "#bridge/compaction.ts";
 import { recallSettings } from "#bridge/recall.ts";
 
 export const allSettings: ReadonlyArray<AnySetting> = [
-  ...Object.values(compactionSettings).flatMap((group) => Object.values(group)),
+  ...Object.values(compactionSettings),
   ...Object.values(recallSettings),
   narratorReadsLinkedDocuments,
 ];

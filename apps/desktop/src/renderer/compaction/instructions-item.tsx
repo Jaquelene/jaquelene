@@ -6,21 +6,20 @@ import { Button } from "@jaquelene/ui/button";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { Item } from "@jaquelene/ui/item";
 import { type SubmitEvent, useState } from "react";
-import type { ChatKind } from "#bridge/chats.ts";
-import { defaultInstructions } from "#bridge/compaction.ts";
+import { campaignSummaryInstructions } from "#bridge/compaction.ts";
 import { compactionStores } from "#renderer/compaction/compaction-settings.ts";
 import { useStore } from "#renderer/store.ts";
 
-function setInstructions(kind: ChatKind, text: string | null) {
+function setInstructions(text: string | null) {
   const custom = text?.trim();
-  compactionStores[kind].instructions.set(
-    custom && custom !== defaultInstructions[kind] ? custom : null,
+  compactionStores.instructions.set(
+    custom && custom !== campaignSummaryInstructions ? custom : null,
   );
 }
 
-export function InstructionsItem({ kind }: { kind: ChatKind }) {
+export function InstructionsItem() {
   const [open, setOpen] = useState(false);
-  const custom = useStore(compactionStores[kind].instructions);
+  const custom = useStore(compactionStores.instructions);
 
   return (
     <Item.Root>
@@ -37,8 +36,7 @@ export function InstructionsItem({ kind }: { kind: ChatKind }) {
         <Dialog.Content className="w-160">
           <Dialog.Title>Summary instructions</Dialog.Title>
           <InstructionsForm
-            kind={kind}
-            initial={custom ?? defaultInstructions[kind]}
+            initial={custom ?? campaignSummaryInstructions}
             onDone={() => setOpen(false)}
           />
         </Dialog.Content>
@@ -48,22 +46,21 @@ export function InstructionsItem({ kind }: { kind: ChatKind }) {
 }
 
 interface FormProps {
-  kind: ChatKind;
   initial: string;
   onDone: () => void;
 }
 
-function InstructionsForm({ kind, initial, onDone }: FormProps) {
+function InstructionsForm({ initial, onDone }: FormProps) {
   const [text, setText] = useState(initial);
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    setInstructions(kind, text);
+    setInstructions(text);
     onDone();
   }
 
   function reset() {
-    setInstructions(kind, null);
+    setInstructions(null);
     onDone();
   }
 

@@ -1,17 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { Context, Effect, Exit, FiberSet, Layer, PubSub, Result, Semaphore, Stream } from "effect";
 import { canUse, type ChatKind, type ChatMessage } from "#bridge/chats.ts";
-import {
-  type CompactionActivity,
-  type CompactionOutcome,
-  compactionSettings,
-  type CompactionTrigger,
-  defaultInstructions,
+import type {
+  CompactionActivity,
+  CompactionOutcome,
+  CompactionTrigger,
 } from "#bridge/compaction.ts";
 import { type ModelChoice, providerKinds } from "#bridge/providers.ts";
 import type { CompactionStep } from "#bridge/steps.ts";
 import type { ChatBrief } from "#main/chats/chat-briefs.ts";
 import { makeTokenCounter, type TokenCounter } from "#main/chats/count-tokens.ts";
+import { compactionPolicies } from "#main/compaction/compaction-policy.ts";
 import { CompactionStore } from "#main/compaction/compaction-store.ts";
 import {
   isWorthOffering,
@@ -119,18 +118,10 @@ export class Compactor extends Context.Service<
         chatId: string,
         history: ReadonlyArray<ChatMessage>,
       ) {
-        const read = yield* appSettings.read;
-        const kindSettings = compactionSettings[kind];
-        const settings = {
-          enabled: read(kindSettings.enabled),
-          threshold: read(kindSettings.threshold),
-          recent: read(kindSettings.recent),
-          model: read(kindSettings.model),
-          instructions: read(kindSettings.instructions),
-        };
+        const policy = compactionPolicies[kind](yield* appSettings.read);
         const written = uncompacted(history);
-        const resumed = settings.enabled ? yield* resume(chatId, written.history) : written;
-        return { settings, written, resumed };
+        const resumed = policy.enabled ? yield* resume(chatId, written.history) : written;
+        return { policy, written, resumed };
       });
 
       const load = Effect.fnUntraced(function* ({
@@ -140,19 +131,15 @@ export class Compactor extends Context.Service<
         brief,
         history,
       }: CompactionRequest) {
-        const { settings, written, resumed } = yield* resumeFor(kind, chatId, history);
-        const budget = makeBudget(
-          yield* contextLengthOf(choice),
-          settings.threshold,
-          settings.recent,
-        );
+        const { policy, written, resumed } = yield* resumeFor(kind, chatId, history);
+        const budget = makeBudget(yield* contextLengthOf(choice), policy.threshold, policy.recent);
         const count = yield* counterFor(chatId, choice);
         const briefTokens = count.text(
           brief.instructions,
           ...(brief.tools ? [JSON.stringify(brief.tools.server.definitions)] : []),
         );
         const plan = (force: boolean) =>
-          settings.enabled
+          policy.enabled
             ? planCompaction(
                 budget,
                 count,
@@ -162,22 +149,20 @@ export class Compactor extends Context.Service<
               )
             : null;
         const covered = written.history.length - resumed.history.length;
-        return { settings, resumed, budget, count, briefTokens, covered, plan };
+        return { policy, resumed, budget, count, briefTokens, covered, plan };
       });
 
       type Loaded = Effect.Success<ReturnType<typeof load>>;
 
       const fold = Effect.fnUntraced(function* (
         { kind, chatId, choice, brief }: CompactionRequest,
-        { settings, resumed, budget, count, briefTokens, covered }: Loaded,
+        { policy, resumed, budget, count, briefTokens, covered }: Loaded,
         plan: Plan,
         trigger: CompactionTrigger,
       ) {
         const turnedOff = yield* turnedOffProviders.get;
         const summaryChoice =
-          settings.model && canUse(kind, settings.model.provider, turnedOff)
-            ? settings.model
-            : choice;
+          policy.model && canUse(kind, policy.model.provider, turnedOff) ? policy.model : choice;
         const summaryWindow = (yield* contextLengthOf(summaryChoice)) ?? budget.window;
         const summaryCount = yield* counterFor(chatId, summaryChoice);
         const chunkTokens = Math.max(
@@ -203,7 +188,7 @@ export class Compactor extends Context.Service<
               choice: summaryChoice,
               chatId,
               runId,
-              instructions: settings.instructions ?? defaultInstructions[kind],
+              instructions: policy.instructions,
               setup: brief.instructions,
               previous: summary,
               messages: chunk,

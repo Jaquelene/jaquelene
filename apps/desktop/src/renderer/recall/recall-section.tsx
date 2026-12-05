@@ -7,7 +7,7 @@ import { amountLabels, recallStores } from "#renderer/recall/recall-settings.ts"
 import { useStore } from "#renderer/store.ts";
 
 export function RecallSection() {
-  const isCompacting = useStore(compactionStores.campaign.enabled);
+  const isCompacting = useStore(compactionStores.enabled);
   const isRecalling = useStore(recallStores.enabled);
 
   return (
