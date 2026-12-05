@@ -1,6 +1,5 @@
 import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import PanelLeftIcon from "@hugeicons-pro/core-stroke-rounded/PanelLeftIcon";
-import PlayCircleIcon from "@hugeicons-pro/core-stroke-rounded/PlayCircleIcon";
 import Settings01Icon from "@hugeicons-pro/core-stroke-rounded/Settings01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useConfineHeldPress } from "@jaquelene/ui/held-press";
@@ -23,6 +22,7 @@ import { assistantIcon } from "#renderer/assistant/assistant-icon.ts";
 import { DeleteAssistantChatsDialog } from "#renderer/assistant/delete-assistant-chats-dialog.tsx";
 import { useAppliedChanges } from "#renderer/assistant/use-applied-changes.ts";
 import { useAssistantShortcut } from "#renderer/assistant/use-assistant-shortcut.ts";
+import { campaignIcon } from "#renderer/campaigns/campaign-icon.ts";
 import { DeleteCampaignsDialog } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
 import { KnowledgeDialog } from "#renderer/chats/knowledge-dialog.tsx";
 import { CommandPalette } from "#renderer/command-palette/command-palette.tsx";
@@ -36,6 +36,7 @@ import { NameDialog } from "#renderer/name-dialog.tsx";
 import { useApplyInterfaceSize } from "#renderer/preferences/interface-size.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
 import { DeleteScenariosDialog } from "#renderer/scenarios/delete-scenarios-dialog.tsx";
+import { scenarioIcon } from "#renderer/scenarios/scenario-icon.ts";
 import { useSettingsCommand } from "#renderer/settings/use-settings-command.ts";
 import { useApplyTheme } from "#renderer/theme/theme.ts";
 import { UpdateAnnouncement } from "#renderer/updater/update-announcement.ts";
@@ -63,7 +64,8 @@ export function AppShell() {
           <Shell.SidebarContentSlot />
           <Shell.SidebarFooter>
             <Nav.Root aria-label="App" className="flex">
-              <SectionLink to="/" section="/_main" label="Play" icon={PlayCircleIcon} />
+              <SectionLink to="/" section="/_main" label="Campaigns" icon={campaignIcon} />
+              <SectionLink to="/scenarios" label="Scenarios" icon={scenarioIcon} />
               <SectionLink to="/documents" label="Documents" icon={documentsIcon} />
               <SectionLink to="/files" label="Files" icon={filesIcon} />
               <SectionLink to="/assistant" label="Assistant" icon={assistantIcon} />

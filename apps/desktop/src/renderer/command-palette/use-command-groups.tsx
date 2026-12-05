@@ -1,5 +1,4 @@
 import FilePlusIcon from "@hugeicons-pro/core-stroke-rounded/FilePlusIcon";
-import GridViewIcon from "@hugeicons-pro/core-stroke-rounded/GridViewIcon";
 import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { CommandGroup } from "@jaquelene/ui/command-list";
@@ -8,12 +7,15 @@ import type { CommandPaletteMode } from "#bridge/command-palette.ts";
 import { SearchKind } from "#bridge/search-index.ts";
 import { search } from "#bridge/search.ts";
 import { assistantChats } from "#renderer/assistant/assistant-chats.ts";
+import { campaignIcon } from "#renderer/campaigns/campaign-icon.ts";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
 import { searchKinds, useTargetCommand } from "#renderer/command-palette/search-kinds.tsx";
 import { useCollapsed } from "#renderer/command-palette/use-collapsed.tsx";
 import { useSearchResults } from "#renderer/command-palette/use-search-results.ts";
 import { documents } from "#renderer/documents/documents.ts";
 import { useOpenNewDocument } from "#renderer/documents/use-open-new-document.ts";
+import { scenarioIcon } from "#renderer/scenarios/scenario-icon.ts";
+import { useOpenNewScenario } from "#renderer/scenarios/use-open-new-scenario.ts";
 import { SettingsPageIcon } from "#renderer/settings/settings-page-icon.tsx";
 import { settingsSections } from "#renderer/settings/settings-sections.ts";
 import { useSortedByVisit } from "#renderer/visits.ts";
@@ -25,6 +27,7 @@ function withItems(groups: CommandGroup[]) {
 export function useCommandGroups(mode: CommandPaletteMode, query: string): CommandGroup[] {
   const navigate = useNavigate();
   const openNewDocument = useOpenNewDocument();
+  const openNewScenario = useOpenNewScenario();
   const toCommand = useTargetCommand();
 
   const documentList = useSortedByVisit(documents);
@@ -43,10 +46,16 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
   const results = useSearchResults(mode === "create" ? "" : query);
   const actions = [
     {
-      id: "browse-scenarios",
-      label: "Browse scenarios",
-      icon: <HugeiconsIcon icon={GridViewIcon} />,
-      run: () => void navigate({ to: "/" }),
+      id: "new-campaign",
+      label: "New campaign",
+      icon: <HugeiconsIcon icon={campaignIcon} />,
+      run: () => void navigate({ to: "/campaigns/new" }),
+    },
+    {
+      id: "new-scenario",
+      label: "New scenario",
+      icon: <HugeiconsIcon icon={scenarioIcon} />,
+      run: () => void openNewScenario(),
     },
     {
       id: "new-document",

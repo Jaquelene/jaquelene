@@ -9,7 +9,7 @@ import { scenarioLink, scenarioPieceLink } from "#renderer/scenarios/scenarios.t
 import { useOpenScenario } from "#renderer/scenarios/use-open-scenario.ts";
 import { useStore } from "#renderer/store.ts";
 
-const pieceRoute = getRouteApi("/_main/scenarios/$scenarioId/$piece");
+const pieceRoute = getRouteApi("/scenarios/$scenarioId/$piece");
 
 function ScenarioCrumb({ scenario }: { scenario: Scenario }) {
   return (

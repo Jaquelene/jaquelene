@@ -8,7 +8,7 @@ import type { SectionId } from "#renderer/app-shell/section-pages.ts";
 import { findSection } from "#renderer/app-shell/section.ts";
 
 interface Props {
-  to: "/" | "/assistant" | "/files" | "/documents" | "/settings";
+  to: "/" | "/scenarios" | "/assistant" | "/files" | "/documents" | "/settings";
   section?: SectionId;
   label: string;
   icon: IconSvgElement;
