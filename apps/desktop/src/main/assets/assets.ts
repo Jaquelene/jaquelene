@@ -44,7 +44,7 @@ async function findStrayFiles(knownIds: ReadonlySet<string>, cutoff: number) {
   return stray.flat();
 }
 
-export function fileSearchEntry({ id, name }: NamedAsset): SearchEntry {
+function fileSearchEntry({ id, name }: NamedAsset): SearchEntry {
   return { kind: "file", id, title: name, body: "" };
 }
 

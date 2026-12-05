@@ -8,7 +8,7 @@ import { type SearchEntry, SearchIndex } from "#main/search/search-index.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
-export function scenarioSearchEntry({
+function scenarioSearchEntry({
   id,
   title,
   description,
