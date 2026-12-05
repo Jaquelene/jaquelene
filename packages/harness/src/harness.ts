@@ -17,10 +17,15 @@ export interface Seed {
   readonly messages: ReadonlyArray<ChatMessage>;
 }
 
+export interface Resume {
+  readonly session: string;
+  readonly drop: number;
+}
+
 export interface ChatRequest extends Seed {
   readonly conversation: {
     readonly id: string;
-    readonly resume: string | null;
+    readonly resume: Resume | null;
     readonly seed: Effect.Effect<Seed>;
   } | null;
   readonly model: string;
@@ -72,7 +77,7 @@ interface Sessions<Session> {
 
 interface Openers<Session, E, R> {
   readonly start: (opening: Opening) => Effect.Effect<Session, E, R>;
-  readonly resume: (id: string) => Effect.Effect<Session, E, R>;
+  readonly resume: (resume: Resume) => Effect.Effect<Session, E, R>;
   readonly isAlive?: (session: Session) => boolean;
 }
 
@@ -93,12 +98,14 @@ export function makeConversations<Session>({ idOf, close, remove }: Sessions<Ses
   ) =>
     Effect.gen(function* () {
       const { conversation } = request;
-      if (conversation?.resume) {
-        const kept = take(conversation.resume);
-        if (kept && isAlive(kept)) return kept;
+      const saved = conversation?.resume;
+      if (saved) {
+        const kept = take(saved.session);
+        if (kept && saved.drop === 0 && isAlive(kept)) return kept;
         if (kept) yield* close(kept);
-        const resumed = yield* Effect.option(resume(conversation.resume));
+        const resumed = yield* Effect.option(resume(saved));
         if (Option.isSome(resumed)) return resumed.value;
+        yield* remove(saved.session);
       }
       const seed = conversation ? yield* conversation.seed : request;
       return yield* start({ instructions: seed.instructions, history: seed.messages.slice(0, -1) });

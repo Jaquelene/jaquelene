@@ -1,4 +1,4 @@
-import type { Seed } from "@jaquelene/harness";
+import type { Resume, Seed } from "@jaquelene/harness";
 import type { ImageGenerator } from "@jaquelene/image-generation";
 import { Cause, Context, Data, Effect, Exit, Option, Stream } from "effect";
 import type { ModelChoice, ModelsState, ProviderId } from "#bridge/providers.ts";
@@ -17,7 +17,7 @@ export interface ReplyRequest extends Seed, Pick<ModelChoice, "model" | "effort"
   readonly chatId: string;
   readonly messageId: string;
   readonly toolServer?: ToolServer;
-  readonly session?: { readonly seed: Effect.Effect<Seed>; readonly resume: string | null };
+  readonly session?: { readonly seed: Effect.Effect<Seed>; readonly resume: Resume | null };
 }
 
 export type WritingEvent = { readonly _tag: "Text" | "Thinking"; readonly text: string };

@@ -93,7 +93,7 @@ export function makeStreamChat(connect: Effect.Effect<Connection, CodexError>) {
         const subscription = yield* connection.subscribe;
         const opened = yield* conversations.open(request, {
           start: (opening) => startConversation(connection, request, opening),
-          resume: (threadId) => resumeConversation(connection, request, threadId),
+          resume: (saved) => resumeConversation(connection, request, saved),
           isAlive: (kept) => kept.connection === connection,
         });
         const { threadId } = opened;
