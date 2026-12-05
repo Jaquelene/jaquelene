@@ -1,4 +1,3 @@
-import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon";
 import RefreshIcon from "@hugeicons-pro/core-stroke-rounded/RefreshIcon";
 import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -6,6 +5,7 @@ import { Button } from "@jaquelene/ui/button";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { type SubmitEvent, useState } from "react";
 import { campaignSummaryInstructions, compactionSettings } from "#bridge/compaction.ts";
+import { CloseAction } from "#renderer/close-action.tsx";
 import { SettingItem } from "#renderer/settings/setting-item.tsx";
 
 function formatInstructions(instructions: string | null) {
@@ -82,10 +82,7 @@ function InstructionsForm({ initial, onFinish }: FormProps) {
           <HugeiconsIcon icon={RefreshIcon} />
           Reset to default
         </Dialog.Action>
-        <Dialog.Close render={<Dialog.Action />}>
-          <HugeiconsIcon icon={ArrowLeft01Icon} />
-          Cancel
-        </Dialog.Close>
+        <CloseAction />
       </Dialog.Actions>
     </form>
   );
