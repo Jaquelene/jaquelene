@@ -44,19 +44,21 @@ function savedValues() {
   return saved.values() ?? noValues;
 }
 
+function isSame<Value>(setting: Setting<Value>, a: Value, b: Value) {
+  return isSameJson(setting.encode(a), setting.encode(b));
+}
+
 function handle<Value>(
   setting: Setting<Value>,
-  { value, inherited, isOverridden }: { value: Value; inherited: Value; isOverridden: boolean },
+  { value, inherited, isSaved }: { value: Value; inherited: Value; isSaved: boolean },
   source: SettingsSource,
 ): SettingHandle<Value> {
   const reset = () => source.clear(setting.key);
   return {
     value,
     set: (next) =>
-      isSameJson(setting.encode(next), setting.encode(inherited))
-        ? reset()
-        : source.write(setting.key, setting.encode(next)),
-    overridden: isOverridden ? { inherited, reset } : null,
+      isSame(setting, next, inherited) ? reset() : source.write(setting.key, setting.encode(next)),
+    overridden: isSaved && !isSame(setting, value, inherited) ? { inherited, reset } : null,
   };
 }
 
@@ -65,7 +67,7 @@ function readGlobal(values: SettingValues): SettingsReader {
     const { value, source } = resolve(setting, [globalLayer(values)]);
     return handle(
       setting,
-      { value, inherited: setting.default, isOverridden: source === "global" },
+      { value, inherited: setting.default, isSaved: source === "global" },
       saved,
     );
   };
@@ -113,7 +115,7 @@ export function createCampaignScope(chatId: string): SettingsScope {
       const inherited = resolve(setting, [globalLayer(global)]).value;
       const layers = [scopeLayer(campaignOverrides, campaign), globalLayer(global)];
       const { value, source } = resolve(setting, layers);
-      return handle(setting, { value, inherited, isOverridden: source === "campaign" }, overrides);
+      return handle(setting, { value, inherited, isSaved: source === "campaign" }, overrides);
     };
   }
 
