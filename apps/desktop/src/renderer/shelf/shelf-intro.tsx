@@ -1,11 +1,14 @@
 import Add01Icon from "@hugeicons-pro/core-stroke-rounded/Add01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
+import { assets, assetUrl } from "#renderer/assets/assets.ts";
+import { useStore } from "#renderer/store.ts";
 
 const columnCount = 6;
 const imagesPerColumn = 8;
+const tilePixels = 240;
 
-const wallImages = Object.values(
+const bundledImages = Object.values(
   import.meta.glob<string>("./wall/*.{jpg,png,webp}", {
     eager: true,
     import: "default",
@@ -28,13 +31,22 @@ function toColumns(images: readonly string[]) {
   );
 }
 
-function ImageWall() {
+function useWallImages() {
+  const library = useStore(assets) ?? [];
+  if (bundledImages.length > 0) return bundledImages;
+  return library
+    .toSorted((a, b) => b.createdAt - a.createdAt)
+    .slice(0, columnCount * imagesPerColumn)
+    .map(({ id }) => assetUrl(id, tilePixels));
+}
+
+function ImageWall({ images }: { images: readonly string[] }) {
   return (
     <div
       aria-hidden
       className="absolute inset-0 -z-10 grid scale-125 -rotate-6 grid-cols-4 gap-2.5 px-2.5 mask-b-from-0% mask-b-to-80% @3xl:grid-cols-6"
     >
-      {toColumns(wallImages).map((column, index) => (
+      {toColumns(images).map((column, index) => (
         <div key={index} className="shelf-drift odd:[animation-direction:reverse] odd:-mt-20">
           {[...column, ...column].map((src, row) => (
             <div key={row} className="pb-2.5">
@@ -65,13 +77,14 @@ function Glow() {
 }
 
 export function ShelfIntro({ onCreate }: { onCreate: () => void }) {
-  const hasWall = wallImages.length > 0;
+  const images = useWallImages();
+  const hasWall = images.length > 0;
 
   return (
     <section
       className={`@container relative isolate grid h-full overflow-hidden p-12 ${hasWall ? "items-end" : "place-items-center text-center"}`}
     >
-      {hasWall ? <ImageWall /> : <Glow />}
+      {hasWall ? <ImageWall images={images} /> : <Glow />}
       <div className={`grid max-w-lg gap-4 ${hasWall ? "" : "justify-items-center"}`}>
         <h1 className="font-serif text-[clamp(2rem,6cqi,4rem)] leading-[1.05] tracking-[-0.02em]">
           Every story starts <em className="text-muted">somewhere.</em>
