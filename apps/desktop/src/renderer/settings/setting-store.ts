@@ -1,4 +1,4 @@
-import { resolve, type Setting, type SettingValues } from "@jaquelene/settings";
+import { globalLayer, resolve, type Setting, type SettingValues } from "@jaquelene/settings";
 import { toasts } from "@jaquelene/ui/toast";
 import type { Schema } from "effect";
 import { callBackend } from "#renderer/backend/client.ts";
@@ -10,7 +10,7 @@ const saved = createLiveValue((backend) => backend.WatchSettings());
 export const loadSettings = saved.load;
 
 function resolveSaved<Value>(setting: Setting<Value>, values: SettingValues | undefined) {
-  return resolve(setting, values ? [{ source: "global", values }] : []).value;
+  return resolve(setting, values ? [globalLayer(values)] : []).value;
 }
 
 function isSaved(key: string, encoded: Schema.Json) {

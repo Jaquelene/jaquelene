@@ -44,7 +44,7 @@ export class Recaller extends Context.Service<
         history,
         compacted,
       }: RecallRequest) {
-        const read = yield* appSettings.read;
+        const read = yield* appSettings.read(chatId);
         if (!read(recallSettings.enabled) || compacted.summary === null) return null;
         const sent = new Set(compacted.history.map(({ id }) => id));
         const omitted = history.filter(({ id, text }) => text !== "" && !sent.has(id));

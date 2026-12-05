@@ -1,4 +1,4 @@
-import type { AnySetting } from "@jaquelene/settings";
+import { type AnySetting, defineScope } from "@jaquelene/settings";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { assistantAccess } from "#bridge/approvals.ts";
@@ -25,6 +25,13 @@ export const allSettings: ReadonlyArray<AnySetting> = [
   ...Object.values(displaySettings.showThinking),
 ];
 
+export const campaignOverrides = defineScope("campaign", [
+  narratorReadsLinkedDocuments,
+  ...Object.values(compactionSettings),
+  ...Object.values(recallSettings),
+  displaySettings.showThinking.campaign,
+]);
+
 export class SettingRejected extends Schema.TaggedError<SettingRejected>()("SettingRejected", {
   key: Schema.String,
 }) {}
@@ -35,4 +42,14 @@ export class SettingsRpcs extends RpcGroup.make(
     payload: { key: Schema.String, value: Schema.Json },
     error: SettingRejected,
   }),
+  Rpc.make("WatchCampaignSettings", {
+    payload: { chatId: Schema.String },
+    success: Schema.Record(Schema.String, Schema.Json),
+    stream: true,
+  }),
+  Rpc.make("SetCampaignSetting", {
+    payload: { chatId: Schema.String, key: Schema.String, value: Schema.Json },
+    error: SettingRejected,
+  }),
+  Rpc.make("ClearCampaignSetting", { payload: { chatId: Schema.String, key: Schema.String } }),
 ) {}

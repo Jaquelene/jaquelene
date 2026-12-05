@@ -116,7 +116,7 @@ export class Compactor extends Context.Service<
         chatId: string,
         history: ReadonlyArray<ChatMessage>,
       ) {
-        const policy = compactionPolicies[kind](yield* appSettings.read);
+        const policy = compactionPolicies[kind](yield* appSettings.read(chatId));
         const written = uncompacted(history);
         const resumed = policy.enabled ? yield* resume(chatId, written.history) : written;
         return { policy, written, resumed };
