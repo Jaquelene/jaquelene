@@ -24,8 +24,23 @@ export function folderTrail(folders: readonly Folder[], folderId: string | null)
   return trail;
 }
 
-export function folderPath(folders: readonly Folder[], folderId: string | null) {
-  return folderTrail(folders, folderId).map(getFolderName).join(" / ");
+export function createFolderPaths(folders: readonly Folder[]) {
+  const byId = new Map(folders.map((folder) => [folder.id, folder]));
+  const paths = new Map<string, string>();
+
+  function pathOf(folderId: string | null): string {
+    const folder = folderId === null ? undefined : byId.get(folderId);
+    if (!folder) return "";
+    const known = paths.get(folder.id);
+    if (known !== undefined) return known;
+    paths.set(folder.id, "");
+    const parent = pathOf(folder.parentId);
+    const path = parent === "" ? getFolderName(folder) : `${parent} / ${getFolderName(folder)}`;
+    paths.set(folder.id, path);
+    return path;
+  }
+
+  return pathOf;
 }
 
 export function folderSubtree(folders: readonly Folder[], folderIds: Iterable<string>) {

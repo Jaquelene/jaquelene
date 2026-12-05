@@ -5,7 +5,7 @@ import { Dialog } from "@jaquelene/ui/dialog";
 import { toasts } from "@jaquelene/ui/toast";
 import { useState } from "react";
 import type { EntrySummary } from "#bridge/entries.ts";
-import { folderPath, folderSubtree, getFolderName } from "#bridge/folders.ts";
+import { createFolderPaths, folderSubtree, getFolderName } from "#bridge/folders.ts";
 import { search } from "#bridge/search.ts";
 import { moveEntries } from "#renderer/files/entries.ts";
 import { entryIcons } from "#renderer/files/entry-look.tsx";
@@ -40,6 +40,7 @@ function MoveOptions({ entries }: { entries: readonly EntrySummary[] }) {
     entries.flatMap(({ kind, id }) => (kind === "folder" ? [id] : [])),
   );
   const name = query.trim();
+  const pathOf = createFolderPaths(list);
 
   function moveTo(folderId: string | null) {
     moveDialog.close();
@@ -65,7 +66,7 @@ function MoveOptions({ entries }: { entries: readonly EntrySummary[] }) {
       .map((folder) => ({
         id: folder.id,
         label: getFolderName(folder),
-        detail: folderPath(list, folder.parentId),
+        detail: pathOf(folder.parentId),
         icon: folderIcon,
         run: () => moveTo(folder.id),
       })),
