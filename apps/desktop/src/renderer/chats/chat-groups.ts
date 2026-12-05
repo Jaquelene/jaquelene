@@ -59,26 +59,25 @@ export function useChatGroups<Chat extends GroupedChat>(
   );
   if (nextKeptId !== keptId) setKeptId(nextKeptId);
 
-  const keys = new Map(chats.map((chat) => [chat.id, sortKeyOf(chat, nextKeptId)]));
   const [held, setHeld] = useState<ReadonlyMap<string, SortKey> | null>(null);
-  if (isHeld !== (held !== null)) setHeld(isHeld ? keys : null);
-
-  const keyOf = (id: string) => held?.get(id) ?? keys.get(id)!;
-  const sorted = chats.toSorted((a, b) => compare(keyOf(a.id), keyOf(b.id)));
-  const counts = new Map<ChatGroup, number>();
-  for (const { id } of sorted) {
-    const { group } = keyOf(id);
-    counts.set(group, (counts.get(group) ?? 0) + 1);
+  if (isHeld !== (held !== null)) {
+    setHeld(isHeld ? new Map(chats.map((chat) => [chat.id, sortKeyOf(chat, nextKeptId)])) : null);
   }
+
+  const sorted = chats
+    .map((chat) => ({ chat, key: held?.get(chat.id) ?? sortKeyOf(chat, nextKeptId) }))
+    .toSorted((a, b) => compare(a.key, b.key));
+  const groups = new Map(sorted.map(({ chat, key }) => [chat.id, key.group]));
+  const counts = new Map<ChatGroup, number>();
+  for (const group of groups.values()) counts.set(group, (counts.get(group) ?? 0) + 1);
   const isHeaded = counts.size > 1 || !counts.has(everythingElse);
 
   return {
-    chats: sorted,
+    chats: sorted.map(({ chat }) => chat),
     headingOf(chat: Chat, previous: Chat | undefined): ChatHeading | undefined {
-      const { group } = keyOf(chat.id);
-      if (!isHeaded || (previous && keyOf(previous.id).group === group)) return undefined;
-      const count = group === everythingElse ? undefined : counts.get(group);
-      return { title: group, count };
+      const group = groups.get(chat.id);
+      if (!group || !isHeaded || (previous && groups.get(previous.id) === group)) return undefined;
+      return { title: group, count: group === everythingElse ? undefined : counts.get(group) };
     },
   };
 }
