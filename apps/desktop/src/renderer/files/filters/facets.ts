@@ -40,7 +40,7 @@ export interface Facet {
 }
 
 const placeChoices: Record<AssetPlace, Omit<Choice, "value">> = {
-  covers: { label: "Scenario covers", icon: Image01Icon },
+  artwork: { label: "Scenario artwork", icon: Image01Icon },
   documents: { label: "Documents", icon: FileTextIcon },
   chats: { label: "Chats", icon: BubbleChatIcon },
 };

@@ -50,7 +50,7 @@ export const ImportedAssets = Schema.Struct({
 export type ImportedAssets = typeof ImportedAssets.Type;
 
 export const AssetUsage = Schema.Struct({
-  covers: Schema.Array(Schema.String),
+  artwork: Schema.Array(Schema.String),
   documents: Schema.Array(Schema.String),
   chats: Schema.Array(Schema.String),
   campaignIds: Schema.Array(Schema.String),
@@ -60,7 +60,7 @@ export type AssetPlace = Exclude<keyof AssetUsage, "campaignIds">;
 
 export type UsageByAsset = Readonly<Record<string, AssetUsage>>;
 
-const noUsage: AssetUsage = { covers: [], documents: [], chats: [], campaignIds: [] };
+const noUsage: AssetUsage = { artwork: [], documents: [], chats: [], campaignIds: [] };
 
 export function usageOf(usage: UsageByAsset, assetId: string) {
   return usage[assetId] ?? noUsage;

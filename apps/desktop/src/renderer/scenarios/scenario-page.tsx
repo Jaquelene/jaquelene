@@ -7,7 +7,7 @@ import { ItemPage } from "#renderer/app-shell/item-page.tsx";
 import { createAutosavedStore } from "#renderer/autosave.ts";
 import { DocumentPicker } from "#renderer/documents/document-picker.tsx";
 import { documents, saveDocuments } from "#renderer/documents/documents.ts";
-import { ScenarioCoverField } from "#renderer/scenarios/scenario-cover-field.tsx";
+import { ScenarioArtworkField } from "#renderer/scenarios/scenario-artwork-field.tsx";
 import {
   forgetDraftScenario,
   isBlankScenario,
@@ -49,9 +49,9 @@ export function ScenarioPage({ loadedScenario }: { loadedScenario: Scenario }) {
   return (
     <ItemPage>
       <Item.Sections className="my-auto grid-cols-1">
-        <ScenarioCoverField
-          coverId={scenario.coverId}
-          onChange={(coverId) => update({ coverId })}
+        <ScenarioArtworkField
+          scenario={scenario}
+          onChange={(slot, assetId) => update({ [slot]: assetId })}
         />
         <div className="grid gap-1 px-4">
           <input

@@ -225,6 +225,19 @@ const migrations = Migrator.fromRecord({
     `;
     yield* sql`INSERT INTO search_index (search_index, rank) VALUES ('secure-delete', 1)`;
   }),
+  "0009_usage_by_message": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`CREATE INDEX usage_message ON usage (message_id)`;
+  }),
+  "0009_scenario_artwork": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      ALTER TABLE scenarios ADD COLUMN banner_id TEXT REFERENCES assets (id) ON DELETE SET NULL
+    `;
+    yield* sql`
+      ALTER TABLE scenarios ADD COLUMN icon_id TEXT REFERENCES assets (id) ON DELETE SET NULL
+    `;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

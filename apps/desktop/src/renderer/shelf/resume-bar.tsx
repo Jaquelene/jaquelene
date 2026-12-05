@@ -2,11 +2,12 @@ import { Button } from "@jaquelene/ui/button";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { Chat } from "#bridge/chats.ts";
+import type { ArtworkOwner } from "#bridge/scenarios.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { campaignLink } from "#renderer/campaigns/campaigns.ts";
 import { formatAge } from "#renderer/format-time.ts";
 import { minuteClock } from "#renderer/minute-clock.ts";
-import { ScenarioCover } from "#renderer/scenarios/scenario-cover.tsx";
+import { ScenarioArt } from "#renderer/scenarios/scenario-art.tsx";
 import { useStore } from "#renderer/store.ts";
 
 function useExcerpt(chatId: string) {
@@ -26,10 +27,10 @@ function useExcerpt(chatId: string) {
 
 interface Props {
   campaign: Chat;
-  coverId?: string | null;
+  owner: ArtworkOwner;
 }
 
-export function ResumeBar({ campaign, coverId }: Props) {
+export function ResumeBar({ campaign, owner }: Props) {
   const excerpt = useExcerpt(campaign.id);
   const age = formatAge(useStore(minuteClock) - campaign.updatedAt);
   const link = campaignLink(campaign.id);
@@ -41,7 +42,7 @@ export function ResumeBar({ campaign, coverId }: Props) {
     >
       <Link {...link} tabIndex={-1} className="flex min-w-0 flex-1 items-center gap-3.5">
         <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-lg">
-          <ScenarioCover assetId={coverId} size="fill" />
+          <ScenarioArt owner={owner} slot="coverId" size="fill" />
         </div>
         <div className="grid min-w-0 flex-1 gap-0.5">
           <p className="flex min-w-0 items-baseline gap-2">

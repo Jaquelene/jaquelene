@@ -155,6 +155,8 @@ export const makeScenarioToolHandlers = Effect.gen(function* () {
           title: input.title,
           description: input.description ?? "",
           coverId: null,
+          bannerId: null,
+          iconId: null,
           worldId: input.worldId ?? null,
           characterId: input.characterId ?? null,
           narratorId: input.narratorId ?? null,
