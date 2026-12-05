@@ -8,18 +8,26 @@ import { effortLabels } from "#renderer/models/format-model.ts";
 import { ModelBrowser } from "#renderer/models/model-browser.tsx";
 import type { ModelOption, ModelSelection } from "#renderer/models/model-choice.ts";
 import { ReasoningList } from "#renderer/models/reasoning-list.tsx";
+import { SelectionTick } from "#renderer/models/selection-tick.tsx";
+
+const automaticLabel = "Automatic";
+
+interface Automatic {
+  description: string;
+  choose: () => void;
+}
 
 interface Props {
   modelSelection: ModelSelection;
   getFinalFocus?: () => HTMLElement | null;
-  emptyLabel?: string;
+  automatic?: Automatic;
   choosesEffort?: boolean;
 }
 
 export function ModelPicker({
   modelSelection,
   getFinalFocus,
-  emptyLabel,
+  automatic,
   choosesEffort = true,
 }: Props) {
   const { providers, selected, choose } = modelSelection;
@@ -34,7 +42,10 @@ export function ModelPicker({
         {selected ? (
           <SelectedModel option={selected} showsEffort={choosesEffort} />
         ) : (
-          <NoModel providers={providers} emptyLabel={emptyLabel} />
+          <NoModel
+            providers={providers}
+            emptyLabel={automatic ? automaticLabel : "Choose a model"}
+          />
         )}
         <HugeiconsIcon icon={ArrowDown01Icon} className="size-3.5 shrink-0" />
       </Popover.Trigger>
@@ -44,15 +55,29 @@ export function ModelPicker({
         aria-label="Models"
         initialFocus={search}
         finalFocus={getFinalFocus}
-        className="flex h-96 max-h-(--available-height) w-152 max-w-(--available-width) gap-0 overflow-hidden p-0"
+        className="flex h-96 max-h-(--available-height) w-152 max-w-(--available-width) flex-col gap-0 overflow-hidden p-0"
       >
-        <ModelBrowser
-          providers={providers}
-          selected={selected}
-          onChoose={choose}
-          searchRef={search}
-        />
-        {selected && choosesEffort && <ReasoningList selected={selected} onChoose={choose} />}
+        {automatic && (
+          <button
+            type="button"
+            aria-pressed={!selected}
+            className="interactive-quiet flex h-11 shrink-0 items-center gap-2 border-b border-edge px-3.5 text-left aria-pressed:text-foreground"
+            onClick={automatic.choose}
+          >
+            <SelectionTick isSelected={!selected} />
+            <span className="font-medium">{automaticLabel}</span>
+            <span className="truncate text-muted">{automatic.description}</span>
+          </button>
+        )}
+        <div className="flex min-h-0 flex-1">
+          <ModelBrowser
+            providers={providers}
+            selected={selected}
+            onChoose={choose}
+            searchRef={search}
+          />
+          {selected && choosesEffort && <ReasoningList selected={selected} onChoose={choose} />}
+        </div>
       </Popover.Content>
     </Popover.Root>
   );
@@ -78,10 +103,10 @@ function SelectedModel({
 
 interface NoModelProps {
   providers: readonly Provider[];
-  emptyLabel?: string;
+  emptyLabel: string;
 }
 
-function NoModel({ providers, emptyLabel = "Choose a model" }: NoModelProps) {
+function NoModel({ providers, emptyLabel }: NoModelProps) {
   const hasStatus = (status: ModelsState["_tag"]) =>
     providers.some(({ models }) => models._tag === status);
 

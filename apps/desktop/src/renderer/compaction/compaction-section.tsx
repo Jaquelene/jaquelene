@@ -38,7 +38,9 @@ export function CompactionSection() {
           <ModelSettingItem
             setting={compactionSettings.model}
             providers={campaignProviders}
+            label="Model"
             description="Writes the summaries. Pick a cheaper one to save usage"
+            automaticDescription="Uses the campaign’s own model"
           />
           <InstructionsItem />
         </Item.RevealItems>

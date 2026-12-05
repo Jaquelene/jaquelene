@@ -4,25 +4,32 @@ import { findOption } from "#renderer/models/model-choice.ts";
 import { ModelPicker } from "#renderer/models/model-picker.tsx";
 import { SettingItem } from "#renderer/settings/setting-item.tsx";
 
-const chatsOwnModel = "Chat’s own model";
-
 interface Props {
   setting: Setting<ModelChoice | null>;
   providers: readonly Provider[];
+  label: string;
   description: string;
+  automaticDescription: string;
   choosesEffort?: boolean;
 }
 
-export function ModelSettingItem({ setting, providers, description, choosesEffort = true }: Props) {
+export function ModelSettingItem({
+  setting,
+  providers,
+  label,
+  description,
+  automaticDescription,
+  choosesEffort = true,
+}: Props) {
   const optionOf = (choice: ModelChoice | null) =>
     choice ? findOption(providers, choice) : undefined;
 
   return (
     <SettingItem
       setting={setting}
-      label="Model"
+      label={label}
       description={description}
-      format={(choice) => optionOf(choice)?.model.name ?? chatsOwnModel}
+      format={(choice) => optionOf(choice)?.model.name ?? "Automatic"}
     >
       {({ value, set }) => (
         <ModelPicker
@@ -31,7 +38,7 @@ export function ModelSettingItem({ setting, providers, description, choosesEffor
             selected: optionOf(value),
             choose: (choice) => set(choosesEffort ? choice : { ...choice, effort: null }),
           }}
-          emptyLabel={chatsOwnModel}
+          automatic={{ description: automaticDescription, choose: () => set(null) }}
           choosesEffort={choosesEffort}
         />
       )}

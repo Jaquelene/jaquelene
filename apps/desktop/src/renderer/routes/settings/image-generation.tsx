@@ -19,7 +19,9 @@ function ImageGenerationSettings() {
       <ModelSettingItem
         setting={imageModel}
         providers={imageProviders}
-        description="Makes every image. Without one, each chat uses its own model, if it can"
+        label="Image model"
+        description="Makes every image, in any chat"
+        automaticDescription="Uses the chat’s own model when it can make images"
         choosesEffort={false}
       />
     </Item.Group>
