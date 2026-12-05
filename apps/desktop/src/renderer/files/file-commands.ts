@@ -1,3 +1,4 @@
+import { imageStem } from "@jaquelene/imaging/formats";
 import { type NamedFile } from "#bridge/files.ts";
 import { getImageName } from "#bridge/images.ts";
 import { deleteFilesPrompt } from "#renderer/files/delete-files-dialog.tsx";
@@ -10,6 +11,6 @@ function toListItem(file: NamedFile) {
 }
 
 export const fileCommands = [
-  renameCommand("file", toListItem, renameFile),
+  renameCommand("file", toListItem, renameFile, imageStem),
   deleteCommand(deleteFilesPrompt, toListItem),
 ];

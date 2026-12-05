@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/imaging.ts"
+    ".": "./src/imaging.ts",
+    "./formats": "./src/formats.ts"
   },
   "dependencies": {
     "sharp": "0.35.6"

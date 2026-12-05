@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { imageExtensions } from "@jaquelene/imaging";
+import { imageExtensions } from "@jaquelene/imaging/formats";
 import { Effect } from "effect";
 import { type NamedFile } from "#bridge/files.ts";
 import type { ImportedImages } from "#bridge/images.ts";

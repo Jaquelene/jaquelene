@@ -9,6 +9,7 @@ export interface NameRequest {
   label: string;
   action: string;
   name: string;
+  stem?: (name: string) => string;
   submit: (name: string) => void;
 }
 
@@ -29,7 +30,13 @@ export function NameDialog() {
   );
 }
 
-function NameForm({ label, action, name: currentName, submit }: NameRequest) {
+function NameForm({
+  label,
+  action,
+  name: currentName,
+  stem = (name) => name,
+  submit,
+}: NameRequest) {
   const [name, setName] = useState(currentName);
   const trimmedName = name.trim();
   const newName = trimmedName !== "" && trimmedName !== currentName ? trimmedName : undefined;
@@ -43,7 +50,13 @@ function NameForm({ label, action, name: currentName, submit }: NameRequest) {
   return (
     <form onSubmit={onSubmit}>
       <Dialog.Field>
-        <Dialog.Input aria-label={label} placeholder={label} value={name} onValueChange={setName} />
+        <Dialog.Input
+          aria-label={label}
+          placeholder={label}
+          value={name}
+          onValueChange={setName}
+          onFocus={(event) => event.currentTarget.setSelectionRange(0, stem(name).length)}
+        />
       </Dialog.Field>
       <Dialog.Actions>
         <Dialog.Action type="submit" disabled={trimmedName === ""}>

@@ -1,6 +1,7 @@
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
-import { encodePng, extensionOf, imageExtensions } from "@jaquelene/imaging";
+import { encodePng } from "@jaquelene/imaging";
+import { extensionOf, imageStem } from "@jaquelene/imaging/formats";
 import { Effect } from "effect";
 import { clipboard, ClipboardItem } from "electron";
 import { type NamedFile } from "#bridge/files.ts";
@@ -16,11 +17,9 @@ const readImage = Effect.fnUntraced(function* (id: string) {
 });
 
 function fileName(name: string, mime: string) {
-  const file = path.parse(name.trim() || "Image");
+  const base = path.basename(name.trim() || "Image");
   const extension = extensionOf(mime);
-  if (!extension) return file.base;
-  const hasImageExtension = imageExtensions.includes(file.ext.slice(1).toLowerCase());
-  return `${hasImageExtension ? file.name : file.base}.${extension}`;
+  return extension ? `${imageStem(base)}.${extension}` : base;
 }
 
 export const exportImage = Effect.fnUntraced(function* ({ id, name }: NamedFile) {

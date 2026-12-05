@@ -12,7 +12,7 @@ import { Settings } from "#main/settings/settings.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
 
 const cannotMakeImages =
-  "The model can't make images. Tell the user to choose an image model in Settings → Images.";
+  "The model can't make images. Tell the user to choose an image model in Settings → Image generation.";
 
 const failures: Record<ImageGenerationErrorReason, string> = {
   Setup: "The model's provider isn't set up to make images.",
