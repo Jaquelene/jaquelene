@@ -33,10 +33,7 @@ export function ShelfPage() {
       {latest && <ResumeBar campaign={latest} coverId={scenarioOf(latest.id)?.coverId} />}
       <section className="grid gap-4">
         <header className="flex items-center justify-between gap-4">
-          <div className="grid gap-0.5">
-            <h2 className="font-semibold">Scenarios</h2>
-            <p className="text-muted">Play one to start a new campaign</p>
-          </div>
+          <h2 className="font-semibold">Scenarios</h2>
           <Button onClick={createScenario}>
             <HugeiconsIcon icon={Add01Icon} />
             New scenario
