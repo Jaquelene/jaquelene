@@ -6,8 +6,9 @@ import { toolInputs } from "#bridge/steps.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { ImageStore } from "#main/files/image-store.ts";
 import { ImageMaker, type ImageMakerError } from "#main/images/image-maker.ts";
-import { modelParts, seenSize } from "#main/images/model-images.ts";
+import { seenSize } from "#main/images/model-images.ts";
 import { Settings } from "#main/settings/settings.ts";
+import { modelParts } from "#main/tools/model-output.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
 
 const cannotMakeImages =

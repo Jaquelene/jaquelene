@@ -7,33 +7,34 @@ import { toolInputs } from "#bridge/steps.ts";
 import { DocumentStore } from "#main/files/document-store.ts";
 import { Files } from "#main/files/files.ts";
 import { ImageStore } from "#main/files/image-store.ts";
-import { modelParts, seenSize } from "#main/images/model-images.ts";
+import { seenSize } from "#main/images/model-images.ts";
 import { SearchIndex } from "#main/search/search-index.ts";
+import { modelParts } from "#main/tools/model-output.ts";
 import { cutText, maxMatches, snippetLength, snippetTokens } from "#main/tools/tool-text.ts";
 
 const notFound = "No file has this id.";
 
 const FileMatch = Schema.Struct({ ...FileSummary.fields, snippet: Schema.NullOr(Schema.String) });
 
-const ReadDocument = Schema.Struct({
+const DocumentContents = Schema.Struct({
   ...FileSummary.fields,
   kind: Schema.Literal("document"),
   text: Schema.String,
   isCut: Schema.Boolean,
 });
 
-const ReadImage = Schema.Struct({
+const ImageContents = Schema.Struct({
   ...FileSummary.fields,
   kind: Schema.Literal("image"),
   image: Schema.Uint8ArrayFromBase64,
 });
 
-const ReadResult = Schema.Union([ReadDocument, ReadImage]);
-type ReadResult = typeof ReadResult.Type;
+const FileContents = Schema.Union([DocumentContents, ImageContents]);
+type FileContents = typeof FileContents.Type;
 
-function showRead(result: ReadResult) {
-  if (result.kind === "document") return modelParts(result);
-  const { image, ...fields } = result;
+function showContents(contents: FileContents) {
+  if (contents.kind === "document") return modelParts(contents);
+  const { image, ...fields } = contents;
   return modelParts(fields, image);
 }
 
@@ -48,8 +49,8 @@ const ReadFile = Tool.make("ReadFile", {
   description:
     "Read one of the user's files by its id. A document returns its Markdown text, where links to other files look like [Name](file:id) and images look like ![Name](file:id); keep them in place. Very long text is cut, marked by isCut. An image is shown to you.",
   parameters: Schema.Struct(toolInputs.ReadFile),
-  success: ReadResult,
-  toModelOutput: showRead,
+  success: FileContents,
+  toModelOutput: showContents,
   failure: Schema.String,
   failureMode: "return",
 }).annotate(Tool.Readonly, true);
@@ -63,7 +64,7 @@ export const makeFileToolHandlers = Effect.gen(function* () {
   const searchIndex = yield* SearchIndex;
 
   const readers: {
-    [Kind in FileKind]: (file: FileSummary) => Effect.Effect<ReadResult, string>;
+    [Kind in FileKind]: (file: FileSummary) => Effect.Effect<FileContents, string>;
   } = {
     document: (file) =>
       Effect.flatMap(documentStore.get(file.id), (document) =>
