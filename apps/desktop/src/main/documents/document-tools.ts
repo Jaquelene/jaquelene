@@ -36,7 +36,7 @@ const CreateDocument = Tool.make("CreateDocument", {
 
 const SearchDocuments = Tool.make("SearchDocuments", {
   description:
-    "Search the user's documents by name and text, newest first. Returns each match's id, name and a snippet. An empty query lists every document.",
+    "Search the user's documents by the words in their name and text, best matches first. Returns each match's id, name and, when the text matched, a snippet around it. An empty query lists the newest documents.",
   parameters: Schema.Struct(toolInputs.SearchDocuments),
   success: Schema.Array(DocumentMatch),
 }).annotate(Tool.Readonly, true);

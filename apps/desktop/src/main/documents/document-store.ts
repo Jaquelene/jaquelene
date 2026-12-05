@@ -6,11 +6,11 @@ import { type SearchEntry, SearchIndex } from "#main/search/search-index.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
-import { maxMatches, snippetLead, snippetLength } from "#main/tools/tool-text.ts";
+import { maxMatches, snippetLength, snippetTokens } from "#main/tools/tool-text.ts";
 
 export const DocumentMatch = Schema.Struct({
   ...DocumentSummary.fields,
-  snippet: Schema.String,
+  snippet: Schema.NullOr(Schema.String),
 });
 export type DocumentMatch = typeof DocumentMatch.Type;
 
@@ -46,23 +46,10 @@ export class DocumentStore extends Context.Service<
       const findSummaries =
         sql`SELECT id, name, folder FROM documents ORDER BY updated_at DESC`.pipe(decodeSummaries);
 
-      const decodeMatches = decodeRows(DocumentMatch);
-      const findMatches = (query: string) => {
-        const pattern = `%${query.replace(/[!%_]/g, "!$&")}%`;
-        return sql`
-          SELECT
-            id, name,
-            substr(
-              text, max(1, instr(lower(text), lower(${query})) - ${snippetLead}), ${snippetLength}
-            ) AS snippet
-          FROM documents
-          WHERE name LIKE ${pattern} ESCAPE '!' OR text LIKE ${pattern} ESCAPE '!'
-          ORDER BY updated_at DESC
-          LIMIT ${maxMatches}
-        `.pipe(decodeMatches);
-      };
-
       const decodeDocuments = decodeRows(Document);
+      const findNewest = sql`
+        SELECT id, name, text FROM documents ORDER BY updated_at DESC LIMIT ${maxMatches}
+      `.pipe(decodeDocuments);
       const findDocuments = (id: string) =>
         sql`SELECT id, name, text FROM documents WHERE id = ${id}`.pipe(decodeDocuments);
 
@@ -100,7 +87,25 @@ export class DocumentStore extends Context.Service<
           Stream.changes,
         ),
         get,
-        search: (query) => runQuery(findMatches(query)),
+        search: (query) =>
+          query.trim() === ""
+            ? findNewest.pipe(
+                Effect.map((newest) =>
+                  newest.map(({ id, name, text }) => ({
+                    id,
+                    name,
+                    snippet: toPlainText(text).trim().slice(0, snippetLength),
+                  })),
+                ),
+                runQuery,
+              )
+            : searchIndex
+                .search(query, { kinds: ["document"], limit: maxMatches, snippetTokens })
+                .pipe(
+                  Effect.map((results) =>
+                    results.map(({ id, title, snippet }) => ({ id, name: title, snippet })),
+                  ),
+                ),
         create: ({ id, name, text }) =>
           write(
             Effect.andThen(

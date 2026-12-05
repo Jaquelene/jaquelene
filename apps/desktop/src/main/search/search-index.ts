@@ -1,11 +1,11 @@
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
-import { type SearchKind, SearchResult } from "#bridge/search-index.ts";
+import { SearchKind, SearchResult } from "#bridge/search-index.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
-const resultLimit = 50;
-const snippetTokens = 12;
+const defaultLimit = 50;
+const defaultSnippetTokens = 12;
 const titleWeight = 8;
 const bodyWeight = 1;
 const matchStart = "\u0002";
@@ -17,6 +17,12 @@ export interface SearchEntry {
   readonly id: string;
   readonly title: string;
   readonly body: string;
+}
+
+export interface SearchOptions {
+  readonly kinds?: ReadonlyArray<SearchKind>;
+  readonly limit?: number;
+  readonly snippetTokens?: number;
 }
 
 export function indexEntry(sql: SqlClient.SqlClient, { kind, id, title, body }: SearchEntry) {
@@ -45,7 +51,10 @@ function toSnippet(snippet: string) {
 export class SearchIndex extends Context.Service<
   SearchIndex,
   {
-    readonly search: (query: string) => Effect.Effect<ReadonlyArray<SearchResult>>;
+    readonly search: (
+      query: string,
+      options?: SearchOptions,
+    ) => Effect.Effect<ReadonlyArray<SearchResult>>;
     readonly index: (entry: SearchEntry) => Effect.Effect<void, SqlError.SqlError>;
     readonly remove: (ids: ReadonlyArray<string>) => Effect.Effect<void, SqlError.SqlError>;
   }
@@ -55,7 +64,14 @@ export class SearchIndex extends Context.Service<
       const sql = yield* SqlClient.SqlClient;
       const decodeHits = decodeRows(Hit);
 
-      const findHits = (match: string) =>
+      const findHits = (
+        match: string,
+        {
+          kinds = SearchKind.literals,
+          limit = defaultLimit,
+          snippetTokens = defaultSnippetTokens,
+        }: SearchOptions,
+      ) =>
         sql`
           SELECT
             search_entries.kind, search_entries.id, search_index.title,
@@ -63,15 +79,16 @@ export class SearchIndex extends Context.Service<
           FROM search_index
           JOIN search_entries ON search_entries.key = search_index.rowid
           WHERE search_index MATCH ${match}
+            AND search_entries.kind IN (SELECT value FROM json_each(${JSON.stringify(kinds)}))
           ORDER BY bm25(search_index, ${titleWeight}, ${bodyWeight})
-          LIMIT ${resultLimit}
+          LIMIT ${limit}
         `.pipe(decodeHits);
 
       return SearchIndex.of({
-        search: (query) => {
+        search: (query, options = {}) => {
           const match = toMatchQuery(query);
           if (match === null) return Effect.succeed([]);
-          return findHits(match).pipe(
+          return findHits(match, options).pipe(
             Effect.map((hits) => hits.map((hit) => ({ ...hit, snippet: toSnippet(hit.snippet) }))),
             runQuery,
           );
