@@ -11,7 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { Brand, ModelChoice, Provider } from "#bridge/providers.ts";
+import type { Brand, ModelChoice, ModelsState, Provider } from "#bridge/providers.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
 import { useFavoriteModels } from "#renderer/models/favorite-models.ts";
 import { useFavoriteShortcutLabels } from "#renderer/models/favorite-shortcuts.ts";
@@ -47,7 +47,7 @@ type Item =
       showsProvider: boolean;
     }
   | { _tag: "More"; key: string; providerId: string; count: number }
-  | { _tag: "Status"; key: string; provider: Provider };
+  | { _tag: "Connect"; key: string; provider: Provider };
 
 type OptionItem = Extract<Item, { _tag: "Option" }>;
 
@@ -93,12 +93,8 @@ function browseItems({ providers, favorites, expanded, effort }: BrowseInput): I
   }
   for (const provider of providers) {
     const options = optionsOf(provider, effort);
-    if (provider.models._tag === "Ready" && options.length === 0) continue;
+    if (options.length === 0) continue;
     items.push({ _tag: "Heading", key: `heading:${provider.id}`, label: provider.name });
-    if (provider.models._tag !== "Ready") {
-      items.push({ _tag: "Status", key: `status:${provider.id}`, provider });
-      continue;
-    }
     const shown = expanded.has(provider.id) ? options : options.slice(0, groupSize);
     items.push(...shown.map((option) => optionItem(provider.id, option, false)));
     if (shown.length < options.length) {
@@ -109,6 +105,17 @@ function browseItems({ providers, favorites, expanded, effort }: BrowseInput): I
         count: options.length,
       });
     }
+  }
+  const unready = providers.filter(({ models }) => models._tag !== "Ready");
+  if (unready.length > 0) {
+    items.push({ _tag: "Heading", key: "heading:connect", label: "Connect more" });
+    items.push(
+      ...unready.map((provider): Item => ({
+        _tag: "Connect",
+        key: `connect:${provider.id}`,
+        provider,
+      })),
+    );
   }
   return items;
 }
@@ -279,7 +286,7 @@ export function ModelBrowser({ providers, selected, searchRef, onChoose }: Props
                     {item.label}
                   </div>
                 )}
-                {item._tag === "Status" && <ProviderStatus provider={item.provider} />}
+                {item._tag === "Connect" && <ConnectRow provider={item.provider} />}
                 {item._tag === "More" && (
                   <button
                     type="button"
@@ -320,49 +327,40 @@ export function hasAnyModels(providers: readonly Provider[]) {
   return providers.some(({ models }) => models._tag === "Ready" && models.models.length > 0);
 }
 
-function describeStatus({ name, models }: Provider) {
-  if (models._tag === "Loading") return "Loading models…";
-  return models._tag === "ActionNeeded" ? models.message : `Couldn’t load models from ${name}`;
-}
+const connectLabels: Record<Exclude<ModelsState["_tag"], "Ready">, string> = {
+  Loading: "Loading…",
+  ActionNeeded: "Connect",
+  Failed: "Settings",
+};
 
-function SettingsButton({ provider, className }: { provider: Provider; className?: string }) {
+function ConnectRow({ provider }: { provider: Provider }) {
+  const { models } = provider;
   return (
-    <Button
-      nativeButton={false}
-      render={<Link to={providerSettingsPath(provider.id)} />}
-      className={className}
-    >
-      Open settings
-    </Button>
-  );
-}
-
-function ProviderStatus({ provider }: { provider: Provider }) {
-  const isLoading = provider.models._tag === "Loading";
-  return (
-    <div className="flex h-full items-center gap-2 pr-1 pl-8 text-muted">
-      <span className={`min-w-0 flex-1 truncate ${isLoading ? "shimmer-text" : ""}`}>
-        {describeStatus(provider)}
-      </span>
-      {!isLoading && <SettingsButton provider={provider} className="h-6 shrink-0" />}
+    <div className="flex h-full items-center gap-2 pr-1 pl-2">
+      <BrandLogo brand={provider} />
+      <span className="min-w-0 flex-1 truncate">{provider.name}</span>
+      {models._tag === "Ready" ? null : models._tag === "Loading" ? (
+        <span className="text-muted shimmer-text">{connectLabels.Loading}</span>
+      ) : (
+        <Button
+          nativeButton={false}
+          render={<Link to={providerSettingsPath(provider.id)} />}
+          className="h-6 shrink-0"
+        >
+          {connectLabels[models._tag]}
+        </Button>
+      )}
     </div>
   );
 }
 
 export function NoModels({ providers }: { providers: readonly Provider[] }) {
-  const unready = providers.filter(({ models }) => models._tag !== "Ready");
-  if (unready.length === 0) {
-    return <p className="p-6 text-center text-muted">No models are available with your settings</p>;
-  }
   return (
-    <div className="grid gap-6 p-6">
-      {unready.map((provider) => (
-        <div key={provider.id} className="grid justify-items-center gap-3 text-center">
-          <BrandLogo brand={provider} />
-          <p className={`text-muted ${provider.models._tag === "Loading" ? "shimmer-text" : ""}`}>
-            {describeStatus(provider)}
-          </p>
-          {provider.models._tag !== "Loading" && <SettingsButton provider={provider} />}
+    <div className="grid p-1.5">
+      <p className="px-2 pt-1.5 pb-2 font-medium">Connect a provider</p>
+      {providers.map((provider) => (
+        <div key={provider.id} className="h-9">
+          <ConnectRow provider={provider} />
         </div>
       ))}
     </div>

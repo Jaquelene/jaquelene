@@ -117,5 +117,5 @@ function NoModel({ providers }: { providers: readonly Provider[] }) {
 
   if (hasStatus("Ready")) return "Choose a model";
   if (hasStatus("Loading")) return <span className="shimmer-text">Loading models…</span>;
-  return hasStatus("Failed") ? "Couldn’t load models" : "Set up a provider";
+  return hasStatus("Failed") ? "Couldn’t load models" : "Connect a provider";
 }
