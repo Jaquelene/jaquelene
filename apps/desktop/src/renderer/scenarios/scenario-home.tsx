@@ -15,6 +15,7 @@ import {
   updateScenario,
 } from "#renderer/scenarios/scenarios.ts";
 import { useOpenScenario } from "#renderer/scenarios/use-open-scenario.ts";
+import { ScenarioTileCaption } from "#renderer/shelf/scenario-tile.tsx";
 import { useStore } from "#renderer/store.ts";
 
 function PieceSummary({ openDocument }: { openDocument: OpenDocument }) {
@@ -68,6 +69,34 @@ function PieceRow({ scenarioId, piece, documentId }: PieceRowProps) {
   );
 }
 
+function GhostTile() {
+  return (
+    <div aria-hidden className="grid content-start gap-2">
+      <div className="aspect-video rounded-xl bg-fill" />
+      <div className="h-2.5 w-3/5 rounded-full bg-fill" />
+      <div className="h-2.5 w-4/5 rounded-full bg-fill" />
+    </div>
+  );
+}
+
+function ShelfPreview() {
+  const scenario = useStore(useOpenScenario());
+
+  return (
+    <section
+      aria-label="On the shelf"
+      className="mt-5 grid grid-cols-3 gap-4 rounded-xl bg-sunken p-4"
+    >
+      <GhostTile />
+      <div className="grid content-start gap-2">
+        <ArtworkButton slot="coverId" label="Cover" className="aspect-video rounded-xl" />
+        <ScenarioTileCaption scenario={scenario} />
+      </div>
+      <GhostTile />
+    </section>
+  );
+}
+
 export function ScenarioHome() {
   const openScenario = useOpenScenario();
   const scenario = useStore(openScenario);
@@ -103,6 +132,7 @@ export function ScenarioHome() {
             updateScenario(openScenario, { description: event.currentTarget.value })
           }
         />
+        <ShelfPreview />
       </div>
       <Item.Sections className="mx-auto mt-10 max-w-4xl px-10">
         <Item.Section>
@@ -116,26 +146,6 @@ export function ScenarioHome() {
                 documentId={scenario[piece.key]}
               />
             ))}
-          </Item.Group>
-        </Item.Section>
-        <Item.Section>
-          <Item.SectionTitle>Shelf</Item.SectionTitle>
-          <Item.Group>
-            <Item.Root>
-              <Item.Content>
-                <span>Cover</span>
-                <Item.Description>
-                  Shown on the shelf and when you continue playing
-                </Item.Description>
-              </Item.Content>
-              <Item.Control>
-                <ArtworkButton
-                  slot="coverId"
-                  label="Cover"
-                  className="aspect-video w-36 rounded-lg"
-                />
-              </Item.Control>
-            </Item.Root>
           </Item.Group>
         </Item.Section>
       </Item.Sections>
