@@ -17,11 +17,15 @@ import {
   useRef,
   useState,
 } from "react";
-import { type Asset, getImageName, type NamedAsset } from "#bridge/assets.ts";
+import { type Asset, getImageName, type ImageJob, type NamedAsset } from "#bridge/assets.ts";
 import { assetUrl } from "#renderer/assets/assets.ts";
+import { BouncingDots } from "#renderer/assets/bouncing-dots.tsx";
+import { DotRevealImage } from "#renderer/assets/dot-reveal-image.tsx";
+import { arrivingImages, settleArrival } from "#renderer/assets/image-jobs.ts";
 import { type Box, findNeighbor, justify } from "#renderer/assets/justify.ts";
 import { findItemId } from "#renderer/items/selectable-row.tsx";
 import type { SelectOptions } from "#renderer/items/selection.ts";
+import { useStore } from "#renderer/store.ts";
 import { useElementWidth } from "#renderer/use-element-width.ts";
 
 const captionHeight = 28;
@@ -35,6 +39,8 @@ const tileSizes = {
   large: { targetHeight: 200, maxHeight: 320 },
 };
 const only: SelectOptions = { extend: false, toggle: false };
+const jobAspect = 1;
+const noJobs: readonly ImageJob[] = [];
 
 function aspectOf({ width, height }: Asset) {
   return width > 0 && height > 0 ? Math.min(3, Math.max(0.5, width / height)) : 1;
@@ -69,6 +75,7 @@ export function useRevealAdded(beforeReveal: () => void) {
 
 interface Props {
   images: readonly Asset[];
+  jobs?: readonly ImageJob[];
   reveal?: Reveal | undefined;
   selectedIds: ReadonlySet<string>;
   onSelect: (assetId: string, options: SelectOptions) => void;
@@ -83,6 +90,7 @@ interface Props {
 
 export function ImageGrid({
   images,
+  jobs = noJobs,
   reveal,
   selectedIds,
   onSelect,
@@ -97,17 +105,29 @@ export function ImageGrid({
   const scroller = useRef<HTMLDivElement>(null);
   const container = useRef<HTMLDivElement>(null);
   const width = useElementWidth(container);
+  const arriving = useStore(arrivingImages);
+  const firstImage = jobs.length;
   const { boxes, rows, height } = useMemo(
-    () => justify(images.map(aspectOf), { width, ...spacing, ...tileSizes[tileSize] }),
-    [images, width, tileSize],
+    () =>
+      justify([...jobs.map(() => jobAspect), ...images.map(aspectOf)], {
+        width,
+        ...spacing,
+        ...tileSizes[tileSize],
+      }),
+    [jobs, images, width, tileSize],
   );
   const revealed = useRef<Reveal>(undefined);
   const hasScrolledToSelection = useRef(false);
   const [pending, setPending] = useState<PendingTile>();
   const [focusedId, setFocusedId] = useState<string>();
 
-  function rowOf(assetId: string | undefined) {
+  function boxOf(assetId: string | undefined) {
     const index = images.findIndex(({ id }) => id === assetId);
+    return index < 0 ? -1 : firstImage + index;
+  }
+
+  function rowOf(assetId: string | undefined) {
+    const index = boxOf(assetId);
     return index < 0 ? -1 : rows.findIndex(({ end }) => index < end);
   }
 
@@ -169,9 +189,8 @@ export function ImageGrid({
       onOpen(assetId);
       return;
     }
-    const index = images.findIndex(({ id }) => id === assetId);
-    const neighbor = findNeighbor(boxes, index, event.key);
-    const target = neighbor === undefined ? undefined : images[neighbor];
+    const neighbor = findNeighbor(boxes, boxOf(assetId), event.key);
+    const target = neighbor === undefined ? undefined : images[neighbor - firstImage];
     if (!target) return;
     event.preventDefault();
     setPending({ assetId: target.id, focus: true, block: "nearest" });
@@ -207,8 +226,10 @@ export function ImageGrid({
     >
       <div ref={container} className="relative" style={{ height: height + captionHeight }}>
         {visibleIndexes.map((index) => {
-          const image = images[index];
           const box = boxes[index];
+          const job = jobs[index];
+          if (job && box) return <JobTile key={job.id} job={job} box={box} />;
+          const image = images[index - firstImage];
           return (
             image &&
             box && (
@@ -217,6 +238,7 @@ export function ImageGrid({
                 tileRef={tileRef}
                 image={image}
                 box={box}
+                isArriving={arriving.has(image.id)}
                 isSelected={selectedIds.has(image.id)}
                 onSelect={(options) => onSelect(image.id, options)}
                 onOpen={() => onOpen?.(image.id)}
@@ -230,18 +252,50 @@ export function ImageGrid({
   );
 }
 
+function JobTile({ job, box }: { job: ImageJob; box: Box }) {
+  return (
+    <div
+      role="img"
+      aria-label={`Making “${job.name}”`}
+      className="absolute"
+      style={{ left: box.left, top: box.top, width: box.width }}
+    >
+      <span className="block overflow-hidden rounded-md" style={{ height: box.height }}>
+        <BouncingDots className="block size-full" />
+      </span>
+      <span
+        className="flex min-w-0 items-center gap-1.5 px-1 text-muted"
+        style={{ height: captionHeight }}
+      >
+        <span className="truncate shimmer-text">{job.name}</span>
+      </span>
+    </div>
+  );
+}
+
 interface TileProps {
   tileRef: ((tile: HTMLDivElement) => () => void) | undefined;
   image: Asset;
   box: Box;
+  isArriving: boolean;
   isSelected: boolean;
   onSelect: (options: SelectOptions) => void;
   onOpen: () => void;
   menu: ReactNode;
 }
 
-function ImageTile({ tileRef, image, box, isSelected, onSelect, onOpen, menu }: TileProps) {
+function ImageTile({
+  tileRef,
+  image,
+  box,
+  isArriving,
+  isSelected,
+  onSelect,
+  onOpen,
+  menu,
+}: TileProps) {
   const name = getImageName(image);
+  const src = assetUrl(image.id, Math.max(box.width, box.height));
 
   function selectIfUnselected() {
     if (!isSelected) onSelect(only);
@@ -267,13 +321,23 @@ function ImageTile({ tileRef, image, box, isSelected, onSelect, onOpen, menu }: 
           className={`relative block overflow-hidden rounded-md bg-fill outline-2 outline-offset-2 ${isSelected ? "outline-accent" : "outline-transparent group-hover:outline-placeholder group-focus-visible/tile:outline-muted"}`}
           style={{ height: box.height }}
         >
-          <img
-            src={assetUrl(image.id, Math.max(box.width, box.height))}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="size-full object-cover"
-          />
+          {isArriving ? (
+            <DotRevealImage
+              src={src}
+              alt=""
+              startsWithDots
+              className="object-cover"
+              onRevealed={() => settleArrival(image.id)}
+            />
+          ) : (
+            <img
+              src={src}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="size-full object-cover"
+            />
+          )}
           {isSelected && (
             <>
               <span className="absolute inset-0 bg-accent/15" />

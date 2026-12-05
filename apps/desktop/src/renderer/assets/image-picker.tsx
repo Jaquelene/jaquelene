@@ -1,3 +1,4 @@
+import AiImageIcon from "@hugeicons-pro/core-stroke-rounded/AiImageIcon";
 import ArrowDown01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowDown01Icon";
 import ClipboardPasteIcon from "@hugeicons-pro/core-stroke-rounded/ClipboardPasteIcon";
 import Delete02Icon from "@hugeicons-pro/core-stroke-rounded/Delete02Icon";
@@ -12,9 +13,11 @@ import { Kbd } from "@jaquelene/ui/kbd";
 import type { Shortcut } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
 import { type SubmitEvent, useState } from "react";
-import { type NamedAsset, searchImages } from "#bridge/assets.ts";
+import { type ImageRequest, type NamedAsset, searchImages } from "#bridge/assets.ts";
 import { addClipboardImages, assets, importImages } from "#renderer/assets/assets.ts";
+import { GenerateView } from "#renderer/assets/generate-view.tsx";
 import { ImageGrid, useRevealAdded } from "#renderer/assets/image-grid.tsx";
+import { generateImage, imageJobs, useImageMade } from "#renderer/assets/image-jobs.ts";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import { EmptyState } from "#renderer/empty-state.tsx";
 import { useStore } from "#renderer/store.ts";
@@ -46,7 +49,12 @@ export function ImagePicker() {
   );
 }
 
-function AddMenu({ onAdd }: { onAdd: (added: readonly NamedAsset[]) => void }) {
+interface AddMenuProps {
+  onAdd: (added: readonly NamedAsset[]) => void;
+  onGenerate: () => void;
+}
+
+function AddMenu({ onAdd, onGenerate }: AddMenuProps) {
   return (
     <Menu.Root>
       <Menu.Trigger render={<Button type="button" />}>
@@ -64,6 +72,11 @@ function AddMenu({ onAdd }: { onAdd: (added: readonly NamedAsset[]) => void }) {
           Paste
           <Kbd shortcut={pasteShortcut} className="ml-auto" />
         </Menu.Item>
+        <Menu.Separator />
+        <Menu.Item onClick={onGenerate}>
+          <HugeiconsIcon icon={AiImageIcon} />
+          Generate…
+        </Menu.Item>
       </Menu.Content>
     </Menu.Root>
   );
@@ -71,10 +84,14 @@ function AddMenu({ onAdd }: { onAdd: (added: readonly NamedAsset[]) => void }) {
 
 function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: ImagePickRequest) {
   const images = useStore(assets) ?? [];
+  const jobs = useStore(imageJobs) ?? [];
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState(initialId);
+  const [isGenerating, setIsGenerating] = useState(false);
   const { reveal, revealAdded } = useRevealAdded(() => setQuery(""));
   const shown = searchImages(images, query);
+  const shownJobs = query ? [] : jobs;
+  useImageMade((image) => revealAdded([image]));
 
   function pick(assetId: string) {
     const asset = images.find(({ id }) => id === assetId);
@@ -89,9 +106,26 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: Im
     if (selectedId) pick(selectedId);
   }
 
+  function generate(request: ImageRequest) {
+    setIsGenerating(false);
+    void generateImage(request);
+  }
+
+  if (isGenerating) {
+    return (
+      <GenerateView
+        references={selectedId === undefined ? [] : [selectedId]}
+        onBack={() => setIsGenerating(false)}
+        onGenerate={generate}
+      />
+    );
+  }
+
+  const addMenu = <AddMenu onAdd={revealAdded} onGenerate={() => setIsGenerating(true)} />;
+
   return (
     <form className="relative flex min-h-0 flex-1 flex-col" onSubmit={submit} {...dropProps}>
-      {images.length > 0 && (
+      {(images.length > 0 || jobs.length > 0) && (
         <Dialog.Field className="flex shrink-0 items-center gap-3 border-b border-line">
           <HugeiconsIcon icon={Search01Icon} className="size-4.5 shrink-0 text-muted" />
           <Dialog.Input
@@ -100,13 +134,14 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: Im
             value={query}
             onValueChange={setQuery}
           />
-          <AddMenu onAdd={revealAdded} />
+          {addMenu}
         </Dialog.Field>
       )}
-      {shown.length > 0 ? (
+      {shown.length > 0 || shownJobs.length > 0 ? (
         <ImageGrid
           tileSize="large"
           images={shown}
+          jobs={shownJobs}
           reveal={reveal}
           selectedIds={new Set(selectedId === undefined ? [] : [selectedId])}
           onSelect={setSelectedId}
@@ -124,7 +159,7 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: Im
             </p>
           }
         >
-          <AddMenu onAdd={revealAdded} />
+          {addMenu}
         </EmptyState>
       )}
       <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-line p-3">

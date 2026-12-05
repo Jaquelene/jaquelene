@@ -91,6 +91,34 @@ export class UnsupportedAsset extends Schema.TaggedError<UnsupportedAsset>()(
 
 export class AssetNotFound extends Schema.TaggedError<AssetNotFound>()("AssetNotFound", {}) {}
 
+export const ImageJob = Schema.Struct({ id: Schema.String, name: Schema.String });
+export type ImageJob = typeof ImageJob.Type;
+
+export const ImageRequest = Schema.Struct({
+  choice: ModelChoice,
+  prompt: Schema.String,
+  references: Schema.Array(Schema.String),
+});
+export type ImageRequest = typeof ImageRequest.Type;
+
+export const ImageFailureReason = Schema.Literals([
+  "CannotMakeImages",
+  "MissingImage",
+  "UnsupportedAsset",
+  "Setup",
+  "UsageLimit",
+  "RateLimited",
+  "Blocked",
+  "Unavailable",
+  "Failed",
+]);
+export type ImageFailureReason = typeof ImageFailureReason.Type;
+
+export class ImageNotMade extends Schema.TaggedError<ImageNotMade>()("ImageNotMade", {
+  name: Schema.String,
+  reason: ImageFailureReason,
+}) {}
+
 export class AssetRpcs extends RpcGroup.make(
   Rpc.make("WatchAssets", { success: Schema.Array(Asset), stream: true }),
   Rpc.make("AddAsset", {
@@ -104,4 +132,6 @@ export class AssetRpcs extends RpcGroup.make(
   Rpc.make("GetAssetUsage", { success: Schema.Record(Schema.String, AssetUsage) }),
   Rpc.make("RenameAsset", { payload: NamedAsset.fields }),
   Rpc.make("DeleteAssets", { payload: { assetIds: Schema.Array(Schema.String) } }),
+  Rpc.make("WatchImageJobs", { success: Schema.Array(ImageJob), stream: true }),
+  Rpc.make("GenerateImage", { payload: ImageRequest, success: NamedAsset, error: ImageNotMade }),
 ) {}

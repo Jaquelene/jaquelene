@@ -19,7 +19,7 @@ function ImageSettings() {
       <ModelSettingItem
         setting={imageModel}
         providers={imageProviders}
-        description="Makes images in every chat, even when the chat’s own model can’t"
+        description="Makes images in Generate and in every chat, even when the chat’s own model can’t"
       />
     </Item.Group>
   );

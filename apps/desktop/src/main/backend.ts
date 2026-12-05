@@ -13,6 +13,7 @@ import { findAssetUsage } from "#main/assets/asset-usage.ts";
 import { Assets } from "#main/assets/assets.ts";
 import { copyAsset, saveAsset } from "#main/assets/export-assets.ts";
 import { createFileQueries } from "#main/assets/file-page.ts";
+import { ImageJobs } from "#main/assets/image-jobs.ts";
 import { ImageMaker } from "#main/assets/image-maker.ts";
 import { importAssets } from "#main/assets/import-assets.ts";
 import { makeAssistantBriefs } from "#main/assistant/assistant-briefs.ts";
@@ -71,6 +72,7 @@ const layerHandlers = BackendRpcs.toLayer(
     const assistant = yield* Assistant;
     const approvals = yield* Approvals;
     const assets = yield* Assets;
+    const imageJobs = yield* ImageJobs;
     const sql = yield* SqlClient.SqlClient;
     const findUsage = Effect.provideService(findAssetUsage, SqlClient.SqlClient, sql);
     const fileQueries = createFileQueries(assets.changes, findUsage);
@@ -113,6 +115,8 @@ const layerHandlers = BackendRpcs.toLayer(
       ResolveFiles: ({ query, except }) => fileQueries.resolve(query, except),
       RenameAsset: ({ id, name }) => assets.rename(id, name),
       DeleteAssets: ({ assetIds }) => assets.delete(assetIds),
+      WatchImageJobs: () => imageJobs.changes,
+      GenerateImage: (request) => imageJobs.generate(request),
       WatchCampaignScenarios: () => campaigns.scenarioIds,
       GetCampaignExcerpt: ({ chatId }) => campaigns.excerpt(chatId),
       WatchCampaignNarrator: ({ chatId }) => campaignStore.narratorChanges(chatId),
@@ -226,7 +230,12 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
   Layer.provide([Compactor.layer, Recaller.layer, HarnessSessions.layer]),
   Layer.provide([AssistantToolServer.layer, NarratorToolServer.layer]),
   Layer.provide([layerAssistantToolHandlers, layerNarratorToolHandlers]),
-  Layer.provide(ImageMaker.layer.pipe(Layer.provideMerge(layerChatProviders))),
+  Layer.provide(
+    ImageJobs.layer.pipe(
+      Layer.provideMerge(ImageMaker.layer),
+      Layer.provideMerge(layerChatProviders),
+    ),
+  ),
   Layer.provide(Approvals.layer),
   Layer.provide(ScenarioStore.layer),
   Layer.provide([
