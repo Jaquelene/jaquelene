@@ -1,6 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
-import { matchHref } from "#renderer/app-shell/match-href.ts";
-import { forgetSectionPages } from "#renderer/app-shell/section-pages.ts";
+import { forgetItemPages } from "#renderer/app-shell/section-pages.ts";
 import { DeleteDialog } from "#renderer/items/delete-dialog.tsx";
 import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
 import { deleteScenarios } from "#renderer/scenarios/scenarios.ts";
@@ -17,10 +16,7 @@ export function DeleteScenariosDialog() {
       await router.navigate({ to: "/scenarios", replace: true });
     }
     await deleteScenarios(scenarioIds);
-    forgetSectionPages((href) => {
-      const [, { scenarioId }] = matchHref(router, href);
-      return scenarioIds.some((id) => id === scenarioId);
-    });
+    forgetItemPages(router, "scenarioId", scenarioIds);
   }
 
   return <DeleteDialog deletePrompt={deleteScenariosPrompt} onDelete={deleteAll} />;

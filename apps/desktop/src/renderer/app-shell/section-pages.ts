@@ -1,5 +1,6 @@
-import type { RegisteredRouter, RouteIds } from "@tanstack/react-router";
+import type { AnyRouter, RegisteredRouter, RouteIds } from "@tanstack/react-router";
 import { Schema } from "effect";
+import { matchHref } from "#renderer/app-shell/match-href.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
 
 export const sectionPages = createPreference(
@@ -34,4 +35,11 @@ export function forgetSectionPages(isGone: (href: string) => boolean) {
   const pages = sectionPages.get();
   const kept = Object.entries(pages).filter(([, href]) => !isGone(href));
   if (kept.length < Object.keys(pages).length) sectionPages.set(Object.fromEntries(kept));
+}
+
+export function forgetItemPages(router: AnyRouter, param: string, ids: readonly string[]) {
+  forgetSectionPages((href) => {
+    const [, params] = matchHref(router, href);
+    return ids.some((id) => id === params[param]);
+  });
 }

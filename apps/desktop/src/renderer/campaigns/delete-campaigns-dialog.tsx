@@ -1,6 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
-import { matchHref } from "#renderer/app-shell/match-href.ts";
-import { forgetSectionPages } from "#renderer/app-shell/section-pages.ts";
+import { forgetItemPages } from "#renderer/app-shell/section-pages.ts";
 import { findCampaignToOpen } from "#renderer/campaigns/campaigns.ts";
 import { useOpenCampaignId } from "#renderer/campaigns/use-open-campaign-id.ts";
 import { deleteChats } from "#renderer/chats/chats.ts";
@@ -19,10 +18,7 @@ export function DeleteCampaignsDialog() {
       await router.navigate({ ...(next ?? { to: "/scenarios" }), replace: true });
     }
     await deleteChats(campaignIds);
-    forgetSectionPages((href) => {
-      const [, { campaignId }] = matchHref(router, href);
-      return campaignIds.some((id) => id === campaignId);
-    });
+    forgetItemPages(router, "campaignId", campaignIds);
   }
 
   return <DeleteDialog deletePrompt={deleteCampaignsPrompt} onDelete={deleteCampaigns} />;

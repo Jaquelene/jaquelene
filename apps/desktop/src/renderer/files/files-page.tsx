@@ -119,10 +119,6 @@ export function FilesPage() {
     setFilter([]);
   }
 
-  function open(fileId: string) {
-    void navigate(fileLink(fileId));
-  }
-
   function finalFocusOn(assetId: string): FinalFocus {
     const fallback = createFinalFocus(assetId);
     return () => (listRef.current && findTileButton(listRef.current, assetId)) ?? fallback();
@@ -197,7 +193,7 @@ export function FilesPage() {
             selectedIds={selectedIds}
             onSelect={(id, options) => selection.select(id, options)}
             onDeselect={() => selection.clear()}
-            onOpen={open}
+            onOpen={(fileId) => void navigate(fileLink(fileId))}
             listRef={listRef}
             tileRef={rowRef}
             onEndReached={loadMore}
