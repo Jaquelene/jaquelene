@@ -50,8 +50,8 @@ function PieceRow({ scenarioId, piece, documentId }: PieceRowProps) {
       render={<Link {...scenarioPieceLink(scenarioId, piece)} />}
       className="interactive -mx-4 px-4 first:rounded-t-xl last:rounded-b-xl"
     >
-      <span className="flex min-w-0 flex-1 items-center gap-3">
-        <HugeiconsIcon icon={piece.icon} className="size-4.5 shrink-0 text-muted" />
+      <span className="flex min-w-0 flex-1 items-start gap-3">
+        <HugeiconsIcon icon={piece.icon} className="mt-px size-4.5 shrink-0 text-muted" />
         <Item.Content>
           <span>{piece.label}</span>
           {documentId ? (
