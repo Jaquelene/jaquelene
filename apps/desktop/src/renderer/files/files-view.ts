@@ -3,7 +3,6 @@ import type { NamedAsset } from "#bridge/assets.ts";
 import type { Filter } from "#bridge/file-query.ts";
 import { importImages } from "#renderer/assets/assets.ts";
 import type { Reveal } from "#renderer/assets/image-grid.tsx";
-import { fileLink } from "#renderer/files/files.ts";
 import { createStore } from "#renderer/store.ts";
 
 export const filesSearch = createStore("");
@@ -13,15 +12,6 @@ export const fileReveal = createStore<Reveal | undefined>(undefined);
 export function showAllFiles() {
   filesSearch.set("");
   filesFilter.set([]);
-}
-
-export function useGoToFile() {
-  const navigate = useNavigate();
-
-  return (fileId: string) => {
-    fileReveal.set({ assetId: fileId });
-    void navigate(fileLink(fileId));
-  };
 }
 
 export function useRevealFiles() {

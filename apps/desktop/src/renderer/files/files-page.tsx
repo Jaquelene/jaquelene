@@ -3,6 +3,7 @@ import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { toasts } from "@jaquelene/ui/toast";
+import { useNavigate } from "@tanstack/react-router";
 import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 import { type Asset, getImageName, type NamedAsset } from "#bridge/assets.ts";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
@@ -22,9 +23,9 @@ import {
   filesFilter,
   filesSearch,
   showAllFiles,
-  useGoToFile,
   useRevealFiles,
 } from "#renderer/files/files-view.ts";
+import { fileLink } from "#renderer/files/files.ts";
 import { AddFilter } from "#renderer/files/filters/add-filter.tsx";
 import { FilterBar } from "#renderer/files/filters/filter-bar.tsx";
 import { renameFileDialog } from "#renderer/files/rename-file-dialog.tsx";
@@ -85,7 +86,7 @@ function FilesFooter({ total, selectedCount }: { total: number; selectedCount: n
 }
 
 export function FilesPage() {
-  const goToFile = useGoToFile();
+  const navigate = useNavigate();
   const query = useStore(filesSearch);
   const filter = useStore(filesFilter);
   const sorting = useStore(fileSorting);
@@ -192,7 +193,7 @@ export function FilesPage() {
             selectedIds={selectedIds}
             onSelect={(id, options) => selection.select(id, options)}
             onDeselect={() => selection.clear()}
-            onOpen={goToFile}
+            onOpen={(fileId) => void navigate(fileLink(fileId))}
             listRef={listRef}
             tileRef={rowRef}
             onEndReached={loadMore}
