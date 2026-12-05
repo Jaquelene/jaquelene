@@ -36,9 +36,13 @@ export function Indicator({ className, ...props }: ComponentProps<"span">) {
 }
 
 function timeByHeight(panel: HTMLDivElement) {
+  let timedHeight: number | null = null;
   const time = () => {
-    panel.style.setProperty("--panel-in", `${durationFor(panel.scrollHeight)}ms`);
-    panel.style.setProperty("--panel-out", `${durationFor(panel.scrollHeight, "out")}ms`);
+    const height = panel.scrollHeight;
+    if (height === timedHeight) return;
+    timedHeight = height;
+    panel.style.setProperty("--panel-in", `${durationFor(height)}ms`);
+    panel.style.setProperty("--panel-out", `${durationFor(height, "out")}ms`);
   };
   time();
   const observer = new ResizeObserver(time);
