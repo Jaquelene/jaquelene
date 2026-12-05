@@ -8,6 +8,7 @@ import { fileReveal } from "#renderer/files/files-view.ts";
 import { ImagePage } from "#renderer/files/image-page.tsx";
 import { useOpenImage } from "#renderer/files/use-open-file.ts";
 import { imageFiles } from "#renderer/images/images.ts";
+import { rememberVisit } from "#renderer/visits.ts";
 
 export const Route = createFileRoute("/files/$fileId")({
   staticData: { title: <FileTitle /> },
@@ -30,7 +31,10 @@ function File() {
   const { fileId } = Route.useParams();
   const loaded = Route.useLoaderData();
   const image = useOpenImage();
-  useEffect(() => fileReveal.set({ itemId: fileId }), [fileId]);
+  useEffect(() => {
+    fileReveal.set({ itemId: fileId });
+    rememberVisit(fileId);
+  }, [fileId]);
   if (loaded.kind === "document") {
     const { openDocument } = loaded;
     return <DocumentPage key={openDocument.get().id} loadedDocument={openDocument} />;

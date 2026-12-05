@@ -1,7 +1,7 @@
 import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { toasts } from "@jaquelene/ui/toast";
 import { useNavigate } from "@tanstack/react-router";
-import { type KeyboardEvent, useLayoutEffect, useState } from "react";
+import { type KeyboardEvent, useEffect, useLayoutEffect, useState } from "react";
 import type { Entry, EntrySummary } from "#bridge/entries.ts";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
@@ -37,6 +37,7 @@ import { findTileButton, TileGrid } from "#renderer/items/tile-grid.tsx";
 import { useListFocus } from "#renderer/items/use-list-focus.ts";
 import { useStore } from "#renderer/store.ts";
 import { formatCount } from "#renderer/usage/format-usage.ts";
+import { rememberVisit } from "#renderer/visits.ts";
 
 const noEntries: readonly Entry[] = [];
 
@@ -82,6 +83,9 @@ export function FilesPage({ folderId }: { folderId: string | null }) {
   const { listRef, rowRef, createFinalFocus } = useListFocus(shown, findTileButton);
 
   const revealFiles = useRevealFiles(folderId);
+  useEffect(() => {
+    if (folderId !== null) rememberVisit(folderId);
+  }, [folderId]);
   const { dropProps, overlay } = useImageDrop(revealFiles, { pastesAnywhere: true, folderId });
 
   useLayoutEffect(() => {
