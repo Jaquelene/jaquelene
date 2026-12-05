@@ -17,17 +17,17 @@ const priceFormat = new Intl.NumberFormat("en", {
   trailingZeroDisplay: "stripIfInteger",
 });
 
-export const abilityLabels: Record<Capability, string> = {
-  vision: "Sees images",
-  reasoning: "Reasons",
-  tools: "Uses tools",
-  imageGeneration: "Makes images",
+export const capabilityLabels: Record<Capability, string> = {
+  vision: "Vision",
+  reasoning: "Reasoning",
+  tools: "Tools",
+  imageGeneration: "Image generation",
 };
 
-export function describeAbilities({ capabilities, contextLength }: Model) {
-  const abilities = Capability.literals.filter((ability) => capabilities.includes(ability));
+export function describeCapabilities({ capabilities, contextLength }: Model) {
+  const shown = Capability.literals.filter((capability) => capabilities.includes(capability));
   const context = contextLength === null ? [] : [`${formatTokens(contextLength)} context`];
-  return [...abilities.map((ability) => abilityLabels[ability]), ...context].join(" · ");
+  return [...shown.map((capability) => capabilityLabels[capability]), ...context].join(" · ");
 }
 
 export function describeCost({ pricing }: Model) {

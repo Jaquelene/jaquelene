@@ -1,3 +1,5 @@
+import FilterHorizontalIcon from "@hugeicons-pro/core-stroke-rounded/FilterHorizontalIcon";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { Link } from "@tanstack/react-router";
@@ -15,14 +17,14 @@ import type { Brand, ModelChoice, ModelsState, Provider } from "#bridge/provider
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
 import { useFavoriteModels } from "#renderer/models/favorite-models.ts";
 import { useFavoriteShortcutLabels } from "#renderer/models/favorite-shortcuts.ts";
-import { describeAbilities, describeCost } from "#renderer/models/format-model.ts";
+import { describeCapabilities, describeCost } from "#renderer/models/format-model.ts";
 import {
   createOption,
   findOption,
   isSameModel,
   type ModelOption,
 } from "#renderer/models/model-choice.ts";
-import { ModelFilterChips, ModelFilterMenu } from "#renderer/models/model-filter-menu.tsx";
+import { ModelFilterPanel, ModelFilterSummary } from "#renderer/models/model-filter-panel.tsx";
 import {
   countFilters,
   matchesFilters,
@@ -144,6 +146,7 @@ export function ModelBrowser({ providers, selected, searchRef, onChoose }: Props
   const [initialFavorites] = useState(favorites);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState(noFilters);
+  const [isFiltering, setIsFiltering] = useState(false);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const effort = selected?.choice.effort ?? null;
   const all = useMemo(
@@ -163,10 +166,11 @@ export function ModelBrowser({ providers, selected, searchRef, onChoose }: Props
 
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   const isNarrowed = words.length > 0 || countFilters(filters) > 0;
+  const results = all.filter(
+    (option) => matchesSearch(option, words) && matchesFilters(option, filters),
+  );
   const items = isNarrowed
-    ? resultItems(
-        all.filter((option) => matchesSearch(option, words) && matchesFilters(option, filters)),
-      )
+    ? resultItems(results)
     : browseItems({ providers, favorites: shownFavorites, expanded, effort });
 
   const [highlightedKey, setHighlightedKey] = useState(
@@ -237,6 +241,16 @@ export function ModelBrowser({ providers, selected, searchRef, onChoose }: Props
     onChange: (next: typeof filters) => narrow(() => setFilters(next)),
   };
 
+  if (isFiltering) {
+    return (
+      <ModelFilterPanel
+        {...filterProps}
+        resultCount={results.length}
+        onDone={() => setIsFiltering(false)}
+      />
+    );
+  }
+
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col" onKeyDown={handleKeyDown}>
       <div className="flex h-10 shrink-0 items-center gap-1 border-b border-edge pr-1.5">
@@ -258,9 +272,12 @@ export function ModelBrowser({ providers, selected, searchRef, onChoose }: Props
             narrow(() => setSearch(value));
           }}
         />
-        <ModelFilterMenu {...filterProps} />
+        <Button variant="ghost" className="shrink-0" onClick={() => setIsFiltering(true)}>
+          <HugeiconsIcon icon={FilterHorizontalIcon} />
+          Filter
+        </Button>
       </div>
-      <ModelFilterChips {...filterProps} />
+      <ModelFilterSummary {...filterProps} onEdit={() => setIsFiltering(true)} />
       <ScrollArea ref={scroller} tabIndex={-1} className="flex-1">
         {items.length === 0 && <p className="px-3.5 py-3 text-muted">No models match</p>}
         <div
@@ -373,7 +390,7 @@ function ModelDetails({ option: { provider, model } }: { option: ModelOption }) 
           {model.maker.name} via {provider.name}
         </span>
       </p>
-      <p className="truncate text-muted">{describeAbilities(model)}</p>
+      <p className="truncate text-muted">{describeCapabilities(model)}</p>
       <p className="truncate text-muted tabular-nums">{describeCost(model)}</p>
     </footer>
   );
