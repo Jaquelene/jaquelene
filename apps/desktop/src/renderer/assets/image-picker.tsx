@@ -1,3 +1,4 @@
+import Delete02Icon from "@hugeicons-pro/core-stroke-rounded/Delete02Icon";
 import FolderOpenIcon from "@hugeicons-pro/core-stroke-rounded/FolderOpenIcon";
 import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -17,7 +18,7 @@ export interface ImagePickRequest {
   action: string;
   selectedId?: string | undefined;
   onPick: (asset: NamedAsset) => void;
-  remove?: { label: string; run: () => void } | undefined;
+  onRemove?: (() => void) | undefined;
 }
 
 export const imagePicker = Dialog.createHandle<ImagePickRequest>();
@@ -47,7 +48,7 @@ function PasteHint() {
   );
 }
 
-function ImagePickerForm({ action, selectedId: initialId, onPick, remove }: ImagePickRequest) {
+function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: ImagePickRequest) {
   const images = useStore(assets) ?? [];
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState(initialId);
@@ -110,12 +111,13 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, remove }: Imag
         </div>
       )}
       <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-line p-3">
-        {remove && (
+        {onRemove && (
           <Dialog.Close
             render={<Button type="button" variant="ghost" className="mr-auto" />}
-            onClick={remove.run}
+            onClick={onRemove}
           >
-            {remove.label}
+            <HugeiconsIcon icon={Delete02Icon} />
+            Remove
           </Dialog.Close>
         )}
         <Dialog.Close render={<Button type="button" variant="ghost" />}>Cancel</Dialog.Close>

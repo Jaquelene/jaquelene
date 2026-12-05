@@ -25,9 +25,7 @@ export function ArtworkButton({ slot, label, className }: Props) {
       action: `Use as ${name}`,
       selectedId: assetId ?? undefined,
       onPick: ({ id }) => updateScenario(openScenario, { [slot]: id }),
-      remove: assetId
-        ? { label: `Remove ${name}`, run: () => updateScenario(openScenario, { [slot]: null }) }
-        : undefined,
+      onRemove: assetId ? () => updateScenario(openScenario, { [slot]: null }) : undefined,
     });
   }
 
