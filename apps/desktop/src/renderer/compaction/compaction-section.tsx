@@ -1,6 +1,3 @@
-import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { IconButton } from "@jaquelene/ui/icon-button";
 import { Item } from "@jaquelene/ui/item";
 import { compactionSettings, CompactionThreshold, RecentLength } from "#bridge/compaction.ts";
 import {
@@ -9,11 +6,10 @@ import {
   thresholdLabels,
 } from "#renderer/compaction/compaction-settings.ts";
 import { InstructionsItem } from "#renderer/compaction/instructions-item.tsx";
-import { findOption, useAllowedProviders } from "#renderer/models/model-choice.ts";
-import { ModelPicker } from "#renderer/models/model-picker.tsx";
+import { useAllowedProviders } from "#renderer/models/model-choice.ts";
+import { ModelSettingItem } from "#renderer/models/model-setting-item.tsx";
 import { PreferenceSelectItem } from "#renderer/preferences/preference-select-item.tsx";
 import { PreferenceSwitchItem } from "#renderer/preferences/preference-switch-item.tsx";
-import { usePreference } from "#renderer/preferences/preference.ts";
 import { OverriddenIn } from "#renderer/settings/overridden-in.tsx";
 import { useStore } from "#renderer/store.ts";
 
@@ -56,33 +52,13 @@ export function CompactionSection() {
 }
 
 function ModelItem() {
-  const list = useAllowedProviders("campaign");
-  const [model, setModel] = usePreference(compactionStores.model);
-  const selected = model ? findOption(list, model) : undefined;
-
   return (
-    <Item.Root>
-      <Item.Content>
-        <Item.Label nativeLabel={false} render={<div />}>
-          Model
-        </Item.Label>
-        <Item.Description>Writes the summaries. Pick a cheaper one to save usage</Item.Description>
-      </Item.Content>
-      <Item.Control>
-        <ModelPicker
-          modelSelection={{
-            providers: list,
-            selected,
-            choose: setModel,
-          }}
-          emptyLabel="Chat’s own model"
-        />
-        {selected && (
-          <IconButton aria-label="Use the chat’s own model" onClick={() => setModel(null)}>
-            <HugeiconsIcon icon={Cancel01Icon} />
-          </IconButton>
-        )}
-      </Item.Control>
-    </Item.Root>
+    <ModelSettingItem
+      preference={compactionStores.model}
+      providers={useAllowedProviders("campaign")}
+      label="Model"
+      description="Writes the summaries. Pick a cheaper one to save usage"
+      emptyLabel="Chat’s own model"
+    />
   );
 }

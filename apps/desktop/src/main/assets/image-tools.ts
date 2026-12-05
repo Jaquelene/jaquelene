@@ -2,15 +2,17 @@ import type { ImageGenerationErrorReason } from "@jaquelene/image-generation";
 import { renditionMime } from "@jaquelene/imaging";
 import { Effect, Schema } from "effect";
 import { Prompt, Tool, Toolkit } from "effect/ai";
+import { imageModel } from "#bridge/images.ts";
 import { toolInputs } from "#bridge/steps.ts";
 import { Assets } from "#main/assets/assets.ts";
 import { ImageMaker, type ImageMakerError } from "#main/assets/image-maker.ts";
 import { seenSize } from "#main/assets/model-images.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
+import { Settings } from "#main/settings/settings.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
 
 const cannotMakeImages =
-  "This chat's model can't make images. Tell the user to choose a model that can.";
+  "The model can't make images. Tell the user to choose an image model in Settings → Images.";
 
 const failures: Record<ImageGenerationErrorReason, string> = {
   Setup: "The model's provider isn't set up to make images.",
@@ -62,7 +64,7 @@ const ViewImage = Tool.make("ViewImage", {
 
 const GenerateImage = Tool.make("GenerateImage", {
   description:
-    "Make one image from a detailed description with the chat's model, and save it to the user's images under name. To edit images or draw on them, pass their asset ids as references. You and the user see the result. Returns assetId; embed the image in documents as ![name](asset:assetId).",
+    "Make one image from a detailed description with the user's image model, and save it to the user's images under name. To edit images or draw on them, pass their asset ids as references. You and the user see the result. Returns assetId; embed the image in documents as ![name](asset:assetId).",
   parameters: Schema.Struct(toolInputs.GenerateImage),
   success: SeenImage,
   toModelOutput: showImage,
@@ -77,6 +79,7 @@ export const makeImageToolHandlers = Effect.gen(function* () {
   const assets = yield* Assets;
   const chatStore = yield* ChatStore;
   const imageMaker = yield* ImageMaker;
+  const settings = yield* Settings;
 
   return ImageToolkit.of({
     ViewImage: ({ assetId }) =>
@@ -87,10 +90,11 @@ export const makeImageToolHandlers = Effect.gen(function* () {
       Effect.gen(function* () {
         const { chatId } = yield* ToolCaller;
         const head = yield* chatStore.findHead(chatId);
-        if (!head?.lastMessageId || !head.choice) return yield* Effect.fail(cannotMakeImages);
+        const choice = (yield* settings.get(imageModel)) ?? head?.choice;
+        if (!head?.lastMessageId || !choice) return yield* Effect.fail(cannotMakeImages);
         const assetId = yield* imageMaker
           .make({
-            choice: head.choice,
+            choice,
             name,
             prompt,
             references,

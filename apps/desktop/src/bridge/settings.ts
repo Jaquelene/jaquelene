@@ -6,6 +6,7 @@ import { narratorReadsLinkedDocuments } from "#bridge/campaigns.ts";
 import { turnedOffProviders } from "#bridge/chats.ts";
 import { compactionSettings } from "#bridge/compaction.ts";
 import { displaySettings } from "#bridge/display.ts";
+import { imageModel } from "#bridge/images.ts";
 import { openRouterZeroDataRetention } from "#bridge/openrouter.ts";
 import { recallSettings } from "#bridge/recall.ts";
 import { appTheme } from "#bridge/theme.ts";
@@ -17,6 +18,7 @@ export const allSettings: ReadonlyArray<AnySetting> = [
   ...Object.values(turnedOffProviders),
   assistantAccess,
   appTheme,
+  imageModel,
   openRouterZeroDataRetention,
   displaySettings.interfaceSize,
   displaySettings.pointerCursors,
