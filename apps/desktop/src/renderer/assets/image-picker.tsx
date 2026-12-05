@@ -13,16 +13,10 @@ import { Kbd } from "@jaquelene/ui/kbd";
 import type { Shortcut } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
 import { type SubmitEvent, useState } from "react";
-import { type ImageRequest, type NamedAsset, searchImages } from "#bridge/assets.ts";
+import { type NamedAsset, searchImages } from "#bridge/assets.ts";
 import { addClipboardImages, assets, importImages } from "#renderer/assets/assets.ts";
-import { GenerateView } from "#renderer/assets/generate-view.tsx";
 import { ImageGrid, useRevealAdded } from "#renderer/assets/image-grid.tsx";
-import {
-  generateImage,
-  imageJobs,
-  noImageJobs,
-  useImageMade,
-} from "#renderer/assets/image-jobs.ts";
+import { ImageStudio } from "#renderer/assets/image-studio.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import { EmptyState } from "#renderer/empty-state.tsx";
 import { useStore } from "#renderer/store.ts";
@@ -89,14 +83,11 @@ function AddMenu({ onAdd, onGenerate }: AddMenuProps) {
 
 function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: ImagePickRequest) {
   const images = useStore(assets) ?? [];
-  const jobs = useStore(imageJobs) ?? noImageJobs;
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState(initialId);
   const [isGenerating, setIsGenerating] = useState(false);
   const { reveal, revealAdded } = useRevealAdded(() => setQuery(""));
   const shown = searchImages(images, query);
-  const shownJobs = query ? noImageJobs : jobs;
-  useImageMade((image) => revealAdded([image]));
 
   function pick(assetId: string) {
     const asset = images.find(({ id }) => id === assetId);
@@ -111,24 +102,24 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: Im
     if (selectedId) pick(selectedId);
   }
 
-  function generate(request: ImageRequest) {
-    setIsGenerating(false);
-    void generateImage(request);
-  }
-
   if (isGenerating) {
     return (
-      <GenerateView
+      <ImageStudio
         references={selectedId === undefined ? [] : [selectedId]}
+        keepLabel={action}
+        canAttachImages={false}
         onBack={() => setIsGenerating(false)}
-        onGenerate={generate}
+        onKeep={(image) => {
+          onPick(image);
+          imagePicker.close();
+        }}
       />
     );
   }
 
   return (
     <form className="relative flex min-h-0 flex-1 flex-col" onSubmit={submit} {...dropProps}>
-      {(images.length > 0 || jobs.length > 0) && (
+      {images.length > 0 && (
         <Dialog.Field className="flex shrink-0 items-center gap-3 border-b border-line">
           <HugeiconsIcon icon={Search01Icon} className="size-4.5 shrink-0 text-muted" />
           <Dialog.Input
@@ -140,11 +131,10 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: Im
           <AddMenu onAdd={revealAdded} onGenerate={() => setIsGenerating(true)} />
         </Dialog.Field>
       )}
-      {shown.length > 0 || shownJobs.length > 0 ? (
+      {shown.length > 0 ? (
         <ImageGrid
           tileSize="large"
           images={shown}
-          jobs={shownJobs}
           reveal={reveal}
           selectedIds={new Set(selectedId === undefined ? [] : [selectedId])}
           onSelect={setSelectedId}

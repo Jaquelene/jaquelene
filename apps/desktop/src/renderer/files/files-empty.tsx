@@ -5,10 +5,11 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { EmptyState } from "#renderer/empty-state.tsx";
 import { filesIcon } from "#renderer/files/files-icon.ts";
-import { generateImageFile, useImportFiles } from "#renderer/files/files-view.ts";
+import { useGenerateFiles, useImportFiles } from "#renderer/files/files-view.ts";
 
 export function NoFiles() {
   const importFiles = useImportFiles();
+  const generateFiles = useGenerateFiles();
   return (
     <EmptyState
       icon={filesIcon}
@@ -20,7 +21,7 @@ export function NoFiles() {
           <HugeiconsIcon icon={FolderOpenIcon} />
           Import files…
         </Button>
-        <Button onClick={generateImageFile}>
+        <Button onClick={generateFiles}>
           <HugeiconsIcon icon={AiImageIcon} />
           Generate image…
         </Button>

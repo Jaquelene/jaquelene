@@ -3,7 +3,7 @@ import { toasts } from "@jaquelene/ui/toast";
 import type { Asset } from "#bridge/assets.ts";
 import type { ReplyStep, ToolStep } from "#bridge/steps.ts";
 import { assets, assetUrl } from "#renderer/assets/assets.ts";
-import { DotRevealImage } from "#renderer/assets/dot-reveal-image.tsx";
+import { GeneratedFrame, placeholderSize } from "#renderer/assets/generated-frame.tsx";
 import { ImageTiles } from "#renderer/assets/image-tiles.tsx";
 import { imageViewer } from "#renderer/assets/image-viewer.tsx";
 import { pictureSize } from "#renderer/assets/picture.tsx";
@@ -12,8 +12,6 @@ import { ActionButton, CopyButton } from "#renderer/chats/message/action-button.
 import { useStore } from "#renderer/store.ts";
 
 type ImageStep = Extract<ToolStep, { _tag: "GenerateImage" }>;
-
-const placeholderSize = pictureSize({ width: 320, height: 320 });
 
 function isImageStep(step: ReplyStep): step is ImageStep {
   return step._tag === "GenerateImage";
@@ -53,21 +51,13 @@ function GeneratedImage({ step, image }: ShownImage) {
   return (
     <div className="flex max-w-full flex-col gap-1">
       <ImageTiles imageIds={step.references ?? []} label="Reference images" className="mb-1" />
-      <button
-        type="button"
-        aria-label={image ? `Open “${step.name}”` : `Making “${step.name}”`}
-        disabled={!image}
-        onClick={() => image && imageViewer.openWithPayload(image)}
-        className="relative max-w-full overflow-hidden rounded-md enabled:cursor-zoom-in"
-        style={size}
-      >
-        <DotRevealImage
-          src={image ? assetUrl(image.id, size.width) : undefined}
-          alt={step.name}
-          startsWithDots={image === null}
-          className="object-contain"
-        />
-      </button>
+      <GeneratedFrame
+        name={step.name}
+        src={image ? assetUrl(image.id, size.width) : undefined}
+        size={size}
+        startsWithDots={image === null}
+        onOpen={image ? () => imageViewer.openWithPayload(image) : undefined}
+      />
       {image && <ImageActions image={image} />}
     </div>
   );

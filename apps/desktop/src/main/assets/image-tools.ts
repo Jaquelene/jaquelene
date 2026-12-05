@@ -92,15 +92,15 @@ export const makeImageToolHandlers = Effect.gen(function* () {
         const head = yield* chatStore.findHead(chatId);
         const choice = (yield* settings.get(imageModel)) ?? head?.choice;
         if (!head?.lastMessageId || !choice) return yield* Effect.fail(cannotMakeImages);
-        const assetId = yield* imageMaker
+        const data = yield* imageMaker
           .make({
             choice,
-            name,
             prompt,
-            references,
+            references: references.map((assetId) => ({ assetId })),
             origin: { chatId, messageId: head.lastMessageId },
           })
           .pipe(Effect.mapError(describeFailure));
+        const assetId = yield* assets.add(data, name).pipe(Effect.mapError(describeFailure));
         const image = yield* assets.readRendition(assetId, seenSize);
         return image ? { assetId, image } : { assetId };
       }),

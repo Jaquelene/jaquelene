@@ -27,8 +27,10 @@ export function useRevealFiles() {
   };
 }
 
-export function generateImageFile() {
-  generateDialog.openWithPayload({ references: [] });
+export function useGenerateFiles() {
+  const revealFiles = useRevealFiles();
+  return () =>
+    generateDialog.openWithPayload({ keepLabel: "Keep", onKeep: (image) => revealFiles([image]) });
 }
 
 export function useImportFiles() {

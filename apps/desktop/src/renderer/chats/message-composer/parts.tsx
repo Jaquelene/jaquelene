@@ -6,7 +6,7 @@ import { enterShortcut, escapeShortcut } from "@jaquelene/ui/keyboard";
 import { toasts } from "@jaquelene/ui/toast";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { createContext, type ReactNode, type Ref, use, useState } from "react";
-import type { ModelChoice } from "#bridge/providers.ts";
+import type { Capability, ModelChoice } from "#bridge/providers.ts";
 import { assets } from "#renderer/assets/assets.ts";
 import { imagePicker } from "#renderer/assets/image-picker.tsx";
 import { ImageTiles } from "#renderer/assets/image-tiles.tsx";
@@ -54,12 +54,21 @@ interface RootProps {
   ref?: Ref<Composer.Handle>;
   draft: Draft;
   modelSelection: ModelSelection;
+  imageCapability?: Capability;
   onSend?: (message: NewMessage) => Promise<unknown>;
   onStop?: () => Promise<unknown>;
   children: ReactNode;
 }
 
-export function Root({ ref, draft, modelSelection, onSend, onStop, children }: RootProps) {
+export function Root({
+  ref,
+  draft,
+  modelSelection,
+  imageCapability = "vision",
+  onSend,
+  onStop,
+  children,
+}: RootProps) {
   const { selected } = modelSelection;
   const { status: stopStatus, stop } = useStop(onStop);
   const [sending, setSending] = useState(false);
@@ -68,7 +77,7 @@ export function Root({ ref, draft, modelSelection, onSend, onStop, children }: R
   const draftImageIds = useStore(draft.imageIds);
   const knownImages = useStore(assets);
   const canAttachImages =
-    onSend !== undefined && selected?.model.capabilities.includes("vision") === true;
+    onSend !== undefined && selected?.model.capabilities.includes(imageCapability) === true;
   const isKnown = (assetId: string) => knownImages?.some(({ id }) => id === assetId) === true;
   const imageIds = canAttachImages ? draftImageIds.filter(isKnown) : [];
   const canSend =
@@ -175,14 +184,18 @@ export function AttachImages() {
   );
 }
 
-export function Editor({ autoFocus }: { autoFocus?: boolean }) {
-  return (
-    <Composer.Editor
-      autoFocus={autoFocus}
-      label="Message"
-      placeholder={`Write a message, type ${documentLinkOpener} to link a document…`}
-    />
-  );
+interface EditorProps {
+  autoFocus?: boolean;
+  label?: string;
+  placeholder?: string;
+}
+
+export function Editor({
+  autoFocus,
+  label = "Message",
+  placeholder = `Write a message, type ${documentLinkOpener} to link a document…`,
+}: EditorProps) {
+  return <Composer.Editor autoFocus={autoFocus} label={label} placeholder={placeholder} />;
 }
 
 export function ModelPicker() {
@@ -197,14 +210,14 @@ export function ModelPicker() {
   );
 }
 
-export function Send() {
+export function Send({ label = "Send" }: { label?: string }) {
   const { canSend, stop, stopStatus } = useMessageComposer();
   const { keepTyping } = useComposer();
   const isStopping = stopStatus === "stopping";
 
   if (!stop) {
     return (
-      <TooltipButton type="submit" label="Send" shortcut={enterShortcut} disabled={!canSend}>
+      <TooltipButton type="submit" label={label} shortcut={enterShortcut} disabled={!canSend}>
         <HugeiconsIcon icon={ArrowUp02Icon} />
       </TooltipButton>
     );

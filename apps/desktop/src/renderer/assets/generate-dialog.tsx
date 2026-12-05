@@ -1,27 +1,29 @@
 import { Dialog } from "@jaquelene/ui/dialog";
-import type { ImageRequest } from "#bridge/assets.ts";
-import { GenerateView } from "#renderer/assets/generate-view.tsx";
-import { generateImage } from "#renderer/assets/image-jobs.ts";
+import type { NamedAsset } from "#bridge/assets.ts";
+import { ImageStudio } from "#renderer/assets/image-studio.tsx";
 
 export interface GenerateRequest {
-  references: readonly string[];
+  keepLabel: string;
+  onKeep: (image: NamedAsset) => void;
 }
 
 export const generateDialog = Dialog.createHandle<GenerateRequest>();
 
-function generate(request: ImageRequest) {
-  generateDialog.close();
-  void generateImage(request);
-}
+const noReferences: readonly string[] = [];
 
 export function GenerateDialog() {
   return (
     <Dialog.Root handle={generateDialog}>
       {({ payload }) =>
         payload && (
-          <Dialog.Content className="flex h-[60vh] w-[min(40rem,85vw)] flex-col">
+          <Dialog.Content className="flex h-[85vh] w-[min(48rem,85vw)] flex-col">
             <Dialog.Title className="sr-only">Generate an image</Dialog.Title>
-            <GenerateView references={payload.references} onGenerate={generate} />
+            <ImageStudio
+              references={noReferences}
+              keepLabel={payload.keepLabel}
+              canAttachImages
+              onKeep={payload.onKeep}
+            />
           </Dialog.Content>
         )
       }
