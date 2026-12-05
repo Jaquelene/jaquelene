@@ -5,7 +5,6 @@ import { callBackend, readBackend } from "#renderer/backend/client.ts";
 import { createLiveValue, loadHoldMs } from "#renderer/backend/live-value.ts";
 import { deleteFiles, renameFile } from "#renderer/files/files.ts";
 import { useStoreSelection } from "#renderer/store.ts";
-import { forgetVisits } from "#renderer/visits.ts";
 
 export interface OpenDocument extends AutosavedStore<Document> {
   readonly persist?: () => Promise<void>;
@@ -193,5 +192,4 @@ export async function copyDocument(id: string, folderId: string | null) {
 export async function deleteDocuments(documentIds: readonly string[]) {
   await deleteFiles(documentIds);
   for (const documentId of documentIds) openDocuments.delete(documentId);
-  forgetVisits(documentIds);
 }
