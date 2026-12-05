@@ -2,7 +2,7 @@ import FolderOpenIcon from "@hugeicons-pro/core-stroke-rounded/FolderOpenIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
 import { useReturnShortcut } from "#renderer/app-shell/use-return-shortcut.ts";
-import { useImportFiles } from "#renderer/files/file-reveal.ts";
+import { useImportFiles } from "#renderer/files/files-view.ts";
 
 export function FilesSidebar() {
   useReturnShortcut();
