@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
+import { durationFor, emphasizedEasing } from "#ui/motion.ts";
 
 export interface DockPosition {
   x: number;
@@ -43,7 +44,6 @@ interface Drag {
 
 const inset = 16;
 const dragThreshold = 4;
-const glide: KeyframeAnimationOptions = { duration: 300, easing: "cubic-bezier(0.2, 0, 0, 1)" };
 const throwMs = 150;
 const releaseWindowMs = 80;
 const minSampleMs = 8;
@@ -130,10 +130,10 @@ function useDock(
     const gap = { x: from.left - to.left, y: from.top - to.top };
     if (matchMedia(reducedMotion).matches || Math.hypot(gap.x, gap.y) < 1) return;
     if (next === null) pin(boundsOf(to));
-    const animation = element.animate(
-      [{ transform: translate(gap) }, { transform: "none" }],
-      glide,
-    );
+    const animation = element.animate([{ transform: translate(gap) }, { transform: "none" }], {
+      duration: durationFor(Math.hypot(gap.x, gap.y)),
+      easing: emphasizedEasing,
+    });
     animation.onfinish = () => setPinned(null);
   }
 
