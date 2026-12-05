@@ -1,4 +1,3 @@
-import { toasts } from "@jaquelene/ui/toast";
 import { linkOptions } from "@tanstack/react-router";
 import { artworkSlots, type Scenario, type ScenarioPiece } from "#bridge/scenarios.ts";
 import { callBackend } from "#renderer/backend/client.ts";
@@ -65,9 +64,7 @@ export async function saveScenario(scenario: Scenario) {
 }
 
 export function renameScenario(id: string, title: string) {
-  callBackend((backend) => backend.RenameScenario({ id, title })).catch(() =>
-    toasts.add({ title: "Couldn’t rename the scenario" }),
-  );
+  return callBackend((backend) => backend.RenameScenario({ id, title }));
 }
 
 export function deleteScenarios(scenarioIds: string[]) {

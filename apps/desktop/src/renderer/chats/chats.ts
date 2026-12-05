@@ -71,9 +71,7 @@ export function loadOlderMessages(chatId: string) {
 }
 
 export function renameChat(chatId: string, title: string) {
-  callBackend((backend) => backend.RenameChat({ chatId, title })).catch(() =>
-    toasts.add({ title: "Couldn’t rename the chat" }),
-  );
+  return callBackend((backend) => backend.RenameChat({ chatId, title }));
 }
 
 export async function deleteChats(chatIds: readonly string[]) {

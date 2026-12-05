@@ -1,4 +1,5 @@
 import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
+import { toasts } from "@jaquelene/ui/toast";
 import { String } from "effect";
 import type { ItemCommand } from "#renderer/items/item-command.tsx";
 import type { ListItem } from "#renderer/items/list-item.ts";
@@ -7,7 +8,7 @@ import { nameDialog } from "#renderer/name-dialog.tsx";
 export function renameCommand<Item>(
   noun: string,
   toListItem: (item: Item) => ListItem,
-  rename: (id: string, name: string) => void,
+  rename: (id: string, name: string) => Promise<unknown>,
 ): ItemCommand<Item> {
   return {
     id: "rename",
@@ -24,7 +25,8 @@ export function renameCommand<Item>(
         label: `${String.capitalize(noun)} name`,
         action: "Rename",
         name,
-        submit: (newName) => rename(id, newName),
+        submit: (newName) =>
+          rename(id, newName).catch(() => toasts.add({ title: `Couldn’t rename the ${noun}` })),
       });
     },
   };
