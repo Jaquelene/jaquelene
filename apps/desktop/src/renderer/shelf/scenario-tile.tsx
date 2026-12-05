@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { getScenarioTitle, type Scenario } from "#bridge/scenarios.ts";
+import { ItemContextMenu } from "#renderer/items/item-context-menu.tsx";
 import { ScenarioArt } from "#renderer/scenarios/scenario-art.tsx";
+import { useScenarioCommands } from "#renderer/scenarios/scenario-commands.ts";
 import { scenarioLink } from "#renderer/scenarios/scenarios.ts";
 
 interface Props {
@@ -19,12 +21,23 @@ export function ScenarioTileCaption({ scenario }: Props) {
 }
 
 export function ScenarioTile({ scenario }: Props) {
+  const commands = useScenarioCommands();
+
   return (
-    <Link {...scenarioLink(scenario.id)} className="group grid content-start gap-2 outline-none">
-      <div className="relative aspect-video overflow-hidden rounded-xl outline-2 outline-offset-2 outline-transparent group-hover:outline-placeholder group-focus-visible:outline-muted">
+    <ItemContextMenu
+      item={{ id: scenario.id, name: getScenarioTitle(scenario) }}
+      commands={commands}
+      render={
+        <Link
+          {...scenarioLink(scenario.id)}
+          className="group grid content-start gap-2 outline-none"
+        />
+      }
+    >
+      <div className="relative aspect-video overflow-hidden rounded-xl outline-2 outline-offset-2 outline-transparent group-hover:outline-placeholder group-focus-visible:outline-muted group-data-popup-open:outline-placeholder">
         <ScenarioArt owner={scenario} slot="coverId" size="fill" />
       </div>
       <ScenarioTileCaption scenario={scenario} />
-    </Link>
+    </ItemContextMenu>
   );
 }
