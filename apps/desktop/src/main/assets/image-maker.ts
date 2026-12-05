@@ -8,8 +8,8 @@ import { Cause, Context, Data, Effect, Exit, Layer, Option, Stream } from "effec
 import type { UnsupportedAsset } from "#bridge/assets.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
 import type { FailureReason } from "#bridge/usage.ts";
-import { Assets } from "#main/assets/assets.ts";
 import { detailSize, toImageUrl } from "#main/assets/model-images.ts";
+import { ImageStore } from "#main/files/image-store.ts";
 import { ChatProviders } from "#main/providers/chat-provider.ts";
 import { type Usage, type UsageRecord, UsageStore } from "#main/usage/usage-store.ts";
 
@@ -94,12 +94,12 @@ export class ImageMaker extends Context.Service<
 >()("@jaquelene/desktop/ImageMaker") {
   static readonly layer = Layer.effect(ImageMaker)(
     Effect.gen(function* () {
-      const assets = yield* Assets;
+      const imageStore = yield* ImageStore;
       const providers = yield* ChatProviders;
       const usageStore = yield* UsageStore;
 
       const readReference = (assetId: string) =>
-        Effect.flatMap(assets.readRendition(assetId, detailSize), (data) =>
+        Effect.flatMap(imageStore.readRendition(assetId, detailSize), (data) =>
           data ? Effect.succeed(toImageUrl(data)) : Effect.fail(new MissingImage({ assetId })),
         );
 
@@ -127,7 +127,7 @@ export class ImageMaker extends Context.Service<
             Stream.runLast,
           );
           if (Option.isNone(image)) return yield* new ImageGenerationError({ reason: "Failed" });
-          return yield* assets.add(image.value.data, name, {
+          return yield* imageStore.add(image.value.data, name, {
             prompt,
             provider,
             model,

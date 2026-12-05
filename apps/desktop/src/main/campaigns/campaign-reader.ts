@@ -3,7 +3,7 @@ import { ChatMessage, KnowledgeRole, type KnowledgeSnapshot } from "#bridge/chat
 import { createDocumentLinkReplacer, type Document, getDocumentName } from "#bridge/documents.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
-import { DocumentStore } from "#main/documents/document-store.ts";
+import { DocumentStore } from "#main/files/document-store.ts";
 import { searchTerms, toMatchQuery } from "#main/search/match-query.ts";
 import { cutText, maxMatches, snippetAround, toolTextLimit } from "#main/tools/tool-text.ts";
 

@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
+import { replaceFileLinks } from "#bridge/files.ts";
 
 export const DocumentSummary = Schema.Struct({
   id: Schema.String,
@@ -25,25 +26,6 @@ export function getDocumentName({ name }: Pick<DocumentSummary, "name">) {
   return name.trim() || defaultDocumentName;
 }
 
-export const documentUrlPrefix = "document:";
-const linkText = String.raw`(?:\\.|[^\\[\]])*`;
-const documentLink = new RegExp(
-  String.raw`\[(${linkText}(?:\[${linkText}\]${linkText})*)\]\(${documentUrlPrefix}([^()\s]+)\)`,
-  "g",
-);
-
-export function getDocumentUrl(id: string) {
-  return documentUrlPrefix + id;
-}
-
-export function findDocumentId(url: string) {
-  return url.startsWith(documentUrlPrefix) ? url.slice(documentUrlPrefix.length) : undefined;
-}
-
-export function findLinkedDocumentIds(text: string) {
-  return Array.from(text.matchAll(documentLink), ([, , id]) => id);
-}
-
 export function createDocumentLinkReplacer(
   documents: readonly DocumentSummary[],
   { keepsLinks = false } = {},
@@ -53,10 +35,10 @@ export function createDocumentLinkReplacer(
     if (!names.has(document.id)) names.set(document.id, getDocumentName(document));
   }
   return (text: string) =>
-    text.replace(documentLink, (link, label: string, id: string) => {
-      const name = names.get(id);
-      if (name === undefined) return label.replace(/\\(.)/g, "$1");
-      return keepsLinks ? link : name;
+    replaceFileLinks(text, (link) => {
+      const name = names.get(link.id);
+      if (name === undefined) return link.label.replace(/\\(.)/g, "$1");
+      return keepsLinks ? link.text : name;
     });
 }
 

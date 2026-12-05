@@ -4,13 +4,13 @@ import { encodePng, extensionOf, imageExtensions } from "@jaquelene/imaging";
 import { Effect } from "effect";
 import { clipboard, ClipboardItem } from "electron";
 import { AssetNotFound, type NamedAsset } from "#bridge/assets.ts";
-import { Assets } from "#main/assets/assets.ts";
 import { showSaveDialog } from "#main/dialogs.ts";
+import { ImageStore } from "#main/files/image-store.ts";
 import { tryStorage } from "#main/storage/storage-error.ts";
 
 const readAsset = Effect.fnUntraced(function* (assetId: string) {
-  const assets = yield* Assets;
-  const stored = yield* assets.read(assetId);
+  const imageStore = yield* ImageStore;
+  const stored = yield* imageStore.read(assetId);
   return stored ?? (yield* new AssetNotFound());
 });
 

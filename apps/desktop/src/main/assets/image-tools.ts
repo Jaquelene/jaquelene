@@ -4,10 +4,10 @@ import { Effect, Schema } from "effect";
 import { Prompt, Tool, Toolkit } from "effect/ai";
 import { imageModel } from "#bridge/assets.ts";
 import { toolInputs } from "#bridge/steps.ts";
-import { Assets } from "#main/assets/assets.ts";
 import { ImageMaker, type ImageMakerError } from "#main/assets/image-maker.ts";
 import { seenSize } from "#main/assets/model-images.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
+import { ImageStore } from "#main/files/image-store.ts";
 import { Settings } from "#main/settings/settings.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
 
@@ -76,14 +76,14 @@ const GenerateImage = Tool.make("GenerateImage", {
 export const ImageToolkit = Toolkit.make(ViewImage, GenerateImage);
 
 export const makeImageToolHandlers = Effect.gen(function* () {
-  const assets = yield* Assets;
+  const imageStore = yield* ImageStore;
   const chatStore = yield* ChatStore;
   const imageMaker = yield* ImageMaker;
   const settings = yield* Settings;
 
   return ImageToolkit.of({
     ViewImage: ({ assetId }) =>
-      Effect.flatMap(assets.readRendition(assetId, seenSize), (image) =>
+      Effect.flatMap(imageStore.readRendition(assetId, seenSize), (image) =>
         image ? Effect.succeed({ assetId, image }) : Effect.fail(missingImage(assetId)),
       ),
     GenerateImage: ({ name, prompt, references = [] }) =>
@@ -101,7 +101,7 @@ export const makeImageToolHandlers = Effect.gen(function* () {
             origin: { chatId, messageId: head.lastMessageId },
           })
           .pipe(Effect.mapError(describeFailure));
-        const image = yield* assets.readRendition(assetId, seenSize);
+        const image = yield* imageStore.readRendition(assetId, seenSize);
         return image ? { assetId, image } : { assetId };
       }),
   });

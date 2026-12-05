@@ -4,7 +4,8 @@ import type { MarkdownLink } from "@jaquelene/markdown";
 import { Chip } from "@jaquelene/ui/chip";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { MouseEvent } from "react";
-import { findDocumentId, getDocumentName } from "#bridge/documents.ts";
+import { getDocumentName } from "#bridge/documents.ts";
+import { findFileId } from "#bridge/files.ts";
 import { openDocumentDialog } from "#renderer/documents/document-dialog-state.ts";
 import { documentLink, documents, useDocumentSummary } from "#renderer/documents/documents.ts";
 import { useOpenDocumentId } from "#renderer/documents/use-open-document-id.ts";
@@ -16,7 +17,7 @@ export function useFollowDocumentLink() {
   const isOnDocumentPage = useOpenDocumentId() !== undefined;
 
   return ({ url }: MarkdownLink, finalFocus: HTMLElement) => {
-    const id = findDocumentId(url);
+    const id = findFileId(url);
     if (!id || !documents.get()?.some((summary) => summary.id === id)) return;
     if (isOnDocumentPage) void navigate(documentLink(id));
     else void openDocumentDialog(id, () => finalFocus);
@@ -24,12 +25,12 @@ export function useFollowDocumentLink() {
 }
 
 export function renderDocumentLink(link: MarkdownLink) {
-  const id = findDocumentId(link.url);
+  const id = findFileId(link.url);
   return id && <DocumentLink id={id} link={link} />;
 }
 
 export function renderDocumentChip({ url, label }: MarkdownLink) {
-  const id = findDocumentId(url);
+  const id = findFileId(url);
   return id && <DocumentChip id={id} label={label} />;
 }
 

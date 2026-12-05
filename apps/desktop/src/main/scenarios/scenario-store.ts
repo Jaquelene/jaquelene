@@ -1,8 +1,9 @@
 import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
 import { getScenarioTitle, Scenario, scenarioPieceKeys } from "#bridge/scenarios.ts";
-import { Assets } from "#main/assets/assets.ts";
-import { DocumentStore } from "#main/documents/document-store.ts";
+import { DocumentStore } from "#main/files/document-store.ts";
+import { Files } from "#main/files/files.ts";
+import { ImageStore } from "#main/files/image-store.ts";
 import { idSetChanges } from "#main/id-set-changes.ts";
 import { type SearchEntry, SearchIndex } from "#main/search/search-index.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
@@ -34,7 +35,8 @@ export class ScenarioStore extends Context.Service<
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       const documentStore = yield* DocumentStore;
-      const assets = yield* Assets;
+      const imageStore = yield* ImageStore;
+      const files = yield* Files;
       const searchIndex = yield* SearchIndex;
       const changeCount = yield* SubscriptionRef.make(0);
 
@@ -68,7 +70,7 @@ export class ScenarioStore extends Context.Service<
       const triggers: ReadonlyArray<Stream.Stream<unknown>> = [
         SubscriptionRef.changes(changeCount),
         idSetChanges(documentStore.changes),
-        idSetChanges(assets.changes),
+        idSetChanges(imageStore.changes),
       ];
 
       const list = runQuery(findScenarios);
@@ -83,7 +85,7 @@ export class ScenarioStore extends Context.Service<
         const moved = (yield* documentStore.list)
           .filter((document) => document.folder === from && pieceIds.has(document.id))
           .map((document) => document.id);
-        if (moved.length > 0) yield* documentStore.move(moved, to);
+        if (moved.length > 0) yield* files.move(moved, to);
       });
 
       return ScenarioStore.of({

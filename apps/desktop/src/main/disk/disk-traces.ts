@@ -3,9 +3,9 @@ import { Effect, Stream } from "effect";
 import { app, shell } from "electron";
 import type { ChatKind } from "#bridge/chats.ts";
 import type { DiskTrace, DiskTraceKind, DiskTracePlace } from "#bridge/disk.ts";
-import { assetDirectory } from "#main/assets/assets.ts";
 import { type ChatContentSize, measureChatContent } from "#main/chats/chat-store.ts";
 import { findFiles, listFiles, measure } from "#main/disk/files.ts";
+import { blobDirectory } from "#main/files/blob-store.ts";
 import { logFailure } from "#main/log.ts";
 import { byPlatform } from "#main/platform.ts";
 import {
@@ -25,7 +25,6 @@ const measureInterval = "10 seconds";
 
 const tableKinds: Record<string, DiskTraceKind | "chats"> = {
   assistant_attachments: "assistant",
-  assets: "images",
   chats: "chats",
   messages: "chats",
   events: "chats",
@@ -40,7 +39,10 @@ const tableKinds: Record<string, DiskTraceKind | "chats"> = {
   drafts: "campaigns",
   campaigns: "campaigns",
   scenarios: "campaigns",
-  documents: "documents",
+  files: "documents",
+  folders: "documents",
+  document_contents: "documents",
+  image_contents: "images",
   effect_sql_migrations: "other",
 };
 
@@ -71,7 +73,7 @@ interface Source {
 function getKind(place: DiskTracePlace, file: string): DiskTraceKind {
   if (place === "caches") return "caches";
   if (place !== "appData") return "other";
-  if (path.basename(file) === assetDirectory) return "images";
+  if (path.basename(file) === blobDirectory) return "images";
 
   return profileCachePattern.test(path.basename(file)) ? "caches" : "other";
 }

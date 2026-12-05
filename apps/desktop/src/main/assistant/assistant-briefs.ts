@@ -5,7 +5,7 @@ import { AssistantStore } from "#main/assistant/assistant-store.ts";
 import { AssistantToolServer } from "#main/assistant/assistant-tool-server.ts";
 import type { ChatBrief, ChatTools } from "#main/chats/chat-briefs.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
-import { DocumentStore } from "#main/documents/document-store.ts";
+import { DocumentStore } from "#main/files/document-store.ts";
 import { Approvals } from "#main/tools/approvals.ts";
 
 const assistantInstructions = `You are the assistant in Jaquelene, an app for roleplaying with AI. You help the user craft the documents their campaigns are built from, like worlds, characters, narrators and openings, combine them into scenarios the user can play again and again, and think through their campaigns.

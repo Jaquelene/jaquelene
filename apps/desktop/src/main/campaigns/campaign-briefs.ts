@@ -5,7 +5,7 @@ import type { ModelChoice } from "#bridge/providers.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { NarratorToolServer } from "#main/campaigns/narrator-tool-server.ts";
 import type { ChatBrief, ChatTools } from "#main/chats/chat-briefs.ts";
-import { DocumentStore } from "#main/documents/document-store.ts";
+import { DocumentStore } from "#main/files/document-store.ts";
 import { ChatProviders, findModel } from "#main/providers/chat-provider.ts";
 import { Recaller } from "#main/recall/recaller.ts";
 import { Settings } from "#main/settings/settings.ts";

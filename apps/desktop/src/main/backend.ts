@@ -10,7 +10,6 @@ import { LogCrashes, loggedCrashName } from "#bridge/log.ts";
 import { BackendRpcs } from "#bridge/rpc.ts";
 import { layerAssetProtocol } from "#main/assets/asset-protocol.ts";
 import { findAssetUsage } from "#main/assets/asset-usage.ts";
-import { Assets } from "#main/assets/assets.ts";
 import { copyAsset, saveAsset } from "#main/assets/export-assets.ts";
 import { createFileQueries } from "#main/assets/file-page.ts";
 import { ImageMaker } from "#main/assets/image-maker.ts";
@@ -34,7 +33,10 @@ import { HarnessSessions } from "#main/chats/harness-sessions.ts";
 import { CompactionStore } from "#main/compaction/compaction-store.ts";
 import { Compactor } from "#main/compaction/compactor.ts";
 import { diskTraces, showDiskTrace } from "#main/disk/disk-traces.ts";
-import { DocumentStore } from "#main/documents/document-store.ts";
+import { BlobStore } from "#main/files/blob-store.ts";
+import { DocumentStore } from "#main/files/document-store.ts";
+import { Files } from "#main/files/files.ts";
+import { ImageStore } from "#main/files/image-store.ts";
 import { listen } from "#main/listen.ts";
 import { layerLog } from "#main/log.ts";
 import { ChatProviders } from "#main/providers/chat-provider.ts";
@@ -70,10 +72,11 @@ const layerHandlers = BackendRpcs.toLayer(
   Effect.gen(function* () {
     const assistant = yield* Assistant;
     const approvals = yield* Approvals;
-    const assets = yield* Assets;
+    const files = yield* Files;
+    const imageStore = yield* ImageStore;
     const sql = yield* SqlClient.SqlClient;
     const findUsage = Effect.provideService(findAssetUsage, SqlClient.SqlClient, sql);
-    const fileQueries = createFileQueries(assets.changes, findUsage);
+    const fileQueries = createFileQueries(imageStore.changes, findUsage);
     const campaigns = yield* Campaigns;
     const campaignStore = yield* CampaignStore;
     const changelog = yield* Changelog;
@@ -103,17 +106,17 @@ const layerHandlers = BackendRpcs.toLayer(
       WatchApprovals: () => approvals.changes,
       AnswerApproval: ({ id, allow }) => approvals.answer(id, allow),
       WatchAppliedChanges: () => approvals.applied,
-      WatchAssets: () => assets.changes,
-      AddAsset: ({ bytes, name }) => assets.add(bytes, name, null),
-      ImportAssets: () => Effect.provideService(importAssets, Assets, assets),
-      SaveAsset: (asset) => Effect.provideService(saveAsset(asset), Assets, assets),
-      CopyAsset: ({ id }) => Effect.provideService(copyAsset(id), Assets, assets),
+      WatchAssets: () => imageStore.changes,
+      AddAsset: ({ bytes, name }) => imageStore.add(bytes, name, null),
+      ImportAssets: () => Effect.provideService(importAssets, ImageStore, imageStore),
+      SaveAsset: (asset) => Effect.provideService(saveAsset(asset), ImageStore, imageStore),
+      CopyAsset: ({ id }) => Effect.provideService(copyAsset(id), ImageStore, imageStore),
       GetAssetUsage: () => findUsage,
-      GetProvenance: ({ assetId }) => assets.provenance(assetId),
+      GetProvenance: ({ assetId }) => imageStore.provenance(assetId),
       WatchFilePage: ({ query, limit, reveal }) => fileQueries.watch(query, limit, reveal),
       ResolveFiles: ({ query, except }) => fileQueries.resolve(query, except),
-      RenameAsset: ({ id, name }) => assets.rename(id, name),
-      DeleteAssets: ({ assetIds }) => assets.delete(assetIds),
+      RenameAsset: ({ id, name }) => files.rename(id, name),
+      DeleteAssets: ({ assetIds }) => files.delete(assetIds),
       WatchCampaignScenarios: () => campaigns.scenarioIds,
       WatchCampaignNarrator: ({ chatId }) => campaignStore.narratorChanges(chatId),
       SetCampaignNarrator: ({ chatId, narratorId }) =>
@@ -156,15 +159,15 @@ const layerHandlers = BackendRpcs.toLayer(
       GetDocument: ({ id }) => documentStore.get(id),
       CreateDocument: (document) => documentStore.create(document),
       SaveDocument: (document) => documentStore.save(document),
-      RenameDocument: ({ id, name }) => documentStore.rename(id, name),
+      RenameDocument: ({ id, name }) => files.rename(id, name),
       GetDocumentUses: ({ documentIds }) =>
         Effect.all({
           linkingDocumentCount: documentStore.countLinkingDocuments(documentIds),
           narratedCampaignTitles: campaignStore.titlesNarratedBy(documentIds),
           scenarioTitles: scenarioStore.titlesUsing(documentIds),
         }),
-      DeleteDocuments: ({ documentIds }) => documentStore.delete(documentIds),
-      MoveDocuments: ({ documentIds, folder }) => documentStore.move(documentIds, folder),
+      DeleteDocuments: ({ documentIds }) => files.delete(documentIds),
+      MoveDocuments: ({ documentIds, folder }) => files.move(documentIds, folder),
       Search: ({ query }) => searchIndex.search(query),
       WatchSettings: () => settings.values,
       SetSetting: ({ key, value }) => settings.set(key, value),
@@ -231,13 +234,13 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
   Layer.provide(ScenarioStore.layer),
   Layer.provide([
     AssistantStore.layer,
-    Assets.layer,
     CampaignStore.layer,
     CompactionStore.layer,
     DocumentStore.layer,
+    ImageStore.layer,
     UsageStore.layer,
   ]),
-  Layer.provide(ChatStore.layer),
+  Layer.provide([ChatStore.layer, Files.layer.pipe(Layer.provideMerge(BlobStore.layer))]),
   Layer.provide([OpenRouter.layer, SearchIndex.layer]),
   Layer.provide(Settings.layer.pipe(Layer.provideMerge(layerDatabase))),
   Layer.provide([FetchHttpClient.layer, layerChildProcesses]),

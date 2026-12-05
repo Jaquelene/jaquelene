@@ -1,16 +1,17 @@
 import { Effect, Schema } from "effect";
 import { Tool, Toolkit } from "effect/ai";
-import { Document, findLinkedDocumentIds } from "#bridge/documents.ts";
+import { Document } from "#bridge/documents.ts";
+import { findLinkedFileIds } from "#bridge/files.ts";
 import { toolInputs } from "#bridge/steps.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
-import { DocumentStore } from "#main/documents/document-store.ts";
+import { DocumentStore } from "#main/files/document-store.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
 import { cutText } from "#main/tools/tool-text.ts";
 
 const ReadDocument = Tool.make("ReadDocument", {
   description:
-    "Read a document linked as [Name](document:id) in the documents you were given, when the story needs what it holds. Its text can link to more documents you may read. Very long text is cut, marked by isCut.",
+    "Read a document linked as [Name](file:id) in the documents you were given, when the story needs what it holds. Its text can link to more documents you may read. Very long text is cut, marked by isCut.",
   parameters: Schema.Struct(toolInputs.ReadDocument),
   success: Schema.Struct({ ...Document.fields, isCut: Schema.Boolean }),
   failure: Schema.String,
@@ -38,7 +39,7 @@ export const layerNarratorToolHandlers = NarratorToolkit.toLayer(
 
     const findLinked = Effect.fnUntraced(function* (chatId: string, id: string) {
       const visited = new Set<string>();
-      let linked = (yield* givenTexts(chatId)).flatMap(findLinkedDocumentIds);
+      let linked = (yield* givenTexts(chatId)).flatMap(findLinkedFileIds);
       while (linked.length > 0) {
         const unvisited = [...new Set(linked)].filter((linkedId) => !visited.has(linkedId));
         unvisited.forEach((linkedId) => visited.add(linkedId));
@@ -46,7 +47,7 @@ export const layerNarratorToolHandlers = NarratorToolkit.toLayer(
         const target = documents.find((document) => document?.id === id);
         if (target) return target;
         linked = documents.flatMap((document) =>
-          document ? findLinkedDocumentIds(document.text) : [],
+          document ? findLinkedFileIds(document.text) : [],
         );
       }
       return null;

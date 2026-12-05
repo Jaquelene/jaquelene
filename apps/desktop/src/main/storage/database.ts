@@ -1,8 +1,10 @@
+import { rename } from "node:fs/promises";
 import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-node";
 import { Effect, Layer, Schema, String } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { dataPath } from "#main/storage/data-file.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
+import { nullIfMissing } from "#main/storage/storage-error.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
 
 const databaseName = "jaquelene.db";
@@ -379,6 +381,148 @@ const migrations = Migrator.fromRecord({
       SELECT id FROM assets WHERE source = 'generated'
     `;
     yield* sql`ALTER TABLE assets DROP COLUMN source`;
+  }),
+  "0021_files": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const toFileLinks = (column: string) =>
+      sql`replace(replace(${sql(column)}, '](document:', '](file:'), '](asset:', '](file:')`;
+    const rewriteLinks = (table: string, column: string) =>
+      sql`
+        UPDATE ${sql(table)} SET ${sql(column)} = ${toFileLinks(column)}
+        WHERE ${sql(column)} LIKE '%](document:%' OR ${sql(column)} LIKE '%](asset:%'
+      `;
+
+    yield* sql`CREATE TABLE folders (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE)`;
+    yield* sql`
+      CREATE TABLE files (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        name TEXT NOT NULL,
+        folder_id TEXT REFERENCES folders (id) ON DELETE SET NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    `;
+    yield* sql`CREATE INDEX files_folder_id ON files (folder_id)`;
+    yield* sql`
+      CREATE TABLE document_contents (
+        file_id TEXT PRIMARY KEY REFERENCES files (id) ON DELETE CASCADE,
+        text TEXT NOT NULL
+      )
+    `;
+    yield* sql`
+      CREATE TABLE image_contents (
+        file_id TEXT PRIMARY KEY REFERENCES files (id) ON DELETE CASCADE,
+        blob_id TEXT NOT NULL,
+        mime TEXT NOT NULL,
+        width INTEGER NOT NULL,
+        height INTEGER NOT NULL
+      )
+    `;
+    yield* sql`CREATE INDEX image_contents_blob_id ON image_contents (blob_id)`;
+    yield* sql`
+      CREATE TABLE image_provenance (
+        file_id TEXT PRIMARY KEY REFERENCES image_contents (file_id) ON DELETE CASCADE,
+        prompt TEXT,
+        provider TEXT,
+        model TEXT,
+        reference_ids TEXT NOT NULL DEFAULT '[]',
+        chat_id TEXT REFERENCES chats (id) ON DELETE SET NULL
+      )
+    `;
+
+    yield* sql`
+      INSERT INTO folders (id, name)
+      SELECT lower(hex(randomblob(16))), folder FROM documents
+      WHERE folder IS NOT NULL GROUP BY folder
+    `;
+    yield* sql`
+      INSERT INTO files (id, kind, name, folder_id, created_at, updated_at)
+      SELECT documents.id, 'document', documents.name, folders.id, updated_at, updated_at
+      FROM documents LEFT JOIN folders ON folders.name = documents.folder
+    `;
+    yield* sql`
+      INSERT INTO document_contents (file_id, text) SELECT id, ${toFileLinks("text")} FROM documents
+    `;
+    yield* sql`
+      INSERT INTO files (id, kind, name, folder_id, created_at, updated_at)
+      SELECT id, 'image', name, NULL, created_at, created_at FROM assets
+    `;
+    yield* sql`
+      INSERT INTO image_contents (file_id, blob_id, mime, width, height)
+      SELECT id, id, mime, width, height FROM assets
+    `;
+    yield* sql`
+      INSERT INTO image_provenance (file_id, prompt, provider, model, reference_ids, chat_id)
+      SELECT asset_id, prompt, provider, model, reference_ids, chat_id FROM asset_provenance
+    `;
+
+    yield* sql`
+      CREATE TABLE scenarios_next (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL,
+        cover_id TEXT REFERENCES image_contents (file_id) ON DELETE SET NULL,
+        banner_id TEXT REFERENCES image_contents (file_id) ON DELETE SET NULL,
+        icon_id TEXT REFERENCES image_contents (file_id) ON DELETE SET NULL,
+        world_id TEXT REFERENCES document_contents (file_id) ON DELETE SET NULL,
+        protagonist_id TEXT REFERENCES document_contents (file_id) ON DELETE SET NULL,
+        narrator_id TEXT REFERENCES document_contents (file_id) ON DELETE SET NULL,
+        opening_id TEXT REFERENCES document_contents (file_id) ON DELETE SET NULL,
+        updated_at INTEGER NOT NULL
+      )
+    `;
+    yield* sql`
+      INSERT INTO scenarios_next (
+        id, title, description, cover_id, banner_id, icon_id,
+        world_id, protagonist_id, narrator_id, opening_id, updated_at
+      )
+      SELECT
+        id, title, description, cover_id, banner_id, icon_id,
+        world_id, protagonist_id, narrator_id, opening_id, updated_at
+      FROM scenarios
+    `;
+    yield* sql`
+      CREATE TABLE campaigns_next (
+        chat_id TEXT PRIMARY KEY REFERENCES chats (id) ON DELETE CASCADE,
+        scenario_id TEXT REFERENCES scenarios_next (id) ON DELETE SET NULL,
+        narrator_id TEXT REFERENCES document_contents (file_id) ON DELETE SET NULL
+      )
+    `;
+    yield* sql`
+      INSERT INTO campaigns_next (chat_id, scenario_id, narrator_id)
+      SELECT chat_id, scenario_id, narrator_id FROM campaigns
+    `;
+    yield* sql`
+      CREATE TABLE campaign_settings_next (
+        chat_id TEXT NOT NULL REFERENCES campaigns_next (chat_id) ON DELETE CASCADE,
+        key TEXT NOT NULL,
+        value TEXT NOT NULL,
+        PRIMARY KEY (chat_id, key)
+      )
+    `;
+    yield* sql`
+      INSERT INTO campaign_settings_next (chat_id, key, value)
+      SELECT chat_id, key, value FROM campaign_settings
+    `;
+    yield* sql`DROP TABLE campaign_settings`;
+    yield* sql`DROP TABLE campaigns`;
+    yield* sql`DROP TABLE scenarios`;
+    yield* sql`DROP TABLE asset_provenance`;
+    yield* sql`DROP TABLE documents`;
+    yield* sql`DROP TABLE assets`;
+    yield* sql`ALTER TABLE scenarios_next RENAME TO scenarios`;
+    yield* sql`ALTER TABLE campaigns_next RENAME TO campaigns`;
+    yield* sql`ALTER TABLE campaign_settings_next RENAME TO campaign_settings`;
+
+    yield* rewriteLinks("messages", "text");
+    yield* rewriteLinks("messages", "steps");
+    yield* rewriteLinks("drafts", "text");
+    yield* rewriteLinks("message_knowledge", "text");
+    yield* rewriteLinks("compactions", "summary");
+    yield* sql`UPDATE search_entries SET kind = 'image' WHERE kind = 'file'`;
+
+    yield* Effect.promise(() => nullIfMissing(rename(dataPath("assets"), dataPath("blobs"))));
   }),
 });
 

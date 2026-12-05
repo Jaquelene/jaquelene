@@ -27,22 +27,19 @@ const decodeProvenance = decodeRows(
 
 export function saveProvenance(
   sql: SqlClient.SqlClient,
-  assetId: string,
+  fileId: string,
   { referenceIds, ...provenance }: NewProvenance,
 ) {
-  return sql`
-    INSERT INTO asset_provenance ${sql.insert({ assetId, ...provenance, referenceIds: JSON.stringify(referenceIds) })}
-    ON CONFLICT (asset_id) DO NOTHING
-  `;
+  return sql`INSERT INTO image_provenance ${sql.insert({ fileId, ...provenance, referenceIds: JSON.stringify(referenceIds) })}`;
 }
 
-export function findProvenance(sql: SqlClient.SqlClient, assetId: string) {
+export function findProvenance(sql: SqlClient.SqlClient, fileId: string) {
   return sql`
     SELECT prompt, provider, model, reference_ids, chats.id AS chat_id,
       chats.kind AS chat_kind, chats.title AS chat_title
-    FROM asset_provenance
-    LEFT JOIN chats ON chats.id = asset_provenance.chat_id
-    WHERE asset_id = ${assetId}
+    FROM image_provenance
+    LEFT JOIN chats ON chats.id = image_provenance.chat_id
+    WHERE file_id = ${fileId}
   `.pipe(
     decodeProvenance,
     Effect.map(([found]): Provenance | null => {

@@ -1,8 +1,9 @@
 import { Effect } from "effect";
 import type { ChatMessage, KnowledgeSnapshot } from "#bridge/chats.ts";
-import { type Document, findLinkedDocumentIds, getDocumentName } from "#bridge/documents.ts";
-import { DocumentStore } from "#main/documents/document-store.ts";
+import { type Document, getDocumentName } from "#bridge/documents.ts";
+import { findLinkedFileIds } from "#bridge/files.ts";
 import { formatDocument } from "#main/documents/format-document.ts";
+import { DocumentStore } from "#main/files/document-store.ts";
 
 export type MentionSnapshots = Pick<ChatMessage, "knowledge" | "reusedKnowledge">;
 
@@ -28,7 +29,7 @@ export const makeMentionSnapshots = Effect.gen(function* () {
     attachedIds: ReadonlyArray<string> = [],
   ) => {
     const attached = new Set(attachedIds);
-    const ids = new Set(findLinkedDocumentIds(text).filter((id) => !attached.has(id)));
+    const ids = new Set(findLinkedFileIds(text).filter((id) => !attached.has(id)));
     const isShown = ({ id, name, text }: Document) =>
       shown.some(
         (snapshot) =>

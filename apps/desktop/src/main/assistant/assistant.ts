@@ -7,7 +7,7 @@ import type { ModelChoice } from "#bridge/providers.ts";
 import { AssistantStore } from "#main/assistant/assistant-store.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { Chats } from "#main/chats/chats.ts";
-import { DocumentStore } from "#main/documents/document-store.ts";
+import { DocumentStore } from "#main/files/document-store.ts";
 
 interface AssistantPrompt {
   readonly text: string;

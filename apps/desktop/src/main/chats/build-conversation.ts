@@ -1,6 +1,6 @@
 import type { HarnessMessage, Seed } from "@jaquelene/harness";
-import { getAssetLink } from "#bridge/assets.ts";
 import { imageLabel } from "#bridge/chats.ts";
+import { getFileLink } from "#bridge/files.ts";
 import type { ChatBrief } from "#main/chats/chat-briefs.ts";
 import { formatKnowledge } from "#main/chats/message-knowledge.ts";
 import type { CompactedHistory } from "#main/compaction/compactor.ts";
@@ -12,7 +12,7 @@ const recalledIntro =
 
 function withImageLinks(content: string, imageIds: ReadonlyArray<string>) {
   const links = imageIds.map(
-    (assetId, index) => `![${imageLabel(index)}](${getAssetLink(assetId)})`,
+    (assetId, index) => `![${imageLabel(index)}](${getFileLink(assetId)})`,
   );
   return [content, ...links].filter((part) => part !== "").join("\n\n");
 }

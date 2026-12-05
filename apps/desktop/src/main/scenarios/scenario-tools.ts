@@ -5,7 +5,7 @@ import { getDocumentName } from "#bridge/documents.ts";
 import { getScenarioTitle, type Scenario, type ScenarioPieceKey } from "#bridge/scenarios.ts";
 import { toolInputs } from "#bridge/steps.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
-import { DocumentStore } from "#main/documents/document-store.ts";
+import { DocumentStore } from "#main/files/document-store.ts";
 import { ScenarioStore } from "#main/scenarios/scenario-store.ts";
 import {
   Approvals,

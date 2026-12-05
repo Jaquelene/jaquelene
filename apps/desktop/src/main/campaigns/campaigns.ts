@@ -9,7 +9,7 @@ import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { Chats } from "#main/chats/chats.ts";
 import { createMessage } from "#main/chats/create-message.ts";
-import { DocumentStore } from "#main/documents/document-store.ts";
+import { DocumentStore } from "#main/files/document-store.ts";
 import { idSetChanges } from "#main/id-set-changes.ts";
 import { ScenarioStore } from "#main/scenarios/scenario-store.ts";
 import { runQuery } from "#main/storage/run-query.ts";
