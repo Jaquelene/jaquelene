@@ -110,12 +110,15 @@ export function ScenarioHome() {
     >
       <ArtworkButton slot="bannerId" label="Banner" className="h-48" />
       <div className="mx-auto grid max-w-4xl gap-3 px-10">
-        <ArtworkButton
-          slot="iconId"
-          label="Icon"
-          compact
-          className="-mt-10 size-20 rounded-3xl ring-4 ring-canvas"
-        />
+        <div className="flex items-start justify-between">
+          <ArtworkButton
+            slot="iconId"
+            label="Icon"
+            compact
+            className="-mt-10 size-20 rounded-3xl ring-4 ring-canvas"
+          />
+          <PlayButton />
+        </div>
         <input
           autoFocus={scenario.title === ""}
           aria-label="Title"
@@ -133,7 +136,6 @@ export function ScenarioHome() {
             updateScenario(openScenario, { description: event.currentTarget.value })
           }
         />
-        <PlayButton />
         <ShelfPreview />
       </div>
       <Item.Sections className="mx-auto mt-10 max-w-4xl px-10">
