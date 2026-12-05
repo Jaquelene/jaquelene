@@ -183,7 +183,7 @@ export function PanelHeader({ className, children, ...props }: ComponentProps<"h
       )}
     >
       {children}
-      <div ref={setHeaderActions} className="ml-auto flex shrink-0 items-center" />
+      <div ref={setHeaderActions} className="ml-auto flex shrink-0 items-center gap-1.5" />
     </header>
   );
 }
