@@ -4,6 +4,7 @@ import { createDocumentLinkReplacer, type Document, getDocumentName } from "#bri
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
+import { searchTerms, toMatchQuery } from "#main/search/match-query.ts";
 import { cutText, maxMatches, snippetAround, toolTextLimit } from "#main/tools/tool-text.ts";
 
 const role = ChatMessage.fields.role;
@@ -41,6 +42,7 @@ const TranscriptMessage = Schema.Struct({
   isCut: Schema.Boolean,
 });
 type TranscriptMessage = typeof TranscriptMessage.Type;
+type TranscriptEntry = TranscriptMessage & { readonly id: string };
 
 export const TranscriptPage = Schema.Struct({
   messages: Schema.Array(TranscriptMessage),
@@ -54,7 +56,7 @@ export const TranscriptMatch = Schema.Struct({
   snippet: Schema.String,
 });
 
-function pageBefore(transcript: readonly TranscriptMessage[], before?: number): TranscriptPage {
+function pageBefore(transcript: readonly TranscriptEntry[], before?: number): TranscriptPage {
   const earlier = transcript.filter(({ index }) => before === undefined || index < before);
   const messages: TranscriptMessage[] = [];
   let room = toolTextLimit;
@@ -62,7 +64,7 @@ function pageBefore(transcript: readonly TranscriptMessage[], before?: number): 
     const message = earlier[at];
     if (!message || (messages.length > 0 && message.text.length > room)) break;
     const { text, isCut } = cutText(message.text, room);
-    messages.unshift({ ...message, text, isCut });
+    messages.unshift({ index: message.index, role: message.role, text, isCut });
     room -= text.length;
   }
   return { messages, hasEarlier: messages.length < earlier.length };
@@ -74,7 +76,7 @@ interface OpenCampaign {
   readonly narrator: Document | null;
   readonly knowledge: ReadonlyArray<KnowledgeSnapshot & { readonly messageIndex: number | null }>;
   readonly replaceLinks: (text: string) => string;
-  readonly transcript: ReadonlyArray<TranscriptMessage>;
+  readonly transcript: ReadonlyArray<TranscriptEntry>;
 }
 
 function toOverview({
@@ -124,8 +126,8 @@ export const makeCampaignReader = Effect.gen(function* () {
     if (campaign?.kind !== "campaign") return null;
     const replaceLinks = createDocumentLinkReplacer(yield* documentStore.list);
     const messages = yield* chatStore.messages(campaignId);
-    const transcript = messages.flatMap(({ role, text }, index) =>
-      text === "" ? [] : [{ index, role, text: replaceLinks(text).trim(), isCut: false }],
+    const transcript = messages.flatMap(({ id, role, text }, index) =>
+      text === "" ? [] : [{ id, index, role, text: replaceLinks(text).trim(), isCut: false }],
     );
     const knowledge = [
       ...messages.flatMap((message, messageIndex) =>
@@ -146,16 +148,21 @@ export const makeCampaignReader = Effect.gen(function* () {
       Effect.map(open(campaignId), (opened) => opened && toOverview(opened)),
     messages: (campaignId: string, before?: number) =>
       Effect.map(open(campaignId), (opened) => opened && pageBefore(opened.transcript, before)),
-    search: (campaignId: string, query: string) =>
-      Effect.map(
-        open(campaignId),
-        (opened) =>
-          opened &&
-          opened.transcript
-            .filter(({ text }) => text.toLowerCase().includes(query.toLowerCase()))
-            .slice(-maxMatches)
-            .reverse()
-            .map(({ index, role, text }) => ({ index, role, snippet: snippetAround(text, query) })),
-      ),
+    search: Effect.fnUntraced(function* (campaignId: string, query: string) {
+      const opened = yield* open(campaignId);
+      if (!opened) return null;
+      const match = toMatchQuery(query);
+      if (match === null) return [];
+      const entries = new Map(opened.transcript.map((entry) => [entry.id, entry]));
+      const hits = yield* chatStore.searchMessages(match, [...entries.keys()], maxMatches);
+      const terms = searchTerms(query);
+      return hits.flatMap((id) => {
+        const entry = entries.get(id);
+        if (!entry) return [];
+        return [
+          { index: entry.index, role: entry.role, snippet: snippetAround(entry.text, terms) },
+        ];
+      });
+    }),
   };
 });

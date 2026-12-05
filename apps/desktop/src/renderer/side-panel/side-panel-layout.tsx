@@ -1,4 +1,3 @@
-import Navigation03Icon from "@hugeicons-pro/core-stroke-rounded/Navigation03Icon";
 import PanelRightIcon from "@hugeicons-pro/core-stroke-rounded/PanelRightIcon";
 import { ResizeHandle } from "@jaquelene/ui/resize-handle";
 import { CatchBoundary } from "@tanstack/react-router";
@@ -15,6 +14,7 @@ import { flushSync } from "react-dom";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
 import { LoadError } from "#renderer/app-shell/load-error.tsx";
 import { useAssistantHost } from "#renderer/assistant/assistant-host.ts";
+import { assistantIcon } from "#renderer/assistant/assistant-icon.ts";
 import { AssistantPanel } from "#renderer/assistant/assistant-panel.tsx";
 import { type Attachment, attachmentKey } from "#renderer/assistant/attachment.ts";
 import { assistantShortcut } from "#renderer/assistant/use-assistant-shortcut.ts";
@@ -141,7 +141,7 @@ export function SidePanelLayout({
             />
             <SidePanelToggle
               label="Assistant"
-              icon={Navigation03Icon}
+              icon={assistantIcon}
               shortcut={assistantShortcut}
               aria-controls={assistantId}
               aria-expanded={isAssistantOpen}

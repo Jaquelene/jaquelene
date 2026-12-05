@@ -11,7 +11,7 @@ import UserCircleIcon from "@hugeicons-pro/core-stroke-rounded/UserCircleIcon";
 
 export const settingsSections = [
   {
-    label: "General",
+    label: "Jaquelene",
     pages: [
       { to: "/settings/appearance", label: "Appearance", icon: PaintBoardIcon },
       { to: "/settings/disk", label: "Disk", icon: HardDriveIcon },

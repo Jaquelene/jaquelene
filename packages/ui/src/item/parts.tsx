@@ -2,9 +2,15 @@ import { Field } from "@base-ui/react/field";
 import { cn } from "cn";
 import type { ComponentProps } from "react";
 import type { WithClassName } from "#ui/class-name.ts";
+import { Reveal, type RevealProps } from "#ui/reveal/reveal.tsx";
 
 export function Sections({ className, ...props }: ComponentProps<"div">) {
-  return <div {...props} className={cn("grid gap-6", className)} />;
+  return (
+    <div
+      {...props}
+      className={cn("grid gap-(--sections-gap) [--sections-gap:--spacing(6)]", className)}
+    />
+  );
 }
 
 export function Section({ className, ...props }: ComponentProps<"section">) {
@@ -15,12 +21,21 @@ export function SectionTitle({ className, ...props }: ComponentProps<"h2">) {
   return <Title {...props} className={cn("flex items-center gap-2 px-4", className)} />;
 }
 
+const dividers = "*:not-first:border-t *:not-first:border-line";
+
 export function Group({ className, ...props }: ComponentProps<"div">) {
+  return <div {...props} className={cn("surface-raised rounded-xl px-4", dividers, className)} />;
+}
+
+export function RevealItems(props: Omit<RevealProps, "className">) {
+  return <Reveal {...props} className={cn("border-t border-line", dividers)} />;
+}
+
+export function RevealSection({ children, ...props }: Omit<RevealProps, "className">) {
   return (
-    <div
-      {...props}
-      className={cn("surface-raised divide-y divide-line rounded-xl px-4", className)}
-    />
+    <Reveal {...props} className="-mt-(--sections-gap)">
+      <Section className="pt-(--sections-gap)">{children}</Section>
+    </Reveal>
   );
 }
 

@@ -4,6 +4,11 @@ import { search } from "#bridge/search.ts";
 
 export const assetScheme = "asset";
 export const maxAssetBytes = 20 * 1024 * 1024;
+export const renditionSizes = [64, 256, 512, 1024, 2048] as const;
+
+export function fitRenditionSize(pixels: number) {
+  return renditionSizes.find((size) => size >= pixels) ?? renditionSizes[renditionSizes.length - 1];
+}
 
 const assetLinkPrefix = `${assetScheme}:`;
 const assetIdSource = "[0-9a-f]{64}";

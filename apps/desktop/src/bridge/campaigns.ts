@@ -1,8 +1,8 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-export const CampaignCovers = Schema.Record(Schema.String, Schema.String);
-export type CampaignCovers = typeof CampaignCovers.Type;
+export const CampaignScenarios = Schema.Record(Schema.String, Schema.String);
+export type CampaignScenarios = typeof CampaignScenarios.Type;
 
 export const CampaignSettings = Schema.Struct({
   readsLinkedDocuments: Schema.Boolean,
@@ -12,7 +12,11 @@ export type CampaignSettings = typeof CampaignSettings.Type;
 export const defaultCampaignSettings: CampaignSettings = { readsLinkedDocuments: false };
 
 export class CampaignRpcs extends RpcGroup.make(
-  Rpc.make("WatchCampaignCovers", { success: CampaignCovers, stream: true }),
+  Rpc.make("WatchCampaignScenarios", { success: CampaignScenarios, stream: true }),
+  Rpc.make("GetCampaignExcerpt", {
+    payload: { chatId: Schema.String },
+    success: Schema.NullOr(Schema.String),
+  }),
   Rpc.make("WatchCampaignNarrator", {
     payload: { chatId: Schema.String },
     success: Schema.NullOr(Schema.String),

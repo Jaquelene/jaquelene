@@ -3,7 +3,14 @@ import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
 import { Nav } from "@jaquelene/ui/nav";
 import { type LinkProps, useNavigate } from "@tanstack/react-router";
-import { Fragment, type KeyboardEvent, type ReactNode, type RefObject, useState } from "react";
+import {
+  Fragment,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useState,
+} from "react";
 import { DeleteMenuItem, deleteShortcut } from "#renderer/items/delete-menu-item.tsx";
 import type { DeletePrompt } from "#renderer/items/delete-prompt.ts";
 import type { ItemView, ListItem } from "#renderer/items/list-item.ts";
@@ -27,6 +34,7 @@ interface Props<Item extends ListItem> {
   renderItem?: (item: Item) => ItemView;
   renderHeading?: (item: Item, previous: Item | undefined) => ReactNode;
   renderMenuItems?: (items: readonly Item[]) => ReactNode;
+  onHoldChange?: (isHeld: boolean) => void;
 }
 
 export function SelectableList<Item extends ListItem>({
@@ -40,13 +48,18 @@ export function SelectableList<Item extends ListItem>({
   renderItem,
   renderHeading,
   renderMenuItems,
+  onHoldChange,
 }: Props<Item>) {
   const navigate = useNavigate();
-  const selection = useSelection(items, openId);
+  const { selection, hasSelection } = useSelection(items, openId);
   const { listRef, rowRef, createFinalFocus } = useListFocus(items, focusWhenEmpty);
   const [menu] = useState(() => Menu.createHandle());
   const [menuTarget, setMenuTarget] = useState<MenuTarget<Item>>();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const isHeld = isHovered || hasSelection;
+
+  useEffect(() => onHoldChange?.(isHeld), [onHoldChange, isHeld]);
 
   function getSelectedItems() {
     const { ids } = selection.get();
@@ -77,7 +90,6 @@ export function SelectableList<Item extends ListItem>({
     const isCommand = isCommandKey(event) && !hasOtherModifier;
     const isPlain = !event.metaKey && !event.ctrlKey && !hasOtherModifier;
     const isArrow = event.key === "ArrowUp" || event.key === "ArrowDown";
-    const hasSelection = selection.get().ids.size > 0;
 
     if (isArrow && isPlain && event.target instanceof HTMLAnchorElement) {
       openNeighbor(event, event.key === "ArrowUp" ? -1 : 1);
@@ -118,6 +130,8 @@ export function SelectableList<Item extends ListItem>({
             ref={listRef}
             render={<Nav.Group aria-label={label} />}
             onKeyDown={handleKeyDown}
+            onPointerEnter={() => setIsHovered(true)}
+            onPointerLeave={() => setIsHovered(false)}
             onContextMenu={(event) => {
               const target = getMenuTarget(event.target);
               if (target) setMenuTarget(target);

@@ -26,5 +26,5 @@ export function useSelection(items: readonly ListItem[], openId: string | undefi
     [router, selection],
   );
 
-  return selection;
+  return { selection, hasSelection };
 }

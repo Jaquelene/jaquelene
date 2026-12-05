@@ -1,0 +1,52 @@
+import Add01Icon from "@hugeicons-pro/core-stroke-rounded/Add01Icon";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Button } from "@jaquelene/ui/button";
+import { ScrollArea } from "@jaquelene/ui/scroll-area";
+import { useNavigate } from "@tanstack/react-router";
+import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
+import { campaigns, useScenarioOfCampaign } from "#renderer/campaigns/campaigns.ts";
+import { createDraftScenario, scenarioLink, scenarios } from "#renderer/scenarios/scenarios.ts";
+import { ResumeBar } from "#renderer/shelf/resume-bar.tsx";
+import { ScenarioTile } from "#renderer/shelf/scenario-tile.tsx";
+import { ShelfIntro } from "#renderer/shelf/shelf-intro.tsx";
+import { useStore } from "#renderer/store.ts";
+import { useSortedByVisit } from "#renderer/visits.ts";
+
+export function ShelfPage() {
+  const navigate = useNavigate();
+  const [latest] = useSortedByVisit(campaigns);
+  const scenarioOf = useScenarioOfCampaign();
+  const list = useStore(scenarios) ?? [];
+
+  function createScenario() {
+    void navigate(scenarioLink(createDraftScenario()));
+  }
+
+  if (list.length === 0 && !latest) return <ShelfIntro onCreate={createScenario} />;
+
+  return (
+    <ScrollArea
+      className="h-full"
+      contentClassName="@container mx-auto grid max-w-6xl content-start gap-10 px-8 pt-8 pb-24"
+      data-scroll-restoration-id={pageScrollId}
+    >
+      {latest && (
+        <ResumeBar key={latest.id} campaign={latest} coverId={scenarioOf(latest.id)?.coverId} />
+      )}
+      <section className="grid gap-4">
+        <header className="flex items-center justify-between gap-4">
+          <h2 className="font-semibold">Scenarios</h2>
+          <Button onClick={createScenario}>
+            <HugeiconsIcon icon={Add01Icon} />
+            New scenario
+          </Button>
+        </header>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-6 @3xl:grid-cols-3 @5xl:grid-cols-4">
+          {list.map((scenario) => (
+            <ScenarioTile key={scenario.id} scenario={scenario} />
+          ))}
+        </div>
+      </section>
+    </ScrollArea>
+  );
+}
