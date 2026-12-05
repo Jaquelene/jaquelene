@@ -20,7 +20,7 @@ export function ArtworkButton({ slot, label, className }: Props) {
   const scenario = useStore(openScenario);
   const isSet = scenario[slot] !== null;
   const name = label.toLowerCase();
-  const action = `${isSet ? "Change" : "Choose"} ${name}`;
+  const action = isSet ? "Change" : "Add";
 
   function choose() {
     imagePicker.openWithPayload({
@@ -43,9 +43,9 @@ export function ArtworkButton({ slot, label, className }: Props) {
       />
       <div className="absolute inset-0 grid place-items-center pointer-events-none">
         <div className="pointer-events-auto flex gap-1.5 opacity-0 transition-opacity group-hover/art:opacity-100 has-focus-visible:opacity-100">
-          <Button aria-label={action} onClick={choose}>
+          <Button aria-label={`${action} ${name}`} onClick={choose}>
             <HugeiconsIcon icon={ImageAdd02Icon} />
-            <span className="@max-[10rem]/art:hidden">{action}</span>
+            <span className="@max-[7rem]/art:hidden">{action}</span>
           </Button>
           {isSet && (
             <Button
