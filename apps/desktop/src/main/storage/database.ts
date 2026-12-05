@@ -229,7 +229,7 @@ const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`CREATE INDEX usage_message ON usage (message_id)`;
   }),
-  "0009_scenario_artwork": Effect.gen(function* () {
+  "0010_scenario_artwork": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`
       ALTER TABLE scenarios ADD COLUMN banner_id TEXT REFERENCES assets (id) ON DELETE SET NULL
@@ -238,7 +238,7 @@ const migrations = Migrator.fromRecord({
       ALTER TABLE scenarios ADD COLUMN icon_id TEXT REFERENCES assets (id) ON DELETE SET NULL
     `;
   }),
-  "0010_settings": Effect.gen(function* () {
+  "0011_settings": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`;
   }),

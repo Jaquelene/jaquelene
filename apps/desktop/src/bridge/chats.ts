@@ -1,3 +1,4 @@
+import { defineSetting } from "@jaquelene/settings";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { type Capability, ModelChoice, ProviderId, providerIdsOf } from "#bridge/providers.ts";
@@ -20,17 +21,20 @@ export const modelRules: Record<ChatKind, ModelRule> = {
   assistant: { providers: ProviderId.literals, need: "tools" },
 };
 
-export const TurnedOffProviders = Schema.Struct(byChatKind(() => Schema.Array(ProviderId)));
-export type TurnedOffProviders = typeof TurnedOffProviders.Type;
-
-export const defaultTurnedOffProviders: TurnedOffProviders = byChatKind(() => []);
+export const turnedOffProviders = byChatKind((kind) =>
+  defineSetting({
+    key: `${kind}.providers.turnedOff`,
+    schema: Schema.Array(ProviderId),
+    default: [],
+  }),
+);
 
 export function supports(kind: ChatKind, provider: ProviderId) {
   return modelRules[kind].providers.includes(provider);
 }
 
-export function canUse(kind: ChatKind, provider: ProviderId, turnedOff: TurnedOffProviders) {
-  return supports(kind, provider) && !turnedOff[kind].includes(provider);
+export function canUse(kind: ChatKind, provider: ProviderId, turnedOff: ReadonlyArray<ProviderId>) {
+  return supports(kind, provider) && !turnedOff.includes(provider);
 }
 
 const MessageStatus = Schema.Literals([
@@ -170,6 +174,4 @@ export class ChatRpcs extends RpcGroup.make(
   Rpc.make("StopReply", { payload: ChatTarget }),
   Rpc.make("MarkChatRead", { payload: ChatTarget }),
   Rpc.make("DeleteChats", { payload: { chatIds: Schema.Array(Schema.String) } }),
-  Rpc.make("WatchTurnedOffProviders", { success: TurnedOffProviders, stream: true }),
-  Rpc.make("SetTurnedOffProviders", { payload: { turnedOff: TurnedOffProviders } }),
 ) {}

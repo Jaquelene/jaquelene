@@ -10,11 +10,17 @@ export type ReadSetting = <Value>(setting: Setting<Value>) => Value;
 const SavedSetting = Schema.Struct({ key: Schema.String, value: Schema.String });
 const parseValue = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Json));
 
+function resolveSaved<Value>(setting: Setting<Value>, saved: SettingValues) {
+  return resolve(setting, [{ source: "global", values: saved }]).value;
+}
+
 export class Settings extends Context.Service<
   Settings,
   {
     readonly values: Stream.Stream<SettingValues>;
     readonly read: Effect.Effect<ReadSetting>;
+    readonly get: <Value>(setting: Setting<Value>) => Effect.Effect<Value>;
+    readonly watch: <Value>(setting: Setting<Value>) => Stream.Stream<Value>;
     readonly set: (key: string, value: Schema.Json) => Effect.Effect<void, SettingRejected>;
   }
 >()("@jaquelene/desktop/Settings") {
@@ -46,8 +52,15 @@ export class Settings extends Context.Service<
           SubscriptionRef.get(values),
           (saved): ReadSetting =>
             (setting) =>
-              resolve(setting, [{ source: "global", values: saved }]).value,
+              resolveSaved(setting, saved),
         ),
+        get: (setting) =>
+          Effect.map(SubscriptionRef.get(values), (saved) => resolveSaved(setting, saved)),
+        watch: (setting) =>
+          SubscriptionRef.changes(values).pipe(
+            Stream.changesWith((before, after) => before[setting.key] === after[setting.key]),
+            Stream.map((saved) => resolveSaved(setting, saved)),
+          ),
         set: (key, value) =>
           Effect.gen(function* () {
             const normalized = Option.flatMap(Option.fromNullishOr(known.get(key)), (setting) =>

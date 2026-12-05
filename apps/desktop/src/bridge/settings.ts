@@ -1,14 +1,22 @@
 import type { AnySetting } from "@jaquelene/settings";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
+import { assistantAccess } from "#bridge/approvals.ts";
 import { narratorReadsLinkedDocuments } from "#bridge/campaigns.ts";
+import { turnedOffProviders } from "#bridge/chats.ts";
 import { compactionSettings } from "#bridge/compaction.ts";
+import { openRouterZeroDataRetention } from "#bridge/openrouter.ts";
 import { recallSettings } from "#bridge/recall.ts";
+import { appTheme } from "#bridge/theme.ts";
 
 export const allSettings: ReadonlyArray<AnySetting> = [
   ...Object.values(compactionSettings),
   ...Object.values(recallSettings),
   narratorReadsLinkedDocuments,
+  ...Object.values(turnedOffProviders),
+  assistantAccess,
+  appTheme,
+  openRouterZeroDataRetention,
 ];
 
 export class SettingRejected extends Schema.TaggedError<SettingRejected>()("SettingRejected", {

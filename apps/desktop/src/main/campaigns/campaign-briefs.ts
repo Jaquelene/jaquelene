@@ -19,9 +19,9 @@ export const makeCampaignBriefs = Effect.gen(function* () {
   const tools: ChatTools = { server: yield* NarratorToolServer };
 
   const canFollowLinks = Effect.fnUntraced(function* (choice: ModelChoice) {
-    const read = yield* appSettings.read;
+    const isOn = yield* appSettings.get(narratorReadsLinkedDocuments);
     const model = yield* findModel(chatProviders, choice);
-    return read(narratorReadsLinkedDocuments) && model?.capabilities.includes("tools") === true;
+    return isOn && model?.capabilities.includes("tools") === true;
   });
 
   return Effect.fnUntraced(function* (chatId: string, choice: ModelChoice) {
