@@ -17,10 +17,9 @@ interface RevealProps {
   src: string | undefined;
   alt: string;
   startsWithDots: boolean;
-  className: string;
 }
 
-function DotRevealImage({ src, alt, startsWithDots, className }: RevealProps) {
+function DotRevealImage({ src, alt, startsWithDots }: RevealProps) {
   const [showsDots, setShowsDots] = useState(startsWithDots);
 
   return (
@@ -37,7 +36,7 @@ function DotRevealImage({ src, alt, startsWithDots, className }: RevealProps) {
           decoding="async"
           onLoad={markLoaded}
           onAnimationEnd={() => setShowsDots(false)}
-          className={`absolute inset-0 size-full opacity-0 data-loaded:opacity-100 ${showsDots ? "data-loaded:dot-reveal" : "transition-opacity"} ${className}`}
+          className={`absolute inset-0 size-full opacity-0 data-loaded:opacity-100 ${showsDots ? "data-loaded:dot-reveal" : "transition-opacity"} object-contain`}
           style={showsDots ? dotTile : undefined}
         />
       )}
@@ -63,12 +62,7 @@ export function GeneratedFrame({ name, src, size, startsWithDots, onOpen }: Prop
       className="relative max-w-full overflow-hidden rounded-md enabled:cursor-zoom-in"
       style={size}
     >
-      <DotRevealImage
-        src={src}
-        alt={name}
-        startsWithDots={startsWithDots}
-        className="object-contain"
-      />
+      <DotRevealImage src={src} alt={name} startsWithDots={startsWithDots} />
     </button>
   );
 }
