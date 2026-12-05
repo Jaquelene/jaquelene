@@ -542,30 +542,6 @@ const migrations = Migrator.fromRecord({
     `;
     yield* sql`DROP TABLE image_provenance`;
   }),
-  "0023_file_tools": Effect.gen(function* () {
-    const sql = yield* SqlClient.SqlClient;
-    yield* sql`
-      UPDATE messages SET steps = (
-        SELECT json_group_array(json(CASE
-          WHEN step ->> '$._tag' = 'SearchDocuments'
-            THEN json_set(step, '$._tag', 'SearchFiles')
-          WHEN step ->> '$._tag' = 'ViewImage'
-            THEN json_set(json_remove(step, '$.assetId'),
-              '$._tag', 'ReadFile', '$.id', step ->> '$.assetId', '$.kind', 'image')
-          WHEN step ->> '$._tag' = 'GenerateImage' AND step ->> '$.assetId' IS NOT NULL
-            THEN json_set(json_remove(step, '$.assetId'), '$.id', step ->> '$.assetId')
-          WHEN step ->> '$._tag' = 'ReadDocument' AND chats.kind = 'assistant'
-            THEN json_set(step, '$._tag', 'ReadFile', '$.kind', 'document')
-          ELSE step
-        END))
-        FROM (SELECT value AS step FROM json_each(messages.steps) ORDER BY key)
-      )
-      FROM chats
-      WHERE chats.id = messages.chat_id
-        AND (messages.steps LIKE '%"SearchDocuments"%' OR messages.steps LIKE '%"ViewImage"%'
-          OR messages.steps LIKE '%"GenerateImage"%' OR messages.steps LIKE '%"ReadDocument"%')
-    `;
-  }),
 });
 
 const layerPragmas = Layer.effectDiscard(
