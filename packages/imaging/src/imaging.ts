@@ -131,7 +131,7 @@ export function createRenditionCache({ directory, limitBytes, sizes }: Rendition
     },
     forget: async (sourceId: string) => {
       const files = sizes.map((size) => fileOf(sourceId, size));
-      await Promise.allSettled(files.map((file) => pending.get(file)));
+      await Promise.allSettled(files.flatMap((file) => pending.get(file) ?? []));
       await Promise.allSettled(files.map((file) => rm(file, { force: true })));
     },
     prune: async () => {
