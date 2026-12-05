@@ -9,7 +9,11 @@ import { createContext, type ReactNode, use, useSyncExternalStore } from "react"
 import { campaignOverrides } from "#bridge/settings.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
-import { createSettingsSource, isSameJson } from "#renderer/settings/settings-source.ts";
+import {
+  createSettingsSource,
+  isSameJson,
+  type SettingsSource,
+} from "#renderer/settings/settings-source.ts";
 
 export interface SettingHandle<Value> {
   readonly value: Value;
@@ -28,7 +32,10 @@ const noValues: SettingValues = {};
 
 const saved = createSettingsSource(
   createLiveValue((backend) => backend.WatchSettings()),
-  { write: (key, value) => callBackend((backend) => backend.SetSetting({ key, value })) },
+  {
+    write: (key, value) => callBackend((backend) => backend.SetSetting({ key, value })),
+    clear: (key) => callBackend((backend) => backend.ClearSetting({ key })),
+  },
 );
 
 export const loadSettings = saved.load;
@@ -37,22 +44,40 @@ function savedValues() {
   return saved.values() ?? noValues;
 }
 
-function setGlobal<Value>(setting: Setting<Value>, value: Value) {
-  saved.write(setting.key, setting.encode(value));
+function isSame<Value>(setting: Setting<Value>, a: Value, b: Value) {
+  return isSameJson(setting.encode(a), setting.encode(b));
+}
+
+function handle<Value>(
+  setting: Setting<Value>,
+  { value, inherited, isSaved }: { value: Value; inherited: Value; isSaved: boolean },
+  source: SettingsSource,
+): SettingHandle<Value> {
+  const reset = () => source.clear(setting.key);
+  return {
+    value,
+    set: (next) =>
+      isSame(setting, next, inherited) ? reset() : source.write(setting.key, setting.encode(next)),
+    overridden: isSaved && !isSame(setting, value, inherited) ? { inherited, reset } : null,
+  };
+}
+
+function readGlobal(values: SettingValues): SettingsReader {
+  return (setting) => {
+    const { value, source } = resolve(setting, [globalLayer(values)]);
+    return handle(
+      setting,
+      { value, inherited: setting.default, isSaved: source === "global" },
+      saved,
+    );
+  };
 }
 
 export const globalSettings = {
-  get: <Value,>(setting: Setting<Value>) => resolve(setting, [globalLayer(savedValues())]).value,
-  set: setGlobal,
+  get: <Value,>(setting: Setting<Value>) => readGlobal(savedValues())(setting).value,
+  set: <Value,>(setting: Setting<Value>, value: Value) =>
+    readGlobal(savedValues())(setting).set(value),
 };
-
-function readGlobal(values: SettingValues): SettingsReader {
-  return (setting) => ({
-    value: resolve(setting, [globalLayer(values)]).value,
-    set: (value) => setGlobal(setting, value),
-    overridden: null,
-  });
-}
 
 function cachedReader<Inputs extends unknown[]>(
   inputs: () => Inputs,
@@ -90,15 +115,7 @@ export function createCampaignScope(chatId: string): SettingsScope {
       const inherited = resolve(setting, [globalLayer(global)]).value;
       const layers = [scopeLayer(campaignOverrides, campaign), globalLayer(global)];
       const { value, source } = resolve(setting, layers);
-      const reset = () => overrides.clear(setting.key);
-      return {
-        value,
-        set: (next) =>
-          isSameJson(setting.encode(next), setting.encode(inherited))
-            ? reset()
-            : overrides.write(setting.key, setting.encode(next)),
-        overridden: source === "campaign" ? { inherited, reset } : null,
-      };
+      return handle(setting, { value, inherited, isSaved: source === "campaign" }, overrides);
     };
   }
 

@@ -7,7 +7,7 @@ type Change = { readonly value: Schema.Json } | null;
 
 interface Writes {
   readonly write: (key: string, value: Schema.Json) => Promise<unknown>;
-  readonly clear?: (key: string) => Promise<unknown>;
+  readonly clear: (key: string) => Promise<unknown>;
 }
 
 export interface SettingsSource {
@@ -15,9 +15,6 @@ export interface SettingsSource {
   readonly subscribe: (listener: () => void) => () => void;
   readonly load: () => Promise<unknown>;
   readonly write: (key: string, value: Schema.Json) => void;
-}
-
-export interface ClearableSettingsSource extends SettingsSource {
   readonly clear: (key: string) => void;
 }
 
@@ -42,16 +39,8 @@ function withChanges(saved: SettingValues, changes: ReadonlyMap<string, Change>)
 
 export function createSettingsSource(
   saved: LiveValue<SettingValues>,
-  writes: Required<Writes>,
-): ClearableSettingsSource;
-export function createSettingsSource(
-  saved: LiveValue<SettingValues>,
-  writes: Pick<Writes, "write">,
-): SettingsSource;
-export function createSettingsSource(
-  saved: LiveValue<SettingValues>,
   writes: Writes,
-): ClearableSettingsSource {
+): SettingsSource {
   const listeners = new Set<() => void>();
   const unsaved = new Map<string, Change>();
   let version = 0;
@@ -98,8 +87,6 @@ export function createSettingsSource(
     },
     load: saved.load,
     write: (key, value) => change(key, { value }, writes.write(key, value)),
-    clear(key) {
-      if (writes.clear) change(key, null, writes.clear(key));
-    },
+    clear: (key) => change(key, null, writes.clear(key)),
   };
 }

@@ -51,6 +51,7 @@ export class Settings extends Context.Service<
     readonly get: <Value>(setting: Setting<Value>, chatId?: string) => Effect.Effect<Value>;
     readonly watch: <Value>(setting: Setting<Value>) => Stream.Stream<Value>;
     readonly set: (key: string, value: Schema.Json) => Effect.Effect<void, SettingRejected>;
+    readonly clear: (key: string) => Effect.Effect<void>;
     readonly setForCampaign: (
       chatId: string,
       key: string,
@@ -135,6 +136,12 @@ export class Settings extends Context.Service<
               [key]: normalized.value,
             }));
           }).pipe(Effect.uninterruptible, Semaphore.withPermit(writing)),
+        clear: (key) =>
+          runQuery(sql`DELETE FROM settings WHERE key = ${key}`).pipe(
+            Effect.andThen(SubscriptionRef.update(values, ({ [key]: _cleared, ...rest }) => rest)),
+            Effect.uninterruptible,
+            Semaphore.withPermit(writing),
+          ),
         setForCampaign: (chatId, key, value) =>
           Effect.gen(function* () {
             const normalized = campaignOverrides.accepts(key)
