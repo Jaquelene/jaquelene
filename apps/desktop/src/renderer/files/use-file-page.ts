@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Filter, ImagePage, Sorting } from "#bridge/image-query.ts";
+import type { FilePage, Filter, Sorting } from "#bridge/file-query.ts";
 import { watchBackend } from "#renderer/backend/client.ts";
 import { StoreFailure } from "#renderer/store.ts";
 
@@ -16,7 +16,7 @@ interface Request {
   search: string;
 }
 
-export function useImagePage({
+export function useFilePage({
   filter,
   sorting,
   search,
@@ -25,7 +25,7 @@ export function useImagePage({
   const [today] = useState(startOfToday);
   const [paging, setPaging] = useState({ filter, sorting, search, limit: pageSize });
   const limit = isSameQuery(paging) ? paging.limit : pageSize;
-  const [result, setResult] = useState<Request & { limit: number; page: ImagePage }>();
+  const [result, setResult] = useState<Request & { limit: number; page: FilePage }>();
   const isCurrent = result !== undefined && isSameQuery(result) && result.limit === limit;
   const [failure, setFailure] = useState<StoreFailure>();
 
@@ -39,7 +39,7 @@ export function useImagePage({
     () =>
       watchBackend(
         (backend) =>
-          backend.WatchImagePage({
+          backend.WatchFilePage({
             query: { filter, sorting, search, today },
             limit,
             reveal: reveal ?? null,
@@ -53,8 +53,8 @@ export function useImagePage({
   if (failure) throw failure;
 
   function loadMore() {
-    if (!isCurrent || result.page.images.length >= result.page.total) return;
-    setPaging({ filter, sorting, search, limit: result.page.images.length + pageSize });
+    if (!isCurrent || result.page.files.length >= result.page.total) return;
+    setPaging({ filter, sorting, search, limit: result.page.files.length + pageSize });
   }
 
   return { page: result?.page, query, loadMore };

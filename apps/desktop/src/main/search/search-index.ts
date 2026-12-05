@@ -1,0 +1,91 @@
+import { Context, Effect, Layer, Schema } from "effect";
+import { SqlClient, type SqlError } from "effect/sql";
+import { type SearchKind, SearchResult } from "#bridge/search-index.ts";
+import { decodeRows } from "#main/storage/decode-rows.ts";
+import { runQuery } from "#main/storage/run-query.ts";
+
+const resultLimit = 50;
+const snippetTokens = 12;
+const titleWeight = 8;
+const bodyWeight = 1;
+const matchStart = "\u0002";
+const matchEnd = "\u0003";
+const termPattern = /[\p{L}\p{M}\p{N}]+/gu;
+
+export interface SearchEntry {
+  readonly kind: SearchKind;
+  readonly id: string;
+  readonly title: string;
+  readonly body: string;
+}
+
+export function indexEntry(sql: SqlClient.SqlClient, { kind, id, title, body }: SearchEntry) {
+  return Effect.andThen(
+    sql`INSERT INTO search_entries (id, kind) VALUES (${id}, ${kind}) ON CONFLICT (id) DO NOTHING`,
+    sql`
+      INSERT OR REPLACE INTO search_index (rowid, title, body)
+      SELECT key, ${title}, ${body} FROM search_entries WHERE id = ${id}
+    `,
+  ).pipe(Effect.asVoid);
+}
+
+const Hit = Schema.Struct({ ...SearchResult.fields, snippet: Schema.String });
+
+function toMatchQuery(query: string) {
+  const terms = Array.from(query.matchAll(termPattern), ([term]) => `"${term}"*`);
+  return terms.length === 0 ? null : terms.join(" ");
+}
+
+function toSnippet(snippet: string) {
+  return snippet.includes(matchStart)
+    ? snippet.replaceAll(matchStart, "").replaceAll(matchEnd, "")
+    : null;
+}
+
+export class SearchIndex extends Context.Service<
+  SearchIndex,
+  {
+    readonly search: (query: string) => Effect.Effect<ReadonlyArray<SearchResult>>;
+    readonly index: (entry: SearchEntry) => Effect.Effect<void, SqlError.SqlError>;
+    readonly remove: (ids: ReadonlyArray<string>) => Effect.Effect<void, SqlError.SqlError>;
+  }
+>()("@jaquelene/desktop/SearchIndex") {
+  static readonly layer = Layer.effect(SearchIndex)(
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const decodeHits = decodeRows(Hit);
+
+      const findHits = (match: string) =>
+        sql`
+          SELECT
+            search_entries.kind, search_entries.id, search_index.title,
+            snippet(search_index, 1, ${matchStart}, ${matchEnd}, '…', ${snippetTokens}) AS snippet
+          FROM search_index
+          JOIN search_entries ON search_entries.key = search_index.rowid
+          WHERE search_index MATCH ${match}
+          ORDER BY bm25(search_index, ${titleWeight}, ${bodyWeight})
+          LIMIT ${resultLimit}
+        `.pipe(decodeHits);
+
+      return SearchIndex.of({
+        search: (query) => {
+          const match = toMatchQuery(query);
+          if (match === null) return Effect.succeed([]);
+          return findHits(match).pipe(
+            Effect.map((hits) => hits.map((hit) => ({ ...hit, snippet: toSnippet(hit.snippet) }))),
+            runQuery,
+          );
+        },
+        index: (entry) => indexEntry(sql, entry),
+        remove: (ids) =>
+          Effect.andThen(
+            sql`
+              DELETE FROM search_index
+              WHERE rowid IN (SELECT key FROM search_entries WHERE ${sql.in("id", ids)})
+            `,
+            sql`DELETE FROM search_entries WHERE ${sql.in("id", ids)}`,
+          ).pipe(Effect.asVoid),
+      });
+    }),
+  );
+}

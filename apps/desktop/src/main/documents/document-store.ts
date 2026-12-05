@@ -1,6 +1,8 @@
+import { toPlainText } from "@jaquelene/markdown/plain-text";
 import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
 import { Document, DocumentSummary, documentUrlPrefix, ListedDocument } from "#bridge/documents.ts";
+import { type SearchEntry, SearchIndex } from "#main/search/search-index.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
@@ -11,6 +13,10 @@ export const DocumentMatch = Schema.Struct({
   snippet: Schema.String,
 });
 export type DocumentMatch = typeof DocumentMatch.Type;
+
+export function documentSearchEntry({ id, name, text }: Document): SearchEntry {
+  return { kind: "document", id, title: name, body: toPlainText(text) };
+}
 
 export class DocumentStore extends Context.Service<
   DocumentStore,
@@ -33,6 +39,7 @@ export class DocumentStore extends Context.Service<
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       const writeAheadLog = yield* WriteAheadLog;
+      const searchIndex = yield* SearchIndex;
       const changeCount = yield* SubscriptionRef.make(0);
 
       const decodeSummaries = decodeRows(ListedDocument);
@@ -81,6 +88,7 @@ export class DocumentStore extends Context.Service<
 
       const write = (statement: Effect.Effect<unknown, SqlError.SqlError>) =>
         statement.pipe(
+          sql.withTransaction,
           Effect.andThen(SubscriptionRef.update(changeCount, (count) => count + 1)),
           runQuery,
         );
@@ -95,13 +103,22 @@ export class DocumentStore extends Context.Service<
         search: (query) => runQuery(findMatches(query)),
         create: ({ id, name, text }) =>
           write(
-            sql`INSERT INTO documents ${sql.insert({ id, name, text, updatedAt: Date.now() })}`,
+            Effect.andThen(
+              sql`INSERT INTO documents ${sql.insert({ id, name, text, updatedAt: Date.now() })}`,
+              searchIndex.index(documentSearchEntry({ id, name, text })),
+            ),
           ),
-        save: ({ id, name, text }) =>
-          write(sql`
-            UPDATE documents SET name = ${name}, text = ${text}, updated_at = ${Date.now()}
-            WHERE id = ${id}
-          `),
+        save: (document) =>
+          write(
+            Effect.andThen(
+              sql`
+                UPDATE documents
+                SET name = ${document.name}, text = ${document.text}, updated_at = ${Date.now()}
+                WHERE id = ${document.id}
+              `,
+              searchIndex.index(documentSearchEntry(document)),
+            ),
+          ),
         countLinkingDocuments: (documentIds) =>
           countLinks(documentIds).pipe(
             Effect.map(([{ count }]) => count),
@@ -109,10 +126,11 @@ export class DocumentStore extends Context.Service<
           ),
         delete: (documentIds) =>
           write(
-            sql`DELETE FROM documents WHERE ${sql.in("id", documentIds)}`.pipe(
-              Effect.andThen(writeAheadLog.truncate),
+            Effect.andThen(
+              sql`DELETE FROM documents WHERE ${sql.in("id", documentIds)}`,
+              searchIndex.remove(documentIds),
             ),
-          ),
+          ).pipe(Effect.andThen(writeAheadLog.truncate)),
         move: (documentIds, folder) =>
           write(sql`UPDATE documents SET folder = ${folder} WHERE ${sql.in("id", documentIds)}`),
       });

@@ -12,7 +12,7 @@ import { layerAssetProtocol } from "#main/assets/asset-protocol.ts";
 import { findAssetUsage } from "#main/assets/asset-usage.ts";
 import { Assets } from "#main/assets/assets.ts";
 import { copyAsset, saveAsset } from "#main/assets/export-assets.ts";
-import { createImageQueries } from "#main/assets/image-page.ts";
+import { createFileQueries } from "#main/assets/file-page.ts";
 import { importAssets } from "#main/assets/import-assets.ts";
 import { makeAssistantBriefs } from "#main/assistant/assistant-briefs.ts";
 import { AssistantStore } from "#main/assistant/assistant-store.ts";
@@ -40,6 +40,7 @@ import { layerChatProviders, watchProviders } from "#main/providers/providers.ts
 import { RecallSettingsStore } from "#main/recall/recall-settings.ts";
 import { Recaller } from "#main/recall/recaller.ts";
 import { ScenarioStore } from "#main/scenarios/scenario-store.ts";
+import { SearchIndex } from "#main/search/search-index.ts";
 import { Statistics } from "#main/statistics/statistics.ts";
 import { layerDatabase } from "#main/storage/database.ts";
 import { Theme } from "#main/theme.ts";
@@ -68,7 +69,7 @@ const layerHandlers = BackendRpcs.toLayer(
     const assets = yield* Assets;
     const sql = yield* SqlClient.SqlClient;
     const findUsage = Effect.provideService(findAssetUsage, SqlClient.SqlClient, sql);
-    const imageQueries = createImageQueries(assets.changes, findUsage);
+    const fileQueries = createFileQueries(assets.changes, findUsage);
     const campaigns = yield* Campaigns;
     const campaignStore = yield* CampaignStore;
     const changelog = yield* Changelog;
@@ -83,6 +84,7 @@ const layerHandlers = BackendRpcs.toLayer(
     const compactor = yield* Compactor;
     const recallSettings = yield* RecallSettingsStore;
     const scenarioStore = yield* ScenarioStore;
+    const searchIndex = yield* SearchIndex;
     const statistics = yield* Statistics;
     const theme = yield* Theme;
     const updater = yield* Updater;
@@ -107,8 +109,8 @@ const layerHandlers = BackendRpcs.toLayer(
       SaveAsset: (asset) => Effect.provideService(saveAsset(asset), Assets, assets),
       CopyAsset: ({ id }) => Effect.provideService(copyAsset(id), Assets, assets),
       GetAssetUsage: () => findUsage,
-      WatchImagePage: ({ query, limit, reveal }) => imageQueries.watch(query, limit, reveal),
-      ResolveImages: ({ query, except }) => imageQueries.resolve(query, except),
+      WatchFilePage: ({ query, limit, reveal }) => fileQueries.watch(query, limit, reveal),
+      ResolveFiles: ({ query, except }) => fileQueries.resolve(query, except),
       RenameAsset: ({ id, name }) => assets.rename(id, name),
       DeleteAssets: ({ assetIds }) => assets.delete(assetIds),
       WatchCampaignScenarios: () => campaigns.scenarioIds,
@@ -161,6 +163,7 @@ const layerHandlers = BackendRpcs.toLayer(
         }),
       DeleteDocuments: ({ documentIds }) => documentStore.delete(documentIds),
       MoveDocuments: ({ documentIds, folder }) => documentStore.move(documentIds, folder),
+      Search: ({ query }) => searchIndex.search(query),
       WatchDiskTraces: () => diskTraces,
       ShowDiskTrace: ({ path }) => showDiskTrace(path),
       GetReleaseNotes: ({ from, to }) => changelog.getReleaseNotes(from, to),
@@ -227,7 +230,7 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
     DocumentStore.layer,
   ]),
   Layer.provide(ChatStore.layer),
-  Layer.provide([OpenRouter.layer, UsageStore.layer]),
+  Layer.provide([OpenRouter.layer, SearchIndex.layer, UsageStore.layer]),
   Layer.provide(layerDatabase),
   Layer.provide([FetchHttpClient.layer, layerChildProcesses]),
   Layer.provide(layerServerProtocol(listenForPorts)),

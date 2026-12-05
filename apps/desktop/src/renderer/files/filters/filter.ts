@@ -1,4 +1,4 @@
-import type { FacetKey, Filter, Join, Rule } from "#bridge/image-query.ts";
+import type { FacetKey, Filter, Join, Rule } from "#bridge/file-query.ts";
 
 export interface FilterEditor {
   filter: Filter;

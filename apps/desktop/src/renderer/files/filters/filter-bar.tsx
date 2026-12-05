@@ -4,17 +4,17 @@ import { Button } from "@jaquelene/ui/button";
 import { FilterChip } from "@jaquelene/ui/filter-chip";
 import { Menu } from "@jaquelene/ui/menu";
 import { useState } from "react";
-import type { Rule } from "#bridge/image-query.ts";
-import { AddFilter } from "#renderer/images/filters/add-filter.tsx";
-import { ChoiceLabel } from "#renderer/images/filters/choice-label.tsx";
-import { type Choice, type Facet, facetOf } from "#renderer/images/filters/facets.ts";
+import type { Rule } from "#bridge/file-query.ts";
+import { AddFilter } from "#renderer/files/filters/add-filter.tsx";
+import { ChoiceLabel } from "#renderer/files/filters/choice-label.tsx";
+import { type Choice, type Facet, facetOf } from "#renderer/files/filters/facets.ts";
 import {
   type FilterEditor,
   otherJoin,
   replaceAt,
   toggleValue,
-} from "#renderer/images/filters/filter.ts";
-import { labelOf, useChoicesOf } from "#renderer/images/filters/use-choices.ts";
+} from "#renderer/files/filters/filter.ts";
+import { labelOf, useChoicesOf } from "#renderer/files/filters/use-choices.ts";
 import { menuTick } from "#renderer/menu-tick.tsx";
 
 const summaryLimit = 2;

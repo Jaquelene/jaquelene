@@ -1,6 +1,6 @@
 import type { ChatUsageRecord } from "#bridge/usage.ts";
 import { type ChatUsage, formatUsageTotal } from "#renderer/chats/chat-usage.ts";
-import { StatisticRows } from "#renderer/statistics/statistics-page.tsx";
+import { ValueRows } from "#renderer/items/value-rows.tsx";
 import { useStore } from "#renderer/store.ts";
 import { formatCost, formatCount, formatTokenCount } from "#renderer/usage/format-usage.ts";
 import { sum } from "#renderer/usage/sum.ts";
@@ -20,7 +20,7 @@ export function SpendingSection({ usage }: { usage: ChatUsage }) {
   const images = records.filter(({ kind }) => kind === "image");
 
   return (
-    <StatisticRows
+    <ValueRows
       title="Spending"
       rows={[
         { label: "Cost", value: formatUsageTotal(records, "cost", formatCost) },

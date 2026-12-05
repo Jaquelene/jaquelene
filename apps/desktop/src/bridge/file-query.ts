@@ -25,8 +25,8 @@ export type Format = (typeof formats)[number];
 export type Shape = (typeof shapes)[number];
 export type Period = keyof typeof periodDays;
 
-interface ImageFacts {
-  image: Asset;
+interface FileFacts {
+  file: Asset;
   usage: AssetUsage;
   today: number;
 }
@@ -50,16 +50,16 @@ export const facetKeys = ["usedIn", "campaign", "format", "shape", "added"] as c
 export const FacetKey = Schema.Literals(facetKeys);
 export type FacetKey = typeof FacetKey.Type;
 
-const facetMatchers: Record<FacetKey, (value: string, facts: ImageFacts) => boolean> = {
+const facetMatchers: Record<FacetKey, (value: string, facts: FileFacts) => boolean> = {
   usedIn: (value, { usage }) =>
     isPlace(value)
       ? usage[value].length > 0
       : value === nowhere && places.every((place) => usage[place].length === 0),
   campaign: (value, { usage }) => usage.campaignIds.includes(value),
-  format: (value, { image }) => image.mime === value,
-  shape: (value, { image }) => shapeOf(image) === value,
-  added: (value, { image, today }) =>
-    isPeriod(value) && image.createdAt >= today - (periodDays[value] - 1) * dayMs,
+  format: (value, { file }) => file.mime === value,
+  shape: (value, { file }) => shapeOf(file) === value,
+  added: (value, { file, today }) =>
+    isPeriod(value) && file.createdAt >= today - (periodDays[value] - 1) * dayMs,
 };
 
 export const Join = Schema.Literals(["and", "or"]);
@@ -98,16 +98,16 @@ export const Sorting = Schema.Struct({
 });
 export type Sorting = typeof Sorting.Type;
 
-export const ImageQuery = Schema.Struct({
+export const FileQuery = Schema.Struct({
   filter: Filter,
   sorting: Sorting,
   search: Schema.String,
   today: Schema.Number,
 });
-export type ImageQuery = typeof ImageQuery.Type;
+export type FileQuery = typeof FileQuery.Type;
 
-export const ImagePage = Schema.Struct({ images: Schema.Array(Asset), total: Schema.Number });
-export type ImagePage = typeof ImagePage.Type;
+export const FilePage = Schema.Struct({ files: Schema.Array(Asset), total: Schema.Number });
+export type FilePage = typeof FilePage.Type;
 
 function clausesOf(filter: Filter) {
   const clauses: Rule[][] = [];
@@ -119,50 +119,45 @@ function clausesOf(filter: Filter) {
   return clauses;
 }
 
-function matchesRule({ facet, values, negated }: Rule, facts: ImageFacts) {
+function matchesRule({ facet, values, negated }: Rule, facts: FileFacts) {
   const matches = facetMatchers[facet];
   return values.some((value) => matches(value, facts)) !== negated;
 }
 
 const usageFacets: ReadonlySet<FacetKey> = new Set(["usedIn", "campaign"]);
 
-export function needsUsage({ filter }: ImageQuery) {
+export function needsUsage({ filter }: FileQuery) {
   return filter.some((rule) => usageFacets.has(rule.facet));
 }
 
-function filterImages(
-  images: readonly Asset[],
-  usage: UsageByAsset,
-  filter: Filter,
-  today: number,
-) {
-  if (filter.length === 0) return images;
+function filterFiles(files: readonly Asset[], usage: UsageByAsset, filter: Filter, today: number) {
+  if (filter.length === 0) return files;
   const clauses = clausesOf(filter);
-  return images.filter((image) => {
-    const facts = { image, usage: usageOf(usage, image.id), today };
+  return files.filter((file) => {
+    const facts = { file, usage: usageOf(usage, file.id), today };
     return clauses.some((clause) => clause.every((rule) => matchesRule(rule, facts)));
   });
 }
 
-function sortImages(images: readonly Asset[], { field, direction }: Sorting) {
+function sortFiles(files: readonly Asset[], { field, direction }: Sorting) {
   const sign = direction === "asc" ? 1 : -1;
   const compare = sortComparers[field];
-  return images.toSorted((a, b) => sign * compare(a, b) || byName(a, b));
+  return files.toSorted((a, b) => sign * compare(a, b) || byName(a, b));
 }
 
-export function queryImages(images: readonly Asset[], usage: UsageByAsset, query: ImageQuery) {
-  const filtered = filterImages(images, usage, query.filter, query.today);
-  return sortImages(searchImages(filtered, query.search), query.sorting);
+export function queryFiles(files: readonly Asset[], usage: UsageByAsset, query: FileQuery) {
+  const filtered = filterFiles(files, usage, query.filter, query.today);
+  return sortFiles(searchImages(filtered, query.search), query.sorting);
 }
 
-export class ImageQueryRpcs extends RpcGroup.make(
-  Rpc.make("WatchImagePage", {
-    payload: { query: ImageQuery, limit: Schema.Number, reveal: Schema.NullOr(Schema.String) },
-    success: ImagePage,
+export class FileQueryRpcs extends RpcGroup.make(
+  Rpc.make("WatchFilePage", {
+    payload: { query: FileQuery, limit: Schema.Number, reveal: Schema.NullOr(Schema.String) },
+    success: FilePage,
     stream: true,
   }),
-  Rpc.make("ResolveImages", {
-    payload: { query: ImageQuery, except: Schema.Array(Schema.String) },
+  Rpc.make("ResolveFiles", {
+    payload: { query: FileQuery, except: Schema.Array(Schema.String) },
     success: Schema.Array(NamedAsset),
   }),
 ) {}

@@ -10,6 +10,7 @@ import {
 } from "#bridge/chats.ts";
 import { ModelChoice } from "#bridge/providers.ts";
 import type { MentionSnapshots } from "#main/chats/message-knowledge.ts";
+import { type SearchEntry, SearchIndex } from "#main/search/search-index.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
@@ -18,6 +19,14 @@ const ChatRow = Schema.Struct({
   ...Chat.fields,
   choice: Schema.NullOr(Schema.fromJsonString(ModelChoice)),
 });
+
+export function chatSearchEntry({
+  kind,
+  id,
+  title,
+}: Pick<Chat, "kind" | "id" | "title">): SearchEntry {
+  return { kind, id, title, body: "" };
+}
 
 const ChatHead = Schema.Struct({
   choice: ChatRow.fields.choice,
@@ -140,6 +149,7 @@ export class ChatStore extends Context.Service<
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       const writeAheadLog = yield* WriteAheadLog;
+      const searchIndex = yield* SearchIndex;
       const threadCounts = yield* SubscriptionRef.make<ReadonlyMap<string, number>>(new Map());
       const announceThread = (chatId: string) =>
         SubscriptionRef.update(threadCounts, (counts) =>
@@ -161,7 +171,8 @@ export class ChatStore extends Context.Service<
 
       const decodeChats = decodeRows(ChatRow);
       const findChats = sql`
-        SELECT id, kind, title, ${choiceColumn}, updated_at
+        SELECT id, kind, title, ${choiceColumn}, updated_at,
+          (SELECT status FROM messages WHERE messages.id = chats.last_message_id) AS last_status
         FROM chats
         ORDER BY updated_at DESC
       `.pipe(decodeChats);
@@ -376,6 +387,7 @@ export class ChatStore extends Context.Service<
               updatedAt,
             };
             yield* sql`INSERT INTO chats ${sql.insert(row)}`;
+            yield* searchIndex.index(chatSearchEntry(row));
             yield* insertMessages(id, null, messages, choice);
             yield* insertKnowledge(id, null, pendingKnowledge);
           }).pipe(sql.withTransaction, Effect.tap(announceThread(id)), runQuery),
@@ -480,10 +492,10 @@ export class ChatStore extends Context.Service<
             return saved !== undefined;
           }).pipe(sql.withTransaction),
         delete: (chatIds) =>
-          sql`DELETE FROM chats WHERE ${sql.in("id", chatIds)}`.pipe(
-            Effect.andThen(writeAheadLog.truncate),
-            runQuery,
-          ),
+          Effect.andThen(
+            sql`DELETE FROM chats WHERE ${sql.in("id", chatIds)}`,
+            searchIndex.remove(chatIds),
+          ).pipe(sql.withTransaction, Effect.andThen(writeAheadLog.truncate), runQuery),
         stopUnfinishedReplies:
           sql`UPDATE messages SET status = 'stopped' WHERE status = 'streaming'`.pipe(
             Effect.asVoid,

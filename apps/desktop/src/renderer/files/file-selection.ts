@@ -1,19 +1,19 @@
 import type { SelectOptions } from "#renderer/items/selection.ts";
 import { createStore } from "#renderer/store.ts";
 
-export interface ImageSelection {
+export interface FileSelection {
   all: boolean;
   ids: ReadonlySet<string>;
   anchor: string | undefined;
 }
 
-const none: ImageSelection = { all: false, ids: new Set(), anchor: undefined };
+const none: FileSelection = { all: false, ids: new Set(), anchor: undefined };
 
-export function isImageSelected({ all, ids }: ImageSelection, assetId: string) {
+export function isFileSelected({ all, ids }: FileSelection, assetId: string) {
   return ids.has(assetId) !== all;
 }
 
-export function countSelected({ all, ids }: ImageSelection, total: number) {
+export function countSelected({ all, ids }: FileSelection, total: number) {
   return all ? total - ids.size : ids.size;
 }
 
@@ -23,11 +23,11 @@ function flip(ids: ReadonlySet<string>, id: string) {
   return flipped;
 }
 
-export function createImageSelection() {
+export function createFileSelection() {
   const { get, set, subscribe } = createStore(none);
   let order: readonly string[] = [];
 
-  function update(next: ImageSelection) {
+  function update(next: FileSelection) {
     set(!next.all && next.ids.size === 0 ? none : next);
   }
 
@@ -66,4 +66,4 @@ export function createImageSelection() {
   };
 }
 
-export type ImageSelectionStore = ReturnType<typeof createImageSelection>;
+export type FileSelectionStore = ReturnType<typeof createFileSelection>;

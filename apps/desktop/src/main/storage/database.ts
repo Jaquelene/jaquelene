@@ -1,6 +1,15 @@
 import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-node";
 import { Effect, Layer, Schema, String } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
+import { NamedAsset } from "#bridge/assets.ts";
+import { Chat } from "#bridge/chats.ts";
+import { Document } from "#bridge/documents.ts";
+import { Scenario } from "#bridge/scenarios.ts";
+import { fileSearchEntry } from "#main/assets/assets.ts";
+import { chatSearchEntry } from "#main/chats/chat-store.ts";
+import { documentSearchEntry } from "#main/documents/document-store.ts";
+import { scenarioSearchEntry } from "#main/scenarios/scenario-store.ts";
+import { indexEntry } from "#main/search/search-index.ts";
 import { dataPath } from "#main/storage/data-file.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
@@ -29,6 +38,50 @@ export const countChanges = Effect.flatMap(SqlClient.SqlClient, (sql) =>
     Effect.map(([{ count }]) => count),
   ),
 );
+
+interface SearchSource {
+  readonly table: string;
+  readonly indexedColumns: ReadonlyArray<string>;
+  readonly entry: (row: string) => { kind: string; title: string; body: string };
+}
+
+const indexForSearch = Effect.fnUntraced(function* ({
+  table,
+  indexedColumns,
+  entry,
+}: SearchSource) {
+  const sql = yield* SqlClient.SqlClient;
+  const keyOf = (row: string) =>
+    `(SELECT key FROM search_entries WHERE kind = ${entry(row).kind} AND id = ${row}.id)`;
+  const added = entry("new");
+  yield* sql.unsafe(`
+    CREATE TRIGGER search_${table}_insert AFTER INSERT ON ${table} BEGIN
+      INSERT INTO search_entries (kind, id) VALUES (${added.kind}, new.id);
+      INSERT INTO search_index (rowid, title, body)
+      VALUES (${keyOf("new")}, ${added.title}, ${added.body});
+    END
+  `);
+  yield* sql.unsafe(`
+    CREATE TRIGGER search_${table}_update AFTER UPDATE OF ${indexedColumns.join(", ")} ON ${table} BEGIN
+      UPDATE search_index SET title = ${added.title}, body = ${added.body}
+      WHERE rowid = ${keyOf("new")};
+    END
+  `);
+  yield* sql.unsafe(`
+    CREATE TRIGGER search_${table}_delete AFTER DELETE ON ${table} BEGIN
+      DELETE FROM search_index WHERE rowid = ${keyOf("old")};
+      DELETE FROM search_entries WHERE kind = ${entry("old").kind} AND id = old.id;
+    END
+  `);
+  const existing = entry(table);
+  yield* sql.unsafe(
+    `INSERT INTO search_entries (kind, id) SELECT ${existing.kind}, id FROM ${table}`,
+  );
+  yield* sql.unsafe(`
+    INSERT INTO search_index (rowid, title, body)
+    SELECT ${keyOf(table)}, ${existing.title}, ${existing.body} FROM ${table}
+  `);
+});
 
 const migrations = Migrator.fromRecord({
   "0001_schema": Effect.gen(function* () {
@@ -245,6 +298,82 @@ const migrations = Migrator.fromRecord({
       ALTER TABLE scenarios ADD COLUMN cover_id TEXT REFERENCES assets (id) ON DELETE SET NULL
     `;
     yield* sql`DROP TABLE campaign_covers`;
+  }),
+  "0004_search": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE search_entries (
+        key INTEGER PRIMARY KEY,
+        kind TEXT NOT NULL,
+        id TEXT NOT NULL,
+        UNIQUE (kind, id)
+      )
+    `;
+    yield* sql`
+      CREATE VIRTUAL TABLE search_index USING fts5(
+        title,
+        body,
+        tokenize = 'unicode61 remove_diacritics 2',
+        prefix = '1 2 3'
+      )
+    `;
+    yield* indexForSearch({
+      table: "documents",
+      indexedColumns: ["name", "text"],
+      entry: (row) => ({ kind: "'document'", title: `${row}.name`, body: `${row}.text` }),
+    });
+    yield* indexForSearch({
+      table: "chats",
+      indexedColumns: ["title"],
+      entry: (row) => ({ kind: `${row}.kind`, title: `${row}.title`, body: "''" }),
+    });
+  }),
+  "0005_plain_text_search": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    for (const table of ["documents", "chats"]) {
+      for (const change of ["insert", "update", "delete"]) {
+        yield* sql.unsafe(`DROP TRIGGER search_${table}_${change}`);
+      }
+    }
+    yield* sql`DROP TABLE search_index`;
+    yield* sql`DROP TABLE search_entries`;
+    yield* sql`
+      CREATE TABLE search_entries (
+        key INTEGER PRIMARY KEY,
+        id TEXT NOT NULL UNIQUE,
+        kind TEXT NOT NULL
+      )
+    `;
+    yield* sql`
+      CREATE VIRTUAL TABLE search_index USING fts5(
+        title,
+        body,
+        tokenize = 'unicode61 remove_diacritics 2',
+        prefix = '1 2 3'
+      )
+    `;
+    yield* sql`INSERT INTO search_index (search_index, rank) VALUES ('secure-delete', 1)`;
+    const documents = yield* sql`SELECT id, name, text FROM documents`.pipe(decodeRows(Document));
+    const chats = yield* sql`SELECT kind, id, title FROM chats`.pipe(
+      decodeRows(Chat.mapFields(({ kind, id, title }) => ({ kind, id, title }))),
+    );
+    yield* Effect.forEach(
+      [...documents.map(documentSearchEntry), ...chats.map(chatSearchEntry)],
+      (entry) => indexEntry(sql, entry),
+      { discard: true },
+    );
+  }),
+  "0006_search_files_and_scenarios": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const files = yield* sql`SELECT id, name FROM assets`.pipe(decodeRows(NamedAsset));
+    const scenarios = yield* sql`SELECT id, title, description FROM scenarios`.pipe(
+      decodeRows(Scenario.mapFields(({ id, title, description }) => ({ id, title, description }))),
+    );
+    yield* Effect.forEach(
+      [...files.map(fileSearchEntry), ...scenarios.map(scenarioSearchEntry)],
+      (entry) => indexEntry(sql, entry),
+      { discard: true },
+    );
   }),
 });
 

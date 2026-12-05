@@ -4,8 +4,17 @@ import { getScenarioTitle, Scenario } from "#bridge/scenarios.ts";
 import { Assets } from "#main/assets/assets.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
 import { idSetChanges } from "#main/id-set-changes.ts";
+import { type SearchEntry, SearchIndex } from "#main/search/search-index.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
+
+export function scenarioSearchEntry({
+  id,
+  title,
+  description,
+}: Pick<Scenario, "id" | "title" | "description">): SearchEntry {
+  return { kind: "scenario", id, title, body: description };
+}
 
 export class ScenarioStore extends Context.Service<
   ScenarioStore,
@@ -25,6 +34,7 @@ export class ScenarioStore extends Context.Service<
       const sql = yield* SqlClient.SqlClient;
       const documentStore = yield* DocumentStore;
       const assets = yield* Assets;
+      const searchIndex = yield* SearchIndex;
       const changeCount = yield* SubscriptionRef.make(0);
 
       const decodeScenarios = decodeRows(Scenario);
@@ -49,6 +59,7 @@ export class ScenarioStore extends Context.Service<
 
       const write = (statement: Effect.Effect<unknown, SqlError.SqlError>) =>
         statement.pipe(
+          sql.withTransaction,
           Effect.andThen(SubscriptionRef.update(changeCount, (count) => count + 1)),
           runQuery,
         );
@@ -74,7 +85,7 @@ export class ScenarioStore extends Context.Service<
           ),
         save: (scenario) => {
           const row = { ...scenario, updatedAt: Date.now() };
-          return write(sql`
+          const upsert = sql`
             INSERT INTO scenarios ${sql.insert(row)}
             ON CONFLICT (id) DO UPDATE SET
               title = excluded.title,
@@ -85,10 +96,16 @@ export class ScenarioStore extends Context.Service<
               narrator_id = excluded.narrator_id,
               opening_id = excluded.opening_id,
               updated_at = excluded.updated_at
-          `);
+          `;
+          return write(Effect.andThen(upsert, searchIndex.index(scenarioSearchEntry(scenario))));
         },
         delete: (scenarioIds) =>
-          write(sql`DELETE FROM scenarios WHERE ${sql.in("id", scenarioIds)}`),
+          write(
+            Effect.andThen(
+              sql`DELETE FROM scenarios WHERE ${sql.in("id", scenarioIds)}`,
+              searchIndex.remove(scenarioIds),
+            ),
+          ),
         titlesUsing: (documentIds) =>
           findTitlesUsing(documentIds).pipe(
             Effect.map((rows) => rows.map(getScenarioTitle)),
