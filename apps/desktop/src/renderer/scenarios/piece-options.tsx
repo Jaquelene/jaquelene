@@ -28,6 +28,8 @@ export function PieceOptions({ piece }: { piece: ScenarioPiece }) {
     updateScenario(openScenario, { [piece.key]: id });
   }
 
+  if (allDocuments.length === 0 && !assignedId) return null;
+
   return (
     <>
       <OptionsMenu label={`Options for ${piece.label}`}>
