@@ -3,24 +3,28 @@ import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { toasts } from "@jaquelene/ui/toast";
-import { useNavigate } from "@tanstack/react-router";
 import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 import { type Asset, getImageName, type NamedAsset } from "#bridge/assets.ts";
-import type { Filter } from "#bridge/file-query.ts";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
 import { findTileButton, ImageGrid } from "#renderer/assets/image-grid.tsx";
 import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
 import { useEscape } from "#renderer/escape.ts";
 import { deleteFilesPrompt } from "#renderer/files/delete-files-dialog.tsx";
-import { useFileReveal, useRevealFiles } from "#renderer/files/file-reveal.ts";
 import {
   countSelected,
   createFileSelection,
   isFileSelected,
 } from "#renderer/files/file-selection.ts";
 import { NoFiles, NoMatchingFiles } from "#renderer/files/files-empty.tsx";
-import { fileLink } from "#renderer/files/files.ts";
+import {
+  fileReveal,
+  filesFilter,
+  filesSearch,
+  showAllFiles,
+  useGoToFile,
+  useRevealFiles,
+} from "#renderer/files/files-view.ts";
 import { AddFilter } from "#renderer/files/filters/add-filter.tsx";
 import { FilterBar } from "#renderer/files/filters/filter-bar.tsx";
 import { renameFileDialog } from "#renderer/files/rename-file-dialog.tsx";
@@ -81,11 +85,11 @@ function FilesFooter({ total, selectedCount }: { total: number; selectedCount: n
 }
 
 export function FilesPage() {
-  const navigate = useNavigate();
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<Filter>([]);
+  const goToFile = useGoToFile();
+  const query = useStore(filesSearch);
+  const filter = useStore(filesFilter);
   const sorting = useStore(fileSorting);
-  const reveal = useFileReveal(showAll);
+  const reveal = useStore(fileReveal);
   const {
     page,
     query: fileQuery,
@@ -113,11 +117,6 @@ export function FilesPage() {
       total,
     );
   }, [selection, shown, total]);
-
-  function showAll() {
-    setQuery("");
-    setFilter([]);
-  }
 
   function finalFocusOn(assetId: string): FinalFocus {
     const fallback = createFinalFocus(assetId);
@@ -173,17 +172,17 @@ export function FilesPage() {
                 placeholder="Search"
                 className="min-w-0 flex-1 appearance-none bg-transparent outline-none placeholder:text-placeholder"
                 value={query}
-                onChange={(event) => setQuery(event.currentTarget.value)}
+                onChange={(event) => filesSearch.set(event.currentTarget.value)}
               />
             </label>
             {filter.length === 0 && (
-              <AddFilter filter={filter} onChange={setFilter} compact={false} />
+              <AddFilter filter={filter} onChange={filesFilter.set} compact={false} />
             )}
             <SortMenu />
           </div>
         </HeaderActions>
       )}
-      {!hasNoFiles && filter.length > 0 && <FilterBar filter={filter} onChange={setFilter} />}
+      {!hasNoFiles && filter.length > 0 && <FilterBar filter={filter} onChange={filesFilter.set} />}
       {shown.length > 0 ? (
         <div className="relative flex min-h-0 flex-1 flex-col">
           <ImageGrid
@@ -193,7 +192,7 @@ export function FilesPage() {
             selectedIds={selectedIds}
             onSelect={(id, options) => selection.select(id, options)}
             onDeselect={() => selection.clear()}
-            onOpen={(fileId) => void navigate(fileLink(fileId))}
+            onOpen={goToFile}
             listRef={listRef}
             tileRef={rowRef}
             onEndReached={loadMore}
@@ -221,7 +220,7 @@ export function FilesPage() {
           )}
         </div>
       ) : (
-        page && (hasNoFiles ? <NoFiles /> : <NoMatchingFiles onShowAll={showAll} />)
+        page && (hasNoFiles ? <NoFiles /> : <NoMatchingFiles onShowAll={showAllFiles} />)
       )}
       {shown.length > 0 && <FilesFooter total={total} selectedCount={selectedCount} />}
       {overlay}
