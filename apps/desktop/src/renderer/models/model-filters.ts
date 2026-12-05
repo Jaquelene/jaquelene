@@ -32,10 +32,6 @@ export function countFilters(filters: ModelFilters) {
   return Object.values(filters).reduce((count, values) => count + values.length, 0);
 }
 
-export function toggleValue<Value>(values: readonly Value[], value: Value) {
-  return values.includes(value) ? values.filter((known) => known !== value) : [...values, value];
-}
-
 export function matchesFilters({ provider, model }: ModelOption, filters: ModelFilters) {
   const { providers, abilities, costs, makers } = filters;
   return (

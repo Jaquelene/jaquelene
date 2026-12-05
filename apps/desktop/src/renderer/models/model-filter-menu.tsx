@@ -13,8 +13,8 @@ import {
   countFilters,
   type ModelFilters,
   noFilters,
-  toggleValue,
 } from "#renderer/models/model-filters.ts";
+import { toggleValue } from "#renderer/toggle-value.ts";
 
 interface Choice<Value extends string> {
   value: Value;
@@ -53,7 +53,7 @@ interface Props {
   onChange: (filters: ModelFilters) => void;
 }
 
-function useSections({ filters, providers, makers, onChange }: Props) {
+function filterSections({ filters, providers, makers, onChange }: Props) {
   return [
     section(
       "Provider",
@@ -92,7 +92,7 @@ function ChoiceLabel({ label, brand }: Choice<string>) {
 }
 
 export function ModelFilterMenu(props: Props) {
-  const sections = useSections(props);
+  const sections = filterSections(props);
   const count = countFilters(props.filters);
 
   return (
@@ -133,7 +133,7 @@ export function ModelFilterMenu(props: Props) {
 }
 
 export function ModelFilterChips(props: Props) {
-  const sections = useSections(props);
+  const sections = filterSections(props);
   const active = sections.flatMap(({ label, choices, isSelected, toggle }) =>
     choices
       .filter(({ value }) => isSelected(value))
