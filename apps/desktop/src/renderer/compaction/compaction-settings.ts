@@ -1,4 +1,3 @@
-import { byChatKind } from "#bridge/chats.ts";
 import {
   compactionSettings,
   type CompactionThreshold,
@@ -6,16 +5,13 @@ import {
 } from "#bridge/compaction.ts";
 import { settingStore } from "#renderer/settings/setting-store.ts";
 
-export const compactionStores = byChatKind((kind) => {
-  const kindSettings = compactionSettings[kind];
-  return {
-    enabled: settingStore(kindSettings.enabled),
-    threshold: settingStore(kindSettings.threshold),
-    recent: settingStore(kindSettings.recent),
-    model: settingStore(kindSettings.model),
-    instructions: settingStore(kindSettings.instructions),
-  };
-});
+export const compactionStores = {
+  enabled: settingStore(compactionSettings.enabled),
+  threshold: settingStore(compactionSettings.threshold),
+  recent: settingStore(compactionSettings.recent),
+  model: settingStore(compactionSettings.model),
+  instructions: settingStore(compactionSettings.instructions),
+};
 
 export const thresholdLabels: Record<CompactionThreshold, string> = {
   early: "Half full",
