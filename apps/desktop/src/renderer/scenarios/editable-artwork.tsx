@@ -35,7 +35,14 @@ export function EditableArtwork({ slot, label, className, compact = false }: Pro
   return (
     <div className={`group/art relative overflow-hidden ${className}`}>
       <ScenarioArt owner={scenario} slot={slot} size="fill" />
-      <div className="absolute inset-0 grid place-items-center opacity-0 transition-opacity group-hover/art:opacity-100 has-focus-visible:opacity-100">
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-hidden
+        className="absolute inset-0"
+        onClick={choose}
+      />
+      <div className="pointer-events-none absolute inset-0 grid place-items-center opacity-0 transition-opacity group-hover/art:opacity-100 has-focus-visible:opacity-100 *:pointer-events-auto">
         {compact ? (
           <TooltipButton label={`Edit ${name}`} className="surface-control" onClick={choose}>
             <HugeiconsIcon icon={PencilEdit02Icon} />
