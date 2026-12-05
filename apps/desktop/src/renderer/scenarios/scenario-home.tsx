@@ -115,7 +115,7 @@ export function ScenarioHome() {
             slot="iconId"
             label="Icon"
             compact
-            className="-mt-10 size-20 rounded-3xl ring-4 ring-canvas"
+            className="-mt-10 size-20 rounded-3xl ring-4 ring-surface"
           />
           <PlayButton />
         </div>

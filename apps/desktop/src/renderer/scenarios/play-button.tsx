@@ -23,7 +23,7 @@ export function PlayButton() {
   return (
     <TooltipButton
       label="Play"
-      className="relative -mt-5.5 size-11 surface-control ring-4 ring-canvas [&_svg]:size-5"
+      className="relative -mt-5.5 size-11 surface-control ring-4 ring-surface [&_svg]:size-5"
       disabled={isStarting || isBlank}
       onClick={() => void play(openScenario.get().id, saveAll)}
     >
