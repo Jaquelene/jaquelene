@@ -1,0 +1,29 @@
+@utility shelf-drift {
+  animation: shelf-drift 120s linear infinite;
+  will-change: translate;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes shelf-drift {
+  to {
+    translate: 0 -50%;
+  }
+}
+
+@utility shelf-glow {
+  animation: shelf-glow 24s ease-in-out infinite alternate;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes shelf-glow {
+  to {
+    translate: var(--glow-to);
+    scale: 1.15;
+  }
+}

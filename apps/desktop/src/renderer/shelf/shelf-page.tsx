@@ -14,6 +14,7 @@ import { usePlayScenario } from "#renderer/scenarios/use-play-scenario.ts";
 import { ResumeBar } from "#renderer/shelf/resume-bar.tsx";
 import { ScenarioTile } from "#renderer/shelf/scenario-tile.tsx";
 import { shelfColumns } from "#renderer/shelf/shelf-columns.ts";
+import { ShelfIntro } from "#renderer/shelf/shelf-intro.tsx";
 import { useStore } from "#renderer/store.ts";
 import { useSortedByVisit } from "#renderer/visits.ts";
 
@@ -31,6 +32,10 @@ export function ShelfPage() {
   const list = useStore(scenarios) ?? [];
   const { isStarting, play } = usePlayScenario();
 
+  function createScenario() {
+    void navigate(scenarioLink(createDraftScenario()));
+  }
+
   return (
     <ScrollArea
       className="h-full"
@@ -38,32 +43,33 @@ export function ShelfPage() {
       data-scroll-restoration-id={pageScrollId}
     >
       {latest && <ResumeBar campaign={latest} scenario={scenarioOf(latest.id)} />}
-      <section className="grid gap-4">
-        <header className="flex items-center justify-between gap-4">
-          <div className="grid gap-0.5">
-            <h2 className="font-semibold">Scenarios</h2>
-            <p className="text-muted">Play one to start a new campaign</p>
+      {list.length === 0 ? (
+        <ShelfIntro onCreate={createScenario} />
+      ) : (
+        <section className="grid gap-4">
+          <header className="flex items-center justify-between gap-4">
+            <div className="grid gap-0.5">
+              <h2 className="font-semibold">Scenarios</h2>
+              <p className="text-muted">Play one to start a new campaign</p>
+            </div>
+            <Button onClick={createScenario}>
+              <HugeiconsIcon icon={Add01Icon} />
+              New scenario
+            </Button>
+          </header>
+          <div className={`${shelfColumns} gap-y-6`}>
+            {list.map((scenario) => (
+              <ScenarioTile
+                key={scenario.id}
+                scenario={scenario}
+                playCount={playCounts.get(scenario.id) ?? 0}
+                isStarting={isStarting}
+                onPlay={() => void play(scenario.id)}
+              />
+            ))}
           </div>
-          <Button
-            autoFocus={list.length === 0}
-            onClick={() => void navigate(scenarioLink(createDraftScenario()))}
-          >
-            <HugeiconsIcon icon={Add01Icon} />
-            New scenario
-          </Button>
-        </header>
-        <div className={`${shelfColumns} gap-y-6`}>
-          {list.map((scenario) => (
-            <ScenarioTile
-              key={scenario.id}
-              scenario={scenario}
-              playCount={playCounts.get(scenario.id) ?? 0}
-              isStarting={isStarting}
-              onPlay={() => void play(scenario.id)}
-            />
-          ))}
-        </div>
-      </section>
+        </section>
+      )}
     </ScrollArea>
   );
 }
