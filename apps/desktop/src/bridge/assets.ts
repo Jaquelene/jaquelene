@@ -97,12 +97,11 @@ export const ImageReference = Schema.Union([
 ]);
 export type ImageReference = typeof ImageReference.Type;
 
-export const ImageRequest = Schema.Struct({
+const ImageRequest = Schema.Struct({
   choice: ModelChoice,
   prompt: Schema.String,
   references: Schema.Array(ImageReference),
 });
-export type ImageRequest = typeof ImageRequest.Type;
 
 export const ImageFailureReason = Schema.Literals([
   "CannotMakeImages",
