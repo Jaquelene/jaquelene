@@ -6,7 +6,6 @@ import {
   type AssetUsage,
   getImageName,
   NamedAsset,
-  searchImages,
   type UsageByAsset,
   usageOf,
 } from "#bridge/assets.ts";
@@ -102,7 +101,6 @@ export type Sorting = typeof Sorting.Type;
 export const FileQuery = Schema.Struct({
   filter: Filter,
   sorting: Sorting,
-  search: Schema.String,
   today: Schema.Number,
 });
 export type FileQuery = typeof FileQuery.Type;
@@ -148,7 +146,7 @@ function sortFiles(files: readonly Asset[], { field, direction }: Sorting) {
 
 export function queryFiles(files: readonly Asset[], usage: UsageByAsset, query: FileQuery) {
   const filtered = filterFiles(files, usage, query.filter, query.today);
-  return sortFiles(searchImages(filtered, query.search), query.sorting);
+  return sortFiles(filtered, query.sorting);
 }
 
 export class FileQueryRpcs extends RpcGroup.make(

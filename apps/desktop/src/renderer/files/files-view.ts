@@ -5,12 +5,10 @@ import { importImages } from "#renderer/assets/assets.ts";
 import type { Reveal } from "#renderer/assets/image-grid.tsx";
 import { createStore } from "#renderer/store.ts";
 
-export const filesSearch = createStore("");
 export const filesFilter = createStore<Filter>([]);
 export const fileReveal = createStore<Reveal | undefined>(undefined);
 
 export function showAllFiles() {
-  filesSearch.set("");
   filesFilter.set([]);
 }
 
