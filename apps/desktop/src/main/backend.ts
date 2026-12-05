@@ -38,14 +38,13 @@ import { layerLog } from "#main/log.ts";
 import { ChatProviders } from "#main/providers/chat-provider.ts";
 import { OpenRouter } from "#main/providers/openrouter/openrouter.ts";
 import { layerChatProviders, watchProviders } from "#main/providers/providers.ts";
-import { TurnedOffProvidersStore } from "#main/providers/turned-off-providers.ts";
 import { Recaller } from "#main/recall/recaller.ts";
 import { ScenarioStore } from "#main/scenarios/scenario-store.ts";
 import { SearchIndex } from "#main/search/search-index.ts";
 import { Settings } from "#main/settings/settings.ts";
 import { Statistics } from "#main/statistics/statistics.ts";
 import { layerDatabase } from "#main/storage/database.ts";
-import { Theme } from "#main/theme.ts";
+import { layerTheme } from "#main/theme.ts";
 import { Approvals } from "#main/tools/approvals.ts";
 import { Updater } from "#main/updater.ts";
 import { UsageStore } from "#main/usage/usage-store.ts";
@@ -83,12 +82,10 @@ const layerHandlers = BackendRpcs.toLayer(
     const chatStore = yield* ChatStore;
     const compactionStore = yield* CompactionStore;
     const compactor = yield* Compactor;
-    const turnedOffProviders = yield* TurnedOffProvidersStore;
     const scenarioStore = yield* ScenarioStore;
     const settings = yield* Settings;
     const searchIndex = yield* SearchIndex;
     const statistics = yield* Statistics;
-    const theme = yield* Theme;
     const updater = yield* Updater;
     const usageStore = yield* UsageStore;
     return BackendRpcs.of({
@@ -96,15 +93,12 @@ const layerHandlers = BackendRpcs.toLayer(
       CheckOpenRouter: () => openRouter.check,
       ConnectOpenRouter: ({ key }) => openRouter.connect(key),
       DisconnectOpenRouter: () => openRouter.disconnect,
-      SetOpenRouterZeroDataRetention: ({ enabled }) => openRouter.setZeroDataRetention(enabled),
       WatchProviders: () => watchProviders(chatProviders),
       MessageAssistant: ({ chatId, ...message }) => assistant.send(chatId, message),
       WatchAssistantThreads: ({ attachment }) => assistant.threads(attachment),
       WatchApprovals: () => approvals.changes,
       AnswerApproval: ({ id, allow }) => approvals.answer(id, allow),
       WatchAppliedChanges: () => approvals.applied,
-      WatchAccessLevel: () => approvals.levels,
-      SetAccessLevel: ({ level }) => approvals.setLevel(level),
       WatchAssets: () => assets.changes,
       AddAsset: ({ bytes, name }) => assets.add(bytes, name),
       ImportAssets: () => Effect.provideService(importAssets, Assets, assets),
@@ -142,8 +136,6 @@ const layerHandlers = BackendRpcs.toLayer(
       StopReply: ({ chatId }) => chats.stop(chatId),
       MarkChatRead: ({ chatId }) => chats.markRead(chatId),
       DeleteChats: ({ chatIds }) => chats.delete(chatIds),
-      WatchTurnedOffProviders: () => turnedOffProviders.changes,
-      SetTurnedOffProviders: ({ turnedOff }) => turnedOffProviders.set(turnedOff),
       GetCompactionOffer: ({ chatId, choice }) => chats.offerCompaction(chatId, choice),
       DismissCompactionOffer: ({ chatId }) => compactor.dismissOffer(chatId),
       CompactChat: ({ chatId, choice }) => chats.compact(chatId, choice),
@@ -173,7 +165,6 @@ const layerHandlers = BackendRpcs.toLayer(
       WatchChatStatistics: ({ chatId }) => statistics.watchChat(chatId),
       WatchOverallStatistics: () => statistics.watchOverall,
       RecordChatOpened: ({ chatId }) => statistics.recordOpen(chatId),
-      SetTheme: ({ setting }) => theme.set(setting),
       LogError: ({ message }) => Effect.logError("The interface failed", message),
       WatchUpdater: () => updater.state,
       CheckForUpdates: () => updater.check,
@@ -213,7 +204,7 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
     Changelog.layer,
     DraftStore.layer,
     Statistics.layer,
-    Theme.layer,
+    layerTheme,
     Updater.layer,
   ]),
   Layer.provide(Chats.layer),
@@ -230,13 +221,11 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
     CampaignStore.layer,
     CompactionStore.layer,
     DocumentStore.layer,
-    Settings.layer,
-    TurnedOffProvidersStore.layer,
     UsageStore.layer,
   ]),
   Layer.provide(ChatStore.layer),
   Layer.provide([OpenRouter.layer, SearchIndex.layer]),
-  Layer.provide(layerDatabase),
+  Layer.provide(Settings.layer.pipe(Layer.provideMerge(layerDatabase))),
   Layer.provide([FetchHttpClient.layer, layerChildProcesses]),
   Layer.provide(layerServerProtocol(listenForPorts)),
   Layer.tapCause((cause) => Effect.logError("The backend couldn't start", cause)),

@@ -1,10 +1,11 @@
 import { listModels, type OpenRouterModel } from "@jaquelene/openrouter/models";
 import { Effect, FiberHandle, Schedule, Schema, Stream, SubscriptionRef } from "effect";
 import { HttpClient } from "effect/http";
-import type { OpenRouterState } from "#bridge/openrouter.ts";
+import { type OpenRouterConnection, openRouterZeroDataRetention } from "#bridge/openrouter.ts";
 import { Model, type ModelsState } from "#bridge/providers.ts";
 import { logFailure } from "#main/log.ts";
 import { OpenRouter } from "#main/providers/openrouter/openrouter.ts";
+import { Settings } from "#main/settings/settings.ts";
 import { readDataFile, removeDataFile, writeDataFile } from "#main/storage/data-file.ts";
 
 const modelsFile = "openrouter-models.json";
@@ -46,6 +47,7 @@ function toModel({
 export const makeOpenRouterModels = Effect.gen(function* () {
   const http = yield* HttpClient.HttpClient;
   const openRouter = yield* OpenRouter;
+  const settings = yield* Settings;
   const updating = yield* FiberHandle.make();
   const state = yield* SubscriptionRef.make<ModelsState | null>(null);
   let saved = yield* readSavedModels;
@@ -74,7 +76,10 @@ export const makeOpenRouterModels = Effect.gen(function* () {
     Effect.orElseSucceed(() => ({ _tag: "Failed" }) as const),
   );
 
-  const update = Effect.fnUntraced(function* ({ connection, zeroDataRetention }: OpenRouterState) {
+  const update = Effect.fnUntraced(function* ([connection, zeroDataRetention]: readonly [
+    OpenRouterConnection,
+    boolean,
+  ]) {
     if (connection._tag === "Disconnected") {
       yield* SubscriptionRef.set(state, disconnected);
       return yield* setSaved(null);
@@ -102,7 +107,10 @@ export const makeOpenRouterModels = Effect.gen(function* () {
     });
   });
 
-  const keepUpdated = openRouter.changes.pipe(
+  const keepUpdated = Stream.zipLatest(
+    openRouter.changes,
+    settings.watch(openRouterZeroDataRetention),
+  ).pipe(
     Stream.changes,
     Stream.switchMap((current) => Stream.fromEffectDrain(update(current))),
     Stream.runDrain,

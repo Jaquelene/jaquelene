@@ -36,7 +36,7 @@ function keepCapable(list: readonly Provider[], need: Capability | null): readon
 
 export function useAllowedProviders(kind: ChatKind) {
   const all = useStore(providers);
-  const turnedOff = useTurnedOffProviders();
+  const turnedOff = useTurnedOffProviders(kind);
   return useMemo(
     () => (all ?? []).filter(({ id }) => canUse(kind, id, turnedOff)),
     [all, kind, turnedOff],

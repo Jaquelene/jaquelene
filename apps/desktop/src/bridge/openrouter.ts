@@ -1,3 +1,4 @@
+import { defineSetting } from "@jaquelene/settings";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
@@ -21,22 +22,18 @@ export const OpenRouterConnection = Schema.Union([
 ]);
 export type OpenRouterConnection = typeof OpenRouterConnection.Type;
 
-export const OpenRouterState = Schema.Struct({
-  connection: OpenRouterConnection,
-  zeroDataRetention: Schema.Boolean,
+export const openRouterZeroDataRetention = defineSetting({
+  key: "openrouter.zeroDataRetention",
+  schema: Schema.Boolean,
+  default: false,
 });
-export type OpenRouterState = typeof OpenRouterState.Type;
 
 export class OpenRouterRpcs extends RpcGroup.make(
-  Rpc.make("WatchOpenRouter", { success: OpenRouterState, stream: true }),
+  Rpc.make("WatchOpenRouter", { success: OpenRouterConnection, stream: true }),
   Rpc.make("CheckOpenRouter"),
   Rpc.make("ConnectOpenRouter", {
     payload: { key: Schema.Redacted(Schema.String) },
     error: OpenRouterError,
   }),
   Rpc.make("DisconnectOpenRouter"),
-  Rpc.make("SetOpenRouterZeroDataRetention", {
-    payload: { enabled: Schema.Boolean },
-    error: OpenRouterError,
-  }),
 ) {}

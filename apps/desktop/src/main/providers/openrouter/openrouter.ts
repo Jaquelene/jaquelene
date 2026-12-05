@@ -6,7 +6,6 @@ import {
   FiberHandle,
   Layer,
   type Redacted,
-  Schema,
   Semaphore,
   Stream,
   SubscriptionRef,
@@ -15,16 +14,14 @@ import { HttpClient } from "effect/http";
 import {
   type OpenRouterConnection,
   OpenRouterError,
-  type OpenRouterState,
+  openRouterZeroDataRetention,
 } from "#bridge/openrouter.ts";
+import { Settings } from "#main/settings/settings.ts";
 import { readDataFile, removeDataFile, writeDataFile } from "#main/storage/data-file.ts";
 import { decrypt, encrypt } from "#main/storage/encryption.ts";
 import type { StorageError } from "#main/storage/storage-error.ts";
 
 const keyFile = "openrouter.key";
-const settingsFile = "openrouter.json";
-
-const Settings = Schema.fromJsonString(Schema.Struct({ zeroDataRetention: Schema.Boolean }));
 
 const reportStorageError = <A>(effect: Effect.Effect<A, StorageError>) =>
   effect.pipe(
@@ -37,25 +34,14 @@ const readKey = readDataFile(keyFile).pipe(
   reportStorageError,
 );
 
-const readZeroDataRetention = Effect.gen(function* () {
-  const file = yield* readDataFile(settingsFile);
-  if (!file) return false;
-  const settings = yield* Schema.decodeUnknownEffect(Settings)(file.toString());
-  return settings.zeroDataRetention;
-}).pipe(
-  Effect.tapError((error) => Effect.logError("OpenRouter settings could not be read", error)),
-  Effect.orElseSucceed(() => true),
-);
-
 export class OpenRouter extends Context.Service<
   OpenRouter,
   {
-    readonly changes: Stream.Stream<OpenRouterState>;
+    readonly changes: Stream.Stream<OpenRouterConnection>;
     readonly account: Effect.Effect<Account | null, OpenRouterError>;
     readonly check: Effect.Effect<void>;
     readonly connect: (key: Redacted.Redacted) => Effect.Effect<void, OpenRouterError>;
     readonly disconnect: Effect.Effect<void>;
-    readonly setZeroDataRetention: (enabled: boolean) => Effect.Effect<void, OpenRouterError>;
   }
 >()("@jaquelene/desktop/OpenRouter") {
   static readonly layer = Layer.effect(OpenRouter)(
@@ -63,13 +49,11 @@ export class OpenRouter extends Context.Service<
       const http = yield* HttpClient.HttpClient;
       const lock = yield* Semaphore.make(1);
       const checking = yield* FiberHandle.make();
-      const state = yield* SubscriptionRef.make<OpenRouterState>({
-        connection: { _tag: "Checking" },
-        zeroDataRetention: yield* readZeroDataRetention,
-      });
+      const settings = yield* Settings;
+      const state = yield* SubscriptionRef.make<OpenRouterConnection>({ _tag: "Checking" });
 
       const setConnection = (connection: OpenRouterConnection) =>
-        SubscriptionRef.update(state, (current) => ({ ...current, connection }));
+        SubscriptionRef.set(state, connection);
 
       const verify = (key: Redacted.Redacted) =>
         checkKey(key).pipe(
@@ -102,7 +86,7 @@ export class OpenRouter extends Context.Service<
         ),
         account: Effect.gen(function* () {
           const key = yield* readKey;
-          const { zeroDataRetention } = yield* SubscriptionRef.get(state);
+          const zeroDataRetention = yield* settings.get(openRouterZeroDataRetention);
           return key && { key, zeroDataRetention };
         }),
         check: FiberHandle.run(
@@ -121,14 +105,6 @@ export class OpenRouter extends Context.Service<
           Effect.catch(({ problem }) => replaceConnection({ _tag: "Failed", problem })),
           Semaphore.withPermit(lock),
         ),
-        setZeroDataRetention: (enabled) =>
-          commit(
-            writeDataFile(settingsFile, JSON.stringify({ zeroDataRetention: enabled })),
-            SubscriptionRef.update(state, (current) => ({
-              ...current,
-              zeroDataRetention: enabled,
-            })),
-          ).pipe(Semaphore.withPermit(lock)),
       });
     }),
   );
