@@ -64,21 +64,18 @@ export function ScenarioPiecePage({ piece }: { piece: ScenarioPiece }) {
   const others = (useStore(scenarios) ?? []).filter(({ id }) => id !== scenario.id);
   const [isChoosing, setIsChoosing] = useState(false);
   const assignedId = scenario[piece.key];
-  const [draftId, setDraftId] = useState(() => (assignedId ? undefined : createDraft()));
+  const [draftId, setDraftId] = useState<string>();
   const documentId = assignedId ?? draftId;
+  if (!documentId) setDraftId(createDraftDocument(assign));
   const chosenIds = scenarioPieces.map(({ key }) => scenario[key]);
 
   function assign(id: string | null) {
     updateScenario(openScenario, { [piece.key]: id });
   }
 
-  function createDraft() {
-    return createDraftDocument(assign);
-  }
-
   function remove() {
     assign(null);
-    setDraftId(createDraft());
+    setDraftId(undefined);
   }
 
   return (
