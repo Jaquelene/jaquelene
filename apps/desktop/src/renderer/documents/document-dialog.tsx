@@ -7,19 +7,16 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { getDocumentName } from "#bridge/documents.ts";
 import { HeaderActionsTarget } from "#renderer/app-shell/header-actions.tsx";
-import { documentCommands } from "#renderer/documents/document-commands.ts";
 import {
   closeDocumentDialog,
   documentDialog,
   openDocumentDialog,
 } from "#renderer/documents/document-dialog-state.ts";
 import { DocumentWorkspace } from "#renderer/documents/document-workspace.tsx";
-import { documentsIcon } from "#renderer/documents/documents-icon.ts";
-import {
-  documentLink,
-  type OpenDocument,
-  useDocumentSummary,
-} from "#renderer/documents/documents.ts";
+import { type OpenDocument, useDocumentSummary } from "#renderer/documents/documents.ts";
+import { entryCommands } from "#renderer/files/entry-commands.ts";
+import { filesIcon } from "#renderer/files/files-icon.ts";
+import { fileLink } from "#renderer/files/files.ts";
 import type { FinalFocus } from "#renderer/final-focus.ts";
 import { ItemTitle } from "#renderer/items/item-title.tsx";
 import { ScenarioUses } from "#renderer/scenarios/scenario-uses.tsx";
@@ -73,15 +70,15 @@ function DocumentDialogContent({ openDocument, previous, finalFocus }: ContentPr
         )}
         <div className="mr-auto min-w-0 pl-1 font-medium">
           {isSaved ? (
-            <ItemTitle item={{ id, name }} name={name} commands={documentCommands} />
+            <ItemTitle item={{ kind: "document", id, name }} name={name} commands={entryCommands} />
           ) : (
             <span className="block truncate">{name}</span>
           )}
         </div>
         <div ref={setActions} className="flex shrink-0 items-center gap-1.5" />
         {isSaved && (
-          <TooltipButton label="Open in Documents" onClick={() => void navigate(documentLink(id))}>
-            <HugeiconsIcon icon={documentsIcon} />
+          <TooltipButton label="Open in Files" onClick={() => void navigate(fileLink(id))}>
+            <HugeiconsIcon icon={filesIcon} />
           </TooltipButton>
         )}
         <TooltipButton label="Close" onClick={closeDocumentDialog}>

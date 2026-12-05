@@ -11,6 +11,11 @@ import { runQuery } from "#main/storage/run-query.ts";
 
 const kind = "image";
 
+export interface ImagePlacement {
+  readonly folderId: string | null;
+  readonly provenance: NewProvenance | null;
+}
+
 interface StoredImage {
   mime: string;
   data: Buffer;
@@ -23,7 +28,7 @@ export class ImageStore extends Context.Service<
     readonly add: (
       bytes: Uint8Array,
       name: string,
-      provenance: NewProvenance | null,
+      placement: ImagePlacement,
     ) => Effect.Effect<string, UnsupportedImage>;
     readonly read: (id: string) => Effect.Effect<StoredImage | null>;
     readonly readRendition: (id: string, pixels: number) => Effect.Effect<Buffer | null>;
@@ -38,7 +43,7 @@ export class ImageStore extends Context.Service<
 
       const findImages = sql`
         SELECT
-          files.id, files.name, image_contents.mime, image_contents.width,
+          files.id, files.name, files.folder_id, image_contents.mime, image_contents.width,
           image_contents.height, files.created_at,
           CASE WHEN file_provenance.file_id IS NULL THEN 'imported' ELSE 'generated' END AS source
         FROM files
@@ -60,7 +65,7 @@ export class ImageStore extends Context.Service<
           Stream.mapEffect(() => runQuery(findImages)),
           Stream.changes,
         ),
-        add: Effect.fnUntraced(function* (bytes, name, provenance) {
+        add: Effect.fnUntraced(function* (bytes, name, { folderId, provenance }) {
           if (bytes.length > maxImageBytes) return yield* new UnsupportedImage();
           const image = yield* Effect.promise(() => normalizeImage(bytes).catch(() => null));
           if (!image) return yield* new UnsupportedImage();
@@ -68,7 +73,7 @@ export class ImageStore extends Context.Service<
           const blobId = yield* blobStore.write(data);
           const id = randomUUID();
           yield* files.create(
-            { id, kind, name, searchText: "" },
+            { id, kind, name, folderId, searchText: "" },
             Effect.andThen(
               sql`INSERT INTO image_contents ${sql.insert({ fileId: id, blobId, mime, width, height })}`,
               provenance ? saveProvenance(sql, id, provenance) : Effect.void,

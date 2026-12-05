@@ -11,7 +11,6 @@ import { assistantChatLink } from "#renderer/assistant/assistant-chats.ts";
 import { assistantIcon } from "#renderer/assistant/assistant-icon.ts";
 import { campaignIcon } from "#renderer/campaigns/campaign-icon.ts";
 import { campaignLink } from "#renderer/campaigns/campaigns.ts";
-import { documentLink } from "#renderer/documents/documents.ts";
 import { fileLink } from "#renderer/files/files.ts";
 import { Thumbnail } from "#renderer/images/thumbnail.tsx";
 import { scenarioIcon } from "#renderer/scenarios/scenario-icon.ts";
@@ -35,7 +34,7 @@ export const searchKinds: Record<SearchKind, SearchKindView> = {
     group: "Documents",
     icon: glyph(FileTextIcon),
     label: (name) => getDocumentName({ name }),
-    open: (navigate, id) => void navigate(documentLink(id)),
+    open: (navigate, id) => void navigate(fileLink(id)),
   },
   scenario: {
     group: "Scenarios",

@@ -1,15 +1,21 @@
 import { Effect, Option, Stream } from "effect";
-import { type FilePage, type FileQuery, needsUsage, queryFiles } from "#bridge/file-query.ts";
-import { type NamedFile, type UsageByFile } from "#bridge/files.ts";
-import type { ImageFile } from "#bridge/images.ts";
+import type { EntrySummary } from "#bridge/entries.ts";
+import {
+  type FilePage,
+  type FileQuery,
+  type Library,
+  needsUsage,
+  queryEntries,
+} from "#bridge/file-query.ts";
+import type { UsageByFile } from "#bridge/files.ts";
 
 export function createFileQueries<E, R>(
-  changes: Stream.Stream<ReadonlyArray<ImageFile>>,
+  library: Stream.Stream<Library>,
   findUsage: Effect.Effect<UsageByFile, E, R>,
 ) {
-  function match(files: readonly ImageFile[], query: FileQuery) {
+  function match(shown: Library, query: FileQuery) {
     const usageFor = needsUsage(query) ? findUsage : Effect.succeed({});
-    return Effect.map(usageFor, (usage) => queryFiles(files, usage, query));
+    return Effect.map(usageFor, (usage) => queryEntries(shown, usage, query));
   }
 
   return {
@@ -18,24 +24,27 @@ export function createFileQueries<E, R>(
       limit: number,
       reveal: string | null,
     ): Stream.Stream<FilePage, E, R> =>
-      changes.pipe(
-        Stream.mapEffect((files) => match(files, query)),
+      library.pipe(
+        Stream.mapEffect((shown) => match(shown, query)),
         Stream.map((matched) => {
           const revealAt = matched.findIndex(({ id }) => id === reveal);
-          return { files: matched.slice(0, Math.max(limit, revealAt + 1)), total: matched.length };
+          return {
+            entries: matched.slice(0, Math.max(limit, revealAt + 1)),
+            total: matched.length,
+          };
         }),
       ),
-    resolve: (query: FileQuery, except: readonly string[]): Effect.Effect<NamedFile[], E, R> => {
+    resolve: (query: FileQuery, except: readonly string[]): Effect.Effect<EntrySummary[], E, R> => {
       const excluded = new Set(except);
-      return Stream.runHead(changes).pipe(
-        Effect.flatMap((files) =>
+      return Stream.runHead(library).pipe(
+        Effect.flatMap((shown) =>
           match(
-            Option.getOrElse(files, () => []),
+            Option.getOrElse(shown, () => ({ folders: [], files: [] })),
             query,
           ),
         ),
         Effect.map((matched) =>
-          matched.flatMap(({ id, name }) => (excluded.has(id) ? [] : [{ id, name }])),
+          matched.flatMap(({ kind, id, name }) => (excluded.has(id) ? [] : [{ kind, id, name }])),
         ),
       );
     },

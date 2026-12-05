@@ -3,7 +3,8 @@ import { Menu } from "@jaquelene/ui/menu";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { DocumentOptions } from "#renderer/documents/document-options.tsx";
-import { documentLink, documents } from "#renderer/documents/documents.ts";
+import { documents } from "#renderer/documents/documents.ts";
+import { fileLink } from "#renderer/files/files.ts";
 import { OptionsMenu } from "#renderer/options-menu.tsx";
 import {
   type ScenarioPiece,
@@ -40,9 +41,7 @@ export function PieceOptions({ piece }: { piece: ScenarioPiece }) {
         )}
         {assignedId && (
           <>
-            <Menu.Item onClick={() => void navigate(documentLink(assignedId))}>
-              Open in Documents
-            </Menu.Item>
+            <Menu.Item onClick={() => void navigate(fileLink(assignedId))}>Open in Files</Menu.Item>
             <Menu.Item onClick={() => assign(null)}>Remove from scenario</Menu.Item>
           </>
         )}

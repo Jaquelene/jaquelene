@@ -12,14 +12,15 @@ import { Dialog } from "@jaquelene/ui/dialog";
 import { Kbd } from "@jaquelene/ui/kbd";
 import type { Shortcut } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
-import { type SubmitEvent, useState } from "react";
+import { type SubmitEvent, useMemo, useState } from "react";
 import { type NamedFile } from "#bridge/files.ts";
 import { searchImages } from "#bridge/images.ts";
 import { useStartImageChat } from "#renderer/assistant/new-chat-draft.ts";
 import { EmptyState } from "#renderer/empty-state.tsx";
-import { ImageGrid, useRevealAdded } from "#renderer/images/image-grid.tsx";
+import { entryLook } from "#renderer/files/entry-look.tsx";
 import { addClipboardImages, imageFiles, importImages } from "#renderer/images/images.ts";
 import { useImageDrop } from "#renderer/images/use-image-drop.tsx";
+import { TileGrid, useRevealAdded } from "#renderer/items/tile-grid.tsx";
 import { useStore } from "#renderer/store.ts";
 
 export interface ImagePickRequest {
@@ -83,12 +84,16 @@ function AddMenu({ onAdd, onGenerate }: AddMenuProps) {
 }
 
 function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: ImagePickRequest) {
-  const images = useStore(imageFiles) ?? [];
+  const stored = useStore(imageFiles);
+  const images = stored ?? [];
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState(initialId);
   const startImageChat = useStartImageChat();
   const { reveal, revealAdded } = useRevealAdded(() => setQuery(""));
-  const shown = searchImages(images, query);
+  const shown = useMemo(
+    () => searchImages(stored ?? [], query).map((image) => ({ kind: "image" as const, ...image })),
+    [stored, query],
+  );
 
   function pick(imageId: string) {
     const picked = images.find(({ id }) => id === imageId);
@@ -123,13 +128,14 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: Im
         </Dialog.Field>
       )}
       {shown.length > 0 ? (
-        <ImageGrid
+        <TileGrid
+          items={shown}
+          look={entryLook}
           tileSize="large"
-          images={shown}
           reveal={reveal}
           selectedIds={new Set(selectedId === undefined ? [] : [selectedId])}
           onSelect={setSelectedId}
-          onOpen={pick}
+          onOpen={({ id }) => pick(id)}
         />
       ) : images.length > 0 ? (
         <EmptyState icon={Search01Icon} title="No images match" hint="Try another search." />

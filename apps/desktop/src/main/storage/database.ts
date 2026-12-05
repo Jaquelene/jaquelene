@@ -267,6 +267,19 @@ const migrations = Migrator.fromRecord({
     `;
     yield* sql`INSERT INTO search_index (search_index, rank) VALUES ('secure-delete', 1)`;
   }),
+  "0023_folder_tree": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`DROP TABLE folders`;
+    yield* sql`
+      CREATE TABLE folders (
+        id TEXT PRIMARY KEY,
+        parent_id TEXT REFERENCES folders (id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    `;
+    yield* sql`CREATE INDEX folders_parent_id ON folders (parent_id)`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

@@ -7,8 +7,9 @@ import type { MouseEvent } from "react";
 import { getDocumentName } from "#bridge/documents.ts";
 import { findFileId } from "#bridge/files.ts";
 import { openDocumentDialog } from "#renderer/documents/document-dialog-state.ts";
-import { documentLink, documents, useDocumentSummary } from "#renderer/documents/documents.ts";
+import { documents, useDocumentSummary } from "#renderer/documents/documents.ts";
 import { useOpenDocumentId } from "#renderer/documents/use-open-document-id.ts";
+import { fileLink } from "#renderer/files/files.ts";
 
 const documentIcon = <HugeiconsIcon icon={FileTextIcon} />;
 
@@ -19,7 +20,7 @@ export function useFollowDocumentLink() {
   return ({ url }: MarkdownLink, finalFocus: HTMLElement) => {
     const id = findFileId(url);
     if (!id || !documents.get()?.some((summary) => summary.id === id)) return;
-    if (isOnDocumentPage) void navigate(documentLink(id));
+    if (isOnDocumentPage) void navigate(fileLink(id));
     else void openDocumentDialog(id, () => finalFocus);
   };
 }
@@ -66,7 +67,7 @@ function DocumentLink({ id, link }: { id: string; link: MarkdownLink }) {
       icon={documentIcon}
       label={getDocumentName(summary)}
       className="interactive cursor-pointer text-inherit no-underline"
-      render={<Link {...documentLink(id)} onClick={follow} />}
+      render={<Link {...fileLink(id)} onClick={follow} />}
     />
   );
 }

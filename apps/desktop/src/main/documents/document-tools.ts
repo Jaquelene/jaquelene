@@ -81,7 +81,7 @@ export const makeDocumentToolHandlers = Effect.gen(function* () {
         const outcome = yield* approvals.request(
           chatId,
           { _tag: "CreateDocument", name, text },
-          Effect.as(store.create(document), [document]),
+          Effect.as(store.create(document, null), [document]),
         );
         const settled = yield* settleOutcome(outcome);
         return { outcome: settled, id: settled === "applied" ? document.id : null };

@@ -1,11 +1,9 @@
 import { Item } from "@jaquelene/ui/item";
-import { useEffect } from "react";
 import { type Provenance, usageOf } from "#bridge/files.ts";
 import { getImageName, type ImageFile } from "#bridge/images.ts";
 import { ItemPage } from "#renderer/app-shell/item-page.tsx";
 import { FileProvenance } from "#renderer/files/file-provenance.tsx";
 import { describePlaces } from "#renderer/files/file-usage.ts";
-import { fileReveal } from "#renderer/files/files-view.ts";
 import { fileUsage } from "#renderer/files/files.ts";
 import { labelFormat, labelSource } from "#renderer/files/filters/facets.ts";
 import { formatDate } from "#renderer/format-time.ts";
@@ -14,15 +12,13 @@ import { ValueRows } from "#renderer/items/value-rows.tsx";
 import { useStore } from "#renderer/store.ts";
 
 interface Props {
-  file: ImageFile;
+  image: ImageFile;
   provenance: Provenance | null;
 }
 
-export function FilePage({ file, provenance }: Props) {
-  useEffect(() => fileReveal.set({ imageId: file.id }), [file.id]);
-
-  const used = usageOf(useStore(fileUsage) ?? {}, file.id);
-  const hasSize = file.width > 0 && file.height > 0;
+export function ImagePage({ image, provenance }: Props) {
+  const used = usageOf(useStore(fileUsage) ?? {}, image.id);
+  const hasSize = image.width > 0 && image.height > 0;
   const places = describePlaces([used]).map(({ phrase, names }) => ({
     label: phrase,
     value: names.join(", "),
@@ -32,15 +28,17 @@ export function FilePage({ file, provenance }: Props) {
     <ItemPage>
       <Item.Sections className="grid-cols-1">
         <div className="grid place-items-center">
-          <Picture image={file} label={getImageName(file)} />
+          <Picture image={image} label={getImageName(image)} />
         </div>
         <ValueRows
           title="Details"
           rows={[
-            { label: "Source", value: labelSource(file.source) },
-            { label: "Format", value: labelFormat(file.mime) },
-            ...(hasSize ? [{ label: "Dimensions", value: `${file.width} × ${file.height}` }] : []),
-            { label: "Added", value: formatDate(file.createdAt) },
+            { label: "Source", value: labelSource(image.source) },
+            { label: "Format", value: labelFormat(image.mime) },
+            ...(hasSize
+              ? [{ label: "Dimensions", value: `${image.width} × ${image.height}` }]
+              : []),
+            { label: "Added", value: formatDate(image.createdAt) },
           ]}
         />
         {provenance && <FileProvenance provenance={provenance} />}

@@ -3,6 +3,7 @@ import AspectRatioIcon from "@hugeicons-pro/core-stroke-rounded/AspectRatioIcon"
 import BubbleChatIcon from "@hugeicons-pro/core-stroke-rounded/BubbleChatIcon";
 import Calendar03Icon from "@hugeicons-pro/core-stroke-rounded/Calendar03Icon";
 import FileImageIcon from "@hugeicons-pro/core-stroke-rounded/FileImageIcon";
+import Files01Icon from "@hugeicons-pro/core-stroke-rounded/Files01Icon";
 import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import FolderOpenIcon from "@hugeicons-pro/core-stroke-rounded/FolderOpenIcon";
 import Link01Icon from "@hugeicons-pro/core-stroke-rounded/Link01Icon";
@@ -11,6 +12,7 @@ import RectangleVerticalIcon from "@hugeicons-pro/core-stroke-rounded/RectangleV
 import SquareIcon from "@hugeicons-pro/core-stroke-rounded/SquareIcon";
 import Unlink02Icon from "@hugeicons-pro/core-stroke-rounded/Unlink02Icon";
 import type { IconSvgElement } from "@hugeicons/react";
+import { type FileKind, fileKinds } from "#bridge/file-kinds.ts";
 import {
   type FacetKey,
   type Format,
@@ -24,6 +26,7 @@ import {
 import { type FilePlace, filePlaces } from "#bridge/files.ts";
 import { type ImageSource, imageSources } from "#bridge/images.ts";
 import { campaignIcon } from "#renderer/campaigns/campaign-icon.ts";
+import { entryIcons } from "#renderer/files/entry-look.tsx";
 import { scenarioIcon } from "#renderer/scenarios/scenario-icon.ts";
 
 export interface Choice {
@@ -44,6 +47,11 @@ export interface Facet {
 const sourceChoices: Record<ImageSource, Omit<Choice, "value">> = {
   generated: { label: "Generated", icon: AiImageIcon },
   imported: { label: "Imported", icon: FolderOpenIcon },
+};
+
+const kindChoices: Record<FileKind, Omit<Choice, "value">> = {
+  document: { label: "Documents", icon: entryIcons.document },
+  image: { label: "Images", icon: entryIcons.image },
 };
 
 const placeChoices: Record<FilePlace, Omit<Choice, "value">> = {
@@ -74,6 +82,13 @@ const periodLabels: Record<Period, string> = {
 };
 
 const facets: Record<FacetKey, Facet> = {
+  kind: {
+    label: "Kind",
+    noun: "kinds",
+    icon: Files01Icon,
+    multiple: true,
+    choices: fileKinds.map((value) => ({ value, ...kindChoices[value] })),
+  },
   source: {
     label: "Source",
     noun: "sources",

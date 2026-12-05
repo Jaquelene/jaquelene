@@ -16,14 +16,14 @@ const chooseFiles = Effect.promise(async () => {
   return filePaths;
 });
 
-export const importImages = Effect.gen(function* () {
+export const importImages = Effect.fnUntraced(function* (folderId: string | null) {
   const imageStore = yield* ImageStore;
   const files = yield* chooseFiles;
   const imported: { added: NamedFile[]; rejected: string[] } = { added: [], rejected: [] };
   for (const file of files) {
     const name = path.basename(file);
     const id = yield* tryStorage(() => readFile(file)).pipe(
-      Effect.flatMap((bytes) => imageStore.add(bytes, name, null)),
+      Effect.flatMap((bytes) => imageStore.add(bytes, name, { folderId, provenance: null })),
       Effect.orElseSucceed(() => null),
     );
     if (id) imported.added.push({ id, name });

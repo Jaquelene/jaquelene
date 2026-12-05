@@ -18,20 +18,20 @@ function reportRejected(names: readonly string[]) {
   });
 }
 
-async function addFile(file: File): Promise<NamedFile | null> {
+async function addFile(file: File, folderId: string | null): Promise<NamedFile | null> {
   if (file.size > maxImageBytes) return null;
   const { name } = file;
   const bytes = new Uint8Array(await file.arrayBuffer());
   return callBackend((backend) =>
-    backend.AddImage({ bytes, name }).pipe(
+    backend.AddImage({ bytes, name, folderId }).pipe(
       Effect.map((id) => ({ id, name })),
       Effect.orElseSucceed(() => null),
     ),
   );
 }
 
-export async function addImageFiles(files: readonly File[]) {
-  const added = await Promise.all(files.map(addFile));
+export async function addImageFiles(files: readonly File[], folderId: string | null = null) {
+  const added = await Promise.all(files.map((file) => addFile(file, folderId)));
   reportRejected(files.filter((_, index) => added[index] === null).map(({ name }) => name));
   return added.filter((image) => image !== null);
 }
@@ -57,8 +57,8 @@ export async function addClipboardImages() {
   return [];
 }
 
-export async function importImages() {
-  const { added, rejected } = await callBackend((backend) => backend.ImportImages());
+export async function importImages(folderId: string | null = null) {
+  const { added, rejected } = await callBackend((backend) => backend.ImportImages({ folderId }));
   reportRejected(rejected);
   return added;
 }

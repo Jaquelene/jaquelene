@@ -18,7 +18,7 @@ export class DocumentStore extends Context.Service<
     readonly list: Effect.Effect<ReadonlyArray<ListedDocument>>;
     readonly changes: Stream.Stream<ReadonlyArray<ListedDocument>>;
     readonly get: (id: string) => Effect.Effect<Document | null>;
-    readonly create: (document: Document) => Effect.Effect<void>;
+    readonly create: (document: Document, folderId: string | null) => Effect.Effect<void>;
     readonly save: (document: Document) => Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/DocumentStore") {
@@ -28,10 +28,9 @@ export class DocumentStore extends Context.Service<
       const files = yield* Files;
 
       const findSummaries = sql`
-        SELECT files.id, files.name, folders.name AS folder
+        SELECT files.id, files.name, files.folder_id
         FROM files
         JOIN document_contents ON document_contents.file_id = files.id
-        LEFT JOIN folders ON folders.id = files.folder_id
         ORDER BY files.updated_at DESC
       `.pipe(decodeRows(ListedDocument));
 
@@ -55,9 +54,9 @@ export class DocumentStore extends Context.Service<
             Effect.map(([document]) => document ?? null),
             runQuery,
           ),
-        create: (document) =>
+        create: (document, folderId) =>
           files.create(
-            documentEntry(document),
+            { ...documentEntry(document), folderId },
             sql`INSERT INTO document_contents ${sql.insert({ fileId: document.id, text: document.text })}`,
           ),
         save: (document) =>
