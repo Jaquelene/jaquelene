@@ -12,7 +12,7 @@ import { deleteCampaignsPrompt } from "#renderer/campaigns/delete-campaigns-dial
 import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
 import type { LiveChatKnowledge } from "#renderer/chats/chat-knowledge.ts";
 import { ChatScrollArea } from "#renderer/chats/chat-scroll-area.tsx";
-import type { ChatUsage } from "#renderer/chats/chat-usage.ts";
+import type { ChatUsage, LiveContextTokens } from "#renderer/chats/chat-usage.ts";
 import { liveChat, loadOlderMessages, type OpenChat } from "#renderer/chats/chats.ts";
 import type { Composer } from "#renderer/chats/composer/index.ts";
 import { DeleteMessagesDialog } from "#renderer/chats/delete-messages-dialog.tsx";
@@ -38,10 +38,18 @@ interface Props {
   knowledge: LiveChatKnowledge;
   draft: Draft;
   usage: ChatUsage;
+  contextTokens: LiveContextTokens;
   statistics: LiveChatStatistics;
 }
 
-export function CampaignPage({ loadedChat, knowledge, draft, usage, statistics }: Props) {
+export function CampaignPage({
+  loadedChat,
+  knowledge,
+  draft,
+  usage,
+  contextTokens,
+  statistics,
+}: Props) {
   const chatId = loadedChat.chat.id;
   const { chat, messages, hasOlder } = useStore(liveChat(chatId)) ?? loadedChat;
   const attachment = useMemo(
@@ -162,9 +170,9 @@ export function CampaignPage({ loadedChat, knowledge, draft, usage, statistics }
           details={
             <CampaignDetails
               campaignId={chatId}
-              messages={messages}
               knowledge={knowledge}
               usage={usage}
+              contextTokens={contextTokens}
               statistics={statistics}
               contextLimit={modelSelection.selected?.model.contextLength ?? undefined}
             />

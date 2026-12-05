@@ -1,4 +1,3 @@
-import type { ChatMessage } from "#bridge/chats.ts";
 import type { ChatUsageRecord } from "#bridge/usage.ts";
 import { createLiveValues } from "#renderer/backend/live-value.ts";
 import { sumKnown } from "#renderer/usage/sum.ts";
@@ -10,20 +9,12 @@ export const chatUsage = createLiveValues(
 
 export type ChatUsage = ReturnType<typeof chatUsage>;
 
-export function getContextTokens(
-  messages: readonly ChatMessage[],
-  records: readonly ChatUsageRecord[],
-) {
-  const tokens = new Map(
-    records
-      .filter(({ kind }) => kind === "reply")
-      .map(({ messageId, inputTokens, outputTokens }) => [
-        messageId,
-        inputTokens === null || outputTokens === null ? undefined : inputTokens + outputTokens,
-      ]),
-  );
-  return messages.map(({ id }) => tokens.get(id)).findLast((count) => count !== undefined);
-}
+export const chatContextTokens = createLiveValues(
+  (chatId: string) => chatId,
+  (backend, chatId) => backend.WatchContextTokens({ chatId }),
+);
+
+export type LiveContextTokens = ReturnType<typeof chatContextTokens>;
 
 export function formatUsageTotal(
   records: readonly ChatUsageRecord[],

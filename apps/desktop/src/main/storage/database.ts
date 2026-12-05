@@ -225,6 +225,10 @@ const migrations = Migrator.fromRecord({
     `;
     yield* sql`INSERT INTO search_index (search_index, rank) VALUES ('secure-delete', 1)`;
   }),
+  "0009_usage_by_message": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`CREATE INDEX usage_message ON usage (message_id)`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

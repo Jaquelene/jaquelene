@@ -12,6 +12,7 @@ import {
   UsageSource,
   type UsageSummary,
 } from "#bridge/usage.ts";
+import { ChatStore, withThread } from "#main/chats/chat-store.ts";
 import { logFailure } from "#main/log.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
@@ -19,6 +20,7 @@ import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 import { getPeriodStarts } from "#main/usage/period-starts.ts";
 
 const decodeCreatedAts = decodeRows(Schema.Struct({ createdAt: Schema.NullOr(Schema.Number) }));
+const decodeContextTokens = decodeRows(Schema.Struct({ tokens: Schema.Number }));
 const decodeInputSizes = decodeRows(
   Schema.Struct({
     characters: Schema.NullOr(Schema.Number),
@@ -71,6 +73,7 @@ export class UsageStore extends Context.Service<
     readonly save: (record: UsageRecord) => Effect.Effect<void, SqlError.SqlError>;
     readonly watch: (filter: UsageFilter) => Stream.Stream<UsageSummary | null>;
     readonly watchChat: (chatId: string) => Stream.Stream<ReadonlyArray<ChatUsageRecord> | null>;
+    readonly watchContextTokens: (chatId: string) => Stream.Stream<number | null>;
     readonly lastReplyAt: (chatId: string) => Effect.Effect<number | null>;
     readonly charactersPerToken: (
       chatId: string,
@@ -81,6 +84,7 @@ export class UsageStore extends Context.Service<
   static readonly layer = Layer.effect(UsageStore)(
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
+      const chatStore = yield* ChatStore;
       const saveCount = yield* SubscriptionRef.make(0);
       yield* runQuery(sql`UPDATE usage SET outcome = 'stopped' WHERE outcome IS NULL`);
 
@@ -169,6 +173,21 @@ export class UsageStore extends Context.Service<
           WHERE chat_id = ${chatId} AND outcome IN ('complete', 'stopped')
         `.pipe(decodeChatRecords);
 
+      const findContextTokens = (chatId: string) =>
+        sql`
+          ${withThread(sql, chatId)}
+          SELECT usage.input_tokens + usage.output_tokens AS tokens
+          FROM thread
+          JOIN usage ON usage.message_id = thread.id
+          WHERE usage.kind = 'reply' AND usage.outcome IN ('complete', 'stopped')
+            AND usage.input_tokens IS NOT NULL AND usage.output_tokens IS NOT NULL
+          ORDER BY thread.depth, usage.created_at DESC
+          LIMIT 1
+        `.pipe(
+          decodeContextTokens,
+          Effect.map(([row]) => row?.tokens ?? null),
+        );
+
       const summarize = Effect.fnUntraced(function* ({ range, source }: UsageFilter) {
         const [first] = yield* findFirstUse(source);
         const starts = getPeriodStarts(range, first?.createdAt ?? Date.now());
@@ -186,15 +205,14 @@ export class UsageStore extends Context.Service<
         return { range, periods, models };
       });
 
-      const reloadAfterSaves = <A, E>(load: Effect.Effect<A, E>) =>
-        SubscriptionRef.changes(saveCount).pipe(
-          Stream.mapEffect(() =>
-            load.pipe(
-              waitWhileBusy,
-              Effect.catch((error) => Effect.as(logFailure("Couldn't load usage", error), null)),
-            ),
-          ),
+      const loadUsage = <A, E>(load: Effect.Effect<A, E>) =>
+        load.pipe(
+          waitWhileBusy,
+          Effect.catch((error) => Effect.as(logFailure("Couldn't load usage", error), null)),
         );
+
+      const reloadAfterSaves = <A, E>(load: Effect.Effect<A, E>) =>
+        SubscriptionRef.changes(saveCount).pipe(Stream.mapEffect(() => loadUsage(load)));
 
       return UsageStore.of({
         save: ({ usage, ...details }) =>
@@ -204,6 +222,14 @@ export class UsageStore extends Context.Service<
           ),
         watch: (filter) => reloadAfterSaves(summarize(filter)),
         watchChat: (chatId) => reloadAfterSaves(findChatRecords(chatId)),
+        watchContextTokens: (chatId) =>
+          Stream.zipLatest(
+            SubscriptionRef.changes(saveCount),
+            chatStore.threadChanges(chatId),
+          ).pipe(
+            Stream.mapEffect(() => loadUsage(findContextTokens(chatId))),
+            Stream.changes,
+          ),
         lastReplyAt: (chatId) =>
           sql`
             SELECT MAX(created_at) AS created_at FROM usage
