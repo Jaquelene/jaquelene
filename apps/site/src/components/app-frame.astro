@@ -1,5 +1,4 @@
 ---
-import { placeholderArt } from "@jaquelene/ui/placeholder-art";
 import { campaigns } from "#content/frame.ts";
 
 const FIRST_BEAT_MS = 300;
@@ -16,163 +15,173 @@ const stories = campaigns.map(({ history, turns, action, reply }) => {
   };
 });
 
-const covers = campaigns.map(
-  ({ art }) => `background-image: ${placeholderArt(art)}; background-size: cover; background-position: center`,
-);
+const covers = campaigns.map(({ cover }) => `background-image: ${cover}`);
 
 const active = (index: number) => (index === 0 ? { "data-active": "" } : {});
 ---
 
-<div data-frame class="theme-jaquelene-midnight">
-  <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 mask-t-from-25% mask-b-from-75%">
+<div class="theme-jaquelene-midnight">
+  <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 mask-t-from-10% mask-b-from-80%">
     {
       campaigns.map((_, index) => (
         <div
           data-campaign={index}
           {...active(index)}
-          class="absolute inset-0 opacity-0 blur-[100px] transition-opacity duration-1500 data-active:opacity-40"
+          class="absolute top-0 left-0 size-[10%] origin-top-left scale-1000 bg-cover bg-center opacity-0 blur-[12px] transition-opacity duration-1500 data-active:opacity-75"
           style={covers[index]}
         />
       ))
     }
   </div>
-  <div
-    class="relative h-[min(56vw,86svh)] min-h-[36rem] overflow-hidden sm:mx-edge sm:rounded-[2rem]"
-  >
-    <div aria-hidden="true">
+  <div class="relative sm:mx-edge">
+    <div aria-hidden="true" class="pointer-events-none absolute -inset-[2%] -z-10">
       {
         campaigns.map((_, index) => (
           <div
             data-campaign={index}
             {...active(index)}
-            class="absolute inset-0 opacity-0 transition-opacity duration-1500 data-active:opacity-100"
+            class="absolute top-0 left-0 size-[10%] origin-top-left scale-1000 bg-cover bg-center opacity-0 blur-[6px] transition-opacity duration-1500 data-active:opacity-90"
             style={covers[index]}
           />
         ))
       }
     </div>
-    <div class="absolute inset-x-[3%] inset-y-[5%] sm:inset-x-[9%] sm:inset-y-[8%]">
-  <div
-        role="img"
-        aria-label="Jaquelene playing a campaign, with the narrator telling the story and the player choosing what to do"
-        class="h-full overflow-hidden rounded-xl bg-app-canvas font-sans text-[13px] text-app-foreground shadow-[0_30px_80px_-10px] shadow-black/60 ring-1 ring-white/15 select-none sm:rounded-2xl"
-      >
-        <div class="grid h-full grid-rows-1 md:grid-cols-[15rem_1fr] xl:grid-cols-[15rem_1fr_17rem]">
-          <aside class="hidden flex-col gap-0.5 border-r border-app-line bg-app-sunken p-3 md:flex">
-            <div class="flex gap-2 px-1.5 pt-1.5 pb-6">
-              <span class="size-3 rounded-full bg-[#ff5f57]"></span>
-              <span class="size-3 rounded-full bg-[#febc2e]"></span>
-              <span class="size-3 rounded-full bg-[#28c840]"></span>
-            </div>
-            <p class="px-2 pb-2 text-xs font-medium text-app-muted">Campaigns</p>
-            {
-              campaigns.map(({ title, genre }, index) => (
-                <div
-                  data-campaign={index}
-                  {...active(index)}
-                  class="flex items-center gap-3 rounded-lg p-2 transition-colors duration-500 data-active:bg-app-selected"
-                >
-                  <span class="size-9 shrink-0 rounded-md" style={covers[index]} />
-                  <div class="min-w-0">
-                    <p class="truncate">{title}</p>
-                    <p class="truncate text-xs text-app-muted">{genre}</p>
-                  </div>
-                </div>
-              ))
-            }
-          </aside>
-          <section class="flex min-w-0 flex-col">
-            <header class="grid h-12 shrink-0 place-items-center border-b border-app-line font-medium">
-              {
-                campaigns.map(({ title }, index) => (
-                  <span
-                    data-campaign={index}
-                    {...active(index)}
-                    class="[grid-area:1/1] opacity-0 transition-opacity duration-500 data-active:opacity-100"
-                  >
-                    {title}
-                  </span>
-                ))
-              }
-            </header>
+    <div class="relative h-[min(56vw,86svh)] min-h-[36rem] overflow-hidden sm:rounded-[2rem]">
+      <div aria-hidden="true">
+        {
+          campaigns.map((_, index) => (
             <div
-              class="flex min-h-0 flex-1 flex-col justify-end overflow-hidden px-8 mask-t-from-70%"
-            >
+              data-campaign={index}
+              {...active(index)}
+              class="absolute inset-0 bg-cover bg-center opacity-0 transition-opacity duration-1500 data-active:animate-drift data-active:opacity-100 motion-reduce:animate-none"
+              style={covers[index]}
+            />
+          ))
+        }
+      </div>
+      <div class="absolute inset-x-[3%] inset-y-[5%] sm:inset-x-[9%] sm:inset-y-[8%]">
+    <div
+          role="img"
+          aria-label="Jaquelene playing a campaign, with the narrator telling the story and the player choosing what to do"
+          class="h-full overflow-hidden rounded-xl bg-app-canvas font-sans text-[13px] text-app-foreground shadow-[0_30px_80px_-10px] shadow-black/60 ring-1 ring-white/15 select-none sm:rounded-2xl"
+        >
+          <div class="grid h-full grid-rows-1 md:grid-cols-[15rem_1fr] xl:grid-cols-[15rem_1fr_17rem]">
+            <aside class="hidden flex-col gap-0.5 border-r border-app-line bg-app-sunken p-3 md:flex">
+              <div class="flex gap-2 px-1.5 pt-1.5 pb-6">
+                <span class="size-3 rounded-full bg-[#ff5f57]"></span>
+                <span class="size-3 rounded-full bg-[#febc2e]"></span>
+                <span class="size-3 rounded-full bg-[#28c840]"></span>
+              </div>
+              <p class="px-2 pb-2 text-xs font-medium text-app-muted">Campaigns</p>
               {
-                stories.map(({ history, turns, action, reply }, index) => (
+                campaigns.map(({ title, genre }, index) => (
                   <div
                     data-campaign={index}
                     {...active(index)}
-                    class="mx-auto hidden w-full max-w-xl flex-col gap-4 pb-5 text-[15px]/[1.65] data-active:flex"
+                    class="flex items-center gap-3 rounded-lg p-2 transition-colors duration-500 data-active:bg-app-selected"
                   >
-                    <p class="max-w-[85%] self-end rounded-2xl bg-app-bubble px-4 py-2">{history.action}</p>
-                    <p>{history.narration}</p>
-                    {turns.map(({ text, at }) => (
-                      <p class="animate-enter motion-reduce:animate-none" style={`animation-delay: ${at}ms`}>
-                        {text}
-                      </p>
-                    ))}
-                    <p
-                      class="max-w-[85%] animate-enter self-end rounded-2xl bg-app-bubble px-4 py-2 motion-reduce:animate-none"
-                      style={`animation-delay: ${action.at}ms`}
-                    >
-                      {action.text}
-                    </p>
-                    <p>
-                      {reply.map(({ word, at }) => (
-                        <span class="animate-word motion-reduce:animate-none" style={`animation-delay: ${at}ms`}>
-                          {word}{" "}
-                        </span>
-                      ))}
-                    </p>
+                    <span class="size-9 shrink-0 rounded-md bg-cover bg-center" style={covers[index]} />
+                    <div class="min-w-0">
+                      <p class="truncate">{title}</p>
+                      <p class="truncate text-xs text-app-muted">{genre}</p>
+                    </div>
                   </div>
                 ))
               }
-            </div>
-            <div class="px-8 pb-5">
-              <div class="mx-auto max-w-xl rounded-2xl border border-app-edge bg-app-raised p-3">
-                <p class="pb-5 text-app-muted">What do you do?</p>
-                <div class="flex items-center justify-between">
-                  <span class="rounded-full bg-app-fill px-2.5 py-1 text-xs text-app-muted">Narrator</span>
-                  <span class="grid size-7 place-items-center rounded-full bg-app-accent text-app-on-accent">
-                    <svg viewBox="0 0 16 16" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" stroke-linecap="round" stroke-linejoin="round"
-                      ></path>
-                    </svg>
-                  </span>
+            </aside>
+            <section class="flex min-w-0 flex-col">
+              <header class="grid h-12 shrink-0 place-items-center border-b border-app-line font-medium">
+                {
+                  campaigns.map(({ title }, index) => (
+                    <span
+                      data-campaign={index}
+                      {...active(index)}
+                      class="[grid-area:1/1] opacity-0 transition-opacity duration-500 data-active:opacity-100"
+                    >
+                      {title}
+                    </span>
+                  ))
+                }
+              </header>
+              <div
+                class="flex min-h-0 flex-1 flex-col justify-end overflow-hidden px-8 mask-t-from-70%"
+              >
+                {
+                  stories.map(({ history, turns, action, reply }, index) => (
+                    <div
+                      data-campaign={index}
+                      {...active(index)}
+                      class="mx-auto hidden w-full max-w-xl flex-col gap-4 pb-5 text-[15px]/[1.65] data-active:flex"
+                    >
+                      <p class="max-w-[85%] self-end rounded-2xl bg-app-bubble px-4 py-2">{history.action}</p>
+                      <p>{history.narration}</p>
+                      {turns.map(({ text, at }) => (
+                        <p class="animate-enter motion-reduce:animate-none" style={`animation-delay: ${at}ms`}>
+                          {text}
+                        </p>
+                      ))}
+                      <p
+                        class="max-w-[85%] animate-enter self-end rounded-2xl bg-app-bubble px-4 py-2 motion-reduce:animate-none"
+                        style={`animation-delay: ${action.at}ms`}
+                      >
+                        {action.text}
+                      </p>
+                      <p>
+                        {reply.map(({ word, at }) => (
+                          <span class="animate-word motion-reduce:animate-none" style={`animation-delay: ${at}ms`}>
+                            {word}{" "}
+                          </span>
+                        ))}
+                      </p>
+                    </div>
+                  ))
+                }
+              </div>
+              <div class="px-8 pb-5">
+                <div class="mx-auto max-w-xl rounded-2xl border border-app-edge bg-app-raised p-3">
+                  <p class="pb-5 text-app-muted">What do you do?</p>
+                  <div class="flex items-center justify-between">
+                    <span class="rounded-full bg-app-fill px-2.5 py-1 text-xs text-app-muted">Narrator</span>
+                    <span class="grid size-7 place-items-center rounded-full bg-app-accent text-app-on-accent">
+                      <svg viewBox="0 0 16 16" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" stroke-linecap="round" stroke-linejoin="round"
+                        ></path>
+                      </svg>
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
-          </section>
-          <aside class="hidden border-l border-app-line bg-app-surface p-4 xl:block">
-            {
-              campaigns.map(({ title, setting, you, knowledge }, index) => (
-                <div
-                  data-campaign={index}
-                  {...active(index)}
-                  class="hidden animate-enter flex-col gap-5 motion-reduce:animate-none data-active:flex"
-                >
-                  <div class="aspect-4/3 w-full rounded-xl" style={covers[index]} />
-                  <div>
-                    <p class="font-medium">{title}</p>
-                    <p class="mt-1 text-app-muted">{setting}</p>
-                  </div>
-                  <div>
-                    <p class="pb-1 text-xs font-medium text-app-muted">You play</p>
-                    <p>{you}</p>
-                  </div>
-                  <div>
-                    <p class="pb-2 text-xs font-medium text-app-muted">Knowledge</p>
-                    <div class="flex flex-wrap gap-1.5">
-                      {knowledge.map((name) => (
-                        <span class="rounded-full bg-app-fill px-2.5 py-1">{name}</span>
-                      ))}
+            </section>
+            <aside class="hidden border-l border-app-line bg-app-surface p-4 xl:block">
+              {
+                campaigns.map(({ title, setting, you, knowledge }, index) => (
+                  <div
+                    data-campaign={index}
+                    {...active(index)}
+                    class="hidden animate-enter flex-col gap-5 motion-reduce:animate-none data-active:flex"
+                  >
+                    <div class="aspect-4/3 w-full rounded-xl bg-cover bg-center" style={covers[index]} />
+                    <div>
+                      <p class="font-medium">{title}</p>
+                      <p class="mt-1 text-app-muted">{setting}</p>
+                    </div>
+                    <div>
+                      <p class="pb-1 text-xs font-medium text-app-muted">You play</p>
+                      <p>{you}</p>
+                    </div>
+                    <div>
+                      <p class="pb-2 text-xs font-medium text-app-muted">Knowledge</p>
+                      <div class="flex flex-wrap gap-1.5">
+                        {knowledge.map((name) => (
+                          <span class="rounded-full bg-app-fill px-2.5 py-1">{name}</span>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))
-            }
-          </aside>
+                ))
+              }
+            </aside>
+          </div>
         </div>
       </div>
     </div>
@@ -182,11 +191,10 @@ const active = (index: number) => (index === 0 ? { "data-active": "" } : {});
 <script>
   const CAMPAIGN_MS = 11000;
 
-  const frame = document.querySelector<HTMLElement>("[data-frame]");
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  if (frame && !reducedMotion) {
-    const parts = [...frame.querySelectorAll<HTMLElement>("[data-campaign]")];
+  if (!reducedMotion) {
+    const parts = [...document.querySelectorAll<HTMLElement>("[data-campaign]")];
     const count = new Set(parts.map((part) => part.dataset.campaign)).size;
     let active = 0;
 

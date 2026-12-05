@@ -1,8 +1,10 @@
+import { placeholderArt } from "@jaquelene/ui/placeholder-art";
+
 export const campaigns = [
   {
     title: "The Ember Guild",
     genre: "Fantasy intrigue",
-    art: "The Ember Guild",
+    cover: placeholderArt("The Ember Guild"),
     setting: "Rain-soaked intrigue in the free city of Varo.",
     you: "Kael, a courier with debts",
     knowledge: ["Varo", "Guildmaster Ryn", "The Duke's seal", "Kael"],
@@ -21,7 +23,7 @@ export const campaigns = [
   {
     title: "Salt and Lanterns",
     genre: "Ghost story",
-    art: "tide",
+    cover: placeholderArt("tide"),
     setting: "A lighthouse island, cut off by the winter storms.",
     you: "Mara, the new keeper",
     knowledge: ["Gull Rock", "The Ferryman", "The lamp room", "Mara"],
@@ -41,7 +43,7 @@ export const campaigns = [
   {
     title: "Night Train to Varo",
     genre: "Murder mystery",
-    art: "moon",
+    cover: placeholderArt("moon"),
     setting: "A murder on the overnight express, six stops from the border.",
     you: "Inspector Hale, off duty",
     knowledge: ["Carriage seven", "Countess Vey", "The conductor", "Hale"],
@@ -61,7 +63,7 @@ export const campaigns = [
   {
     title: "The Glass Orchard",
     genre: "Fairy tale",
-    art: "apple",
+    cover: placeholderArt("apple"),
     setting: "A fairy-tale orchard where every fruit grants one wish.",
     you: "Wren, a runaway apprentice",
     knowledge: ["The Gardener", "Glass apples", "The old wall", "Wren"],
