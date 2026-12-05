@@ -5,7 +5,7 @@ import { deleteCampaignsPrompt } from "#renderer/campaigns/delete-campaigns-dial
 import { useOpenCampaignId } from "#renderer/campaigns/use-open-campaign-id.ts";
 import { useChatAge } from "#renderer/chats/use-chat-age.ts";
 import { SelectableList } from "#renderer/items/selectable-list.tsx";
-import { ScenarioCover } from "#renderer/scenarios/scenario-cover.tsx";
+import { ScenarioArt } from "#renderer/scenarios/scenario-art.tsx";
 import { useStore } from "#renderer/store.ts";
 
 const spotlightClassName =
@@ -38,12 +38,18 @@ export function CampaignList({ focusWhenEmpty }: Props) {
         id === openId
           ? {
               className: spotlightClassName,
-              content: <CampaignSpotlight name={name} coverId={scenarioOf(id)?.coverId} />,
+              content: (
+                <CampaignSpotlight name={name} owner={scenarioOf(id) ?? { id, title: name }} />
+              ),
             }
           : {
               content: (
                 <>
-                  <ScenarioCover assetId={scenarioOf(id)?.coverId} size="small" />
+                  <ScenarioArt
+                    owner={scenarioOf(id) ?? { id, title: name }}
+                    slot="iconId"
+                    size="small"
+                  />
                   <span className="truncate">{name}</span>
                 </>
               ),

@@ -28,6 +28,8 @@ export function isBlankScenario(scenario: Scenario) {
     scenario.title.trim() === "" &&
     scenario.description.trim() === "" &&
     scenario.coverId === null &&
+    scenario.bannerId === null &&
+    scenario.iconId === null &&
     scenarioPieces.every(({ key }) => scenario[key] === null)
   );
 }
@@ -39,6 +41,8 @@ export function createDraftScenario() {
     title: "",
     description: "",
     coverId: null,
+    bannerId: null,
+    iconId: null,
     worldId: null,
     characterId: null,
     narratorId: null,

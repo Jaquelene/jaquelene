@@ -15,7 +15,7 @@ import { compareText } from "#bridge/compare-text.ts";
 const dayMs = 24 * 60 * 60 * 1000;
 const squareTolerance = 0.05;
 
-export const places = ["covers", "documents", "chats"] as const satisfies readonly AssetPlace[];
+export const places = ["artwork", "documents", "chats"] as const satisfies readonly AssetPlace[];
 export const nowhere = "nowhere";
 export const formats = ["image/png", "image/jpeg", "image/webp", "image/gif"] as const;
 export const shapes = ["landscape", "portrait", "square"] as const;

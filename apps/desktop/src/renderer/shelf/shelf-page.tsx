@@ -31,7 +31,7 @@ export function ShelfPage() {
       data-scroll-restoration-id={pageScrollId}
     >
       {latest && (
-        <ResumeBar key={latest.id} campaign={latest} coverId={scenarioOf(latest.id)?.coverId} />
+        <ResumeBar key={latest.id} campaign={latest} owner={scenarioOf(latest.id) ?? latest} />
       )}
       <section className="grid gap-4">
         <header className="flex items-center justify-between gap-4">

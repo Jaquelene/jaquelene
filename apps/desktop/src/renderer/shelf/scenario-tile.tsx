@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { getScenarioTitle, type Scenario } from "#bridge/scenarios.ts";
-import { ScenarioCover } from "#renderer/scenarios/scenario-cover.tsx";
+import { ScenarioArt } from "#renderer/scenarios/scenario-art.tsx";
 import { scenarioLink } from "#renderer/scenarios/scenarios.ts";
 
 interface Props {
@@ -13,7 +13,7 @@ export function ScenarioTile({ scenario }: Props) {
   return (
     <Link {...scenarioLink(scenario.id)} className="group grid content-start gap-2 outline-none">
       <div className="relative aspect-video overflow-hidden rounded-xl outline-2 outline-offset-2 outline-transparent group-hover:outline-placeholder group-focus-visible:outline-muted">
-        <ScenarioCover assetId={scenario.coverId} size="fill" />
+        <ScenarioArt owner={scenario} slot="coverId" size="fill" />
       </div>
       <div className="grid min-w-0 gap-0.5">
         <span className="truncate font-medium">{getScenarioTitle(scenario)}</span>
