@@ -39,6 +39,27 @@ export async function addImageFiles(files: readonly File[]) {
   return added.filter((asset) => asset !== null);
 }
 
+async function readClipboardImages() {
+  const items = await navigator.clipboard.read();
+  const files = items.flatMap((item) => {
+    const type = item.types.find((candidate) => candidate.startsWith("image/"));
+    if (!type) return [];
+    return [
+      item
+        .getType(type)
+        .then((blob) => new File([blob], `image.${type.slice("image/".length)}`, { type })),
+    ];
+  });
+  return Promise.all(files);
+}
+
+export async function pasteImages() {
+  const files = await readClipboardImages().catch(() => []);
+  if (files.length > 0) return addImageFiles(files);
+  toasts.add({ title: "There’s no image to paste. Copy one first." });
+  return [];
+}
+
 export async function importImages() {
   const { added, rejected } = await callBackend((backend) => backend.ImportAssets());
   reportRejected(rejected);
