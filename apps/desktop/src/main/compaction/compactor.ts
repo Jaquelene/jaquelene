@@ -140,7 +140,7 @@ export class Compactor extends Context.Service<
         const count = yield* counterFor(chatId, choice);
         const briefTokens = count.text(
           brief.instructions,
-          ...(brief.tools ? [JSON.stringify(brief.tools.definitions)] : []),
+          ...(brief.tools ? [JSON.stringify(brief.tools.server.definitions)] : []),
         );
         const plan = (force: boolean) =>
           settings.enabled

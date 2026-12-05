@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { ModelEvent, ModelRequest } from "@jaquelene/api-harness";
 import {
   type ImageEvent,
   ImageGenerationError,
@@ -8,18 +9,27 @@ import { Cause, Effect, Exit, Stream } from "effect";
 import type { ProviderId } from "#bridge/providers.ts";
 import type { FailureReason } from "#bridge/usage.ts";
 import {
-  type ApiProvider,
-  type ApiReplyRequest,
-  type ChatProvider,
   getReplyResult,
-  type HarnessProvider,
   type ReplyError,
   type ReplyEvent,
   type ReplyRequest,
 } from "#main/providers/chat-provider.ts";
 import type { Usage, UsageRecord, UsageStore } from "#main/usage/usage-store.ts";
 
-function countRequestCharacters({ messages, tools }: ApiReplyRequest) {
+type UsageTarget = Pick<
+  UsageRecord,
+  "kind" | "provider" | "model" | "chatId" | "messageId" | "inputCharacters"
+>;
+
+export function usageTarget(
+  provider: ProviderId,
+  { purpose, model, chatId, messageId }: ReplyRequest,
+  inputCharacters: number | null,
+): UsageTarget {
+  return { kind: purpose, provider, model, chatId, messageId, inputCharacters };
+}
+
+export function countInputCharacters({ messages, tools }: ModelRequest) {
   if (messages.some((message) => "images" in message && message.images?.length)) return null;
   return messages.reduce(
     (total, message) =>
@@ -28,86 +38,56 @@ function countRequestCharacters({ messages, tools }: ApiReplyRequest) {
       (message.role === "assistant" && message.toolCalls
         ? JSON.stringify(message.toolCalls).length
         : 0),
-    tools ? JSON.stringify(tools).length : 0,
+    tools.length > 0 ? JSON.stringify(tools).length : 0,
   );
 }
 
-function recordReplies<Request extends ReplyRequest, Event extends ReplyEvent>(
+export function recordUsage<Event extends ReplyEvent | ModelEvent, R>(
   store: UsageStore["Service"],
-  provider: ProviderId,
-  reply: (request: Request) => Stream.Stream<Event, ReplyError>,
-  countCharacters: (request: Request) => number | null,
-) {
-  return (request: Request) =>
-    Stream.suspend(() => {
-      let saved = false;
-      let record: UsageRecord = {
-        id: randomUUID(),
-        kind: request.purpose,
-        provider,
-        model: request.model,
-        upstreamProvider: null,
-        generationId: null,
-        chatId: request.chatId,
-        messageId: request.messageId,
-        inputCharacters: countCharacters(request),
-        usage: null,
-        outcome: null,
-        failureReason: null,
-        createdAt: Date.now(),
-      };
+  target: UsageTarget,
+  events: Stream.Stream<Event, ReplyError, R>,
+): Stream.Stream<Event, ReplyError, R> {
+  return Stream.suspend(() => {
+    let saved = false;
+    let record: UsageRecord = {
+      ...target,
+      id: randomUUID(),
+      upstreamProvider: null,
+      generationId: null,
+      usage: null,
+      outcome: null,
+      failureReason: null,
+      createdAt: Date.now(),
+    };
 
-      const save = Effect.suspend(() => {
-        saved = true;
-        return Effect.ignoreCause(store.save(record), { log: true });
+    const save = Effect.suspend(() => {
+      saved = true;
+      return Effect.ignoreCause(store.save(record), { log: true });
+    });
+
+    const update = (event: ReplyEvent | ModelEvent) =>
+      Effect.suspend(() => {
+        if (event._tag === "Served") {
+          const { upstreamProvider, generationId } = event;
+          record = { ...record, upstreamProvider, generationId };
+        } else if (event._tag === "Usage") {
+          record = { ...record, usage: event.usage };
+        } else if (saved) {
+          return Effect.void;
+        }
+        return save;
       });
 
-      const update = (event: ReplyEvent) =>
-        Effect.suspend(() => {
-          if (event._tag === "Served") {
-            const { upstreamProvider, generationId } = event;
-            record = { ...record, upstreamProvider, generationId };
-          } else if (event._tag === "Usage") {
-            record = { ...record, usage: event.usage };
-          } else if (saved) {
-            return Effect.void;
-          }
-          return save;
-        });
-
-      return reply(request).pipe(
-        Stream.tap(update),
-        Stream.onExit((exit) => {
-          const result = getReplyResult(exit);
-          const failureReason = result.status === "failed" ? result.error.reason : null;
-          record = { ...record, outcome: result.status, failureReason };
-          return save;
-        }),
-      );
-    });
-}
-
-export function recordUsage(
-  store: UsageStore["Service"],
-  provider: ProviderId,
-  chatProvider: ApiProvider,
-): ApiProvider;
-export function recordUsage(
-  store: UsageStore["Service"],
-  provider: ProviderId,
-  chatProvider: HarnessProvider,
-): HarnessProvider;
-export function recordUsage(
-  store: UsageStore["Service"],
-  provider: ProviderId,
-  chatProvider: ChatProvider,
-): ChatProvider {
-  return chatProvider.kind === "api"
-    ? {
-        ...chatProvider,
-        reply: recordReplies(store, provider, chatProvider.reply, countRequestCharacters),
-      }
-    : { ...chatProvider, reply: recordReplies(store, provider, chatProvider.reply, () => null) };
+    return events.pipe(
+      Stream.tap(update),
+      Stream.onExit((exit) => {
+        const result = getReplyResult(exit);
+        const failureReason = result.status === "failed" ? result.error.reason : null;
+        record = { ...record, outcome: result.status, failureReason };
+        return save;
+      }),
+    );
+  });
 }
 
 const imageFailureReasons: Record<ImageGenerationErrorReason, FailureReason> = {

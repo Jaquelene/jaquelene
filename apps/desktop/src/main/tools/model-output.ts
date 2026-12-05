@@ -1,4 +1,3 @@
-import { dataUrl } from "@jaquelene/imaging";
 import type { McpSchema, Prompt } from "effect/ai";
 
 type Part = Prompt.ToolModelOutputPart;
@@ -23,11 +22,4 @@ export function toMcpContent(parts: ReadonlyArray<Part>): McpSchema.CallToolResu
       mimeType: mediaType,
     })),
   ];
-}
-
-export function toToolOutput(parts: ReadonlyArray<Part>) {
-  return {
-    output: textOf(parts),
-    images: parts.filter(isImage).map(({ data, mediaType }) => dataUrl(mediaType, data)),
-  };
 }

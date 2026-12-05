@@ -45,10 +45,8 @@ export function summarize(request: SummaryRequest): Effect.Effect<string, ReplyE
     messageId: runId,
     model: choice.model,
     effort: choice.effort,
-    messages: [
-      { role: "system", content: instructions },
-      { role: "user", content: buildPrompt(request) },
-    ],
+    instructions,
+    messages: [{ role: "user", text: buildPrompt(request) }],
   });
   return events.pipe(
     Stream.runFold(

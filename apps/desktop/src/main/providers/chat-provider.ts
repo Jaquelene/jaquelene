@@ -1,13 +1,9 @@
+import type { Seed } from "@jaquelene/harness";
 import type { ImageGenerator } from "@jaquelene/image-generation";
 import { Cause, Context, Data, Effect, Exit, Option, Stream } from "effect";
-import type {
-  ModelChoice,
-  ModelsState,
-  ProviderId,
-  ProviderKind,
-  providerKinds,
-} from "#bridge/providers.ts";
+import type { ModelChoice, ModelsState, ProviderId } from "#bridge/providers.ts";
 import type { FailureReason, UsageKind } from "#bridge/usage.ts";
+import type { ToolServer } from "#main/tools/tool-server.ts";
 import type { Usage } from "#main/usage/usage-store.ts";
 
 export interface ToolCall {
@@ -16,64 +12,19 @@ export interface ToolCall {
   readonly arguments: string;
 }
 
-export interface ToolDefinition {
-  readonly name: string;
-  readonly description: string;
-  readonly parameters: unknown;
-}
-
-export interface ToolServer {
-  readonly url: string;
-  readonly headersFor: (chatId: string) => Readonly<Record<string, string>>;
-}
-
-export type RequestMessage =
-  | { readonly role: "system"; readonly content: string }
-  | { readonly role: "user"; readonly content: string; readonly images?: ReadonlyArray<string> }
-  | {
-      readonly role: "assistant";
-      readonly content: string;
-      readonly toolCalls?: ReadonlyArray<ToolCall>;
-    }
-  | {
-      readonly role: "tool";
-      readonly toolCallId: string;
-      readonly content: string;
-      readonly images?: ReadonlyArray<string>;
-    };
-
-export interface ReplyRequest extends Pick<ModelChoice, "model" | "effort"> {
+export interface ReplyRequest extends Seed, Pick<ModelChoice, "model" | "effort"> {
   readonly purpose: Exclude<UsageKind, "image">;
   readonly chatId: string;
   readonly messageId: string;
-  readonly messages: ReadonlyArray<RequestMessage>;
-}
-
-export interface ApiReplyRequest extends ReplyRequest {
-  readonly tools?: ReadonlyArray<ToolDefinition>;
-}
-
-export interface HarnessReplyRequest extends ReplyRequest {
   readonly toolServer?: ToolServer;
-  readonly session?: { readonly seed: Effect.Effect<ReadonlyArray<RequestMessage>> };
+  readonly session?: { readonly seed: Effect.Effect<Seed> };
 }
 
 export type WritingEvent = { readonly _tag: "Text" | "Thinking"; readonly text: string };
-type UsageEvent = { readonly _tag: "Usage"; readonly usage: Usage };
 
-export type ApiReplyEvent =
+export type ReplyEvent =
   | WritingEvent
-  | UsageEvent
-  | { readonly _tag: "ToolCall"; readonly call: ToolCall }
-  | {
-      readonly _tag: "Served";
-      readonly upstreamProvider: string | null;
-      readonly generationId: string | null;
-    };
-
-export type HarnessReplyEvent =
-  | WritingEvent
-  | UsageEvent
+  | { readonly _tag: "Usage"; readonly usage: Usage }
   | { readonly _tag: "ToolStarted"; readonly call: ToolCall }
   | {
       readonly _tag: "ToolFinished";
@@ -82,8 +33,6 @@ export type HarnessReplyEvent =
       readonly result: unknown;
       readonly tookMs: number | null;
     };
-
-export type ReplyEvent = ApiReplyEvent | HarnessReplyEvent;
 
 export interface ReplyFailure {
   readonly reason: FailureReason;
@@ -126,29 +75,16 @@ export function getReplyResult(exit: Exit.Exit<unknown, unknown>): ReplyResult {
   return { status: "failed", error: error instanceof ReplyError ? error : unexpectedError };
 }
 
-interface ProviderBase {
+export interface ChatProvider {
   readonly name: string;
   readonly models: Stream.Stream<ModelsState>;
   readonly images?: ImageGenerator;
+  readonly reply: (request: ReplyRequest) => Stream.Stream<ReplyEvent, ReplyError>;
 }
-
-export interface ApiProvider extends ProviderBase {
-  readonly kind: "api";
-  readonly reply: (request: ApiReplyRequest) => Stream.Stream<ApiReplyEvent, ReplyError>;
-}
-
-export interface HarnessProvider extends ProviderBase {
-  readonly kind: "harness";
-  readonly reply: (request: HarnessReplyRequest) => Stream.Stream<HarnessReplyEvent, ReplyError>;
-}
-
-export type ChatProvider = ApiProvider | HarnessProvider;
-
-type ProviderOfKind<Kind extends ProviderKind> = Kind extends "api" ? ApiProvider : HarnessProvider;
 
 export class ChatProviders extends Context.Service<
   ChatProviders,
-  { readonly [Id in ProviderId]: ProviderOfKind<(typeof providerKinds)[Id]> }
+  Readonly<Record<ProviderId, ChatProvider>>
 >()("@jaquelene/desktop/ChatProviders") {}
 
 export function findModel(
