@@ -1,5 +1,5 @@
 import { mkdir } from "node:fs/promises";
-import type { ChatEvent, ChatRequest, ChatUsage } from "@jaquelene/harness";
+import type { HarnessEvent, HarnessRequest, HarnessUsage } from "@jaquelene/harness";
 import type { ImageGenerator } from "@jaquelene/image-generation";
 import { Effect, FiberHandle, Schedule, Scope, Stream, SubscriptionRef } from "effect";
 import { ChildProcessSpawner } from "effect/process";
@@ -17,7 +17,7 @@ import {
   type ReplyEvent,
   type ReplyFailure,
 } from "#main/providers/chat-provider.ts";
-import { toChatRequest, toReplyEvents } from "#main/providers/harness-reply.ts";
+import { toHarnessRequest, toReplyEvents } from "#main/providers/harness-reply.ts";
 import { recordUsage, usageTarget } from "#main/providers/record-usage.ts";
 import { loginShellEnv } from "#main/shell-env.ts";
 import { dataPath } from "#main/storage/data-file.ts";
@@ -37,7 +37,9 @@ interface HarnessError<Reason extends string> {
 }
 
 interface HarnessClient<Reason extends string> {
-  readonly streamChat: (request: ChatRequest) => Stream.Stream<ChatEvent, HarnessError<Reason>>;
+  readonly streamChat: (
+    request: HarnessRequest,
+  ) => Stream.Stream<HarnessEvent, HarnessError<Reason>>;
   readonly forget: (session: string) => Effect.Effect<void>;
 }
 
@@ -76,7 +78,7 @@ export function toHarnessModel(
   };
 }
 
-function charged<U extends Pick<ChatUsage, "cost">>(usage: U, isIncluded: boolean): U {
+function charged<U extends Pick<HarnessUsage, "cost">>(usage: U, isIncluded: boolean): U {
   return isIncluded ? { ...usage, cost: 0 } : usage;
 }
 
@@ -177,7 +179,7 @@ export const makeHarnessProvider = <Client extends HarnessClient<Reason>, Reason
             Effect.map(
               Effect.all([client, isIncluded(request.model)]),
               ([{ streamChat }, included]) =>
-                streamChat(toChatRequest(request)).pipe(
+                streamChat(toHarnessRequest(request)).pipe(
                   Stream.mapError(toReplyError),
                   Stream.map(toReplyEvents),
                   Stream.flattenIterable,

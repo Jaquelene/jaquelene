@@ -1,4 +1,4 @@
-import type { ChatEvent, ChatMessage, ChatRequest } from "@jaquelene/harness";
+import type { HarnessEvent, HarnessMessage, HarnessRequest } from "@jaquelene/harness";
 import { Effect, Stream } from "effect";
 import type { Model, ModelEvent, ModelMessage, ModelToolCall } from "./model.ts";
 import { connectTools, type Tools } from "./tools.ts";
@@ -18,7 +18,7 @@ const maxRounds = 10;
 
 function toModelMessages(
   instructions: string,
-  messages: ReadonlyArray<ChatMessage>,
+  messages: ReadonlyArray<HarnessMessage>,
 ): ReadonlyArray<ModelMessage> {
   return [
     ...(instructions === "" ? [] : [{ role: "system" as const, content: instructions }]),
@@ -38,7 +38,7 @@ function runCall(
   tools: Tools,
   call: ModelToolCall,
   results: ModelMessage[],
-): Stream.Stream<ChatEvent> {
+): Stream.Stream<HarnessEvent> {
   const toolCall = {
     id: call.id,
     server: tools.server,
@@ -49,7 +49,7 @@ function runCall(
     const startedAt = Date.now();
     const { output, images, result, failed } = yield* tools.call(call);
     results.push({ role: "tool", toolCallId: call.id, content: output, images });
-    const finished: ChatEvent = {
+    const finished: HarnessEvent = {
       _tag: "ToolFinished",
       ...toolCall,
       failed,
@@ -59,12 +59,12 @@ function runCall(
     return finished;
   });
   return Stream.concat(
-    Stream.succeed<ChatEvent>({ _tag: "ToolStarted", ...toolCall }),
+    Stream.succeed<HarnessEvent>({ _tag: "ToolStarted", ...toolCall }),
     Stream.fromEffect(finish),
   );
 }
 
-export function streamChat<E, R>(model: Model<E, R>, request: ChatRequest) {
+export function streamChat<E, R>(model: Model<E, R>, request: HarnessRequest) {
   return Stream.unwrap(
     Effect.gen(function* () {
       const { conversation, toolServer } = request;
@@ -74,7 +74,7 @@ export function streamChat<E, R>(model: Model<E, R>, request: ChatRequest) {
       const answer = (
         history: ReadonlyArray<ModelMessage>,
         round: number,
-      ): Stream.Stream<ChatEvent, E, R> =>
+      ): Stream.Stream<HarnessEvent, E, R> =>
         Stream.suspend(() => {
           const calls: ModelToolCall[] = [];
           let text = "";

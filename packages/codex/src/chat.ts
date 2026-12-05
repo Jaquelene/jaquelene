@@ -1,6 +1,6 @@
 import {
-  type ChatEvent,
-  type ChatRequest,
+  type HarnessEvent,
+  type HarnessRequest,
   makeConversations,
   type ToolCall,
 } from "@jaquelene/harness";
@@ -36,7 +36,7 @@ function readResult(result: FinishedToolCall["result"]) {
 
 function makeToStep(turnId: string) {
   const measure = makeTurnUsage();
-  return (event: ServerEvent): Effect.Effect<ReadonlyArray<ChatEvent> | "Done", CodexError> => {
+  return (event: ServerEvent): Effect.Effect<ReadonlyArray<HarnessEvent> | "Done", CodexError> => {
     switch (event._tag) {
       case "item/agentMessage/delta":
         return Effect.succeed([{ _tag: "Text", text: event.delta }]);
@@ -60,7 +60,7 @@ function makeToStep(turnId: string) {
       }
       case "thread/tokenUsage/updated": {
         if (event.turnId !== turnId) return Effect.succeed([]);
-        const usage: ChatEvent = { _tag: "Usage", usage: measure(event.tokenUsage) };
+        const usage: HarnessEvent = { _tag: "Usage", usage: measure(event.tokenUsage) };
         const window = event.tokenUsage.modelContextWindow;
         return Effect.succeed(
           window ? [usage, { _tag: "ContextWindow", tokens: window }] : [usage],
@@ -90,7 +90,7 @@ export function makeStreamChat(connect: Effect.Effect<Connection, CodexError>) {
       ),
   });
 
-  const streamChat = (request: ChatRequest): Stream.Stream<ChatEvent, CodexError> => {
+  const streamChat = (request: HarnessRequest): Stream.Stream<HarnessEvent, CodexError> => {
     const prompt = request.messages.at(-1);
     if (prompt?.role !== "user") return Stream.fail(new CodexError({ reason: "Failed" }));
 
@@ -130,7 +130,7 @@ export function makeStreamChat(connect: Effect.Effect<Connection, CodexError>) {
         const toStep = makeToStep(turnId);
         const saved = Stream.suspend(() =>
           outcome === "Completed" && request.conversation
-            ? Stream.succeed<ChatEvent>({ _tag: "Saved", session: threadId })
+            ? Stream.succeed<HarnessEvent>({ _tag: "Saved", session: threadId })
             : Stream.empty,
         );
 

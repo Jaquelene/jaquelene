@@ -9,7 +9,7 @@ import {
   type ReplyError,
   type ReplyFailure,
 } from "#main/providers/chat-provider.ts";
-import { toChatRequest, toReplyEvents } from "#main/providers/harness-reply.ts";
+import { toHarnessRequest, toReplyEvents } from "#main/providers/harness-reply.ts";
 import { countInputCharacters, recordUsage, usageTarget } from "#main/providers/record-usage.ts";
 import { UsageStore } from "#main/usage/usage-store.ts";
 
@@ -64,7 +64,7 @@ export const makeApiProvider = <E>(api: ApiHarness<E>) =>
                 model(sent).pipe(Stream.mapError(api.toReplyError)),
               );
             };
-            return streamChat(recorded, toChatRequest(request)).pipe(
+            return streamChat(recorded, toHarnessRequest(request)).pipe(
               Stream.mapError((error) =>
                 error instanceof ToolServerError
                   ? makeReplyError(toolServerFailure, "The tool server", error.detail)

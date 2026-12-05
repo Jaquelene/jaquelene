@@ -1,6 +1,6 @@
 import { Effect, Option } from "effect";
 
-export interface ChatMessage {
+export interface HarnessMessage {
   readonly role: "user" | "assistant";
   readonly text: string;
   readonly images?: ReadonlyArray<string>;
@@ -14,7 +14,7 @@ export interface ToolServer {
 
 export interface Seed {
   readonly instructions: string;
-  readonly messages: ReadonlyArray<ChatMessage>;
+  readonly messages: ReadonlyArray<HarnessMessage>;
 }
 
 export interface Resume {
@@ -22,7 +22,7 @@ export interface Resume {
   readonly drop: number;
 }
 
-export interface ChatRequest extends Seed {
+export interface HarnessRequest extends Seed {
   readonly conversation: {
     readonly id: string;
     readonly resume: Resume | null;
@@ -41,7 +41,7 @@ export interface TokenUsage {
   readonly reasoningTokens: number;
 }
 
-export interface ChatUsage extends TokenUsage {
+export interface HarnessUsage extends TokenUsage {
   readonly cost: number | null;
 }
 
@@ -52,7 +52,7 @@ export interface ToolCall {
   readonly arguments: string;
 }
 
-export type ChatEvent =
+export type HarnessEvent =
   | { readonly _tag: "Text" | "Thinking"; readonly text: string }
   | ({ readonly _tag: "ToolStarted" } & ToolCall)
   | ({
@@ -61,13 +61,13 @@ export type ChatEvent =
       readonly result: unknown;
       readonly tookMs: number | null;
     } & ToolCall)
-  | { readonly _tag: "Usage"; readonly usage: ChatUsage }
+  | { readonly _tag: "Usage"; readonly usage: HarnessUsage }
   | { readonly _tag: "Saved"; readonly session: string }
   | { readonly _tag: "ContextWindow"; readonly tokens: number };
 
 export interface Opening {
   readonly instructions: string;
-  readonly history: ReadonlyArray<ChatMessage>;
+  readonly history: ReadonlyArray<HarnessMessage>;
 }
 
 interface Sessions<Session> {
@@ -94,7 +94,7 @@ export function makeConversations<Session>({ idOf, close, remove }: Sessions<Ses
   };
 
   const open = <E, R>(
-    request: ChatRequest,
+    request: HarnessRequest,
     { start, resume, isAlive = () => true }: Openers<Session, E, R>,
   ) =>
     Effect.gen(function* () {
@@ -112,7 +112,7 @@ export function makeConversations<Session>({ idOf, close, remove }: Sessions<Ses
       return yield* start({ instructions: seed.instructions, history: seed.messages.slice(0, -1) });
     });
 
-  const release = (request: ChatRequest, session: Session, isComplete: boolean) =>
+  const release = (request: HarnessRequest, session: Session, isComplete: boolean) =>
     Effect.suspend(() => {
       const id = idOf(session);
       if (!request.conversation || !id) return close(session);

@@ -1,4 +1,4 @@
-import type { ChatUsage, TokenUsage } from "@jaquelene/harness";
+import type { HarnessUsage, TokenUsage } from "@jaquelene/harness";
 import type { Notification } from "./protocol.ts";
 
 type ThreadTokenUsage = Extract<Notification, { _tag: "thread/tokenUsage/updated" }>["tokenUsage"];
@@ -25,7 +25,7 @@ function subtract(totals: TokenUsage, before: TokenUsage): TokenUsage {
 
 export function makeTurnUsage() {
   let before: TokenUsage | undefined;
-  return ({ total, last }: ThreadTokenUsage): ChatUsage => {
+  return ({ total, last }: ThreadTokenUsage): HarnessUsage => {
     const totals = toTokenUsage(total);
     before ??= subtract(totals, toTokenUsage(last));
     return { ...subtract(totals, before), cost: null };

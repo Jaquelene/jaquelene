@@ -5,10 +5,10 @@ import {
   type SDKResultMessage,
 } from "@anthropic-ai/claude-agent-sdk";
 import {
-  type ChatEvent,
-  type ChatMessage,
-  type ChatRequest,
-  type ChatUsage,
+  type HarnessEvent,
+  type HarnessMessage,
+  type HarnessRequest,
+  type HarnessUsage,
   makeConversations,
   type Resume,
   type ToolCall,
@@ -27,7 +27,7 @@ interface Conversation {
   readonly cost: number;
 }
 
-function withHistory(instructions: string, history: ReadonlyArray<ChatMessage>) {
+function withHistory(instructions: string, history: ReadonlyArray<HarnessMessage>) {
   if (history.length === 0) return instructions;
   const transcript = history.map(
     ({ role, text }) => `<message role="${role}">\n${text}\n</message>`,
@@ -49,7 +49,7 @@ function readResult(content: unknown) {
   }
 }
 
-function toUsage({ usage }: SDKResultMessage, cost: number | null): ChatUsage {
+function toUsage({ usage }: SDKResultMessage, cost: number | null): HarnessUsage {
   const cachedInputTokens = usage.cache_read_input_tokens;
   const cacheWriteTokens = usage.cache_creation_input_tokens;
   return {
@@ -79,7 +79,7 @@ export function makeStreamChat(options: ClaudeOptions) {
   });
 
   const open = (
-    { toolServer, conversation }: ChatRequest,
+    { toolServer, conversation }: HarnessRequest,
     setup: Pick<SessionSetup, "instructions" | "resume">,
   ) =>
     Effect.gen(function* () {
@@ -93,7 +93,7 @@ export function makeStreamChat(options: ClaudeOptions) {
       return opened;
     });
 
-  const resume = (request: ChatRequest, { session, drop }: Resume) =>
+  const resume = (request: HarnessRequest, { session, drop }: Resume) =>
     Effect.gen(function* () {
       const saved = yield* Effect.promise(() => getSessionInfo(session, { dir: options.cwd }));
       if (!saved) return yield* new ClaudeError({ reason: "Failed" });
@@ -103,7 +103,7 @@ export function makeStreamChat(options: ClaudeOptions) {
       );
     });
 
-  const streamChat = (request: ChatRequest): Stream.Stream<ChatEvent, ClaudeError> => {
+  const streamChat = (request: HarnessRequest): Stream.Stream<HarnessEvent, ClaudeError> => {
     const prompt = request.messages.at(-1);
     if (prompt?.role !== "user") return Stream.fail(new ClaudeError({ reason: "Failed" }));
 
@@ -122,7 +122,7 @@ export function makeStreamChat(options: ClaudeOptions) {
           conversations.release(request, { session, isOnPlan, cost: total }, isComplete),
         );
 
-        const translate = (message: SDKMessage): Effect.Effect<ChatEvent[], ClaudeError> => {
+        const translate = (message: SDKMessage): Effect.Effect<HarnessEvent[], ClaudeError> => {
           if ("parent_tool_use_id" in message && message.parent_tool_use_id !== null) {
             return Effect.succeed([]);
           }
@@ -140,7 +140,7 @@ export function makeStreamChat(options: ClaudeOptions) {
             }
             case "assistant": {
               if (message.error) return Effect.fail(fromAssistantError(message.error));
-              const events: ChatEvent[] = [];
+              const events: HarnessEvent[] = [];
               for (const block of message.message.content) {
                 const name = block.type === "tool_use" ? toolNamePattern.exec(block.name) : null;
                 if (block.type !== "tool_use" || !name) continue;
@@ -154,7 +154,7 @@ export function makeStreamChat(options: ClaudeOptions) {
             case "user": {
               const { content } = message.message;
               if (!Array.isArray(content)) return Effect.succeed([]);
-              const events: ChatEvent[] = [];
+              const events: HarnessEvent[] = [];
               for (const block of content) {
                 const known = block.type === "tool_result" && started.get(block.tool_use_id);
                 if (block.type !== "tool_result" || !known) continue;
@@ -173,7 +173,7 @@ export function makeStreamChat(options: ClaudeOptions) {
               const turnCost = message.total_cost_usd - total;
               total = message.total_cost_usd;
               isComplete = true;
-              const events: ChatEvent[] = [{ _tag: "Usage", usage: toUsage(message, turnCost) }];
+              const events: HarnessEvent[] = [{ _tag: "Usage", usage: toUsage(message, turnCost) }];
               if (request.conversation) events.push({ _tag: "Saved", session: message.session_id });
               return Effect.map(Effect.option(session.contextWindow), (window) =>
                 Option.isSome(window)

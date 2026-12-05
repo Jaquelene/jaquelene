@@ -6,7 +6,7 @@ import {
   type SDKMessage,
   type SDKUserMessage,
 } from "@anthropic-ai/claude-agent-sdk";
-import type { ChatMessage, ToolServer } from "@jaquelene/harness";
+import type { HarnessMessage, ToolServer } from "@jaquelene/harness";
 import { Effect, Stream } from "effect";
 import { ClaudeError } from "./error.ts";
 import type { ClaudeOptions } from "./setup.ts";
@@ -34,7 +34,7 @@ export interface Session {
   readonly account: Effect.Effect<AccountInfo, ClaudeError>;
   readonly contextWindow: Effect.Effect<number, ClaudeError>;
   readonly turn: (
-    prompt: ChatMessage,
+    prompt: HarnessMessage,
     model: string,
     effort: string | null,
   ) => Stream.Stream<SDKMessage, ClaudeError>;
@@ -57,7 +57,7 @@ function toImageBlocks(url: string) {
   ];
 }
 
-function toContent({ text, images = [] }: ChatMessage) {
+function toContent({ text, images = [] }: HarnessMessage) {
   return images.length === 0
     ? text
     : [{ type: "text" as const, text }, ...images.flatMap(toImageBlocks)];

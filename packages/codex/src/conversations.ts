@@ -1,4 +1,10 @@
-import type { ChatMessage, ChatRequest, Opening, Resume, ToolServer } from "@jaquelene/harness";
+import type {
+  HarnessMessage,
+  HarnessRequest,
+  Opening,
+  Resume,
+  ToolServer,
+} from "@jaquelene/harness";
 import { Effect } from "effect";
 import type { Connection } from "./connection.ts";
 import { closeThread, dropTurns, resumeThread, startThread } from "./threads.ts";
@@ -25,7 +31,7 @@ function toConfig(toolServer: ToolServer | null) {
   };
 }
 
-function toItem({ role, text }: ChatMessage) {
+function toItem({ role, text }: HarnessMessage) {
   const type = role === "user" ? "input_text" : "output_text";
   return { type: "message", role, content: [{ type, text }] };
 }
@@ -35,7 +41,7 @@ export const closeConversation = ({ connection, threadId }: Conversation) =>
 
 export const startConversation = Effect.fnUntraced(function* (
   connection: Connection,
-  { model, toolServer, conversation }: ChatRequest,
+  { model, toolServer, conversation }: HarnessRequest,
   { instructions, history }: Opening,
 ) {
   const threadId = yield* startThread(
@@ -54,7 +60,7 @@ export const startConversation = Effect.fnUntraced(function* (
 
 export const resumeConversation = Effect.fnUntraced(function* (
   connection: Connection,
-  { model, instructions, toolServer }: ChatRequest,
+  { model, instructions, toolServer }: HarnessRequest,
   { session, drop }: Resume,
 ) {
   const config = toConfig(toolServer);
