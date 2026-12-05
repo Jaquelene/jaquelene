@@ -26,13 +26,12 @@ function useExcerpt(chatId: string) {
 
 interface Props {
   campaign: Chat;
-  coverId: string | null | undefined;
+  coverId?: string | null;
 }
 
 export function ResumeBar({ campaign, coverId }: Props) {
   const excerpt = useExcerpt(campaign.id);
   const age = formatAge(useStore(minuteClock) - campaign.updatedAt);
-
   const link = campaignLink(campaign.id);
 
   return (

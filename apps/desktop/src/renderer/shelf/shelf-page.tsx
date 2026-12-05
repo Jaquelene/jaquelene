@@ -30,7 +30,9 @@ export function ShelfPage() {
       contentClassName="@container mx-auto grid max-w-6xl content-start gap-10 px-8 pt-8 pb-24"
       data-scroll-restoration-id={pageScrollId}
     >
-      {latest && <ResumeBar campaign={latest} coverId={scenarioOf(latest.id)?.coverId} />}
+      {latest && (
+        <ResumeBar key={latest.id} campaign={latest} coverId={scenarioOf(latest.id)?.coverId} />
+      )}
       <section className="grid gap-4">
         <header className="flex items-center justify-between gap-4">
           <h2 className="font-semibold">Scenarios</h2>
