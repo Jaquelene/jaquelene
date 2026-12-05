@@ -1,8 +1,10 @@
+import AiImageIcon from "@hugeicons-pro/core-stroke-rounded/AiImageIcon";
 import AspectRatioIcon from "@hugeicons-pro/core-stroke-rounded/AspectRatioIcon";
 import BubbleChatIcon from "@hugeicons-pro/core-stroke-rounded/BubbleChatIcon";
 import Calendar03Icon from "@hugeicons-pro/core-stroke-rounded/Calendar03Icon";
 import FileImageIcon from "@hugeicons-pro/core-stroke-rounded/FileImageIcon";
 import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
+import FolderOpenIcon from "@hugeicons-pro/core-stroke-rounded/FolderOpenIcon";
 import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
 import Link01Icon from "@hugeicons-pro/core-stroke-rounded/Link01Icon";
 import RectangleHorizontalIcon from "@hugeicons-pro/core-stroke-rounded/RectangleHorizontalIcon";
@@ -10,7 +12,7 @@ import RectangleVerticalIcon from "@hugeicons-pro/core-stroke-rounded/RectangleV
 import Square01Icon from "@hugeicons-pro/core-stroke-rounded/Square01Icon";
 import Unlink02Icon from "@hugeicons-pro/core-stroke-rounded/Unlink02Icon";
 import type { IconSvgElement } from "@hugeicons/react";
-import type { AssetPlace } from "#bridge/assets.ts";
+import { type AssetPlace, type AssetSource, assetSources } from "#bridge/assets.ts";
 import {
   type FacetKey,
   type Format,
@@ -39,6 +41,11 @@ export interface Facet {
   lookup?: "campaigns";
 }
 
+const sourceChoices: Record<AssetSource, Omit<Choice, "value">> = {
+  generated: { label: "Generated", icon: AiImageIcon },
+  imported: { label: "Imported", icon: FolderOpenIcon },
+};
+
 const placeChoices: Record<AssetPlace, Omit<Choice, "value">> = {
   artwork: { label: "Scenario artwork", icon: Image01Icon },
   documents: { label: "Documents", icon: FileTextIcon },
@@ -66,6 +73,13 @@ const periodLabels: Record<Period, string> = {
 };
 
 const facets: Record<FacetKey, Facet> = {
+  source: {
+    label: "Source",
+    noun: "sources",
+    icon: AiImageIcon,
+    multiple: false,
+    choices: assetSources.map((value) => ({ value, ...sourceChoices[value] })),
+  },
   usedIn: {
     label: "Used in",
     noun: "places",

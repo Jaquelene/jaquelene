@@ -331,6 +331,19 @@ const migrations = Migrator.fromRecord({
     yield* sql`CREATE INDEX usage_model ON usage (provider, model)`;
     yield* sql`CREATE INDEX usage_message ON usage (message_id)`;
   }),
+  "0019_asset_source": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE assets ADD COLUMN source TEXT NOT NULL DEFAULT 'imported'`;
+    yield* sql`
+      UPDATE assets SET source = 'generated'
+      WHERE id IN (
+        SELECT step.value ->> '$.assetId'
+        FROM messages JOIN json_each(messages.steps) AS step
+        WHERE messages.steps LIKE '%"GenerateImage"%'
+          AND step.value ->> '$._tag' = 'GenerateImage'
+      )
+    `;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(
