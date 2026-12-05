@@ -32,6 +32,7 @@ export interface Session {
   readonly id: () => string | null;
   readonly models: Effect.Effect<ReadonlyArray<ModelInfo>, ClaudeError>;
   readonly account: Effect.Effect<AccountInfo, ClaudeError>;
+  readonly contextWindow: Effect.Effect<number, ClaudeError>;
   readonly turn: (
     prompt: ChatMessage,
     model: string,
@@ -135,6 +136,10 @@ export function openSession(
     id: () => id,
     models: control(() => session.supportedModels()),
     account: control(() => session.accountInfo()),
+    contextWindow: Effect.map(
+      control(() => session.getContextUsage({ detail: "summary" })),
+      ({ maxTokens }) => maxTokens,
+    ),
     turn: (prompt, nextModel, nextEffort) =>
       Stream.unwrap(
         Effect.gen(function* () {

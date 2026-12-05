@@ -13,7 +13,7 @@ import {
   type Resume,
   type ToolCall,
 } from "@jaquelene/harness";
-import { Effect, Stream } from "effect";
+import { Effect, Option, Stream } from "effect";
 import { cutSession } from "./cut.ts";
 import { ClaudeError, fromAssistantError } from "./error.ts";
 import { openSession, type Session, type SessionSetup } from "./session.ts";
@@ -173,11 +173,12 @@ export function makeStreamChat(options: ClaudeOptions) {
               const turnCost = message.total_cost_usd - total;
               total = message.total_cost_usd;
               isComplete = true;
-              const usage: ChatEvent = { _tag: "Usage", usage: toUsage(message, turnCost) };
-              return Effect.succeed(
-                request.conversation
-                  ? [usage, { _tag: "Saved", session: message.session_id }]
-                  : [usage],
+              const events: ChatEvent[] = [{ _tag: "Usage", usage: toUsage(message, turnCost) }];
+              if (request.conversation) events.push({ _tag: "Saved", session: message.session_id });
+              return Effect.map(Effect.option(session.contextWindow), (window) =>
+                Option.isSome(window)
+                  ? [...events, { _tag: "ContextWindow", tokens: window.value }]
+                  : events,
               );
             }
             default:

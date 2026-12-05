@@ -20,6 +20,9 @@ import { waitWhileBusy } from "#main/storage/wait-while-busy.ts";
 import { getPeriodStarts } from "#main/usage/period-starts.ts";
 
 const decodeCreatedAts = decodeRows(Schema.Struct({ createdAt: Schema.NullOr(Schema.Number) }));
+const decodeContextWindows = decodeRows(
+  Schema.Struct({ model: Schema.String, contextWindow: Schema.Number }),
+);
 const decodeContextTokens = decodeRows(Schema.Struct({ tokens: Schema.Number }));
 const decodeInputSizes = decodeRows(
   Schema.Struct({
@@ -46,6 +49,7 @@ export interface UsageRecord extends Pick<ModelChoice, "provider" | "model"> {
   readonly chatId: string;
   readonly messageId: string;
   readonly inputCharacters: number | null;
+  readonly contextWindow: number | null;
   readonly usage: Usage | null;
   readonly outcome: UsageOutcome | null;
   readonly failureReason: FailureReason | null;
@@ -78,6 +82,9 @@ export class UsageStore extends Context.Service<
       chatId: string,
       choice: Pick<ModelChoice, "provider" | "model">,
     ) => Effect.Effect<number | null>;
+    readonly contextWindows: (
+      provider: ModelChoice["provider"],
+    ) => Effect.Effect<ReadonlyMap<string, number>>;
   }
 >()("@jaquelene/desktop/UsageStore") {
   static readonly layer = Layer.effect(UsageStore)(
@@ -246,6 +253,18 @@ export class UsageStore extends Context.Service<
             decodeInputSizes,
             Effect.map(([row]) =>
               row?.characters && row.tokens ? row.characters / row.tokens : null,
+            ),
+            runQuery,
+          ),
+        contextWindows: (provider) =>
+          sql`
+            SELECT model, context_window, MAX(created_at) AS measured_at FROM usage
+            WHERE provider = ${provider} AND context_window IS NOT NULL
+            GROUP BY model
+          `.pipe(
+            decodeContextWindows,
+            Effect.map(
+              (rows) => new Map(rows.map(({ model, contextWindow }) => [model, contextWindow])),
             ),
             runQuery,
           ),

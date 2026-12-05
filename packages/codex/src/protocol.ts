@@ -117,7 +117,11 @@ export const Notification = Schema.Union([
   Schema.TaggedStruct("thread/tokenUsage/updated", {
     threadId: Schema.String,
     turnId: Schema.String,
-    tokenUsage: Schema.Struct({ total: TokenUsage, last: TokenUsage }),
+    tokenUsage: Schema.Struct({
+      total: TokenUsage,
+      last: TokenUsage,
+      modelContextWindow: nullable(Schema.Number),
+    }),
   }),
   Schema.TaggedStruct("turn/completed", {
     threadId: Schema.String,

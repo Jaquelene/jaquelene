@@ -272,6 +272,10 @@ const migrations = Migrator.fromRecord({
     yield* sql`UPDATE harness_sessions SET replies = json_array(through_id)`;
     yield* sql`ALTER TABLE harness_sessions DROP COLUMN through_id`;
   }),
+  "0015_usage_context_window": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE usage ADD COLUMN context_window INTEGER`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

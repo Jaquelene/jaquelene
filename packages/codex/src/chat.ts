@@ -36,31 +36,38 @@ function readResult(result: FinishedToolCall["result"]) {
 
 function makeToStep(turnId: string) {
   const measure = makeTurnUsage();
-  return (event: ServerEvent): Effect.Effect<ChatEvent | "Done" | null, CodexError> => {
+  return (event: ServerEvent): Effect.Effect<ReadonlyArray<ChatEvent> | "Done", CodexError> => {
     switch (event._tag) {
       case "item/agentMessage/delta":
-        return Effect.succeed({ _tag: "Text", text: event.delta });
+        return Effect.succeed([{ _tag: "Text", text: event.delta }]);
       case "item/reasoning/summaryTextDelta":
-        return Effect.succeed({ _tag: "Thinking", text: event.delta });
+        return Effect.succeed([{ _tag: "Thinking", text: event.delta }]);
       case "item/started":
-        if (event.item.type !== "mcpToolCall") return Effect.succeed(null);
-        return Effect.succeed({ _tag: "ToolStarted", ...toToolCall(event.item) });
+        if (event.item.type !== "mcpToolCall") return Effect.succeed([]);
+        return Effect.succeed([{ _tag: "ToolStarted", ...toToolCall(event.item) }]);
       case "item/completed": {
-        if (event.item.type !== "mcpToolCall") return Effect.succeed(null);
+        if (event.item.type !== "mcpToolCall") return Effect.succeed([]);
         const { status, durationMs, result } = event.item;
-        return Effect.succeed({
-          _tag: "ToolFinished",
-          ...toToolCall(event.item),
-          failed: status !== "completed",
-          result: readResult(result),
-          tookMs: durationMs ?? null,
-        });
+        return Effect.succeed([
+          {
+            _tag: "ToolFinished",
+            ...toToolCall(event.item),
+            failed: status !== "completed",
+            result: readResult(result),
+            tookMs: durationMs ?? null,
+          },
+        ]);
       }
-      case "thread/tokenUsage/updated":
-        if (event.turnId !== turnId) return Effect.succeed(null);
-        return Effect.succeed({ _tag: "Usage", usage: measure(event.tokenUsage) });
+      case "thread/tokenUsage/updated": {
+        if (event.turnId !== turnId) return Effect.succeed([]);
+        const usage: ChatEvent = { _tag: "Usage", usage: measure(event.tokenUsage) };
+        const window = event.tokenUsage.modelContextWindow;
+        return Effect.succeed(
+          window ? [usage, { _tag: "ContextWindow", tokens: window }] : [usage],
+        );
+      }
       case "error":
-        return event.willRetry ? Effect.succeed(null) : Effect.fail(fromTurnError(event.error));
+        return event.willRetry ? Effect.succeed([]) : Effect.fail(fromTurnError(event.error));
       case "turn/completed": {
         const { status, error } = event.turn;
         if (status === "completed") return Effect.succeed("Done");
@@ -135,7 +142,7 @@ export function makeStreamChat(connect: Effect.Effect<Connection, CodexError>) {
             ),
           ),
           Stream.takeWhile((step) => step !== "Done"),
-          Stream.filter((step) => step !== null),
+          Stream.flattenIterable,
           Stream.concat(saved),
         );
       }),
