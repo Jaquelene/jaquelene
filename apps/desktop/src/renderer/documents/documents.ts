@@ -183,6 +183,15 @@ export function createDraftDocument(onCreate?: (documentId: string) => void) {
   return id;
 }
 
+export async function copyDocument(id: string, folder: string | null) {
+  const source = await getDocument(id);
+  if (!source) throw new Error(`Document ${id} does not exist`);
+  const copyId = crypto.randomUUID();
+  await callBackend((backend) => backend.CreateDocument({ ...source, id: copyId }));
+  if (folder !== null) moveDocuments([copyId], folder);
+  return copyId;
+}
+
 export function moveDocuments(documentIds: readonly string[], folder: string | null) {
   callBackend((backend) => backend.MoveDocuments({ documentIds, folder })).catch(() =>
     toasts.add({

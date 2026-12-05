@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { getDocumentName } from "#bridge/documents.ts";
 import { DocumentDetails } from "#renderer/documents/document-details.tsx";
 import { DocumentEditor } from "#renderer/documents/document-editor.tsx";
@@ -14,9 +14,10 @@ interface Props {
   openDocument: OpenDocument;
   autoFocus?: "name" | "text" | undefined;
   scrollId?: string;
+  uses?: ReactNode;
 }
 
-export function DocumentWorkspace({ openDocument, autoFocus, scrollId }: Props) {
+export function DocumentWorkspace({ openDocument, autoFocus, scrollId, uses }: Props) {
   const name = useStoreSelection(openDocument, getDocumentName);
   const attachment = useMemo(
     () => ({
@@ -32,7 +33,12 @@ export function DocumentWorkspace({ openDocument, autoFocus, scrollId }: Props) 
       label="Document details"
       openPreference={openPreference}
       contentWidth="w-document-page"
-      details={<DocumentDetails openDocument={openDocument} />}
+      details={
+        <>
+          {uses}
+          <DocumentDetails openDocument={openDocument} />
+        </>
+      }
       attachment={attachment}
     >
       {(inset) => (
