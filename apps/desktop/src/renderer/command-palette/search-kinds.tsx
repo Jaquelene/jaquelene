@@ -1,14 +1,20 @@
 import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
+import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
 import Navigation03Icon from "@hugeicons-pro/core-stroke-rounded/Navigation03Icon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import type { Command } from "@jaquelene/ui/command-list";
 import { useNavigate } from "@tanstack/react-router";
+import { getImageName } from "#bridge/assets.ts";
 import { getDocumentName } from "#bridge/documents.ts";
+import { getScenarioTitle } from "#bridge/scenarios.ts";
 import type { SearchKind } from "#bridge/search-index.ts";
 import { assistantChatLink } from "#renderer/assistant/assistant-chats.ts";
 import { campaignIcon } from "#renderer/campaigns/campaign-icon.ts";
 import { campaignLink } from "#renderer/campaigns/campaigns.ts";
 import { documentLink } from "#renderer/documents/documents.ts";
+import { fileLink } from "#renderer/files/files.ts";
+import { scenarioIcon } from "#renderer/scenarios/scenario-icon.ts";
+import { scenarioLink } from "#renderer/scenarios/scenarios.ts";
 
 type Navigate = ReturnType<typeof useNavigate>;
 
@@ -26,6 +32,12 @@ export const searchKinds: Record<SearchKind, SearchKindView> = {
     label: (name) => getDocumentName({ name }),
     open: (navigate, id) => void navigate(documentLink(id)),
   },
+  scenario: {
+    group: "Scenarios",
+    icon: scenarioIcon,
+    label: (title) => getScenarioTitle({ title }),
+    open: (navigate, id) => void navigate(scenarioLink(id)),
+  },
   campaign: {
     group: "Campaigns",
     icon: campaignIcon,
@@ -37,6 +49,12 @@ export const searchKinds: Record<SearchKind, SearchKindView> = {
     icon: Navigation03Icon,
     label: (title) => title,
     open: (navigate, id) => void navigate(assistantChatLink(id)),
+  },
+  file: {
+    group: "Files",
+    icon: Image01Icon,
+    label: (name) => getImageName({ name }),
+    open: (navigate, id) => void navigate(fileLink(id)),
   },
 };
 

@@ -4,9 +4,10 @@ import path from "node:path";
 import { createRenditionCache, normalizeImage } from "@jaquelene/imaging";
 import { Context, Duration, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { SqlClient } from "effect/sql";
-import { Asset, maxAssetBytes, UnsupportedAsset } from "#bridge/assets.ts";
+import { Asset, maxAssetBytes, type NamedAsset, UnsupportedAsset } from "#bridge/assets.ts";
 import { listFiles } from "#main/disk/files.ts";
 import { logFailure } from "#main/log.ts";
+import { type SearchEntry, SearchIndex } from "#main/search/search-index.ts";
 import { dataPath, readDataFile, removeDataFile, writeDataFile } from "#main/storage/data-file.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
@@ -35,6 +36,10 @@ async function findStrayFiles(knownIds: ReadonlySet<string>, cutoff: number) {
   return stray.flat();
 }
 
+export function fileSearchEntry({ id, name }: NamedAsset): SearchEntry {
+  return { kind: "file", id, title: name, body: "" };
+}
+
 export interface StoredAsset {
   mime: string;
   data: Buffer;
@@ -54,6 +59,7 @@ export class Assets extends Context.Service<
   static readonly layer = Layer.effect(Assets)(
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
+      const searchIndex = yield* SearchIndex;
 
       const decodeMimes = decodeRows(Schema.Struct({ mime: Schema.String }));
       const findMime = (assetId: string) =>
@@ -66,6 +72,7 @@ export class Assets extends Context.Service<
         limitBytes: renditionCacheLimit,
       });
 
+      const decodeNames = decodeRows(Schema.Struct({ name: Schema.String }));
       const decodeAssets = decodeRows(Asset);
       const findAssets =
         sql`SELECT id, name, mime, width, height, created_at FROM assets ORDER BY created_at DESC`.pipe(
@@ -108,10 +115,18 @@ export class Assets extends Context.Service<
           const { data, mime, width, height } = image;
           const id = createHash("sha256").update(data).digest("hex");
           yield* Effect.orDie(writeDataFile(assetFile(id), data));
-          yield* runQuery(sql`
+          yield* sql`
             INSERT INTO assets ${sql.insert({ id, name, mime, width, height, createdAt: Date.now() })}
             ON CONFLICT (id) DO UPDATE SET created_at = excluded.created_at
-          `);
+            RETURNING name
+          `.pipe(
+            decodeNames,
+            Effect.flatMap(([stored]) =>
+              searchIndex.index(fileSearchEntry({ id, name: stored?.name ?? name })),
+            ),
+            sql.withTransaction,
+            runQuery,
+          );
           yield* announceChange;
           return id;
         }),
@@ -125,12 +140,15 @@ export class Assets extends Context.Service<
               .catch(() => null),
           ),
         rename: (assetId, name) =>
-          sql`UPDATE assets SET name = ${name} WHERE id = ${assetId}`.pipe(
-            Effect.andThen(announceChange),
-            runQuery,
-          ),
+          Effect.andThen(
+            sql`UPDATE assets SET name = ${name} WHERE id = ${assetId}`,
+            searchIndex.index(fileSearchEntry({ id: assetId, name })),
+          ).pipe(sql.withTransaction, Effect.andThen(announceChange), runQuery),
         delete: Effect.fnUntraced(function* (assetIds) {
-          yield* runQuery(sql`DELETE FROM assets WHERE ${sql.in("id", assetIds)}`);
+          yield* Effect.andThen(
+            sql`DELETE FROM assets WHERE ${sql.in("id", assetIds)}`,
+            searchIndex.remove(assetIds),
+          ).pipe(sql.withTransaction, runQuery);
           yield* announceChange;
           yield* Effect.forEach(
             assetIds,
