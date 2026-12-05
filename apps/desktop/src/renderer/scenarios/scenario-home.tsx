@@ -7,15 +7,15 @@ import { documents, type OpenDocument } from "#renderer/documents/documents.ts";
 import { useLoadedDocument } from "#renderer/documents/use-loaded-document.ts";
 import { ArtworkButton } from "#renderer/scenarios/artwork-button.tsx";
 import {
-  type ScenarioPart,
-  scenarioPartLink,
-  scenarioParts,
+  type ScenarioPiece,
+  scenarioPieceLink,
+  scenarioPieces,
   updateScenario,
 } from "#renderer/scenarios/scenarios.ts";
 import { useOpenScenario } from "#renderer/scenarios/use-open-scenario.ts";
 import { useStore } from "#renderer/store.ts";
 
-function PartExcerpt({ openDocument }: { openDocument: OpenDocument }) {
+function PieceExcerpt({ openDocument }: { openDocument: OpenDocument }) {
   const { name, text } = useStore(openDocument);
   const replaceLinks = createDocumentLinkReplacer(useStore(documents) ?? []);
   const excerpt = replaceLinks(text)
@@ -31,30 +31,30 @@ function PartExcerpt({ openDocument }: { openDocument: OpenDocument }) {
   );
 }
 
-function WrittenPart({ documentId }: { documentId: string }) {
+function WrittenPiece({ documentId }: { documentId: string }) {
   const openDocument = useLoadedDocument(documentId);
-  return openDocument && <PartExcerpt openDocument={openDocument} />;
+  return openDocument && <PieceExcerpt openDocument={openDocument} />;
 }
 
-function PartCard({
+function PieceCard({
   scenarioId,
-  part,
+  piece,
   documentId,
 }: {
   scenarioId: string;
-  part: ScenarioPart;
+  piece: ScenarioPiece;
   documentId: string | null;
 }) {
   return (
     <Link
-      {...scenarioPartLink(scenarioId, part)}
+      {...scenarioPieceLink(scenarioId, piece)}
       className={`grid content-start gap-1.5 rounded-xl border p-3.5 transition-colors ${documentId ? "surface-panel hover:border-placeholder" : "border-dashed border-line text-muted hover:border-placeholder hover:text-foreground"}`}
     >
-      <span className="text-xs tracking-wider text-muted uppercase">{part.label}</span>
+      <span className="text-xs tracking-wider text-muted uppercase">{piece.label}</span>
       {documentId ? (
-        <WrittenPart documentId={documentId} />
+        <WrittenPiece documentId={documentId} />
       ) : (
-        <span className="font-medium">Write the {part.label.toLowerCase()}</span>
+        <span className="font-medium">Write the {piece.label.toLowerCase()}</span>
       )}
     </Link>
   );
@@ -105,12 +105,12 @@ export function ScenarioHome() {
       <section aria-label="Story" className="mx-auto mt-10 grid max-w-4xl gap-2.5 px-10">
         <h2 className="text-muted">Story</h2>
         <div className="grid gap-2.5 @2xl:grid-cols-2">
-          {scenarioParts.map((part) => (
-            <PartCard
-              key={part.slug}
+          {scenarioPieces.map((piece) => (
+            <PieceCard
+              key={piece.slug}
               scenarioId={scenario.id}
-              part={part}
-              documentId={scenario[part.key]}
+              piece={piece}
+              documentId={scenario[piece.key]}
             />
           ))}
         </div>

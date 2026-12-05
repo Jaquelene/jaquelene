@@ -4,7 +4,7 @@ import { Nav } from "@jaquelene/ui/nav";
 import { Link } from "@tanstack/react-router";
 import { getScenarioTitle } from "#bridge/scenarios.ts";
 import { ScenarioArt } from "#renderer/scenarios/scenario-art.tsx";
-import { scenarioLink, scenarioPartLink, scenarioParts } from "#renderer/scenarios/scenarios.ts";
+import { scenarioLink, scenarioPieceLink, scenarioPieces } from "#renderer/scenarios/scenarios.ts";
 import { useOpenScenario } from "#renderer/scenarios/use-open-scenario.ts";
 import { useStore } from "#renderer/store.ts";
 
@@ -25,11 +25,11 @@ export function ScenarioSidebar() {
       </Nav.Group>
       <Nav.Group>
         <Nav.GroupLabel>Story</Nav.GroupLabel>
-        {scenarioParts.map((part) => {
-          const isWritten = scenario[part.key] !== null;
+        {scenarioPieces.map((piece) => {
+          const isWritten = scenario[piece.key] !== null;
           return (
-            <Nav.Item key={part.slug} render={<Link {...scenarioPartLink(scenario.id, part)} />}>
-              <span className="flex-1 truncate">{part.label}</span>
+            <Nav.Item key={piece.slug} render={<Link {...scenarioPieceLink(scenario.id, piece)} />}>
+              <span className="flex-1 truncate">{piece.label}</span>
               <span
                 aria-label={isWritten ? "Written" : "Empty"}
                 className={`size-1.5 rounded-full ${isWritten ? "bg-success" : "ring-1 ring-muted"}`}

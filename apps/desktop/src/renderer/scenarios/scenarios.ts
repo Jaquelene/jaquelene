@@ -1,19 +1,19 @@
 import { linkOptions } from "@tanstack/react-router";
-import { artworkSlots, type Scenario, type ScenarioPiece } from "#bridge/scenarios.ts";
+import { artworkSlots, type Scenario, type ScenarioPieceKey } from "#bridge/scenarios.ts";
 import { type AutosavedStore, createAutosavedStore } from "#renderer/autosave.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 
 export const scenarios = createLiveValue((backend) => backend.WatchScenarios());
 
-export interface ScenarioPart {
-  key: ScenarioPiece;
+export interface ScenarioPiece {
+  key: ScenarioPieceKey;
   slug: string;
   label: string;
   description: string;
 }
 
-export const scenarioParts: readonly ScenarioPart[] = [
+export const scenarioPieces: readonly ScenarioPiece[] = [
   { key: "worldId", slug: "world", label: "World", description: "Its people, places and rules." },
   {
     key: "characterId",
@@ -39,8 +39,8 @@ export function scenarioLink(scenarioId: string) {
   return linkOptions({ to: "/scenarios/$scenarioId", params: { scenarioId } });
 }
 
-export function scenarioPartLink(scenarioId: string, { slug }: ScenarioPart) {
-  return linkOptions({ to: "/scenarios/$scenarioId/$part", params: { scenarioId, part: slug } });
+export function scenarioPieceLink(scenarioId: string, { slug }: ScenarioPiece) {
+  return linkOptions({ to: "/scenarios/$scenarioId/$piece", params: { scenarioId, piece: slug } });
 }
 
 const drafts = new Map<string, Scenario>();
@@ -50,7 +50,7 @@ export function isBlankScenario(scenario: Scenario) {
     scenario.title.trim() === "" &&
     scenario.description.trim() === "" &&
     artworkSlots.every((slot) => scenario[slot] === null) &&
-    scenarioParts.every(({ key }) => scenario[key] === null)
+    scenarioPieces.every(({ key }) => scenario[key] === null)
   );
 }
 

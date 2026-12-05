@@ -14,15 +14,15 @@ import { OptionsMenu } from "#renderer/options-menu.tsx";
 import { ScenarioArt } from "#renderer/scenarios/scenario-art.tsx";
 import {
   scenarioLink,
-  type ScenarioPart,
-  scenarioParts,
+  type ScenarioPiece,
+  scenarioPieces,
   scenarios,
   updateScenario,
 } from "#renderer/scenarios/scenarios.ts";
 import { useOpenScenario } from "#renderer/scenarios/use-open-scenario.ts";
 import { useStore } from "#renderer/store.ts";
 
-function PartBanner({ scenario, part }: { scenario: Scenario; part: ScenarioPart }) {
+function PieceBanner({ scenario, piece }: { scenario: Scenario; piece: ScenarioPiece }) {
   return (
     <div className="relative h-16 shrink-0 overflow-hidden">
       <ScenarioArt owner={scenario} slot="bannerId" size="fill" />
@@ -38,13 +38,13 @@ function PartBanner({ scenario, part }: { scenario: Scenario; part: ScenarioPart
           {getScenarioTitle(scenario)}
         </Link>
         <span className="opacity-50">/</span>
-        <span className="shrink-0">{part.label}</span>
+        <span className="shrink-0">{piece.label}</span>
       </div>
     </div>
   );
 }
 
-function PartDocument({ documentId, isNew }: { documentId: string; isNew: boolean }) {
+function PieceDocument({ documentId, isNew }: { documentId: string; isNew: boolean }) {
   const openDocument = useLoadedDocument(documentId);
   return (
     openDocument && (
@@ -57,7 +57,7 @@ function PartDocument({ documentId, isNew }: { documentId: string; isNew: boolea
   );
 }
 
-export function ScenarioPartPage({ part }: { part: ScenarioPart }) {
+export function ScenarioPiecePage({ piece }: { piece: ScenarioPiece }) {
   const navigate = useNavigate();
   const openScenario = useOpenScenario();
   const scenario = useStore(openScenario);
@@ -65,29 +65,29 @@ export function ScenarioPartPage({ part }: { part: ScenarioPart }) {
   const others = (useStore(scenarios) ?? []).filter(({ id }) => id !== scenario.id);
   const [draftId, setDraftId] = useState<string>();
   const [isChoosing, setIsChoosing] = useState(false);
-  const assignedId = scenario[part.key];
+  const assignedId = scenario[piece.key];
   const documentId = assignedId ?? draftId;
-  const chosenIds = scenarioParts.map(({ key }) => scenario[key]);
+  const chosenIds = scenarioPieces.map(({ key }) => scenario[key]);
 
   function assign(id: string | null) {
     setDraftId(undefined);
-    updateScenario(openScenario, { [part.key]: id });
+    updateScenario(openScenario, { [piece.key]: id });
   }
 
   function startWriting() {
-    setDraftId(createDraftDocument((id) => updateScenario(openScenario, { [part.key]: id })));
+    setDraftId(createDraftDocument((id) => updateScenario(openScenario, { [piece.key]: id })));
   }
 
   return (
     <div className="flex h-full flex-col">
-      <PartBanner scenario={scenario} part={part} />
+      <PieceBanner scenario={scenario} piece={piece} />
       <div className="min-h-0 flex-1">
         {documentId ? (
-          <PartDocument key={documentId} documentId={documentId} isNew={documentId === draftId} />
+          <PieceDocument key={documentId} documentId={documentId} isNew={documentId === draftId} />
         ) : (
           <div className="grid h-full place-content-center justify-items-center gap-2 p-6 text-center">
-            <h2 className="font-serif text-[1.5rem]">{part.label}</h2>
-            <p className="max-w-80 text-muted">{part.description}</p>
+            <h2 className="font-serif text-[1.5rem]">{piece.label}</h2>
+            <p className="max-w-80 text-muted">{piece.description}</p>
             <div className="mt-3 flex gap-2">
               <Button variant="accent" autoFocus onClick={startWriting}>
                 Start writing
@@ -101,7 +101,7 @@ export function ScenarioPartPage({ part }: { part: ScenarioPart }) {
       </div>
       {assignedId && (
         <HeaderActions>
-          <OptionsMenu label={`${part.label} options`} align="end">
+          <OptionsMenu label={`${piece.label} options`} align="end">
             <Menu.Item onClick={() => setIsChoosing(true)}>Use a different document…</Menu.Item>
             <Menu.Item onClick={() => void navigate(documentLink(assignedId))}>
               Open in Documents
@@ -111,10 +111,10 @@ export function ScenarioPartPage({ part }: { part: ScenarioPart }) {
         </HeaderActions>
       )}
       <Dialog.Root open={isChoosing} onOpenChange={setIsChoosing}>
-        <Dialog.Content aria-label={`Choose the ${part.label.toLowerCase()}`} className="w-160">
+        <Dialog.Content aria-label={`Choose the ${piece.label.toLowerCase()}`} className="w-160">
           <DocumentOptions
             documents={allDocuments.filter(({ id }) => !chosenIds.includes(id))}
-            usedIds={new Set(others.map((other) => other[part.key]))}
+            usedIds={new Set(others.map((other) => other[piece.key]))}
             onSelect={(id) => {
               setIsChoosing(false);
               assign(id);
