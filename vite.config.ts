@@ -110,10 +110,11 @@ export default defineConfig({
               "!@jaquelene/ui",
               "!@jaquelene/ui/**",
               "!@jaquelene/port-rpc/client",
+              "!@jaquelene/imaging/formats",
               "!@jaquelene/settings",
             ],
             message:
-              "The renderer can only depend on the ui, markdown and settings packages and the RPC client.",
+              "The renderer can only depend on the ui, markdown and settings packages, the RPC client and image formats.",
           },
         ),
       },
