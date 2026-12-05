@@ -339,14 +339,14 @@ export class Chats extends Context.Service<
       ) {
         const chatId = chat.id;
         const { provider, model, effort } = choice;
-        const request = yield* compactionRequest(chat, choice);
-        const { brief, history } = request;
         if (!canUse(chat.kind, provider, yield* turnedOffProviders.get)) {
           return yield* new ReplyError({
             reason: "unavailable",
             message: `This chat can’t use ${providers[provider].name}. Choose another model.`,
           });
         }
+        const request = yield* compactionRequest(chat, choice);
+        const { brief, history } = request;
         const { tools } = brief;
         const prepare = compactor.prepare(request, (step) =>
           brief.showsCompactionInReply

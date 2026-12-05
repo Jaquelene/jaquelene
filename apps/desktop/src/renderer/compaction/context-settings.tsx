@@ -119,6 +119,7 @@ export function ContextSettings({ kind, children }: Props) {
 function ModelItem({ kind }: { kind: ChatKind }) {
   const list = useAllowedProviders(kind);
   const [model, setModel] = usePreference(compactionSettings[kind].model);
+  const selected = model ? findOption(list, model) : undefined;
 
   return (
     <Item.Root>
@@ -132,12 +133,12 @@ function ModelItem({ kind }: { kind: ChatKind }) {
         <ModelPicker
           modelSelection={{
             providers: list,
-            selected: model ? findOption(list, model) : undefined,
+            selected,
             choose: setModel,
           }}
           emptyLabel="Chat’s own model"
         />
-        {model && (
+        {selected && (
           <IconButton aria-label="Use the chat’s own model" onClick={() => setModel(null)}>
             <HugeiconsIcon icon={Cancel01Icon} />
           </IconButton>
