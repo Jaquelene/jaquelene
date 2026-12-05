@@ -1,9 +1,8 @@
 import { Item } from "@jaquelene/ui/item";
 import { Tabs } from "@jaquelene/ui/tabs";
 import { useState } from "react";
-import { ChatKind, modelRules } from "#bridge/chats.ts";
 import type { ProviderId } from "#bridge/providers.ts";
-import { type UsageFilter, UsageRange, UsageSource, type UsageSummary } from "#bridge/usage.ts";
+import { UsageRange, UsageSource, type UsageSummary } from "#bridge/usage.ts";
 import { chatKindLabels } from "#renderer/chats/chat-kind-labels.ts";
 import { PreferenceSelect } from "#renderer/preferences/preference-select.tsx";
 import { usePreference } from "#renderer/preferences/preference.ts";
@@ -11,7 +10,7 @@ import { useStore } from "#renderer/store.ts";
 import { CostCard } from "#renderer/usage/cost-card.tsx";
 import { ModelTables } from "#renderer/usage/model-table.tsx";
 import { TokensCard } from "#renderer/usage/tokens-card.tsx";
-import { getUsage, usageRange, usageSource } from "#renderer/usage/usage.ts";
+import { getUsage, isShared, usageFilter, usageRange, usageSource } from "#renderer/usage/usage.ts";
 
 const rangeLabels: Record<UsageRange, string> = {
   sevenDays: "7 days",
@@ -21,20 +20,10 @@ const rangeLabels: Record<UsageRange, string> = {
 
 const sourceLabels: Record<UsageSource, string> = { all: "All chats", ...chatKindLabels };
 
-function isSplit(provider: ProviderId) {
-  return (
-    ChatKind.literals.filter((kind) => modelRules[kind].providers.includes(provider)).length > 1
-  );
-}
-
-export function usageFilter(provider: ProviderId, range = usageRange.get()): UsageFilter {
-  return { provider, range, source: isSplit(provider) ? usageSource.get() : "all" };
-}
-
 export function UsageSettings({ provider }: { provider: ProviderId }) {
   const [range, setRange] = usePreference(usageRange);
-  useStore(usageSource);
-  const current = useStore(getUsage(usageFilter(provider, range)));
+  const [source] = usePreference(usageSource);
+  const current = useStore(getUsage(usageFilter(provider, range, source)));
   const [shown, setShown] = useState(current);
   if (current !== undefined && current !== shown) setShown(current);
 
@@ -51,7 +40,7 @@ export function UsageSettings({ provider }: { provider: ProviderId }) {
             ))}
             <Tabs.Indicator />
           </Tabs.List>
-          {isSplit(provider) && (
+          {isShared(provider) && (
             <PreferenceSelect
               preference={usageSource}
               label="Chats"

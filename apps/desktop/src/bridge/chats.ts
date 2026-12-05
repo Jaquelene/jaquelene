@@ -25,8 +25,12 @@ export type TurnedOffProviders = typeof TurnedOffProviders.Type;
 
 export const defaultTurnedOffProviders: TurnedOffProviders = byChatKind(() => []);
 
+export function supports(kind: ChatKind, provider: ProviderId) {
+  return modelRules[kind].providers.includes(provider);
+}
+
 export function canUse(kind: ChatKind, provider: ProviderId, turnedOff: TurnedOffProviders) {
-  return modelRules[kind].providers.includes(provider) && !turnedOff[kind].includes(provider);
+  return supports(kind, provider) && !turnedOff[kind].includes(provider);
 }
 
 const MessageStatus = Schema.Literals([

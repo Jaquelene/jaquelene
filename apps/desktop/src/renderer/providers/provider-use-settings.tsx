@@ -1,20 +1,19 @@
 import { Item } from "@jaquelene/ui/item";
 import { Switch } from "@jaquelene/ui/switch";
-import { canUse, ChatKind, defaultTurnedOffProviders, modelRules } from "#bridge/chats.ts";
+import { canUse, ChatKind, supports } from "#bridge/chats.ts";
 import type { ProviderId } from "#bridge/providers.ts";
 import { chatKindLabels } from "#renderer/chats/chat-kind-labels.ts";
-import { setProviderUse, turnedOffProviders } from "#renderer/providers/turned-off-providers.ts";
-import { useStore } from "#renderer/store.ts";
+import { setProviderUse, useTurnedOffProviders } from "#renderer/providers/turned-off-providers.ts";
 
 export function ProviderUseSettings({ id }: { id: ProviderId }) {
-  const turnedOff = useStore(turnedOffProviders) ?? defaultTurnedOffProviders;
+  const turnedOff = useTurnedOffProviders();
 
   return (
     <Item.Section>
       <Item.SectionTitle>Use in</Item.SectionTitle>
       <Item.Group>
         {ChatKind.literals.map((kind) => {
-          const isSupported = modelRules[kind].providers.includes(id);
+          const isSupported = supports(kind, id);
           return (
             <Item.Root key={kind}>
               <Item.Content>

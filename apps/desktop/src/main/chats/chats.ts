@@ -11,6 +11,7 @@ import {
   SubscriptionRef,
 } from "effect";
 import {
+  canUse,
   type Chat,
   ChatBusy,
   type ChatEvent,
@@ -340,8 +341,7 @@ export class Chats extends Context.Service<
         const { provider, model, effort } = choice;
         const request = yield* compactionRequest(chat, choice);
         const { brief, history } = request;
-        const turnedOff = yield* turnedOffProviders.get;
-        if (!brief.providers.includes(provider) || turnedOff[chat.kind].includes(provider)) {
+        if (!canUse(chat.kind, provider, yield* turnedOffProviders.get)) {
           return yield* new ReplyError({
             reason: "unavailable",
             message: `This chat can’t use ${providers[provider].name}. Choose another model.`,
