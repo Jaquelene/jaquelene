@@ -21,7 +21,7 @@ export function GenerateDialog() {
             <ImageStudio
               references={noReferences}
               keepLabel={payload.keepLabel}
-              canAttachImages
+              canOpenPicker
               onKeep={payload.onKeep}
             />
           </Dialog.Content>

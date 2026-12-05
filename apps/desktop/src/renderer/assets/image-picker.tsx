@@ -107,7 +107,7 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: Im
       <ImageStudio
         references={selectedId === undefined ? [] : [selectedId]}
         keepLabel={action}
-        canAttachImages={false}
+        canOpenPicker={false}
         onBack={() => setIsGenerating(false)}
         onKeep={(image) => {
           onPick(image);

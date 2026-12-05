@@ -30,12 +30,12 @@ import { useSetting } from "#renderer/settings/settings-scope.tsx";
 interface Props {
   references: readonly string[];
   keepLabel: string;
-  canAttachImages: boolean;
+  canOpenPicker: boolean;
   onBack?: () => void;
   onKeep: (image: NamedAsset) => void;
 }
 
-export function ImageStudio({ references, keepLabel, canAttachImages, onBack, onKeep }: Props) {
+export function ImageStudio({ references, keepLabel, canOpenPicker, onBack, onKeep }: Props) {
   const providers = useImageProviders();
   const model = useSetting(imageModel);
   const selected = model.value ? findOption(providers, model.value) : undefined;
@@ -113,7 +113,7 @@ export function ImageStudio({ references, keepLabel, canAttachImages, onBack, on
                 placeholder={basis ? "Describe a change…" : "Describe an image…"}
               />
               <Composer.Actions>
-                {canAttachImages && <MessageComposer.AttachImages />}
+                {canOpenPicker && <MessageComposer.AttachImages />}
                 <MessageComposer.ModelPicker />
                 <MessageComposer.Send label="Generate" />
               </Composer.Actions>
@@ -143,7 +143,9 @@ function DraftTurn({ draft, isBasis, keepLabel, onBuildOn, onKeep }: TurnProps) 
         {basis !== null && <p className="text-muted">Changes attempt {basis}</p>}
         <PromptBubble text={prompt} imageIds={imageIds} />
       </div>
-      {state._tag === "Failed" ? (
+      {state._tag === "Stopped" ? (
+        <p className="text-muted">Stopped</p>
+      ) : state._tag === "Failed" ? (
         <p role="alert" className="text-danger">
           {state.message}
         </p>

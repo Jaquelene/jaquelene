@@ -26,9 +26,10 @@ interface Made {
   readonly keptId: string | null;
 }
 
-export type DraftState =
+type DraftState =
   | { readonly _tag: "Making" }
   | Made
+  | { readonly _tag: "Stopped" }
   | { readonly _tag: "Failed"; readonly message: string };
 
 export interface ImageDraft {
@@ -42,7 +43,7 @@ export interface ImageDraft {
 
 export type MadeDraft = ImageDraft & { readonly state: Made };
 
-export interface DraftOrder {
+interface DraftOrder {
   readonly choice: ModelChoice;
   readonly prompt: string;
   readonly imageIds: readonly string[];
@@ -110,10 +111,11 @@ export function useImageDrafts() {
           ),
         ),
       controller.signal,
-    ).catch((): DraftState => ({
-      _tag: "Failed",
-      message: controller.signal.aborted ? "Stopped." : "Couldn’t make the image. Try again.",
-    }));
+    ).catch((): DraftState =>
+      controller.signal.aborted
+        ? { _tag: "Stopped" }
+        : { _tag: "Failed", message: "Couldn’t make the image. Try again." },
+    );
     if (making.current === controller) making.current = null;
     settle(id, state);
   }
