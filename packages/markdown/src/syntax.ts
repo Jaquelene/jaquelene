@@ -10,13 +10,13 @@ export const markdownSyntax = [
   { remove: ["HTMLBlock", "IndentedCode", "LinkReference", "SetextHeading"] },
 ];
 
-const parser = commonMark.configure(markdownSyntax);
+export const markdownParser = commonMark.configure(markdownSyntax);
 
 export type Parse = (text: string) => Tree;
 
 export function createParser(): Parse {
   let parsedText = "";
-  let tree = parser.parse(parsedText);
+  let tree = markdownParser.parse(parsedText);
   let fragments = TreeFragment.addTree(tree);
 
   return (text) => {
@@ -27,7 +27,7 @@ export function createParser(): Parse {
     const change = { fromA: start, toA: parsedText.length, fromB: start, toB: text.length };
 
     parsedText = text;
-    tree = parser.parse(text, TreeFragment.applyChanges(fragments, [change]));
+    tree = markdownParser.parse(text, TreeFragment.applyChanges(fragments, [change]));
     fragments = TreeFragment.addTree(tree);
     return tree;
   };
