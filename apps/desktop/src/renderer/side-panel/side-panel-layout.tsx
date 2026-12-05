@@ -1,8 +1,10 @@
 import PanelRightIcon from "@hugeicons-pro/core-stroke-rounded/PanelRightIcon";
+import SlidersHorizontalIcon from "@hugeicons-pro/core-stroke-rounded/SlidersHorizontalIcon";
 import { ResizeHandle } from "@jaquelene/ui/resize-handle";
 import { CatchBoundary } from "@tanstack/react-router";
 import { Schema } from "effect";
 import {
+  Activity,
   type CSSProperties,
   type ReactNode,
   useId,
@@ -23,14 +25,13 @@ import { createPreference, useLocalPreference } from "#renderer/preferences/pref
 import { SidePanelToggle } from "#renderer/side-panel/side-panel-toggle.tsx";
 import type { Store } from "#renderer/store.ts";
 
-const assistantWidth = { min: 320, max: 640, default: 384 };
-const assistantWidthProperty = "--assistant-pane-width";
-const assistantOpenPreference = createPreference("assistant.pane", Schema.Boolean, false);
-const assistantWidthPreference = createPreference(
-  "assistant.paneWidth",
-  Schema.Number,
-  assistantWidth.default,
-);
+const Pane = Schema.Literals(["assistant", "settings"]);
+type Pane = typeof Pane.Type;
+
+const paneWidth = { min: 320, max: 640, default: 384 };
+const paneWidthProperty = "--pane-width";
+const panePreference = createPreference("sidePane", Schema.NullOr(Pane), null);
+const paneWidthPreference = createPreference("sidePaneWidth", Schema.Number, paneWidth.default);
 const motion = "duration-200 ease-out in-data-resizing:transition-none";
 
 interface Sizes {
@@ -44,6 +45,7 @@ interface Props {
   openPreference: Store<boolean>;
   contentWidth: string;
   details: ReactNode;
+  settings?: { label: string; content: ReactNode };
   attachment: Attachment;
   children: (inset: string) => ReactNode;
 }
@@ -53,23 +55,25 @@ export function SidePanelLayout({
   openPreference,
   contentWidth,
   details,
+  settings,
   attachment,
   children,
 }: Props) {
   const detailsId = useId();
-  const assistantId = useId();
+  const paneId = useId();
   const page = useRef<HTMLDivElement>(null);
   const contentSpace = useRef<HTMLDivElement>(null);
   const detailsSpace = useRef<HTMLDivElement>(null);
   const composer = useRef<Composer.Handle>(null);
   const [sizes, setSizes] = useState<Sizes>();
-  const [width, setWidth] = useLocalPreference(assistantWidthPreference);
+  const [width, setWidth] = useLocalPreference(paneWidthPreference);
   const [focusesAssistant, setFocusesAssistant] = useState(false);
 
-  const [isAssistantOpen, setAssistantOpen] = useLocalPreference(assistantOpenPreference);
+  const [savedPane, setPane] = useLocalPreference(panePreference);
+  const pane = savedPane === "settings" && !settings ? null : savedPane;
+  const isAssistantOpen = pane === "assistant";
   const detailsDocks =
-    sizes !== undefined &&
-    sizes.available - (isAssistantOpen ? width : 0) >= sizes.content + sizes.details;
+    sizes !== undefined && sizes.available - (pane ? width : 0) >= sizes.content + sizes.details;
   const [isDetailsPinned, setDetailsPinned] = useLocalPreference(openPreference);
   const [isDetailsFloating, setDetailsFloating] = useState(false);
   const isDetailsOpen = detailsDocks ? isDetailsPinned : isDetailsFloating;
@@ -106,9 +110,9 @@ export function SidePanelLayout({
   }, []);
 
   function toggleAssistant() {
-    if (isAssistantOpen) return setAssistantOpen(false);
+    if (isAssistantOpen) return setPane(null);
     flushSync(() => {
-      setAssistantOpen(true);
+      setPane("assistant");
       setFocusesAssistant(true);
     });
     composer.current?.focus();
@@ -117,11 +121,11 @@ export function SidePanelLayout({
   useAssistantHost(toggleAssistant);
 
   const assistantKey = attachmentKey(attachment.target);
-  const assistantInset = isAssistantOpen ? `var(${assistantWidthProperty})` : "0px";
+  const paneInset = pane ? `var(${paneWidthProperty})` : "0px";
   const style: CSSProperties & Record<`--${string}`, string> = {
-    [assistantWidthProperty]: `${width}px`,
-    "--assistant-inset": assistantInset,
-    "--side-panels-inset": `calc(${assistantInset} + ${detailsInsets ? "var(--spacing-side-panel-inset)" : "0px"})`,
+    [paneWidthProperty]: `${width}px`,
+    "--pane-inset": paneInset,
+    "--side-panels-inset": `calc(${paneInset} + ${detailsInsets ? "var(--spacing-side-panel-inset)" : "0px"})`,
   };
 
   return (
@@ -143,49 +147,65 @@ export function SidePanelLayout({
               label="Assistant"
               icon={assistantIcon}
               shortcut={assistantShortcut}
-              aria-controls={assistantId}
+              aria-controls={paneId}
               aria-expanded={isAssistantOpen}
               onClick={toggleAssistant}
             />
+            {settings && (
+              <SidePanelToggle
+                label={settings.label}
+                icon={SlidersHorizontalIcon}
+                aria-controls={paneId}
+                aria-expanded={pane === "settings"}
+                onClick={() => setPane(pane === "settings" ? null : "settings")}
+              />
+            )}
           </HeaderActions>
           <aside
             id={detailsId}
             aria-label={label}
             inert={!isDetailsOpen}
-            className={`pointer-events-none absolute top-3 right-[calc(var(--assistant-inset)+var(--spacing)*3)] z-10 grid w-side-panel gap-2 transition-[right,translate] ${motion} [&_:is(a,button)]:pointer-events-auto ${isDetailsOpen ? "" : "translate-x-side-panel-inset"}`}
+            className={`pointer-events-none absolute top-3 right-[calc(var(--pane-inset)+var(--spacing)*3)] z-10 grid w-side-panel gap-2 transition-[right,translate] ${motion} [&_:is(a,button)]:pointer-events-auto ${isDetailsOpen ? "" : "translate-x-side-panel-inset"}`}
           >
             {details}
           </aside>
           <aside
-            id={assistantId}
-            aria-label="Assistant"
-            inert={!isAssistantOpen}
-            className={`absolute inset-y-0 right-0 z-20 flex w-(--assistant-pane-width) max-w-full flex-col transition-transform ${motion} ${isAssistantOpen ? "" : "translate-x-full"} border-l border-line bg-(--current-surface)`}
+            id={paneId}
+            aria-label={pane === "settings" && settings ? settings.label : "Assistant"}
+            inert={!pane}
+            className={`absolute inset-y-0 right-0 z-20 flex w-(--pane-width) max-w-full flex-col transition-transform ${motion} ${pane ? "" : "translate-x-full"} border-l border-line bg-(--current-surface)`}
           >
+            {settings && (
+              <Activity mode={pane === "settings" ? "visible" : "hidden"}>
+                {settings.content}
+              </Activity>
+            )}
             {hasOpenedAssistant && (
-              <CatchBoundary
-                getResetKey={() => assistantKey}
-                errorComponent={({ error, reset }) => (
-                  <LoadError label="Couldn’t open the assistant" error={error} onRetry={reset} />
-                )}
-              >
-                <AssistantPanel
-                  key={assistantKey}
-                  composer={composer}
-                  attachment={attachment}
-                  autoFocus={focusesAssistant}
-                />
-              </CatchBoundary>
+              <Activity mode={pane === "settings" ? "hidden" : "visible"}>
+                <CatchBoundary
+                  getResetKey={() => assistantKey}
+                  errorComponent={({ error, reset }) => (
+                    <LoadError label="Couldn’t open the assistant" error={error} onRetry={reset} />
+                  )}
+                >
+                  <AssistantPanel
+                    key={assistantKey}
+                    composer={composer}
+                    attachment={attachment}
+                    autoFocus={focusesAssistant}
+                  />
+                </CatchBoundary>
+              </Activity>
             )}
             <ResizeHandle
-              label="Resize assistant"
+              label="Resize the side pane"
               edge="left"
               target={page}
-              property={assistantWidthProperty}
+              property={paneWidthProperty}
               value={width}
-              min={assistantWidth.min}
-              max={assistantWidth.max}
-              defaultValue={assistantWidth.default}
+              min={paneWidth.min}
+              max={paneWidth.max}
+              defaultValue={paneWidth.default}
               onChange={setWidth}
             />
           </aside>

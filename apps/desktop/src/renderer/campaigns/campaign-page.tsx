@@ -7,6 +7,10 @@ import { callBackend } from "#renderer/backend/client.ts";
 import { CampaignComposer } from "#renderer/campaigns/campaign-composer.tsx";
 import { CampaignDetails } from "#renderer/campaigns/campaign-details.tsx";
 import { useCampaignDisplay } from "#renderer/campaigns/campaign-display.ts";
+import {
+  campaignSettingsLabel,
+  CampaignSettingsPane,
+} from "#renderer/campaigns/campaign-settings-pane.tsx";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
 import { deleteCampaignsPrompt } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
 import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
@@ -26,11 +30,7 @@ import { CompactionBar } from "#renderer/compaction/compaction-bar.tsx";
 import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
-import {
-  type CampaignScope,
-  createCampaignScope,
-  SettingsScopeProvider,
-} from "#renderer/settings/settings-scope.tsx";
+import { createCampaignScope, SettingsScopeProvider } from "#renderer/settings/settings-scope.tsx";
 import { SidePanelLayout } from "#renderer/side-panel/side-panel-layout.tsx";
 import { type LiveChatStatistics, useRecordOpen } from "#renderer/statistics/chat-statistics.ts";
 import { useStore } from "#renderer/store.ts";
@@ -52,20 +52,12 @@ export function CampaignPage(props: Props) {
 
   return (
     <SettingsScopeProvider scope={scope}>
-      <CampaignView {...props} scope={scope} />
+      <CampaignView {...props} />
     </SettingsScopeProvider>
   );
 }
 
-function CampaignView({
-  loadedChat,
-  knowledge,
-  draft,
-  usage,
-  contextTokens,
-  statistics,
-  scope,
-}: Props & { scope: CampaignScope }) {
+function CampaignView({ loadedChat, knowledge, draft, usage, contextTokens, statistics }: Props) {
   const chatId = loadedChat.chat.id;
   const { chat, messages, hasOlder } = useStore(liveChat(chatId)) ?? loadedChat;
   const attachment = useMemo(
@@ -183,10 +175,10 @@ function CampaignView({
           openPreference={panelPreference}
           contentWidth="w-chat-page"
           attachment={attachment}
+          settings={{ label: campaignSettingsLabel, content: <CampaignSettingsPane /> }}
           details={
             <CampaignDetails
               campaignId={chatId}
-              scope={scope}
               knowledge={knowledge}
               usage={usage}
               contextTokens={contextTokens}

@@ -7,29 +7,18 @@ import { SmoothHeight } from "@jaquelene/ui/smooth-height";
 import { type ReactNode, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
-interface PanelRowBase {
+export interface PanelPage {
   id: string;
   label: string;
   summary: ReactNode;
-}
-
-export interface PanelPage extends PanelRowBase {
   title: string;
   content: ReactNode;
 }
 
-export interface PanelAction extends PanelRowBase {
-  onSelect: () => void;
-}
-
 export interface PanelSection {
   id: string;
-  title?: string;
-  rows: readonly (PanelPage | PanelAction)[];
-}
-
-function isPage(row: PanelPage | PanelAction): row is PanelPage {
-  return "content" in row;
+  title: string;
+  pages: readonly PanelPage[];
 }
 
 const card = "surface-raised rounded-xl p-1.5";
@@ -39,21 +28,19 @@ interface SectionProps {
   onOpen: (id: string, button: HTMLButtonElement) => void;
 }
 
-function SectionCard({ section: { title, rows: items }, onOpen }: SectionProps) {
+function SectionCard({ section: { title, pages }, onOpen }: SectionProps) {
   const rows = (
     <ul className="grid">
-      {items.map((row) => (
-        <li key={row.id}>
+      {pages.map(({ id, label, summary }) => (
+        <li key={id}>
           <Button
             variant="ghost"
             className="w-full justify-between"
-            onClick={(event) =>
-              isPage(row) ? onOpen(row.id, event.currentTarget) : row.onSelect()
-            }
+            onClick={(event) => onOpen(id, event.currentTarget)}
           >
-            <span className="truncate">{row.label}</span>
+            <span className="truncate">{label}</span>
             <span className="flex shrink-0 items-center gap-1.5 text-muted tabular-nums">
-              {row.summary}
+              {summary}
               <HugeiconsIcon icon={ArrowRight01Icon} />
             </span>
           </Button>
@@ -61,8 +48,6 @@ function SectionCard({ section: { title, rows: items }, onOpen }: SectionProps) 
       ))}
     </ul>
   );
-
-  if (!title) return <div className={card}>{rows}</div>;
 
   return (
     <Collapsible.Root defaultOpen className={card}>
@@ -84,10 +69,7 @@ export function PanelStack({ sections }: { sections: readonly PanelSection[] }) 
   const [shownId, setShownId] = useState<string>();
   const opener = useRef<HTMLButtonElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
-  const shown = sections
-    .flatMap(({ rows }) => rows)
-    .filter(isPage)
-    .find(({ id }) => id === shownId);
+  const shown = sections.flatMap(({ pages }) => pages).find(({ id }) => id === shownId);
 
   const open = (id: string, button: HTMLButtonElement) => {
     opener.current = button;

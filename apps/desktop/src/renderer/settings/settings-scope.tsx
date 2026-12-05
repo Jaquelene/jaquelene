@@ -9,11 +9,7 @@ import { createContext, type ReactNode, use, useSyncExternalStore } from "react"
 import { campaignOverrides } from "#bridge/settings.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
-import {
-  type ClearableSettingsSource,
-  createSettingsSource,
-  isSameJson,
-} from "#renderer/settings/settings-source.ts";
+import { createSettingsSource, isSameJson } from "#renderer/settings/settings-source.ts";
 
 export interface SettingHandle<Value> {
   readonly value: Value;
@@ -26,10 +22,6 @@ export interface SettingsScope {
   readonly subscribe: (listener: () => void) => () => void;
   readonly snapshot: () => unknown;
   readonly read: <Value>(setting: Setting<Value>) => SettingHandle<Value>;
-}
-
-export interface CampaignScope extends SettingsScope {
-  readonly overrides: ClearableSettingsSource;
 }
 
 const noValues: SettingValues = {};
@@ -62,7 +54,7 @@ export const globalScope: SettingsScope = {
   }),
 };
 
-export function createCampaignScope(chatId: string): CampaignScope {
+export function createCampaignScope(chatId: string): SettingsScope {
   const overrides = createSettingsSource(
     createLiveValue((backend) => backend.WatchCampaignSettings({ chatId })),
     {
@@ -75,7 +67,6 @@ export function createCampaignScope(chatId: string): CampaignScope {
 
   return {
     name: "campaign",
-    overrides,
     subscribe(listener) {
       const stopSaved = saved.subscribe(listener);
       const stopOverrides = overrides.subscribe(listener);
@@ -129,9 +120,4 @@ export function useSetting<Value>(setting: Setting<Value>): SettingHandle<Value>
   const scope = useSettingsScope();
   useSyncExternalStore(scope.subscribe, scope.snapshot);
   return scope.read(setting);
-}
-
-export function useHasOverrides({ overrides }: CampaignScope) {
-  const values = useSyncExternalStore(overrides.subscribe, overrides.values);
-  return values !== undefined && Object.keys(values).length > 0;
 }
