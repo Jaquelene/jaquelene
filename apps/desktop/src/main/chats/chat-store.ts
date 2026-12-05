@@ -25,11 +25,7 @@ export function endsUnread({ status }: ChatMessage) {
   return status !== "stopped";
 }
 
-export function chatSearchEntry({
-  kind,
-  id,
-  title,
-}: Pick<Chat, "kind" | "id" | "title">): SearchEntry {
+function chatSearchEntry({ kind, id, title }: Pick<Chat, "kind" | "id" | "title">): SearchEntry {
   return { kind, id, title, body: "" };
 }
 

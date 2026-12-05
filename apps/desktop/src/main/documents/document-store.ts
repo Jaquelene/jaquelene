@@ -14,7 +14,7 @@ export const DocumentMatch = Schema.Struct({
 });
 export type DocumentMatch = typeof DocumentMatch.Type;
 
-export function documentSearchEntry({ id, name, text }: Document): SearchEntry {
+function documentSearchEntry({ id, name, text }: Document): SearchEntry {
   return { kind: "document", id, title: name, body: toPlainText(text) };
 }
 
