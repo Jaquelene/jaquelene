@@ -52,9 +52,11 @@ async function readClipboardImages() {
 }
 
 export async function addClipboardImages() {
-  const files = await readClipboardImages().catch(() => []);
-  if (files.length > 0) return addImageFiles(files);
-  toasts.add({ title: "There’s no image to paste. Copy one first." });
+  const files = await readClipboardImages().catch(() => undefined);
+  if (files && files.length > 0) return addImageFiles(files);
+  toasts.add({
+    title: files ? "There’s no image to paste. Copy one first." : "Couldn’t read the clipboard.",
+  });
   return [];
 }
 
