@@ -86,7 +86,12 @@ export class Files extends Context.Service<
               UPDATE files SET name = ${file.name}, updated_at = ${Date.now()}
               WHERE id = ${file.id}
               RETURNING kind
-            `.pipe(decodeKinds, Effect.tap(content), Effect.tap(index(file))),
+            `.pipe(
+              decodeKinds,
+              Effect.tap((rows) =>
+                rows.length > 0 ? Effect.andThen(content, index(file)) : Effect.void,
+              ),
+            ),
           ),
         rename: (id, name) =>
           write(
