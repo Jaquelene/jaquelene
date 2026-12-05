@@ -15,7 +15,7 @@ import { useSearchResults } from "#renderer/command-palette/use-search-results.t
 import { documents } from "#renderer/documents/documents.ts";
 import { useOpenNewDocument } from "#renderer/documents/use-open-new-document.ts";
 import { scenarioIcon } from "#renderer/scenarios/scenario-icon.ts";
-import { createDraftScenario, scenarioLink } from "#renderer/scenarios/scenarios.ts";
+import { useOpenNewScenario } from "#renderer/scenarios/use-open-new-scenario.ts";
 import { SettingsPageIcon } from "#renderer/settings/settings-page-icon.tsx";
 import { settingsSections } from "#renderer/settings/settings-sections.ts";
 import { useSortedByVisit } from "#renderer/visits.ts";
@@ -27,6 +27,7 @@ function withItems(groups: CommandGroup[]) {
 export function useCommandGroups(mode: CommandPaletteMode, query: string): CommandGroup[] {
   const navigate = useNavigate();
   const openNewDocument = useOpenNewDocument();
+  const openNewScenario = useOpenNewScenario();
   const toCommand = useTargetCommand();
 
   const documentList = useSortedByVisit(documents);
@@ -54,7 +55,7 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
       id: "new-scenario",
       label: "New scenario",
       icon: <HugeiconsIcon icon={scenarioIcon} />,
-      run: () => void navigate(scenarioLink(createDraftScenario())),
+      run: () => void openNewScenario(),
     },
     {
       id: "new-document",

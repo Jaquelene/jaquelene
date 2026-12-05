@@ -95,7 +95,7 @@ function ShelfPreview() {
   const scenario = useStore(useOpenScenario());
 
   return (
-    <Item.Section className="mx-auto mt-10 max-w-4xl px-10">
+    <Item.Section>
       <Item.SectionTitle>On the shelf</Item.SectionTitle>
       <div className="grid grid-cols-3 gap-4 rounded-xl bg-sunken p-4">
         <GhostTile />
@@ -151,21 +151,23 @@ export function ScenarioHome() {
           }
         />
       </div>
-      <Item.Section className="mx-auto mt-10 max-w-4xl px-10">
-        <Item.SectionTitle>Story</Item.SectionTitle>
-        <Item.Group>
-          {scenarioPieces.map((piece) => (
-            <PieceRow
-              key={piece.slug}
-              scenarioId={scenario.id}
-              piece={piece}
-              documentId={scenario[piece.key]}
-              isShared={isSharedPiece(saved, scenario, piece)}
-            />
-          ))}
-        </Item.Group>
-      </Item.Section>
-      <ShelfPreview />
+      <Item.Sections className="mx-auto mt-10 max-w-4xl px-10">
+        <Item.Section>
+          <Item.SectionTitle>Story</Item.SectionTitle>
+          <Item.Group>
+            {scenarioPieces.map((piece) => (
+              <PieceRow
+                key={piece.slug}
+                scenarioId={scenario.id}
+                piece={piece}
+                documentId={scenario[piece.key]}
+                isShared={isSharedPiece(saved, scenario, piece)}
+              />
+            ))}
+          </Item.Group>
+        </Item.Section>
+        <ShelfPreview />
+      </Item.Sections>
     </ScrollArea>
   );
 }
