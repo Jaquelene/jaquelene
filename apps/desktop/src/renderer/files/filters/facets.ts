@@ -9,7 +9,7 @@ import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
 import Link01Icon from "@hugeicons-pro/core-stroke-rounded/Link01Icon";
 import RectangleHorizontalIcon from "@hugeicons-pro/core-stroke-rounded/RectangleHorizontalIcon";
 import RectangleVerticalIcon from "@hugeicons-pro/core-stroke-rounded/RectangleVerticalIcon";
-import Square01Icon from "@hugeicons-pro/core-stroke-rounded/Square01Icon";
+import SquareIcon from "@hugeicons-pro/core-stroke-rounded/SquareIcon";
 import Unlink02Icon from "@hugeicons-pro/core-stroke-rounded/Unlink02Icon";
 import type { IconSvgElement } from "@hugeicons/react";
 import { type AssetPlace, type AssetSource, assetSources } from "#bridge/assets.ts";
@@ -62,7 +62,7 @@ const formatLabels: Record<Format, string> = {
 const shapeChoices: Record<Shape, Omit<Choice, "value">> = {
   landscape: { label: "Landscape", icon: RectangleHorizontalIcon },
   portrait: { label: "Portrait", icon: RectangleVerticalIcon },
-  square: { label: "Square", icon: Square01Icon },
+  square: { label: "Square", icon: SquareIcon },
 };
 
 const periodLabels: Record<Period, string> = {
