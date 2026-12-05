@@ -9,3 +9,4 @@ routeTree.gen.ts
 *.local
 *.log
 .DS_Store
+.astro

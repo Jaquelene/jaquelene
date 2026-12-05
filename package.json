@@ -21,7 +21,9 @@
   "type": "module",
   "scripts": {
     "dev": "bun run --cwd apps/desktop dev",
+    "dev:site": "bun run --cwd apps/site dev",
     "build": "bun run --cwd apps/desktop build",
+    "build:site": "bun run --cwd apps/site build",
     "package": "bun run --cwd apps/desktop package -c.extraMetadata.version=$npm_package_version",
     "start": "bun run --cwd apps/desktop start",
     "check": "bun run generate && vp check",
