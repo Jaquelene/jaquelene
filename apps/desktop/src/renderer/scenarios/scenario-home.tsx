@@ -4,6 +4,7 @@ import { Item } from "@jaquelene/ui/item";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { Link } from "@tanstack/react-router";
 import { createDocumentLinkReplacer, getDocumentName } from "#bridge/documents.ts";
+import { scenarioDescriptionMaxLength, scenarioTitleMaxLength } from "#bridge/scenarios.ts";
 import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
 import { documents, type OpenDocument } from "#renderer/documents/documents.ts";
 import { useLoadedDocument } from "#renderer/documents/use-loaded-document.ts";
@@ -122,6 +123,7 @@ export function ScenarioHome() {
         <input
           autoFocus={scenario.title === ""}
           aria-label="Title"
+          maxLength={scenarioTitleMaxLength}
           className="bg-transparent text-[1.75rem] leading-tight outline-none"
           placeholder="Name your scenario"
           value={scenario.title}
@@ -129,6 +131,7 @@ export function ScenarioHome() {
         />
         <textarea
           aria-label="Description"
+          maxLength={scenarioDescriptionMaxLength}
           className="field-sizing-content resize-none bg-transparent text-base/6 text-muted outline-none"
           placeholder="What’s it about?"
           value={scenario.description}

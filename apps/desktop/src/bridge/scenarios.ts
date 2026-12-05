@@ -33,6 +33,9 @@ export const Scenario = Schema.Struct({
 });
 export type Scenario = typeof Scenario.Type;
 
+export const scenarioTitleMaxLength = 80;
+export const scenarioDescriptionMaxLength = 300;
+
 const defaultScenarioTitle = "Untitled scenario";
 
 export function getScenarioTitle({ title }: Pick<Scenario, "title">) {
