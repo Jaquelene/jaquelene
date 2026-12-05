@@ -10,7 +10,6 @@ import {
   useScenarioOfCampaign,
 } from "#renderer/campaigns/campaigns.ts";
 import { createDraftScenario, scenarioLink, scenarios } from "#renderer/scenarios/scenarios.ts";
-import { usePlayScenario } from "#renderer/scenarios/use-play-scenario.ts";
 import { ResumeBar } from "#renderer/shelf/resume-bar.tsx";
 import { ScenarioTile } from "#renderer/shelf/scenario-tile.tsx";
 import { ShelfIntro } from "#renderer/shelf/shelf-intro.tsx";
@@ -29,7 +28,6 @@ export function ShelfPage() {
   const scenarioOf = useScenarioOfCampaign();
   const playCounts = countPlays(useStore(campaignScenarios) ?? {});
   const list = useStore(scenarios) ?? [];
-  const { isStarting, play } = usePlayScenario();
 
   function createScenario() {
     void navigate(scenarioLink(createDraftScenario()));
@@ -61,8 +59,6 @@ export function ShelfPage() {
               key={scenario.id}
               scenario={scenario}
               playCount={playCounts.get(scenario.id) ?? 0}
-              isStarting={isStarting}
-              onPlay={() => void play(scenario.id)}
             />
           ))}
         </div>
