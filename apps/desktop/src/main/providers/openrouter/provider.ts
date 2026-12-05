@@ -1,17 +1,14 @@
+import { openRouterModel } from "@jaquelene/api-harness/openrouter";
 import { ImageGenerationError } from "@jaquelene/image-generation";
 import { makeOpenRouterImageGenerator } from "@jaquelene/image-generation/openrouter";
-import { type ChatChunk, streamChat } from "@jaquelene/openrouter/chat";
 import type { RequestError, RequestErrorReason } from "@jaquelene/openrouter/error";
-import { Effect, Option, Stream } from "effect";
-import { HttpClient } from "effect/http";
+import { Effect } from "effect";
 import { providerNames } from "#bridge/providers.ts";
+import { makeApiProvider } from "#main/providers/api-provider.ts";
 import {
-  type ApiProvider,
-  type ApiReplyEvent,
   makeReplyError,
   ReplyError,
   type ReplyFailure,
-  type RequestMessage,
   sharedFailures,
 } from "#main/providers/chat-provider.ts";
 import { makeOpenRouterModels } from "#main/providers/openrouter/models.ts";
@@ -44,36 +41,12 @@ const reasonsWithDetail: ReadonlySet<RequestErrorReason> = new Set([
 function toReplyError({ reason, detail }: RequestError) {
   return makeReplyError(
     failures[reason],
-    "OpenRouter",
+    providerNames.openrouter,
     reasonsWithDetail.has(reason) ? detail : undefined,
   );
 }
 
-function withoutImages(message: RequestMessage): RequestMessage {
-  return message.role === "tool" || message.role === "user" ? { ...message, images: [] } : message;
-}
-
-function toReplyEvents<E, R>(chunks: Stream.Stream<ChatChunk, E, R>) {
-  return Stream.suspend(() => {
-    let isServed = false;
-    return Stream.flatMap(chunks, (chunk) => {
-      const { text, thinking, toolCalls, upstreamProvider, generationId, usage } = chunk;
-      const events: ApiReplyEvent[] = [];
-      if (!isServed && (upstreamProvider || generationId)) {
-        isServed = true;
-        events.push({ _tag: "Served", upstreamProvider, generationId });
-      }
-      if (thinking) events.push({ _tag: "Thinking", text: thinking });
-      if (text) events.push({ _tag: "Text", text });
-      for (const call of toolCalls) events.push({ _tag: "ToolCall", call });
-      if (usage) events.push({ _tag: "Usage", usage });
-      return Stream.fromIterable(events);
-    });
-  });
-}
-
 export const makeOpenRouterProvider = Effect.gen(function* () {
-  const http = yield* HttpClient.HttpClient;
   const openRouter = yield* OpenRouter;
 
   const requireAccount = openRouter.account.pipe(
@@ -99,39 +72,11 @@ export const makeOpenRouterProvider = Effect.gen(function* () {
     ),
   );
 
-  const models = yield* makeOpenRouterModels;
-
-  const seesImages = (model: string) =>
-    Effect.map(
-      Stream.runHead(models),
-      Option.exists(
-        (state) =>
-          state._tag === "Ready" &&
-          state.models.some(
-            ({ id, capabilities }) => id === model && capabilities.includes("vision"),
-          ),
-      ),
-    );
-
-  const provider: ApiProvider = {
-    name: providerNames.openrouter,
-    kind: "api",
-    models,
+  return yield* makeApiProvider({
+    id: "openrouter",
+    models: yield* makeOpenRouterModels,
     images,
-    reply: ({ chatId, model, effort, messages, tools }) =>
-      Stream.fromEffect(Effect.all([requireAccount, seesImages(model)])).pipe(
-        Stream.flatMap(([account, canSee]) =>
-          streamChat({
-            ...account,
-            model,
-            effort,
-            messages: canSee ? messages : messages.map(withoutImages),
-            tools: tools ?? [],
-            sessionId: chatId,
-          }).pipe(Stream.mapError(toReplyError), toReplyEvents),
-        ),
-        Stream.provideService(HttpClient.HttpClient, http),
-      ),
-  };
-  return provider;
+    connect: Effect.map(requireAccount, openRouterModel),
+    toReplyError,
+  });
 });

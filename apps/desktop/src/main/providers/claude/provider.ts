@@ -1,6 +1,6 @@
 import { ClaudeError, type ClaudeErrorReason, makeClaudeClient } from "@jaquelene/claude/client";
 import { Effect } from "effect";
-import { type Pricing, providerNames } from "#bridge/providers.ts";
+import type { Pricing } from "#bridge/providers.ts";
 import { type ReplyFailure, sharedFailures } from "#main/providers/chat-provider.ts";
 import { makeHarnessProvider, toHarnessModel } from "#main/providers/harness.ts";
 
@@ -32,7 +32,7 @@ const failures: Record<ClaudeErrorReason, ReplyFailure> = {
 };
 
 export const makeClaudeProvider = makeHarnessProvider({
-  name: providerNames.claude,
+  id: "claude",
   folder: "claude",
   connect: makeClaudeClient,
   models: ({ account, listModels }) =>

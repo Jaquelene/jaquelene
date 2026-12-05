@@ -2,10 +2,11 @@ import { Effect } from "effect";
 import type { AssistantAttachment } from "#bridge/assistant.ts";
 import { createDocumentLinkReplacer, getDocumentName } from "#bridge/documents.ts";
 import { AssistantStore } from "#main/assistant/assistant-store.ts";
-import { makeAssistantTools } from "#main/assistant/assistant-tools.ts";
-import type { ChatBrief } from "#main/chats/chat-briefs.ts";
+import { AssistantToolServer } from "#main/assistant/assistant-tool-server.ts";
+import type { ChatBrief, ChatTools } from "#main/chats/chat-briefs.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
+import { Approvals } from "#main/tools/approvals.ts";
 
 const assistantInstructions = `You are the assistant in Jaquelene, an app for roleplaying with AI. You help the user craft the documents their campaigns are built from, like worlds, characters, narrators and openings, combine them into scenarios the user can play again and again, and think through their campaigns.
 
@@ -18,7 +19,7 @@ export const makeAssistantBriefs = Effect.gen(function* () {
   const assistantStore = yield* AssistantStore;
   const chatStore = yield* ChatStore;
   const documentStore = yield* DocumentStore;
-  const tools = yield* makeAssistantTools;
+  const tools: ChatTools = { server: yield* AssistantToolServer, approvals: yield* Approvals };
 
   return Effect.fnUntraced(function* (chatId: string) {
     const documents = yield* documentStore.list;

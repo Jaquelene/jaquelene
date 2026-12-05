@@ -1,20 +1,28 @@
 import { mkdir } from "node:fs/promises";
-import type { ChatEvent, ChatMessage, ChatRequest, ChatUsage } from "@jaquelene/harness";
+import type { ChatEvent, ChatRequest, ChatUsage } from "@jaquelene/harness";
 import type { ImageGenerator } from "@jaquelene/image-generation";
 import { Effect, FiberHandle, Schedule, Scope, Stream, SubscriptionRef } from "effect";
 import { ChildProcessSpawner } from "effect/process";
-import { type Capability, Effort, type Model, type ModelsState } from "#bridge/providers.ts";
 import {
-  type HarnessProvider,
-  type HarnessReplyEvent,
+  type Capability,
+  Effort,
+  type Model,
+  type ModelsState,
+  type ProviderId,
+  providerNames,
+} from "#bridge/providers.ts";
+import {
+  type ChatProvider,
   makeReplyError,
+  type ReplyEvent,
   type ReplyFailure,
-  type RequestMessage,
 } from "#main/providers/chat-provider.ts";
+import { toChatRequest, toReplyEvents } from "#main/providers/harness-reply.ts";
+import { recordUsage, usageTarget } from "#main/providers/record-usage.ts";
 import { loginShellEnv } from "#main/shell-env.ts";
 import { dataPath } from "#main/storage/data-file.ts";
+import { UsageStore } from "#main/usage/usage-store.ts";
 
-const toolServerName = "jaquelene";
 const retryInterval = "10 seconds";
 
 interface HarnessModel {
@@ -38,7 +46,7 @@ interface HarnessSetup {
 }
 
 export interface Harness<Client extends HarnessClient<Reason>, Reason extends string> {
-  readonly name: string;
+  readonly id: ProviderId;
   readonly folder: string;
   readonly connect: (
     setup: HarnessSetup,
@@ -67,44 +75,12 @@ export function toHarnessModel(
   };
 }
 
-function isHarnessMessage(
-  message: RequestMessage,
-): message is Extract<RequestMessage, { readonly role: ChatMessage["role"] }> {
-  return message.role === "user" || message.role === "assistant";
-}
-
-function toConversation(messages: ReadonlyArray<RequestMessage>) {
-  return {
-    instructions: messages
-      .flatMap((message) => (message.role === "system" ? [message.content] : []))
-      .join("\n\n"),
-    messages: messages.filter(isHarnessMessage).map((message) => ({
-      role: message.role,
-      text: message.content,
-      images: message.role === "user" ? message.images : undefined,
-    })),
-  };
-}
-
 function charged<U extends Pick<ChatUsage, "cost">>(usage: U, isIncluded: boolean): U {
   return isIncluded ? { ...usage, cost: 0 } : usage;
 }
 
-function toReplyEvents(event: ChatEvent, isIncluded: boolean): ReadonlyArray<HarnessReplyEvent> {
-  switch (event._tag) {
-    case "Usage":
-      return [{ _tag: "Usage", usage: charged(event.usage, isIncluded) }];
-    case "ToolStarted":
-    case "ToolFinished": {
-      if (event.server !== toolServerName) return [];
-      const call = { id: event.id, name: event.tool, arguments: event.arguments };
-      if (event._tag === "ToolStarted") return [{ _tag: "ToolStarted", call }];
-      const { failed, result, tookMs } = event;
-      return [{ _tag: "ToolFinished", call, failed, result, tookMs }];
-    }
-    default:
-      return [event];
-  }
+function chargedEvent(event: ReplyEvent, isIncluded: boolean): ReplyEvent {
+  return event._tag === "Usage" ? { ...event, usage: charged(event.usage, isIncluded) } : event;
 }
 
 export const makeHarnessProvider = <Client extends HarnessClient<Reason>, Reason extends string>(
@@ -112,6 +88,7 @@ export const makeHarnessProvider = <Client extends HarnessClient<Reason>, Reason
 ) =>
   Effect.gen(function* () {
     const scope = yield* Effect.scope;
+    const usageStore = yield* UsageStore;
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const updating = yield* FiberHandle.make();
     const state = yield* SubscriptionRef.make<ModelsState>({ _tag: "Loading" });
@@ -156,39 +133,31 @@ export const makeHarnessProvider = <Client extends HarnessClient<Reason>, Reason
     const toReplyError = ({ reason, detail }: HarnessError<Reason>) =>
       makeReplyError(
         harness.failures[reason],
-        harness.name,
+        providerNames[harness.id],
         harness.detailedFailures.includes(reason) ? detail : undefined,
       );
 
     const generator = harness.images && Effect.map(client, harness.images);
-    const provider: HarnessProvider = {
-      name: harness.name,
-      kind: "harness",
+    const provider: ChatProvider = {
+      name: providerNames[harness.id],
       models: Stream.unwrap(
         FiberHandle.run(updating, keepUpdated, { onlyIfMissing: true }).pipe(
           Effect.as(SubscriptionRef.changes(state)),
         ),
       ),
-      reply: ({ chatId, model, effort, messages, toolServer, session }) =>
-        Stream.unwrap(
-          Effect.map(Effect.all([client, isIncluded(model)]), ([{ streamChat }, included]) =>
-            streamChat({
-              conversation: session
-                ? { id: chatId, seed: Effect.map(session.seed, toConversation) }
-                : null,
-              model,
-              effort,
-              toolServer: toolServer
-                ? {
-                    name: toolServerName,
-                    url: toolServer.url,
-                    headers: toolServer.headersFor(chatId),
-                  }
-                : null,
-              ...toConversation(messages),
-            }).pipe(
-              Stream.mapError(toReplyError),
-              Stream.flatMap((event) => Stream.fromIterable(toReplyEvents(event, included))),
+      reply: (request) =>
+        recordUsage(
+          usageStore,
+          usageTarget(harness.id, request, null),
+          Stream.unwrap(
+            Effect.map(
+              Effect.all([client, isIncluded(request.model)]),
+              ([{ streamChat }, included]) =>
+                streamChat(toChatRequest(request)).pipe(
+                  Stream.mapError(toReplyError),
+                  Stream.flatMap((event) => Stream.fromIterable(toReplyEvents(event))),
+                  Stream.map((event) => chargedEvent(event, included)),
+                ),
             ),
           ),
         ),

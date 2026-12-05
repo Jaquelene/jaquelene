@@ -3,22 +3,17 @@ import { createDocumentLinkReplacer } from "#bridge/documents.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
 import { CampaignSettingsStore } from "#main/campaigns/campaign-settings.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
-import { NarratorToolkit } from "#main/campaigns/narrator-tools.ts";
-import type { ChatBrief } from "#main/chats/chat-briefs.ts";
+import { NarratorToolServer } from "#main/campaigns/narrator-tool-server.ts";
+import type { ChatBrief, ChatTools } from "#main/chats/chat-briefs.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
 import { ChatProviders, findModel } from "#main/providers/chat-provider.ts";
-import { makeToolkitTools } from "#main/tools/toolkit-tools.ts";
 
 export const makeCampaignBriefs = Effect.gen(function* () {
   const campaignStore = yield* CampaignStore;
   const documentStore = yield* DocumentStore;
   const settingsStore = yield* CampaignSettingsStore;
   const chatProviders = yield* ChatProviders;
-  const toolkit = yield* NarratorToolkit;
-  const tools = makeToolkitTools({
-    tools: toolkit.tools,
-    handle: (name, input) => toolkit.handle(name as keyof typeof toolkit.tools, input),
-  });
+  const tools: ChatTools = { server: yield* NarratorToolServer };
 
   const canFollowLinks = Effect.fnUntraced(function* (choice: ModelChoice) {
     const { readsLinkedDocuments } = yield* settingsStore.get;

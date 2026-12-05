@@ -1,0 +1,14 @@
+{
+  "name": "@jaquelene/api-harness",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/api-harness.ts",
+    "./openrouter": "./src/openrouter.ts"
+  },
+  "dependencies": {
+    "@jaquelene/harness": "workspace:*",
+    "@jaquelene/openrouter": "workspace:*",
+    "effect": "catalog:"
+  }
+}
