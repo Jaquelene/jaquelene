@@ -104,7 +104,7 @@ export function AddFilter({ filter, onChange, compact }: FilterEditor & { compac
             compact ? (
               <IconButton aria-label="Add filter" />
             ) : (
-              <Button variant="ghost" className="shrink-0 interactive-quiet" />
+              <Button variant="ghost" className="shrink-0" />
             )
           }
         >

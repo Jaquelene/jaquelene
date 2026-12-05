@@ -22,7 +22,7 @@ export function SortMenu() {
           <Button
             variant="ghost"
             aria-label={`Sort by ${field.label}, ${field.directions[sorting.direction]}`}
-            className="shrink-0 interactive-quiet"
+            className="shrink-0"
           />
         }
       >

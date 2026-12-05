@@ -4,6 +4,7 @@ import { Field as BaseField } from "@base-ui/react/field";
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
 import type { ComponentProps } from "react";
+import { actionVariants } from "#ui/action-variants.ts";
 import type { WithClassName } from "#ui/class-name.ts";
 import { dialogRow, dialogRows } from "#ui/dialog-row.ts";
 import { popupMotion } from "#ui/popup.ts";
@@ -88,16 +89,11 @@ export function Actions({ className, ...props }: ComponentProps<"div">) {
   return <div {...props} className={cn(dialogRows, className)} />;
 }
 
-const tones = {
-  quiet: "interactive-quiet",
-  danger: "interactive text-danger",
-};
-
 interface ActionProps extends useRender.ComponentProps<"button"> {
-  tone?: keyof typeof tones;
+  variant?: keyof typeof actionVariants;
 }
 
-export function Action({ tone = "quiet", render, className, ...props }: ActionProps) {
+export function Action({ variant = "ghost", render, className, ...props }: ActionProps) {
   return useRender({
     defaultTagName: "button",
     render,
@@ -105,7 +101,7 @@ export function Action({ tone = "quiet", render, className, ...props }: ActionPr
       ...props,
       className: cn(
         dialogRow,
-        tones[tone],
+        actionVariants[variant],
         "-outline-offset-2 disabled:pointer-events-none disabled:opacity-50",
         className,
       ),

@@ -135,11 +135,7 @@ export function FilterBar({ filter, onChange }: FilterEditor) {
         </span>
       ))}
       <AddFilter filter={filter} onChange={onChange} compact />
-      <Button
-        variant="ghost"
-        className="ml-auto text-sm interactive-quiet"
-        onClick={() => onChange([])}
-      >
+      <Button variant="ghost" className="ml-auto text-sm" onClick={() => onChange([])}>
         Clear filters
       </Button>
     </div>
