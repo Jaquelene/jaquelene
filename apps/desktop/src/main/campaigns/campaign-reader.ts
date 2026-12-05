@@ -155,13 +155,13 @@ export const makeCampaignReader = Effect.gen(function* () {
       if (match === null) return [];
       const entries = new Map(opened.transcript.map((entry) => [entry.id, entry]));
       const hits = yield* chatStore.searchMessages(match, [...entries.keys()], maxMatches);
-      const terms = searchTerms(query.toLowerCase());
+      const terms = searchTerms(query);
       return hits.flatMap((id) => {
         const entry = entries.get(id);
         if (!entry) return [];
-        const lower = entry.text.toLowerCase();
-        const term = terms.find((candidate) => lower.includes(candidate)) ?? "";
-        return [{ index: entry.index, role: entry.role, snippet: snippetAround(entry.text, term) }];
+        return [
+          { index: entry.index, role: entry.role, snippet: snippetAround(entry.text, terms) },
+        ];
       });
     }),
   };
