@@ -1,16 +1,18 @@
 import { Button } from "@jaquelene/ui/button";
+import { documentsIcon } from "#renderer/documents/documents-icon.ts";
 import { useOpenNewDocument } from "#renderer/documents/use-open-new-document.ts";
+import { EmptyState } from "#renderer/empty-state.tsx";
 
 export function NoDocuments() {
   const openNewDocument = useOpenNewDocument();
 
   return (
-    <div className="grid h-full place-content-center justify-items-center gap-4">
-      <div className="grid justify-items-center gap-0.5">
-        <h2 className="font-medium">No documents yet</h2>
-        <p className="text-muted">Write down characters, places, rules or anything else</p>
-      </div>
+    <EmptyState
+      icon={documentsIcon}
+      title="No documents yet"
+      hint="Write down characters, places, rules or anything else."
+    >
       <Button onClick={openNewDocument}>New document</Button>
-    </div>
+    </EmptyState>
   );
 }
