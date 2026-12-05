@@ -49,32 +49,28 @@ export function MentionMenu({ trigger }: { trigger: Trigger }) {
   const candidates = [
     ...documentList
       .filter(({ id }) => id !== editingId)
-      .map((document) => ({
-        kind: "document" as const,
-        ...document,
-        label: getDocumentName(document),
-      })),
-    ...(mentionImage ? imageList : []).map((image) => ({
-      kind: "image" as const,
-      ...image,
-      label: getImageName(image),
-    })),
+      .map((document) => {
+        const label = getDocumentName(document);
+        return {
+          kind: "document" as const,
+          id: document.id,
+          label,
+          choose: () => trigger.replace(insertLink(label, getFileLink(document.id))),
+        };
+      }),
+    ...(mentionImage
+      ? imageList.map((image) => ({
+          kind: "image" as const,
+          id: image.id,
+          label: getImageName(image),
+          choose: () => mentionImage(image, trigger),
+        }))
+      : []),
   ];
-  const matches = search(candidates, query).map((file): Choice =>
-    file.kind === "document"
-      ? {
-          id: file.id,
-          label: file.label,
-          icon: documentIcon,
-          choose: () => trigger.replace(insertLink(file.label, getFileLink(file.id))),
-        }
-      : {
-          id: file.id,
-          label: file.label,
-          icon: <Thumbnail imageId={file.id} />,
-          choose: () => mentionImage?.(file, trigger),
-        },
-  );
+  const matches = search(candidates, query).map(({ kind, ...choice }): Choice => ({
+    ...choice,
+    icon: kind === "document" ? documentIcon : <Thumbnail imageId={choice.id} />,
+  }));
 
   const newDocument: Choice = {
     id: "new",
