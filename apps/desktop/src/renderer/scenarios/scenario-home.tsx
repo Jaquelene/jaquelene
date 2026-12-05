@@ -141,21 +141,19 @@ export function ScenarioHome() {
         />
         <ShelfPreview />
       </div>
-      <Item.Sections className="mx-auto mt-10 max-w-4xl px-10">
-        <Item.Section>
-          <Item.SectionTitle>Story</Item.SectionTitle>
-          <Item.Group>
-            {scenarioPieces.map((piece) => (
-              <PieceRow
-                key={piece.slug}
-                scenarioId={scenario.id}
-                piece={piece}
-                documentId={scenario[piece.key]}
-              />
-            ))}
-          </Item.Group>
-        </Item.Section>
-      </Item.Sections>
+      <Item.Section className="mx-auto mt-10 max-w-4xl px-10">
+        <Item.SectionTitle>Story</Item.SectionTitle>
+        <Item.Group>
+          {scenarioPieces.map((piece) => (
+            <PieceRow
+              key={piece.slug}
+              scenarioId={scenario.id}
+              piece={piece}
+              documentId={scenario[piece.key]}
+            />
+          ))}
+        </Item.Group>
+      </Item.Section>
     </ScrollArea>
   );
 }

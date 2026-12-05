@@ -32,9 +32,10 @@ export function ScenarioSidebar() {
               <HugeiconsIcon icon={piece.icon} />
               <span className="flex-1 truncate">{piece.label}</span>
               <span
-                aria-label={isWritten ? "Written" : "Empty"}
+                aria-hidden
                 className={`size-1.5 rounded-full ${isWritten ? "bg-success" : "ring-1 ring-muted"}`}
               />
+              <span className="sr-only">{isWritten ? "Written" : "Empty"}</span>
             </Nav.Item>
           );
         })}

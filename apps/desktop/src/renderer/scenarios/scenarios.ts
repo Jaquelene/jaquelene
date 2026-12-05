@@ -105,7 +105,7 @@ export function forgetDraftScenario(id: string) {
   drafts.delete(id);
 }
 
-export async function saveScenario(scenario: Scenario) {
+async function saveScenario(scenario: Scenario) {
   if (drafts.has(scenario.id) && isBlankScenario(scenario)) return;
   await callBackend((backend) => backend.SaveScenario(scenario));
   drafts.delete(scenario.id);
