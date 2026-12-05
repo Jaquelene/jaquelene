@@ -32,11 +32,11 @@ export function NameDialog() {
 function NameForm({ label, action, name: currentName, submit }: NameRequest) {
   const [name, setName] = useState(currentName);
   const trimmedName = name.trim();
-  const changed = trimmedName !== "" && trimmedName !== currentName;
+  const newName = trimmedName !== "" && trimmedName !== currentName ? trimmedName : undefined;
 
   function onSubmit(event: SubmitEvent) {
     event.preventDefault();
-    if (changed) submit(trimmedName);
+    if (newName) submit(newName);
     nameDialog.close();
   }
 
@@ -48,9 +48,7 @@ function NameForm({ label, action, name: currentName, submit }: NameRequest) {
       <Dialog.Actions>
         <Dialog.Action type="submit" disabled={trimmedName === ""}>
           <HugeiconsIcon icon={Tick02Icon} />
-          <span className="min-w-0 truncate">
-            {changed ? `${action} to “${trimmedName}”` : action}
-          </span>
+          <span className="min-w-0 truncate">{newName ? `${action} to “${newName}”` : action}</span>
         </Dialog.Action>
         <CloseAction />
       </Dialog.Actions>
