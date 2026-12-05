@@ -67,6 +67,13 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, remove }: Imag
     if (selectedId) pick(selectedId);
   }
 
+  const importButton = (
+    <Button type="button" onClick={() => void importImages().then(revealAdded)}>
+      <HugeiconsIcon icon={FolderOpenIcon} />
+      Import…
+    </Button>
+  );
+
   return (
     <form className="relative flex min-h-0 flex-1 flex-col" onSubmit={submit} {...dropProps}>
       {images.length > 0 && (
@@ -79,6 +86,7 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, remove }: Imag
             onValueChange={setQuery}
           />
           <PasteHint />
+          {importButton}
         </Dialog.Field>
       )}
       {shown.length > 0 ? (
@@ -93,20 +101,20 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, remove }: Imag
       ) : (
         <div className="grid flex-1 place-content-center justify-items-center gap-1.5 text-muted">
           {images.length > 0 ? "No images match that search" : "No images yet"}
-          {images.length === 0 && <PasteHint />}
+          {images.length === 0 && (
+            <>
+              <PasteHint />
+              <div className="mt-2">{importButton}</div>
+            </>
+          )}
         </div>
       )}
-      <footer className="flex shrink-0 items-center gap-2 border-t border-line p-3">
-        <Button
-          type="button"
-          className="mr-auto"
-          onClick={() => void importImages().then(revealAdded)}
-        >
-          <HugeiconsIcon icon={FolderOpenIcon} />
-          Import from computer…
-        </Button>
+      <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-line p-3">
         {remove && (
-          <Dialog.Close render={<Button type="button" variant="ghost" />} onClick={remove.run}>
+          <Dialog.Close
+            render={<Button type="button" variant="ghost" className="mr-auto" />}
+            onClick={remove.run}
+          >
             {remove.label}
           </Dialog.Close>
         )}

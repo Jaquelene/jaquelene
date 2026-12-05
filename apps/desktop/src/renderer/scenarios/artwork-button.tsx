@@ -1,3 +1,5 @@
+import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
+import { HugeiconsIcon } from "@hugeicons/react";
 import type { ArtworkSlot } from "#bridge/scenarios.ts";
 import { imagePicker } from "#renderer/assets/image-picker.tsx";
 import { ScenarioArt } from "#renderer/scenarios/scenario-art.tsx";
@@ -32,11 +34,17 @@ export function ArtworkButton({ slot, label, className }: Props) {
   return (
     <button
       type="button"
-      aria-label={`${assetId ? "Change" : "Add"} ${name}`}
-      className={`relative block overflow-hidden outline-2 -outline-offset-2 outline-transparent hover:outline-placeholder focus-visible:outline-muted ${className}`}
+      aria-label={`Edit ${name}`}
+      className={`group/art relative block overflow-hidden outline-2 -outline-offset-2 outline-transparent hover:outline-placeholder focus-visible:outline-muted ${className}`}
       onClick={choose}
     >
       <ScenarioArt owner={scenario} slot={slot} size="fill" />
+      <span className="absolute inset-0 grid place-items-center opacity-0 transition-opacity group-hover/art:opacity-100 group-focus-visible/art:opacity-100">
+        <span className="surface-control inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 [&_svg]:size-4">
+          <HugeiconsIcon icon={PencilEdit02Icon} />
+          Edit
+        </span>
+      </span>
     </button>
   );
 }
