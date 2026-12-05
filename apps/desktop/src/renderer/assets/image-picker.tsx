@@ -94,7 +94,7 @@ function ImagePickerForm({ action, selectedId: initialId, onPick }: ImagePickReq
           or paste <Kbd shortcut={pasteShortcut} /> or drop an image
         </p>
         <Dialog.Close render={<Button type="button" variant="ghost" />}>Cancel</Dialog.Close>
-        <Button type="submit" variant="accent" disabled={selectedId === undefined}>
+        <Button type="submit" disabled={selectedId === undefined}>
           {action}
         </Button>
       </footer>

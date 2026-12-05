@@ -46,11 +46,7 @@ export function ScenarioLayout({ openScenario }: { openScenario: OpenScenario })
     <>
       <Outlet />
       <HeaderActions>
-        <Button
-          variant="accent"
-          disabled={isStarting || isBlank}
-          onClick={() => void play(id, saveAll)}
-        >
+        <Button disabled={isStarting || isBlank} onClick={() => void play(id, saveAll)}>
           <HugeiconsIcon icon={PlayIcon} />
           Play
         </Button>

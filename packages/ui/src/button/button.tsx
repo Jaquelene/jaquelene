@@ -4,7 +4,6 @@ import type { WithClassName } from "#ui/class-name.ts";
 
 const variants = {
   control: "surface-control",
-  accent: "bg-accent text-on-accent",
   ghost: "",
 };
 
