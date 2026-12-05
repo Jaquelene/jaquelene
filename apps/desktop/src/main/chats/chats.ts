@@ -268,7 +268,7 @@ export class Chats extends Context.Service<
         { id: chatId, kind }: Chat,
         choice: ModelChoice,
       ): Effect.fn.Return<CompactionRequest> {
-        const brief = yield* briefs[kind](chatId);
+        const brief = yield* briefs[kind](chatId, choice);
         return { kind, chatId, choice, brief, history: yield* store.messages(chatId) };
       });
 
@@ -454,11 +454,12 @@ export class Chats extends Context.Service<
         const chatProvider = providers[provider];
         const replying =
           chatProvider.kind === "api" ? replyWithApi(chatProvider) : replyWithHarness(chatProvider);
-        yield* tools
-          ? Effect.forkScoped(countWaits(chatId, tools.waiting(chatId))).pipe(
+        const approvals = tools?.approvals;
+        yield* approvals
+          ? Effect.forkScoped(countWaits(chatId, approvals.waiting(chatId))).pipe(
               Effect.andThen(replying),
               Effect.scoped,
-              Effect.ensuring(tools.cancel(chatId)),
+              Effect.ensuring(approvals.cancel(chatId)),
             )
           : replying;
         if (!replies.get(chatId)?.text.trim()) {

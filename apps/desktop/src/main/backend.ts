@@ -20,8 +20,10 @@ import { AssistantToolServer } from "#main/assistant/assistant-tool-server.ts";
 import { layerAssistantToolHandlers } from "#main/assistant/assistant-toolkit.ts";
 import { Assistant } from "#main/assistant/assistant.ts";
 import { makeCampaignBriefs } from "#main/campaigns/campaign-briefs.ts";
+import { CampaignSettingsStore } from "#main/campaigns/campaign-settings.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { Campaigns } from "#main/campaigns/campaigns.ts";
+import { layerNarratorToolHandlers } from "#main/campaigns/narrator-tools.ts";
 import { Changelog } from "#main/changelog/changelog.ts";
 import { ChatBriefs } from "#main/chats/chat-briefs.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
@@ -72,6 +74,7 @@ const layerHandlers = BackendRpcs.toLayer(
     const fileQueries = createFileQueries(assets.changes, findUsage);
     const campaigns = yield* Campaigns;
     const campaignStore = yield* CampaignStore;
+    const campaignSettings = yield* CampaignSettingsStore;
     const changelog = yield* Changelog;
     const draftStore = yield* DraftStore;
     const documentStore = yield* DocumentStore;
@@ -117,6 +120,8 @@ const layerHandlers = BackendRpcs.toLayer(
       WatchCampaignNarrator: ({ chatId }) => campaignStore.narratorChanges(chatId),
       SetCampaignNarrator: ({ chatId, narratorId }) =>
         campaignStore.setNarrator(chatId, narratorId),
+      WatchCampaignSettings: () => campaignSettings.changes,
+      SetCampaignSettings: ({ settings }) => campaignSettings.set(settings),
       WatchScenarios: () => scenarioStore.changes,
       SaveScenario: (scenario) => scenarioStore.save(scenario),
       DeleteScenarios: ({ scenarioIds }) => scenarioStore.delete(scenarioIds),
@@ -215,7 +220,7 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
   Layer.provide([Compactor.layer, Recaller.layer]),
   Layer.provide(layerChatBriefs),
   Layer.provide(AssistantToolServer.layer),
-  Layer.provide(layerAssistantToolHandlers),
+  Layer.provide([layerAssistantToolHandlers, layerNarratorToolHandlers]),
   Layer.provide(layerChatProviders),
   Layer.provide(Approvals.layer),
   Layer.provide(ScenarioStore.layer),
@@ -223,6 +228,7 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
     AssistantStore.layer,
     Assets.layer,
     CampaignStore.layer,
+    CampaignSettingsStore.layer,
     CompactionSettingsStore.layer,
     CompactionStore.layer,
     RecallSettingsStore.layer,
