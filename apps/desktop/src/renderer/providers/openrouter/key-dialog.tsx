@@ -1,4 +1,3 @@
-import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon";
 import ArrowUpRight01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowUpRight01Icon";
 import Plug01Icon from "@hugeicons-pro/core-stroke-rounded/Plug01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -7,6 +6,7 @@ import { Redacted } from "effect";
 import { type RefObject, type SubmitEvent, useEffect, useRef, useState } from "react";
 import { providerBrand } from "#bridge/providers.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
+import { DialogClose } from "#renderer/dialog-close.tsx";
 import { useOpenRouterAction } from "#renderer/providers/openrouter/openrouter.ts";
 
 const keysUrl = "https://openrouter.ai/settings/keys";
@@ -73,10 +73,7 @@ function KeyForm({ open, onConnect }: { open: boolean; onConnect: () => void }) 
           <HugeiconsIcon icon={ArrowUpRight01Icon} />
           Get an API key
         </Dialog.Action>
-        <Dialog.Close render={<Dialog.Action />}>
-          <HugeiconsIcon icon={ArrowLeft01Icon} />
-          Cancel
-        </Dialog.Close>
+        <DialogClose />
       </Dialog.Actions>
     </form>
   );

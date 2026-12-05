@@ -1,8 +1,8 @@
-import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon";
 import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { type SubmitEvent, useState } from "react";
+import { DialogClose } from "#renderer/dialog-close.tsx";
 
 export interface NameRequest {
   title: string;
@@ -49,10 +49,7 @@ function NameForm({ label, action, name: currentName, submit }: NameRequest) {
           <HugeiconsIcon icon={Tick02Icon} />
           {action}
         </Dialog.Action>
-        <Dialog.Close render={<Dialog.Action />}>
-          <HugeiconsIcon icon={ArrowLeft01Icon} />
-          Cancel
-        </Dialog.Close>
+        <DialogClose />
       </Dialog.Actions>
     </form>
   );

@@ -1,10 +1,10 @@
-import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon";
 import Delete02Icon from "@hugeicons-pro/core-stroke-rounded/Delete02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { HoldButton } from "@jaquelene/ui/hold-button";
 import { toasts } from "@jaquelene/ui/toast";
 import { useRef } from "react";
+import { DialogClose } from "#renderer/dialog-close.tsx";
 import type { DeletePrompt, DeleteRequest } from "#renderer/items/delete-prompt.ts";
 
 interface Props {
@@ -54,10 +54,7 @@ function DeleteDialogContent({ deletePrompt, items, finalFocus, onDelete, warnin
         </span>
       </Dialog.Description>
       <Dialog.Actions>
-        <Dialog.Close render={<Dialog.Action />}>
-          <HugeiconsIcon icon={ArrowLeft01Icon} />
-          Cancel
-        </Dialog.Close>
+        <DialogClose />
         <Dialog.Close
           render={<Dialog.Action render={<HoldButton />} variant="danger" />}
           onClick={() => void deleteItems()}

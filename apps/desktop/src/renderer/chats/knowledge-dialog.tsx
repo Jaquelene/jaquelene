@@ -1,9 +1,8 @@
-import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Markdown } from "@jaquelene/markdown";
 import { Dialog } from "@jaquelene/ui/dialog";
 import type { KnowledgeSnapshot } from "#bridge/chats.ts";
 import { getDocumentName } from "#bridge/documents.ts";
+import { DialogClose } from "#renderer/dialog-close.tsx";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
 
 export const knowledgeDialog = Dialog.createHandle<KnowledgeSnapshot>();
@@ -20,10 +19,7 @@ export function KnowledgeDialog() {
               <Markdown text={snapshot.text} renderLink={renderDocumentLink} />
             </div>
             <Dialog.Actions className="pt-2">
-              <Dialog.Close render={<Dialog.Action />}>
-                <HugeiconsIcon icon={ArrowLeft01Icon} />
-                Close
-              </Dialog.Close>
+              <DialogClose>Close</DialogClose>
             </Dialog.Actions>
           </Dialog.Content>
         )
