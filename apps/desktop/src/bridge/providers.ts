@@ -58,6 +58,10 @@ export const providerNames = {
   claude: "Claude Code",
 } as const satisfies Record<ProviderId, string>;
 
+export function providerBrand(id: ProviderId): Brand {
+  return { id, name: providerNames[id] };
+}
+
 export type ProviderKind = "api" | "harness";
 
 export const providerKinds = {

@@ -5,7 +5,7 @@ import PaintBoardIcon from "@hugeicons-pro/core-stroke-rounded/PaintBoardIcon";
 import RefreshDotIcon from "@hugeicons-pro/core-stroke-rounded/RefreshDotIcon";
 import SquareLock02Icon from "@hugeicons-pro/core-stroke-rounded/SquareLock02Icon";
 import TextFontIcon from "@hugeicons-pro/core-stroke-rounded/TextFontIcon";
-import { ProviderId, providerNames } from "#bridge/providers.ts";
+import { providerBrand, ProviderId, providerNames } from "#bridge/providers.ts";
 import { providerSettingsPath } from "#renderer/providers/providers.ts";
 
 export const settingsSections = [
@@ -23,7 +23,7 @@ export const settingsSections = [
     pages: ProviderId.literals.map((id) => ({
       to: providerSettingsPath(id),
       label: providerNames[id],
-      brand: { id, name: providerNames[id] },
+      brand: providerBrand(id),
     })),
   },
   {
