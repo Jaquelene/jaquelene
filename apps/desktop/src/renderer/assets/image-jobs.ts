@@ -2,6 +2,7 @@ import { toasts } from "@jaquelene/ui/toast";
 import { Effect } from "effect";
 import { useEffect, useEffectEvent } from "react";
 import type { ImageFailureReason, ImageRequest, NamedAsset } from "#bridge/assets.ts";
+import { assets } from "#renderer/assets/assets.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 import { createStore } from "#renderer/store.ts";
@@ -40,7 +41,8 @@ export async function generateImage(request: ImageRequest) {
       ),
   ).catch(() => report("Couldn’t make the image."));
   if (!image) return;
-  arrivingImages.set(new Set(arrivingImages.get()).add(image.id));
+  const isShown = assets.get()?.some(({ id }) => id === image.id);
+  if (!isShown) arrivingImages.set(new Set(arrivingImages.get()).add(image.id));
   for (const listener of madeListeners) listener(image);
 }
 

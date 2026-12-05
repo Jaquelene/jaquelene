@@ -66,10 +66,7 @@ export function GenerateView({ references: initialReferences, onBack, onGenerate
       </div>
       <footer className="flex shrink-0 items-center gap-2 border-t border-line p-3">
         <ModelPicker modelSelection={{ providers, selected, choose: model.set }} />
-        <Button type="button" variant="ghost" className="ml-auto" onClick={onBack}>
-          Back
-        </Button>
-        <Button type="submit" disabled={!selected || trimmedPrompt === ""}>
+        <Button type="submit" className="ml-auto" disabled={!selected || trimmedPrompt === ""}>
           Generate
           <Kbd shortcut={generateShortcut} />
         </Button>

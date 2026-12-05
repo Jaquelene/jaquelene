@@ -39,11 +39,11 @@ const tileSizes = {
   large: { targetHeight: 200, maxHeight: 320 },
 };
 const only: SelectOptions = { extend: false, toggle: false };
-const jobAspect = 1;
+const squareAspect = 1;
 const noJobs: readonly ImageJob[] = [];
 
 function aspectOf({ width, height }: Asset) {
-  return width > 0 && height > 0 ? Math.min(3, Math.max(0.5, width / height)) : 1;
+  return width > 0 && height > 0 ? Math.min(3, Math.max(0.5, width / height)) : squareAspect;
 }
 
 export function findTileButton(container: Element, assetId: string) {
@@ -109,7 +109,7 @@ export function ImageGrid({
   const firstImage = jobs.length;
   const { boxes, rows, height } = useMemo(
     () =>
-      justify([...jobs.map(() => jobAspect), ...images.map(aspectOf)], {
+      justify([...jobs.map(() => squareAspect), ...images.map(aspectOf)], {
         width,
         ...spacing,
         ...tileSizes[tileSize],
@@ -296,6 +296,7 @@ function ImageTile({
 }: TileProps) {
   const name = getImageName(image);
   const src = assetUrl(image.id, Math.max(box.width, box.height));
+  const [revealsArrival] = useState(isArriving);
 
   function selectIfUnselected() {
     if (!isSelected) onSelect(only);
@@ -321,7 +322,7 @@ function ImageTile({
           className={`relative block overflow-hidden rounded-md bg-fill outline-2 outline-offset-2 ${isSelected ? "outline-accent" : "outline-transparent group-hover:outline-placeholder group-focus-visible/tile:outline-muted"}`}
           style={{ height: box.height }}
         >
-          {isArriving ? (
+          {revealsArrival ? (
             <DotRevealImage
               src={src}
               alt=""
