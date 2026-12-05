@@ -73,7 +73,7 @@ export class ScenarioStore extends Context.Service<
 
       const list = runQuery(findScenarios);
 
-      const moveFolder = Effect.fnUntraced(function* (id: string, title: string) {
+      const refilePieces = Effect.fnUntraced(function* (id: string, title: string) {
         const [previous] = yield* runQuery(findScenario(id));
         if (!previous) return;
         const from = getScenarioTitle(previous);
@@ -113,7 +113,7 @@ export class ScenarioStore extends Context.Service<
               opening_id = excluded.opening_id,
               updated_at = excluded.updated_at
           `;
-          return moveFolder(scenario.id, scenario.title).pipe(
+          return refilePieces(scenario.id, scenario.title).pipe(
             Effect.andThen(
               write(Effect.andThen(upsert, searchIndex.index(scenarioSearchEntry(scenario)))),
             ),
@@ -121,7 +121,7 @@ export class ScenarioStore extends Context.Service<
         },
         rename: (id, title) =>
           Effect.andThen(
-            moveFolder(id, title),
+            refilePieces(id, title),
             write(
               Effect.andThen(
                 sql`UPDATE scenarios SET title = ${title} WHERE id = ${id}`,
