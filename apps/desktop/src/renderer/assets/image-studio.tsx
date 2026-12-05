@@ -18,6 +18,8 @@ import {
   useImageDrafts,
 } from "#renderer/assets/image-drafts.ts";
 import { useImageProviders } from "#renderer/assets/image-model.ts";
+import { useAssistantDisplay } from "#renderer/assistant/assistant-display.ts";
+import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
 import { Composer } from "#renderer/chats/composer/index.ts";
 import { createDraft } from "#renderer/chats/drafts.ts";
 import { MessageComposer } from "#renderer/chats/message-composer/index.ts";
@@ -36,6 +38,7 @@ interface Props {
 }
 
 export function ImageStudio({ references, keepLabel, canOpenPicker, onBack, onKeep }: Props) {
+  const display = useAssistantDisplay();
   const providers = useImageProviders();
   const model = useSetting(imageModel);
   const selected = model.value ? findOption(providers, model.value) : undefined;
@@ -61,7 +64,7 @@ export function ImageStudio({ references, keepLabel, canOpenPicker, onBack, onKe
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <ChatDisplayScope display={display} className="flex min-h-0 flex-1 flex-col">
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-3">
         {onBack && (
           <IconButton type="button" aria-label="Back to images" onClick={onBack}>
@@ -77,7 +80,11 @@ export function ImageStudio({ references, keepLabel, canOpenPicker, onBack, onKe
           hint="Try a few versions and keep the one you like."
         />
       ) : (
-        <ScrollArea ref={scroller} className="min-h-0 flex-1" contentClassName="grid gap-8 p-5">
+        <ScrollArea
+          ref={scroller}
+          className="min-h-0 flex-1"
+          contentClassName="chat-column grid gap-8 py-5"
+        >
           {drafts.map((imageDraft) => (
             <DraftTurn
               key={imageDraft.id}
@@ -90,7 +97,7 @@ export function ImageStudio({ references, keepLabel, canOpenPicker, onBack, onKe
           ))}
         </ScrollArea>
       )}
-      <div className="shrink-0 p-3">
+      <div className="chat-column shrink-0 pb-4">
         <MessageComposer.Root
           draft={draft}
           modelSelection={{ providers, selected, choose: model.set }}
@@ -121,7 +128,7 @@ export function ImageStudio({ references, keepLabel, canOpenPicker, onBack, onKe
           </Composer.Shell>
         </MessageComposer.Root>
       </div>
-    </div>
+    </ChatDisplayScope>
   );
 }
 
