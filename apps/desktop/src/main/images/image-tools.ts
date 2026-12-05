@@ -1,7 +1,6 @@
 import type { ImageGenerationErrorReason } from "@jaquelene/image-generation";
-import { renditionMime } from "@jaquelene/imaging";
 import { Effect, Schema } from "effect";
-import { Prompt, Tool, Toolkit } from "effect/ai";
+import { Tool, Toolkit } from "effect/ai";
 import { imageModel } from "#bridge/images.ts";
 import { toolInputs } from "#bridge/steps.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
@@ -9,6 +8,7 @@ import { ImageStore } from "#main/files/image-store.ts";
 import { ImageMaker, type ImageMakerError } from "#main/images/image-maker.ts";
 import { seenSize } from "#main/images/model-images.ts";
 import { Settings } from "#main/settings/settings.ts";
+import { modelParts } from "#main/tools/model-output.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
 
 const cannotMakeImages =
@@ -23,8 +23,8 @@ const failures: Record<ImageGenerationErrorReason, string> = {
   Failed: "The image couldn't be made.",
 };
 
-function missingImage(assetId: string) {
-  return `No image has the asset id ${assetId}.`;
+function missingImage(id: string) {
+  return `No image has the id ${id}.`;
 }
 
 function describeFailure(error: ImageMakerError) {
@@ -40,40 +40,23 @@ function describeFailure(error: ImageMakerError) {
   }
 }
 
-const SeenImage = Schema.Struct({
-  assetId: Schema.String,
+const MadeImage = Schema.Struct({
+  id: Schema.String,
   image: Schema.optionalKey(Schema.Uint8ArrayFromBase64),
 });
 
-function showImage({ assetId, image }: typeof SeenImage.Type) {
-  return [
-    Prompt.textPart({ text: JSON.stringify({ assetId }) }),
-    ...(image ? [Prompt.filePart({ mediaType: renditionMime, data: image })] : []),
-  ];
-}
-
-const ViewImage = Tool.make("ViewImage", {
-  description:
-    "Look at one of the user's images by its asset id, such as an image embedded in a document as ![Name](file:assetId).",
-  parameters: Schema.Struct(toolInputs.ViewImage),
-  success: SeenImage,
-  toModelOutput: showImage,
-  failure: Schema.String,
-  failureMode: "return",
-}).annotate(Tool.Readonly, true);
-
 const GenerateImage = Tool.make("GenerateImage", {
   description:
-    "Make one image from a detailed description with the user's image model, and save it to the user's images under name. To edit images or draw on them, pass their asset ids as references. You and the user see the result. Returns assetId; embed the image in documents as ![name](file:assetId).",
+    "Make one image from a detailed description with the user's image model, and save it to the user's files under name. To edit images or draw on them, pass their ids as references. You and the user see the result. Returns the new image's id; embed it in documents as ![name](file:id).",
   parameters: Schema.Struct(toolInputs.GenerateImage),
-  success: SeenImage,
-  toModelOutput: showImage,
+  success: MadeImage,
+  toModelOutput: ({ id, image }) => modelParts({ id }, image),
   failure: Schema.String,
   failureMode: "return",
   dependencies: [ToolCaller],
 });
 
-export const ImageToolkit = Toolkit.make(ViewImage, GenerateImage);
+export const ImageToolkit = Toolkit.make(GenerateImage);
 
 export const makeImageToolHandlers = Effect.gen(function* () {
   const imageStore = yield* ImageStore;
@@ -82,17 +65,13 @@ export const makeImageToolHandlers = Effect.gen(function* () {
   const settings = yield* Settings;
 
   return ImageToolkit.of({
-    ViewImage: ({ assetId }) =>
-      Effect.flatMap(imageStore.readRendition(assetId, seenSize), (image) =>
-        image ? Effect.succeed({ assetId, image }) : Effect.fail(missingImage(assetId)),
-      ),
     GenerateImage: ({ name, prompt, references = [] }) =>
       Effect.gen(function* () {
         const { chatId } = yield* ToolCaller;
         const head = yield* chatStore.findHead(chatId);
         const choice = (yield* settings.get(imageModel)) ?? head?.choice;
         if (!head?.lastMessageId || !choice) return yield* Effect.fail(cannotMakeImages);
-        const assetId = yield* imageMaker
+        const id = yield* imageMaker
           .make({
             choice,
             name,
@@ -101,8 +80,8 @@ export const makeImageToolHandlers = Effect.gen(function* () {
             origin: { chatId, messageId: head.lastMessageId },
           })
           .pipe(Effect.mapError(describeFailure));
-        const image = yield* imageStore.readRendition(assetId, seenSize);
-        return image ? { assetId, image } : { assetId };
+        const image = yield* imageStore.readRendition(id, seenSize);
+        return image ? { id, image } : { id };
       }),
   });
 });
