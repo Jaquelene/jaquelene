@@ -6,13 +6,14 @@ import { Context, Duration, Effect, Layer, Schema, Stream, SubscriptionRef } fro
 import { SqlClient } from "effect/sql";
 import {
   Asset,
-  type AssetSource,
   fitRenditionSize,
   maxAssetBytes,
   type NamedAsset,
+  type Provenance,
   renditionSizes,
   UnsupportedAsset,
 } from "#bridge/assets.ts";
+import { findProvenance, type NewProvenance, saveProvenance } from "#main/assets/provenance.ts";
 import { listFiles } from "#main/disk/files.ts";
 import { logFailure } from "#main/log.ts";
 import { type SearchEntry, SearchIndex } from "#main/search/search-index.ts";
@@ -61,10 +62,11 @@ export class Assets extends Context.Service<
     readonly add: (
       bytes: Uint8Array,
       name: string,
-      source: AssetSource,
+      provenance: NewProvenance | null,
     ) => Effect.Effect<string, UnsupportedAsset>;
     readonly read: (assetId: string) => Effect.Effect<StoredAsset | null>;
     readonly readRendition: (assetId: string, size: number) => Effect.Effect<Buffer | null>;
+    readonly provenance: (assetId: string) => Effect.Effect<Provenance | null>;
     readonly rename: (assetId: string, name: string) => Effect.Effect<void>;
     readonly delete: (assetIds: ReadonlyArray<string>) => Effect.Effect<void>;
   }
@@ -88,10 +90,13 @@ export class Assets extends Context.Service<
 
       const decodeNames = decodeRows(Schema.Struct({ name: Schema.String }));
       const decodeAssets = decodeRows(Asset);
-      const findAssets =
-        sql`SELECT id, name, source, mime, width, height, created_at FROM assets ORDER BY created_at DESC`.pipe(
-          decodeAssets,
-        );
+      const findAssets = sql`
+        SELECT id, name, mime, width, height, created_at,
+          CASE WHEN asset_provenance.asset_id IS NULL THEN 'imported' ELSE 'generated' END AS source
+        FROM assets
+        LEFT JOIN asset_provenance ON asset_provenance.asset_id = assets.id
+        ORDER BY created_at DESC
+      `.pipe(decodeAssets);
 
       const removeStrayFiles = Effect.gen(function* () {
         const rows = yield* sql`SELECT id FROM assets`.pipe(decodeIds);
@@ -137,7 +142,7 @@ export class Assets extends Context.Service<
         changes: SubscriptionRef.changes(changeCount).pipe(
           Stream.mapEffect(() => runQuery(findAssets)),
         ),
-        add: Effect.fnUntraced(function* (bytes, name, source) {
+        add: Effect.fnUntraced(function* (bytes, name, provenance) {
           if (bytes.length > maxAssetBytes) return yield* new UnsupportedAsset();
           const image = yield* Effect.promise(() => normalizeImage(bytes).catch(() => null));
           if (!image) return yield* new UnsupportedAsset();
@@ -145,7 +150,7 @@ export class Assets extends Context.Service<
           const id = createHash("sha256").update(data).digest("hex");
           yield* Effect.orDie(writeDataFile(assetFile(id), data));
           yield* sql`
-            INSERT INTO assets ${sql.insert({ id, name, source, mime, width, height, createdAt: Date.now() })}
+            INSERT INTO assets ${sql.insert({ id, name, mime, width, height, createdAt: Date.now() })}
             ON CONFLICT (id) DO UPDATE SET created_at = excluded.created_at
             RETURNING name
           `.pipe(
@@ -153,6 +158,7 @@ export class Assets extends Context.Service<
             Effect.flatMap(([stored]) =>
               searchIndex.index(fileSearchEntry({ id, name: stored?.name ?? name })),
             ),
+            Effect.andThen(provenance ? saveProvenance(sql, id, provenance) : Effect.void),
             sql.withTransaction,
             runQuery,
           );
@@ -162,6 +168,7 @@ export class Assets extends Context.Service<
         }),
         read,
         readRendition,
+        provenance: (assetId) => runQuery(findProvenance(sql, assetId)),
         rename: (assetId, name) =>
           Effect.andThen(
             sql`UPDATE assets SET name = ${name} WHERE id = ${assetId}`,

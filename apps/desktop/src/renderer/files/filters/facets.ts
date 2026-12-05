@@ -124,6 +124,10 @@ const facets: Record<FacetKey, Facet> = {
   },
 };
 
+export function labelSource(source: AssetSource) {
+  return sourceChoices[source].label;
+}
+
 export function labelFormat(mime: string) {
   const format = formats.find((known) => known === mime);
   return format ? formatLabels[format] : mime;

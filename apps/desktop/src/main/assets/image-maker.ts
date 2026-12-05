@@ -127,7 +127,13 @@ export class ImageMaker extends Context.Service<
             Stream.runLast,
           );
           if (Option.isNone(image)) return yield* new ImageGenerationError({ reason: "Failed" });
-          return yield* assets.add(image.value.data, name, "generated");
+          return yield* assets.add(image.value.data, name, {
+            prompt,
+            provider,
+            model,
+            referenceIds: references,
+            chatId: origin.chatId,
+          });
         }),
       });
     }),
