@@ -1,24 +1,46 @@
 import { linkOptions } from "@tanstack/react-router";
 import { artworkSlots, type Scenario, type ScenarioPiece } from "#bridge/scenarios.ts";
+import { type AutosavedStore, createAutosavedStore } from "#renderer/autosave.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 
 export const scenarios = createLiveValue((backend) => backend.WatchScenarios());
 
-export const scenarioPieces: readonly { key: ScenarioPiece; label: string; description: string }[] =
-  [
-    { key: "worldId", label: "World", description: "Its people, places and rules" },
-    { key: "characterId", label: "Your character", description: "Who you play in the story" },
-    { key: "narratorId", label: "Narrator", description: "Who tells the story, and how" },
-    {
-      key: "openingId",
-      label: "Opening",
-      description: "What you read first, or skip it to start yourself",
-    },
-  ];
+export interface ScenarioPart {
+  key: ScenarioPiece;
+  slug: string;
+  label: string;
+  description: string;
+}
+
+export const scenarioParts: readonly ScenarioPart[] = [
+  { key: "worldId", slug: "world", label: "World", description: "Its people, places and rules." },
+  {
+    key: "characterId",
+    slug: "protagonist",
+    label: "Protagonist",
+    description: "Who you play in the story.",
+  },
+  {
+    key: "narratorId",
+    slug: "narrator",
+    label: "Narrator",
+    description: "Who tells the story, and how.",
+  },
+  {
+    key: "openingId",
+    slug: "opening",
+    label: "Opening",
+    description: "What you read first. Leave it empty to begin the story yourself.",
+  },
+];
 
 export function scenarioLink(scenarioId: string) {
   return linkOptions({ to: "/scenarios/$scenarioId", params: { scenarioId } });
+}
+
+export function scenarioPartLink(scenarioId: string, { slug }: ScenarioPart) {
+  return linkOptions({ to: "/scenarios/$scenarioId/$part", params: { scenarioId, part: slug } });
 }
 
 const drafts = new Map<string, Scenario>();
@@ -28,7 +50,7 @@ export function isBlankScenario(scenario: Scenario) {
     scenario.title.trim() === "" &&
     scenario.description.trim() === "" &&
     artworkSlots.every((slot) => scenario[slot] === null) &&
-    scenarioPieces.every(({ key }) => scenario[key] === null)
+    scenarioParts.every(({ key }) => scenario[key] === null)
   );
 }
 
@@ -49,12 +71,23 @@ export function createDraftScenario() {
   return id;
 }
 
-export function forgetDraftScenario(id: string) {
-  drafts.delete(id);
+async function loadScenario(id: string) {
+  return drafts.get(id) ?? (await callBackend((backend) => backend.GetScenario({ id })));
 }
 
-export async function loadScenario(id: string) {
-  return drafts.get(id) ?? (await callBackend((backend) => backend.GetScenario({ id })));
+export type OpenScenario = AutosavedStore<Scenario>;
+
+export async function openScenario(id: string): Promise<OpenScenario | null> {
+  const scenario = await loadScenario(id);
+  return scenario && createAutosavedStore(scenario, saveScenario);
+}
+
+export function updateScenario(open: OpenScenario, changes: Partial<Scenario>) {
+  open.set({ ...open.get(), ...changes });
+}
+
+export function forgetDraftScenario(id: string) {
+  drafts.delete(id);
 }
 
 export async function saveScenario(scenario: Scenario) {

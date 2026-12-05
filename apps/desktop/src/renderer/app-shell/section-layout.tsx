@@ -1,14 +1,16 @@
 import { Shell } from "@jaquelene/ui/shell";
-import { Outlet, useMatch } from "@tanstack/react-router";
+import { Outlet, useMatches } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { findSidebar } from "#renderer/app-shell/section.ts";
 
 export function SectionLayout({ children = <Outlet /> }: { children?: ReactNode }) {
-  const routeId = useMatch({ strict: false, select: (match) => match.routeId });
-  const sidebar = useMatch({ strict: false, select: (match) => match.staticData.sidebar });
+  const match = useMatches({ select: findSidebar });
 
   return (
     <>
-      <Shell.SidebarContent data-scroll-restoration-id={routeId}>{sidebar}</Shell.SidebarContent>
+      <Shell.SidebarContent data-scroll-restoration-id={match?.routeId}>
+        {match?.staticData.sidebar}
+      </Shell.SidebarContent>
       {children}
     </>
   );
