@@ -83,7 +83,7 @@ export function createSettingsSource(
         version++;
       }
       if (!shown || shown.saved !== current || shown.version !== version) {
-        const values = unsaved.size === 0 || !current ? current : withChanges(current, unsaved);
+        const values = unsaved.size === 0 ? current : withChanges(current ?? {}, unsaved);
         shown = { saved: current, version, values };
       }
       return shown.values;

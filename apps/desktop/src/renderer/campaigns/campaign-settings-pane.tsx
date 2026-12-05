@@ -10,23 +10,18 @@ export const campaignSettingsLabel = "Campaign settings";
 
 export function CampaignSettingsPane() {
   return (
-    <>
-      <header className="flex h-11 shrink-0 items-center border-b border-line px-3.5">
-        <h2 className="font-medium">{campaignSettingsLabel}</h2>
-      </header>
-      <ScrollArea className="min-h-0 flex-1" contentClassName="px-3.5 py-4">
-        <Item.Sections>
-          <CompactionSection />
-          <RecallSection />
-          <DocumentsSection />
-          <Item.Section>
-            <Item.SectionTitle>Display</Item.SectionTitle>
-            <Item.Group>
-              <ShowThinkingItem setting={displaySettings.showThinking.campaign} />
-            </Item.Group>
-          </Item.Section>
-        </Item.Sections>
-      </ScrollArea>
-    </>
+    <ScrollArea className="min-h-0 flex-1" contentClassName="px-3.5 py-4">
+      <Item.Sections>
+        <CompactionSection />
+        <RecallSection />
+        <DocumentsSection />
+        <Item.Section>
+          <Item.SectionTitle>Display</Item.SectionTitle>
+          <Item.Group>
+            <ShowThinkingItem setting={displaySettings.showThinking.campaign} />
+          </Item.Group>
+        </Item.Section>
+      </Item.Sections>
+    </ScrollArea>
   );
 }
