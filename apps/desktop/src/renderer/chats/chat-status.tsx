@@ -32,6 +32,7 @@ export function useChatStatus(openId: string | undefined) {
     return {
       status: statusOf(chat, isWaiting, replying.includes(chat.id), isUnread),
       isEmphasized: isWaiting || isUnread,
+      needsAttention: isWaiting || chat.unread,
     };
   };
 }
