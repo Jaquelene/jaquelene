@@ -31,60 +31,13 @@ const collapsedSections = createPreference(
   [],
 );
 
-interface SectionProps {
-  section: PanelSection;
-  onOpen: (id: string, button: HTMLButtonElement) => void;
-}
-
-function SectionCard({ section: { id: sectionId, title, pages }, onOpen }: SectionProps) {
+function SectionCard({ section: { id: sectionId, title, pages } }: { section: PanelSection }) {
   const [collapsed, setCollapsed] = usePreference(collapsedSections);
-  const rows = (
-    <ul className="grid">
-      {pages.map(({ id, label, summary }) => (
-        <li key={id}>
-          <Button
-            variant="ghost"
-            className="w-full justify-between"
-            onClick={(event) => onOpen(id, event.currentTarget)}
-          >
-            <span className="truncate">{label}</span>
-            <span className="flex shrink-0 items-center gap-1.5 text-muted tabular-nums">
-              {summary}
-              <HugeiconsIcon icon={ArrowRight01Icon} />
-            </span>
-          </Button>
-        </li>
-      ))}
-    </ul>
-  );
-
-  return (
-    <Collapsible.Root
-      open={!collapsed.includes(sectionId)}
-      onOpenChange={(open) =>
-        setCollapsed(open ? collapsed.filter((id) => id !== sectionId) : [...collapsed, sectionId])
-      }
-      className={card}
-    >
-      <h2>
-        <Collapsible.Summary className="font-medium">
-          {title}
-          <Collapsible.Indicator>
-            <HugeiconsIcon icon={ArrowRight01Icon} />
-          </Collapsible.Indicator>
-        </Collapsible.Summary>
-      </h2>
-      <Collapsible.Panel>{rows}</Collapsible.Panel>
-    </Collapsible.Root>
-  );
-}
-
-export function PanelStack({ sections }: { sections: readonly PanelSection[] }) {
   const [isOpen, setOpen] = useState(false);
   const [shownId, setShownId] = useState<string>();
   const opener = useRef<HTMLButtonElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
-  const shown = sections.flatMap(({ pages }) => pages).find(({ id }) => id === shownId);
+  const shown = pages.find(({ id }) => id === shownId);
 
   const open = (id: string, button: HTMLButtonElement) => {
     opener.current = button;
@@ -113,11 +66,44 @@ export function PanelStack({ sections }: { sections: readonly PanelSection[] }) 
       <div
         className={`grid w-[200%] grid-cols-2 items-start transition-transform duration-200 ease-out motion-reduce:transition-none ${isOpen ? "-translate-x-1/2" : ""}`}
       >
-        <div inert={isOpen} className={`grid gap-3 ${isOpen ? "h-0" : ""}`}>
-          {sections.map((section) => (
-            <SectionCard key={section.id} section={section} onOpen={open} />
-          ))}
-        </div>
+        <Collapsible.Root
+          inert={isOpen}
+          open={!collapsed.includes(sectionId)}
+          onOpenChange={(isExpanded) =>
+            setCollapsed(
+              isExpanded ? collapsed.filter((id) => id !== sectionId) : [...collapsed, sectionId],
+            )
+          }
+          className={`${card} ${isOpen ? "h-0" : ""}`}
+        >
+          <h2>
+            <Collapsible.Summary className="font-medium">
+              {title}
+              <Collapsible.Indicator>
+                <HugeiconsIcon icon={ArrowRight01Icon} />
+              </Collapsible.Indicator>
+            </Collapsible.Summary>
+          </h2>
+          <Collapsible.Panel>
+            <ul className="grid">
+              {pages.map(({ id, label, summary }) => (
+                <li key={id}>
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-between"
+                    onClick={(event) => open(id, event.currentTarget)}
+                  >
+                    <span className="truncate">{label}</span>
+                    <span className="flex shrink-0 items-center gap-1.5 text-muted tabular-nums">
+                      {summary}
+                      <HugeiconsIcon icon={ArrowRight01Icon} />
+                    </span>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </Collapsible.Panel>
+        </Collapsible.Root>
         <section inert={!isOpen} className={`${card} ${isOpen ? "" : "h-0"}`}>
           {shown && (
             <>
@@ -133,5 +119,15 @@ export function PanelStack({ sections }: { sections: readonly PanelSection[] }) 
         </section>
       </div>
     </SmoothHeight>
+  );
+}
+
+export function PanelStack({ sections }: { sections: readonly PanelSection[] }) {
+  return (
+    <div className="grid gap-3">
+      {sections.map((section) => (
+        <SectionCard key={section.id} section={section} />
+      ))}
+    </div>
   );
 }
