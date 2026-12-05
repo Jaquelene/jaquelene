@@ -17,6 +17,7 @@ export interface ImagePickRequest {
   action: string;
   selectedId?: string | undefined;
   onPick: (asset: NamedAsset) => void;
+  remove?: { label: string; run: () => void } | undefined;
 }
 
 export const imagePicker = Dialog.createHandle<ImagePickRequest>();
@@ -38,7 +39,7 @@ export function ImagePicker() {
   );
 }
 
-function ImagePickerForm({ action, selectedId: initialId, onPick }: ImagePickRequest) {
+function ImagePickerForm({ action, selectedId: initialId, onPick, remove }: ImagePickRequest) {
   const images = useStore(assets) ?? [];
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState(initialId);
@@ -93,6 +94,11 @@ function ImagePickerForm({ action, selectedId: initialId, onPick }: ImagePickReq
         <p className="mr-auto flex items-center gap-1.5 text-muted">
           or paste <Kbd shortcut={pasteShortcut} /> or drop an image
         </p>
+        {remove && (
+          <Dialog.Close render={<Button type="button" variant="ghost" />} onClick={remove.run}>
+            {remove.label}
+          </Dialog.Close>
+        )}
         <Dialog.Close render={<Button type="button" variant="ghost" />}>Cancel</Dialog.Close>
         <Button type="submit" disabled={selectedId === undefined}>
           {action}
