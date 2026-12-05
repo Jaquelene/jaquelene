@@ -21,16 +21,16 @@ export const makeCampaignBriefs = Effect.gen(function* () {
     handle: (name, input) => toolkit.handle(name as keyof typeof toolkit.tools, input),
   });
 
-  const readsLinkedDocuments = Effect.fnUntraced(function* (choice: ModelChoice) {
+  const canFollowLinks = Effect.fnUntraced(function* (choice: ModelChoice) {
     const { readsLinkedDocuments } = yield* settingsStore.get;
     const model = yield* findModel(chatProviders, choice);
     return readsLinkedDocuments && model?.capabilities.includes("tools") === true;
   });
 
   return Effect.fnUntraced(function* (chatId: string, choice: ModelChoice) {
-    const reads = yield* readsLinkedDocuments(choice);
+    const followsLinks = yield* canFollowLinks(choice);
     const replaceLinks = createDocumentLinkReplacer(yield* documentStore.list, {
-      keepsLinks: reads,
+      keepsLinks: followsLinks,
     });
     const narrator = yield* campaignStore.narrator(chatId);
     return {
@@ -38,7 +38,7 @@ export const makeCampaignBriefs = Effect.gen(function* () {
       showsCompactionInReply: false,
       instructions: replaceLinks(narrator?.text ?? "").trim(),
       replaceLinks,
-      ...(reads ? { tools } : {}),
+      ...(followsLinks ? { tools } : {}),
     } satisfies ChatBrief;
   });
 });

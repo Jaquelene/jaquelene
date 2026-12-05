@@ -7,6 +7,7 @@ import { IconButton } from "@jaquelene/ui/icon-button";
 import { Item } from "@jaquelene/ui/item";
 import { Popover } from "@jaquelene/ui/popover";
 import { Switch } from "@jaquelene/ui/switch";
+import { Fragment } from "react";
 import { campaignSettings } from "#renderer/campaigns/campaign-settings.ts";
 import { usePreference } from "#renderer/preferences/preference.ts";
 
@@ -25,10 +26,10 @@ function HowItWorks() {
       <Popover.Content aria-label="How the narrator reads linked documents" className="w-80">
         <p className="flex flex-wrap items-center gap-1.5">
           {exampleChain.map((name, index) => (
-            <span key={name} className="contents">
+            <Fragment key={name}>
               {index > 0 && <span className="text-muted">links to</span>}
               <DocumentChip name={name} />
-            </span>
+            </Fragment>
           ))}
         </p>
         <p>When the guild comes up, the narrator reads it and can keep following its links.</p>
