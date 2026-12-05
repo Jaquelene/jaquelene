@@ -1,12 +1,11 @@
-import type { ChatRequest } from "@jaquelene/harness";
+import type { ChatEvent, ChatRequest } from "@jaquelene/harness";
 import { Effect, type Stream } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
-import { type ChatEvent, makeStreamChat } from "./chat.ts";
+import { makeStreamChat } from "./chat.ts";
 import type { ClaudeError } from "./error.ts";
 import { openSession } from "./session.ts";
 import { type ClaudeAccount, type ClaudeOptions, findExecutable, readAccount } from "./setup.ts";
 
-export type { ChatEvent, ChatUsage, ToolCall } from "./chat.ts";
 export { ClaudeError, type ClaudeErrorReason } from "./error.ts";
 export type { ClaudeAccount, ClaudeOptions } from "./setup.ts";
 

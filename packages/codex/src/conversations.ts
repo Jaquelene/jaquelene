@@ -1,13 +1,13 @@
-import type { ChatMessage, ChatRequest, Opening, ToolServer } from "@jaquelene/harness";
+import type { ChatMessage, ChatRequest, Opening, TokenUsage, ToolServer } from "@jaquelene/harness";
 import { Effect } from "effect";
 import type { Connection } from "./connection.ts";
 import { closeThread, startThread } from "./threads.ts";
-import { type ChatUsage, noUsage } from "./usage.ts";
+import { noUsage } from "./usage.ts";
 
 export interface Conversation {
   readonly connection: Connection;
   readonly threadId: string;
-  readonly totals: ChatUsage;
+  readonly totals: TokenUsage;
 }
 
 const toolTimeoutSeconds = 60 * 60;

@@ -24,6 +24,36 @@ export interface ChatRequest extends Seed {
   readonly toolServer: ToolServer | null;
 }
 
+export interface TokenUsage {
+  readonly inputTokens: number;
+  readonly cachedInputTokens: number;
+  readonly cacheWriteTokens: number;
+  readonly outputTokens: number;
+  readonly reasoningTokens: number;
+}
+
+export interface ChatUsage extends TokenUsage {
+  readonly cost: number | null;
+}
+
+export interface ToolCall {
+  readonly id: string;
+  readonly server: string;
+  readonly tool: string;
+  readonly arguments: string;
+}
+
+export type ChatEvent =
+  | { readonly _tag: "Text" | "Thinking"; readonly text: string }
+  | ({ readonly _tag: "ToolStarted" } & ToolCall)
+  | ({
+      readonly _tag: "ToolFinished";
+      readonly failed: boolean;
+      readonly result: unknown;
+      readonly tookMs: number | null;
+    } & ToolCall)
+  | { readonly _tag: "Usage"; readonly usage: ChatUsage };
+
 export interface Opening {
   readonly instructions: string;
   readonly history: ReadonlyArray<ChatMessage>;

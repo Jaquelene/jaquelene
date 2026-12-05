@@ -1,30 +1,16 @@
-import { type ChatRequest, makeConversations } from "@jaquelene/harness";
+import {
+  type ChatEvent,
+  type ChatRequest,
+  makeConversations,
+  type ToolCall,
+} from "@jaquelene/harness";
 import { Effect, Stream } from "effect";
 import type { Connection, ServerEvent } from "./connection.ts";
 import { closeConversation, type Conversation, startConversation } from "./conversations.ts";
 import { CodexError, fromTurnError } from "./error.ts";
 import type { FinishedToolCall, StartedToolCall } from "./protocol.ts";
 import { interruptTurn, startTurn, threadEvents } from "./threads.ts";
-import { type ChatUsage, subtract } from "./usage.ts";
-
-export type ChatEvent =
-  | { readonly _tag: "Text"; readonly text: string }
-  | { readonly _tag: "Thinking"; readonly text: string }
-  | ({ readonly _tag: "ToolStarted" } & ToolCall)
-  | ({
-      readonly _tag: "ToolFinished";
-      readonly failed: boolean;
-      readonly result: unknown;
-      readonly tookMs: number | null;
-    } & ToolCall)
-  | { readonly _tag: "Usage"; readonly usage: ChatUsage };
-
-export interface ToolCall {
-  readonly id: string;
-  readonly server: string;
-  readonly tool: string;
-  readonly arguments: string;
-}
+import { subtract } from "./usage.ts";
 
 function toToolCall({ id, server, tool, arguments: input }: StartedToolCall): ToolCall {
   return { id, server, tool, arguments: JSON.stringify(input ?? {}) };
@@ -73,6 +59,7 @@ function toStep(event: ServerEvent): Effect.Effect<ChatEvent | "Done" | null, Co
           cacheWriteTokens: total.cacheWriteInputTokens,
           outputTokens: total.outputTokens,
           reasoningTokens: total.reasoningOutputTokens,
+          cost: null,
         },
       });
     }
@@ -140,7 +127,8 @@ export function makeStreamChat() {
               Effect.map((step) => {
                 if (step === "Done" || step?._tag !== "Usage") return step;
                 totals = step.usage;
-                return { _tag: "Usage", usage: subtract(step.usage, opened.totals) } as const;
+                const usage = { ...subtract(step.usage, opened.totals), cost: null };
+                return { _tag: "Usage", usage } as const;
               }),
               Effect.tap((step) => {
                 if (step === "Done") return settle("Completed");

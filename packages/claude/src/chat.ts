@@ -1,9 +1,12 @@
 import type { SDKMessage, SDKResultMessage } from "@anthropic-ai/claude-agent-sdk";
 import {
+  type ChatEvent,
   type ChatMessage,
   type ChatRequest,
+  type ChatUsage,
   makeConversations,
   type Opening,
+  type ToolCall,
 } from "@jaquelene/harness";
 import { Effect, Stream } from "effect";
 import { ClaudeError, fromAssistantError } from "./error.ts";
@@ -11,34 +14,6 @@ import { openSession, type Session } from "./session.ts";
 import { type ClaudeOptions, findExecutable, hasPlan } from "./setup.ts";
 
 const toolNamePattern = /^mcp__(.+?)__(.+)$/;
-
-export interface ChatUsage {
-  readonly inputTokens: number;
-  readonly cachedInputTokens: number;
-  readonly cacheWriteTokens: number;
-  readonly outputTokens: number;
-  readonly reasoningTokens: number;
-  readonly cost: number | null;
-}
-
-export interface ToolCall {
-  readonly id: string;
-  readonly server: string;
-  readonly tool: string;
-  readonly arguments: string;
-}
-
-export type ChatEvent =
-  | { readonly _tag: "Text"; readonly text: string }
-  | { readonly _tag: "Thinking"; readonly text: string }
-  | ({ readonly _tag: "ToolStarted" } & ToolCall)
-  | ({
-      readonly _tag: "ToolFinished";
-      readonly failed: boolean;
-      readonly result: unknown;
-      readonly tookMs: number;
-    } & ToolCall)
-  | { readonly _tag: "Usage"; readonly usage: ChatUsage };
 
 interface Conversation {
   readonly session: Session;
