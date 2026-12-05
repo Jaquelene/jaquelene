@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { CampaignPage } from "#renderer/campaigns/campaign-page.tsx";
 import { CampaignTitle } from "#renderer/campaigns/campaign-title.tsx";
 import { chatKnowledge } from "#renderer/chats/chat-knowledge.ts";
-import { chatUsage, contextTokens } from "#renderer/chats/chat-usage.ts";
+import { chatContextTokens, chatUsage } from "#renderer/chats/chat-usage.ts";
 import { liveChat } from "#renderer/chats/chats.ts";
 import { loadDraft } from "#renderer/chats/drafts.ts";
 import { documents } from "#renderer/documents/documents.ts";
@@ -15,20 +15,20 @@ export const Route = createFileRoute("/_main/campaigns/$campaignId")({
   loader: async ({ params: { campaignId } }) => {
     const knowledge = chatKnowledge(campaignId);
     const usage = chatUsage(campaignId);
-    const tokens = contextTokens(campaignId);
+    const contextTokens = chatContextTokens(campaignId);
     const statistics = chatStatistics(campaignId);
     const [loadedChat, draft] = await Promise.all([
       liveChat(campaignId).load(),
       loadDraft(campaignId),
       knowledge.load(),
       usage.load(),
-      tokens.load(),
+      contextTokens.load(),
       statistics.load(),
       documents.load(),
       providers.load(),
     ]);
     if (!loadedChat) throw redirect({ to: "/", replace: true });
-    return { loadedChat, knowledge, draft, usage, contextTokens: tokens, statistics };
+    return { loadedChat, knowledge, draft, usage, contextTokens, statistics };
   },
   component: Campaign,
 });

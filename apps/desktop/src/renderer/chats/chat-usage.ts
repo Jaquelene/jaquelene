@@ -9,12 +9,12 @@ export const chatUsage = createLiveValues(
 
 export type ChatUsage = ReturnType<typeof chatUsage>;
 
-export const contextTokens = createLiveValues(
+export const chatContextTokens = createLiveValues(
   (chatId: string) => chatId,
   (backend, chatId) => backend.WatchContextTokens({ chatId }),
 );
 
-export type LiveContextTokens = ReturnType<typeof contextTokens>;
+export type LiveContextTokens = ReturnType<typeof chatContextTokens>;
 
 export function formatUsageTotal(
   records: readonly ChatUsageRecord[],
