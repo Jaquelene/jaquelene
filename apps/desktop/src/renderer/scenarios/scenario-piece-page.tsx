@@ -50,7 +50,11 @@ export function ScenarioPiecePage({ piece }: { piece: ScenarioPiece }) {
   if (!documentId) {
     setDraftId(
       createDraftDocument(null, (id) => {
-        void scenarioFolder().then((folderId) => moveFiles([id], folderId));
+        scenarioFolder()
+          .then((folderId) => moveFiles([id], folderId))
+          .catch(() =>
+            toasts.add({ title: "Couldn’t file the document in the scenario’s folder" }),
+          );
         assign(id);
         setDraftId(undefined);
       }),

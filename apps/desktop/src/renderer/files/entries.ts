@@ -26,13 +26,12 @@ export async function moveEntries(ids: readonly string[], folderId: string | nul
 export async function deleteEntries(ids: readonly string[]) {
   const [folderList, documentList] = await Promise.all([folders.load(), documents.load()]);
   const { folderIds, fileIds } = partition(ids, new Set(folderList.map(({ id }) => id)));
-  const documentIds = new Set(documentList.map(({ id }) => id));
+  const knownDocuments = new Set(documentList.map(({ id }) => id));
+  const documentIds = fileIds.filter((id) => knownDocuments.has(id));
+  const otherIds = fileIds.filter((id) => !knownDocuments.has(id));
   await Promise.all([
     folderIds.length > 0 && deleteFolders(folderIds),
-    fileIds.length > 0 &&
-      Promise.all([
-        deleteDocuments(fileIds.filter((id) => documentIds.has(id))),
-        deleteFiles(fileIds.filter((id) => !documentIds.has(id))),
-      ]),
+    documentIds.length > 0 && deleteDocuments(documentIds),
+    otherIds.length > 0 && deleteFiles(otherIds),
   ]);
 }

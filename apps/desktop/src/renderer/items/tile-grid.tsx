@@ -23,6 +23,7 @@ import { useElementWidth } from "#renderer/use-element-width.ts";
 
 const captionHeight = 28;
 const rowHeight = 40;
+const rowPreviewSize = 28;
 const contentPadding = 12;
 const overscanRows = 2;
 const endThresholdRows = 3;
@@ -351,8 +352,11 @@ function ListRow<Item extends { id: string }>(props: TileProps<Item>) {
         className={`flex w-full min-w-0 items-center gap-3 rounded-md px-2 outline-2 -outline-offset-2 ${isSelected ? "bg-accent/15 outline-accent" : "outline-transparent group-hover:bg-fill group-focus-visible/tile:outline-muted"}`}
         style={{ height: box.height }}
       >
-        <span className="relative size-7 shrink-0 overflow-hidden rounded-sm bg-fill">
-          {look.preview(item, { left: 0, top: 0, width: 28, height: 28 })}
+        <span
+          className="relative shrink-0 overflow-hidden rounded-sm bg-fill"
+          style={{ width: rowPreviewSize, height: rowPreviewSize }}
+        >
+          {look.preview(item, { left: 0, top: 0, width: rowPreviewSize, height: rowPreviewSize })}
         </span>
         <span className="min-w-0 flex-1 truncate">{look.label(item)}</span>
         {look.detail && (

@@ -68,9 +68,7 @@ export const makeLibrary = Effect.gen(function* () {
     runQuery,
   );
 
-  const fileChanges = Stream.mergeAll(fileKinds.map(files.changes), {
-    concurrency: "unbounded",
-  }).pipe(Stream.mapEffect(() => findFiles));
+  const fileChanges = files.changes().pipe(Stream.mapEffect(() => findFiles));
 
   return Stream.zipLatest(folders.changes, fileChanges).pipe(
     Stream.map(([folderList, fileList]): Library => ({ folders: folderList, files: fileList })),
