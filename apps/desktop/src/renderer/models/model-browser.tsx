@@ -1,11 +1,10 @@
-import FilterHorizontalIcon from "@hugeicons-pro/core-stroke-rounded/FilterHorizontalIcon";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { Link } from "@tanstack/react-router";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import {
   type KeyboardEvent,
+  type ReactNode,
   type RefObject,
   useEffect,
   useId,
@@ -24,7 +23,7 @@ import {
   isSameModel,
   type ModelOption,
 } from "#renderer/models/model-choice.ts";
-import { ModelFilterDialog, ModelFilterSummary } from "#renderer/models/model-filter-dialog.tsx";
+import { ModelFilterSidebar } from "#renderer/models/model-filter-sidebar.tsx";
 import {
   countFilters,
   matchesFilters,
@@ -135,10 +134,19 @@ interface Props {
   providers: readonly Provider[];
   selected: ModelOption | undefined;
   searchRef: RefObject<HTMLInputElement | null>;
+  aside: ReactNode;
   onChoose: (choice: ModelChoice) => void;
+  onConfirm: (choice: ModelChoice) => void;
 }
 
-export function ModelBrowser({ providers, selected, searchRef, onChoose }: Props) {
+export function ModelBrowser({
+  providers,
+  selected,
+  searchRef,
+  aside,
+  onChoose,
+  onConfirm,
+}: Props) {
   const listId = useId();
   const scroller = useRef<HTMLDivElement>(null);
   const { favorites, isFavorite, toggle } = useFavoriteModels();
@@ -146,7 +154,6 @@ export function ModelBrowser({ providers, selected, searchRef, onChoose }: Props
   const [initialFavorites] = useState(favorites);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState(noFilters);
-  const [isFiltering, setIsFiltering] = useState(false);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const effort = selected?.choice.effort ?? null;
   const all = useMemo(
@@ -166,11 +173,10 @@ export function ModelBrowser({ providers, selected, searchRef, onChoose }: Props
 
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   const isNarrowed = words.length > 0 || countFilters(filters) > 0;
-  const results = all.filter(
-    (option) => matchesSearch(option, words) && matchesFilters(option, filters),
-  );
   const items = isNarrowed
-    ? resultItems(results)
+    ? resultItems(
+        all.filter((option) => matchesSearch(option, words) && matchesFilters(option, filters)),
+      )
     : browseItems({ providers, favorites: shownFavorites, expanded, effort });
 
   const [highlightedKey, setHighlightedKey] = useState(
@@ -227,7 +233,7 @@ export function ModelBrowser({ providers, selected, searchRef, onChoose }: Props
     if (event.nativeEvent.isComposing) return;
     if (event.key === "Enter" && event.target === searchRef.current) {
       event.preventDefault();
-      if (highlightedOption) onChoose(highlightedOption.choice);
+      if (highlightedOption) onConfirm(highlightedOption.choice);
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       step(event.key === "ArrowDown" ? 1 : -1);
@@ -243,7 +249,7 @@ export function ModelBrowser({ providers, selected, searchRef, onChoose }: Props
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col" onKeyDown={handleKeyDown}>
-      <div className="flex h-10 shrink-0 items-center gap-1 border-b border-edge pr-1.5">
+      <div className="flex h-11 shrink-0 items-center border-b border-edge">
         <input
           ref={searchRef}
           autoFocus
@@ -254,7 +260,7 @@ export function ModelBrowser({ providers, selected, searchRef, onChoose }: Props
           aria-expanded
           aria-controls={listId}
           aria-activedescendant={highlightedOption && getOptionId(highlightedIndex)}
-          className="h-full min-w-0 flex-1 appearance-none bg-transparent px-3.5 outline-none"
+          className="h-full min-w-0 flex-1 appearance-none bg-transparent px-4 outline-none"
           placeholder="Search all models…"
           value={search}
           onChange={(event) => {
@@ -262,76 +268,73 @@ export function ModelBrowser({ providers, selected, searchRef, onChoose }: Props
             narrow(() => setSearch(value));
           }}
         />
-        <Button variant="ghost" className="shrink-0" onClick={() => setIsFiltering(true)}>
-          <HugeiconsIcon icon={FilterHorizontalIcon} />
-          Filter
-        </Button>
       </div>
-      <ModelFilterSummary {...filterProps} onEdit={() => setIsFiltering(true)} />
-      <ModelFilterDialog
-        {...filterProps}
-        open={isFiltering}
-        resultCount={results.length}
-        onOpenChange={setIsFiltering}
-      />
-      <ScrollArea ref={scroller} tabIndex={-1} className="flex-1">
-        {items.length === 0 && <p className="px-3.5 py-3 text-muted">No models match</p>}
-        <div
-          id={listId}
-          role="listbox"
-          aria-label="Models"
-          className="relative"
-          style={{ height: items.length === 0 ? 0 : virtualizer.getTotalSize() }}
-          onMouseDown={(event) => event.preventDefault()}
-        >
-          {virtualizer.getVirtualItems().map(({ index, key, start, size }) => {
-            const item = items[index];
-            if (!item) return null;
-            return (
-              <div
-                key={key}
-                role="presentation"
-                className="absolute inset-x-1.5 top-0"
-                style={{ height: size, transform: `translateY(${start}px)` }}
-              >
-                {item._tag === "Heading" && (
-                  <div className="flex h-full items-end px-2 pb-1 text-xs font-medium text-muted">
-                    {item.label}
-                  </div>
-                )}
-                {item._tag === "Connect" && <ConnectRow provider={item.provider} />}
-                {item._tag === "More" && (
-                  <button
-                    type="button"
-                    className="interactive-quiet inner-rounded-1.5 h-full w-full pl-8 text-left"
-                    onClick={() => setExpanded((current) => new Set([...current, item.providerId]))}
+      <div className="flex min-h-0 flex-1">
+        <ModelFilterSidebar {...filterProps} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <ScrollArea ref={scroller} tabIndex={-1} className="flex-1">
+            {items.length === 0 && <p className="px-3.5 py-3 text-muted">No models match</p>}
+            <div
+              id={listId}
+              role="listbox"
+              aria-label="Models"
+              className="relative"
+              style={{ height: items.length === 0 ? 0 : virtualizer.getTotalSize() }}
+              onMouseDown={(event) => event.preventDefault()}
+            >
+              {virtualizer.getVirtualItems().map(({ index, key, start, size }) => {
+                const item = items[index];
+                if (!item) return null;
+                return (
+                  <div
+                    key={key}
+                    role="presentation"
+                    className="absolute inset-x-1.5 top-0"
+                    style={{ height: size, transform: `translateY(${start}px)` }}
                   >
-                    Show all {item.count}
-                  </button>
-                )}
-                {item._tag === "Option" && (
-                  <ModelRow
-                    id={getOptionId(index)}
-                    option={item.option}
-                    showsEffort={item.inFavorites}
-                    showsProvider={item.showsProvider}
-                    shortcut={item.inFavorites ? getShortcut(item.option.choice) : undefined}
-                    isSelected={
-                      selected !== undefined && isSameModel(selected.choice, item.option.choice)
-                    }
-                    isHighlighted={index === highlightedIndex}
-                    isFavorite={isFavorite(item.option.choice)}
-                    onHighlight={() => setHighlightedKey(item.key)}
-                    onChoose={() => onChoose(item.option.choice)}
-                    onToggleFavorite={() => toggle(item.option.choice)}
-                  />
-                )}
-              </div>
-            );
-          })}
+                    {item._tag === "Heading" && (
+                      <div className="flex h-full items-end px-2 pb-1 text-xs font-medium text-muted">
+                        {item.label}
+                      </div>
+                    )}
+                    {item._tag === "Connect" && <ConnectRow provider={item.provider} />}
+                    {item._tag === "More" && (
+                      <button
+                        type="button"
+                        className="interactive-quiet inner-rounded-1.5 h-full w-full pl-8 text-left"
+                        onClick={() =>
+                          setExpanded((current) => new Set([...current, item.providerId]))
+                        }
+                      >
+                        Show all {item.count}
+                      </button>
+                    )}
+                    {item._tag === "Option" && (
+                      <ModelRow
+                        id={getOptionId(index)}
+                        option={item.option}
+                        showsEffort={item.inFavorites}
+                        showsProvider={item.showsProvider}
+                        shortcut={item.inFavorites ? getShortcut(item.option.choice) : undefined}
+                        isSelected={
+                          selected !== undefined && isSameModel(selected.choice, item.option.choice)
+                        }
+                        isHighlighted={index === highlightedIndex}
+                        isFavorite={isFavorite(item.option.choice)}
+                        onHighlight={() => setHighlightedKey(item.key)}
+                        onChoose={() => onChoose(item.option.choice)}
+                        onToggleFavorite={() => toggle(item.option.choice)}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </ScrollArea>
+          {highlightedOption && <ModelDetails option={highlightedOption} />}
         </div>
-      </ScrollArea>
-      {highlightedOption && <ModelDetails option={highlightedOption} />}
+        {aside}
+      </div>
     </div>
   );
 }

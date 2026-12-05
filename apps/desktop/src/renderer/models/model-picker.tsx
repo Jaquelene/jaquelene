@@ -1,8 +1,8 @@
 import ArrowDown01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowDown01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Popover } from "@jaquelene/ui/popover";
-import { useRef } from "react";
-import type { ModelsState, Provider } from "#bridge/providers.ts";
+import { Dialog } from "@jaquelene/ui/dialog";
+import { useRef, useState } from "react";
+import type { ModelChoice, ModelsState, Provider } from "#bridge/providers.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
 import { effortLabels } from "#renderer/models/format-model.ts";
 import { hasAnyModels, ModelBrowser, NoModels } from "#renderer/models/model-browser.tsx";
@@ -17,16 +17,23 @@ interface Props {
 
 export function ModelPicker({ modelSelection, getFinalFocus, choosesEffort = true }: Props) {
   const { providers, selected, choose } = modelSelection;
+  const [isOpen, setIsOpen] = useState(false);
   const search = useRef<HTMLInputElement>(null);
-
   const isReady = hasAnyModels(providers);
   const showsReasoning = choosesEffort && selected !== undefined;
 
+  function confirm(choice: ModelChoice) {
+    choose(choice);
+    setIsOpen(false);
+  }
+
   return (
-    <Popover.Root>
-      <Popover.Trigger
+    <>
+      <button
+        type="button"
         aria-label={selected ? `Model: ${selected.model.name}` : "Choose a model"}
         className="interactive-quiet flex h-7 min-w-0 items-center gap-1.5 rounded-lg px-2.5"
+        onClick={() => setIsOpen(true)}
       >
         {selected ? (
           <>
@@ -40,34 +47,29 @@ export function ModelPicker({ modelSelection, getFinalFocus, choosesEffort = tru
           <NoModel providers={providers} />
         )}
         <HugeiconsIcon icon={ArrowDown01Icon} className="size-3.5 shrink-0" />
-      </Popover.Trigger>
-      <Popover.Content
-        side="top"
-        align="end"
-        aria-label="Models"
-        initialFocus={search}
-        finalFocus={getFinalFocus}
-        className={
-          isReady
-            ? `flex h-112 max-h-(--available-height) max-w-(--available-width) gap-0 overflow-hidden p-0 ${showsReasoning ? "w-156" : "w-120"}`
-            : "w-80 max-w-(--available-width) p-0"
-        }
-      >
-        {isReady ? (
-          <>
+      </button>
+      <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
+        <Dialog.Content
+          initialFocus={search}
+          finalFocus={getFinalFocus}
+          className={isReady ? "flex h-[min(36rem,80vh)] w-200 max-w-[92vw] flex-col" : "w-80"}
+        >
+          <Dialog.Title className="sr-only">Choose a model</Dialog.Title>
+          {isReady ? (
             <ModelBrowser
               providers={providers}
               selected={selected}
-              onChoose={choose}
               searchRef={search}
+              aside={showsReasoning && <ReasoningList selected={selected} onChoose={choose} />}
+              onChoose={choose}
+              onConfirm={confirm}
             />
-            {showsReasoning && <ReasoningList selected={selected} onChoose={choose} />}
-          </>
-        ) : (
-          <NoModels providers={providers} />
-        )}
-      </Popover.Content>
-    </Popover.Root>
+          ) : (
+            <NoModels providers={providers} />
+          )}
+        </Dialog.Content>
+      </Dialog.Root>
+    </>
   );
 }
 
