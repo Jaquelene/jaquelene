@@ -1,10 +1,10 @@
+import Files01Icon from "@hugeicons-pro/core-stroke-rounded/Files01Icon";
 import FilterHorizontalIcon from "@hugeicons-pro/core-stroke-rounded/FilterHorizontalIcon";
 import FolderOpenIcon from "@hugeicons-pro/core-stroke-rounded/FolderOpenIcon";
-import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import type { ReactNode } from "react";
-import { useImportImages } from "#renderer/images/image-reveal.ts";
+import { useImportFiles } from "#renderer/files/file-reveal.ts";
 
 interface Props {
   icon: IconSvgElement;
@@ -26,30 +26,30 @@ function EmptyState({ icon, title, hint, children }: Props) {
   );
 }
 
-export function NoImages() {
-  const importImages = useImportImages();
+export function NoFiles() {
+  const importFiles = useImportFiles();
   return (
     <EmptyState
-      icon={Image01Icon}
-      title="No images yet"
-      hint="Import images or drop them anywhere on this page."
+      icon={Files01Icon}
+      title="No files yet"
+      hint="Import files or drop them anywhere on this page."
     >
-      <Button onClick={importImages}>
+      <Button onClick={importFiles}>
         <HugeiconsIcon icon={FolderOpenIcon} />
-        Import images…
+        Import files…
       </Button>
     </EmptyState>
   );
 }
 
-export function NoMatchingImages({ onShowAll }: { onShowAll: () => void }) {
+export function NoMatchingFiles({ onShowAll }: { onShowAll: () => void }) {
   return (
     <EmptyState
       icon={FilterHorizontalIcon}
-      title="No images match"
+      title="No files match"
       hint="Try another search or filter."
     >
-      <Button onClick={onShowAll}>Show all images</Button>
+      <Button onClick={onShowAll}>Show all files</Button>
     </EmptyState>
   );
 }

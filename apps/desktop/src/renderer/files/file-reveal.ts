@@ -5,26 +5,26 @@ import { importImages } from "#renderer/assets/assets.ts";
 import type { Reveal } from "#renderer/assets/image-grid.tsx";
 import { createStore, useStore } from "#renderer/store.ts";
 
-const imageReveal = createStore<Reveal | undefined>(undefined);
+const fileReveal = createStore<Reveal | undefined>(undefined);
 
-export function useRevealImages() {
+export function useRevealFiles() {
   const navigate = useNavigate();
 
   return (added: readonly NamedAsset[]) => {
     const last = added.at(-1);
     if (!last) return;
-    imageReveal.set({ assetId: last.id });
-    void navigate({ to: "/images", replace: true });
+    fileReveal.set({ assetId: last.id });
+    void navigate({ to: "/files", replace: true });
   };
 }
 
-export function useImportImages() {
-  const revealImages = useRevealImages();
-  return () => void importImages().then(revealImages);
+export function useImportFiles() {
+  const revealFiles = useRevealFiles();
+  return () => void importImages().then(revealFiles);
 }
 
-export function useImageReveal(beforeReveal: () => void) {
-  const reveal = useStore(imageReveal);
+export function useFileReveal(beforeReveal: () => void) {
+  const reveal = useStore(fileReveal);
   const [handledReveal, setHandledReveal] = useState(reveal);
 
   if (reveal !== handledReveal) {
@@ -32,7 +32,7 @@ export function useImageReveal(beforeReveal: () => void) {
     beforeReveal();
   }
 
-  useEffect(() => () => imageReveal.set(undefined), []);
+  useEffect(() => () => fileReveal.set(undefined), []);
 
   return reveal;
 }

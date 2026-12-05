@@ -1,6 +1,6 @@
 import BookOpen01Icon from "@hugeicons-pro/core-stroke-rounded/BookOpen01Icon";
 import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
-import Image01Icon from "@hugeicons-pro/core-stroke-rounded/Image01Icon";
+import Files01Icon from "@hugeicons-pro/core-stroke-rounded/Files01Icon";
 import Navigation03Icon from "@hugeicons-pro/core-stroke-rounded/Navigation03Icon";
 import PanelLeftIcon from "@hugeicons-pro/core-stroke-rounded/PanelLeftIcon";
 import Settings01Icon from "@hugeicons-pro/core-stroke-rounded/Settings01Icon";
@@ -31,8 +31,8 @@ import { CommandPalette } from "#renderer/command-palette/command-palette.tsx";
 import { PaletteButton } from "#renderer/command-palette/palette-button.tsx";
 import { DeleteDocumentsDialog } from "#renderer/documents/delete-documents-dialog.tsx";
 import { DocumentDialog } from "#renderer/documents/document-dialog.tsx";
-import { DeleteImagesDialog } from "#renderer/images/delete-images-dialog.tsx";
-import { RenameImageDialog } from "#renderer/images/rename-image-dialog.tsx";
+import { DeleteFilesDialog } from "#renderer/files/delete-files-dialog.tsx";
+import { RenameFileDialog } from "#renderer/files/rename-file-dialog.tsx";
 import { useApplyInterfaceSize } from "#renderer/preferences/interface-size.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
 import { DeleteScenariosDialog } from "#renderer/scenarios/delete-scenarios-dialog.tsx";
@@ -63,7 +63,7 @@ export function AppShell() {
             <Nav.Root aria-label="App" className="flex">
               <SectionLink to="/" section="/_main" label="Campaigns" icon={campaignIcon} />
               <SectionLink to="/documents" label="Documents" icon={BookOpen01Icon} />
-              <SectionLink to="/images" label="Images" icon={Image01Icon} />
+              <SectionLink to="/files" label="Files" icon={Files01Icon} />
               <SectionLink to="/assistant" label="Assistant" icon={Navigation03Icon} />
               <SectionLink
                 to="/settings"
@@ -111,9 +111,9 @@ export function AppShell() {
       <DeleteAssistantChatsDialog />
       <DeleteCampaignsDialog />
       <DeleteDocumentsDialog />
-      <DeleteImagesDialog />
+      <DeleteFilesDialog />
       <DeleteScenariosDialog />
-      <RenameImageDialog />
+      <RenameFileDialog />
       <UpdateAnnouncement />
       <Toaster closeIcon={<HugeiconsIcon icon={Cancel01Icon} />} />
     </Tooltip.Provider>

@@ -1,35 +1,35 @@
 import { Effect, Option, Stream } from "effect";
 import type { Asset, NamedAsset, UsageByAsset } from "#bridge/assets.ts";
-import { type ImagePage, type ImageQuery, needsUsage, queryImages } from "#bridge/image-query.ts";
+import { type FilePage, type FileQuery, needsUsage, queryFiles } from "#bridge/file-query.ts";
 
-export function createImageQueries<E, R>(
+export function createFileQueries<E, R>(
   changes: Stream.Stream<ReadonlyArray<Asset>>,
   findUsage: Effect.Effect<UsageByAsset, E, R>,
 ) {
-  function match(images: readonly Asset[], query: ImageQuery) {
+  function match(files: readonly Asset[], query: FileQuery) {
     const usageFor = needsUsage(query) ? findUsage : Effect.succeed({});
-    return Effect.map(usageFor, (usage) => queryImages(images, usage, query));
+    return Effect.map(usageFor, (usage) => queryFiles(files, usage, query));
   }
 
   return {
     watch: (
-      query: ImageQuery,
+      query: FileQuery,
       limit: number,
       reveal: string | null,
-    ): Stream.Stream<ImagePage, E, R> =>
+    ): Stream.Stream<FilePage, E, R> =>
       changes.pipe(
-        Stream.mapEffect((images) => match(images, query)),
+        Stream.mapEffect((files) => match(files, query)),
         Stream.map((matched) => {
           const revealAt = matched.findIndex(({ id }) => id === reveal);
-          return { images: matched.slice(0, Math.max(limit, revealAt + 1)), total: matched.length };
+          return { files: matched.slice(0, Math.max(limit, revealAt + 1)), total: matched.length };
         }),
       ),
-    resolve: (query: ImageQuery, except: readonly string[]): Effect.Effect<NamedAsset[], E, R> => {
+    resolve: (query: FileQuery, except: readonly string[]): Effect.Effect<NamedAsset[], E, R> => {
       const excluded = new Set(except);
       return Stream.runHead(changes).pipe(
-        Effect.flatMap((images) =>
+        Effect.flatMap((files) =>
           match(
-            Option.getOrElse(images, () => []),
+            Option.getOrElse(files, () => []),
             query,
           ),
         ),

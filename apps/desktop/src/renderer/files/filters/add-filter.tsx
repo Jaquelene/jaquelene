@@ -6,12 +6,12 @@ import { Button } from "@jaquelene/ui/button";
 import { IconButton } from "@jaquelene/ui/icon-button";
 import { Menu } from "@jaquelene/ui/menu";
 import { useState } from "react";
-import { type FacetKey, facetKeys } from "#bridge/image-query.ts";
+import { type FacetKey, facetKeys } from "#bridge/file-query.ts";
 import { search } from "#bridge/search.ts";
-import { ChoiceLabel } from "#renderer/images/filters/choice-label.tsx";
-import { type Choice, type Facet, facetOf } from "#renderer/images/filters/facets.ts";
-import { type FilterEditor, newRule } from "#renderer/images/filters/filter.ts";
-import { useChoicesOf } from "#renderer/images/filters/use-choices.ts";
+import { ChoiceLabel } from "#renderer/files/filters/choice-label.tsx";
+import { type Choice, type Facet, facetOf } from "#renderer/files/filters/facets.ts";
+import { type FilterEditor, newRule } from "#renderer/files/filters/filter.ts";
+import { useChoicesOf } from "#renderer/files/filters/use-choices.ts";
 
 interface AddProps {
   onAdd: (facetKey: FacetKey, value: string) => void;

@@ -1,6 +1,6 @@
 import { campaignIcon } from "#renderer/campaigns/campaign-icon.ts";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
-import type { Choice, Facet } from "#renderer/images/filters/facets.ts";
+import type { Choice, Facet } from "#renderer/files/filters/facets.ts";
 import { useStore } from "#renderer/store.ts";
 
 export function useChoicesOf() {
