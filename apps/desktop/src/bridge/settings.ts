@@ -45,6 +45,7 @@ export class SettingsRpcs extends RpcGroup.make(
     payload: { key: Schema.String, value: Schema.Json },
     error: SettingRejected,
   }),
+  Rpc.make("ClearSetting", { payload: { key: Schema.String } }),
   Rpc.make("WatchCampaignSettings", {
     payload: { chatId: Schema.String },
     success: Schema.Record(Schema.String, Schema.Json),

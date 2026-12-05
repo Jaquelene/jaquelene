@@ -168,6 +168,7 @@ const layerHandlers = BackendRpcs.toLayer(
       Search: ({ query }) => searchIndex.search(query),
       WatchSettings: () => settings.values,
       SetSetting: ({ key, value }) => settings.set(key, value),
+      ClearSetting: ({ key }) => settings.clear(key),
       WatchCampaignSettings: ({ chatId }) => settings.campaignValues(chatId),
       SetCampaignSetting: ({ chatId, key, value }) => settings.setForCampaign(chatId, key, value),
       ClearCampaignSetting: ({ chatId, key }) => settings.clearForCampaign(chatId, key),
