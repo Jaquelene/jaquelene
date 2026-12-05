@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Effect, Schema, Struct } from "effect";
 import { Tool, Toolkit } from "effect/ai";
 import { getDocumentName } from "#bridge/documents.ts";
-import { getScenarioTitle, type Scenario, type ScenarioPiece } from "#bridge/scenarios.ts";
+import { getScenarioTitle, type Scenario, type ScenarioPieceKey } from "#bridge/scenarios.ts";
 import { toolInputs } from "#bridge/steps.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
@@ -22,7 +22,7 @@ const pieceLabels = {
   characterId: "Character",
   narratorId: "Narrator",
   openingId: "Opening",
-} satisfies Record<ScenarioPiece, string>;
+} satisfies Record<ScenarioPieceKey, string>;
 const pieces = Struct.keys(pieceLabels);
 
 const PieceDocument = Schema.NullOr(Schema.Struct({ id: Schema.String, name: Schema.String }));

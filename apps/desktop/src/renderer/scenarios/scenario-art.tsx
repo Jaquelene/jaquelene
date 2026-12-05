@@ -43,7 +43,7 @@ export function ScenarioArt({ owner, slot, size }: Props) {
       style={{ backgroundImage: placeholderArt(owner.id) }}
     >
       {initial && (
-        <span className="font-serif text-[60cqi] leading-none text-white/90 [text-shadow:0_1px_6px_rgb(0_0_0/0.3)]">
+        <span className="text-[55cqi] leading-none font-semibold text-white/90 [text-shadow:0_1px_6px_rgb(0_0_0/0.3)]">
           {initial}
         </span>
       )}

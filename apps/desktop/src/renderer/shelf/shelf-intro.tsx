@@ -93,7 +93,7 @@ export function ShelfIntro({ onCreate }: { onCreate: () => void }) {
           Build a world, choose who you are and who tells it, then press play.
         </p>
         <div className="mt-1">
-          <Button autoFocus variant="accent" onClick={onCreate}>
+          <Button autoFocus onClick={onCreate}>
             <HugeiconsIcon icon={Add01Icon} />
             New scenario
           </Button>

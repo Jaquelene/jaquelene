@@ -64,7 +64,7 @@ function DocumentDialogContent({ openDocument, previous, finalFocus }: ContentPr
       finalFocus={finalFocus}
       className="flex h-full w-full flex-col"
     >
-      <header className="flex h-12 shrink-0 items-center gap-1 border-b border-line px-3">
+      <header className="flex h-12 shrink-0 items-center gap-1.5 border-b border-line px-3">
         {previous && (
           <TooltipButton label="Back" onClick={() => void openDocumentDialog(previous.get().id)}>
             <HugeiconsIcon icon={ArrowLeft02Icon} />
@@ -77,7 +77,7 @@ function DocumentDialogContent({ openDocument, previous, finalFocus }: ContentPr
             <span className="block truncate">{name}</span>
           )}
         </div>
-        <div ref={setActions} className="flex shrink-0 items-center" />
+        <div ref={setActions} className="flex shrink-0 items-center gap-1.5" />
         {isSaved && (
           <TooltipButton label="Open in Documents" onClick={() => void navigate(documentLink(id))}>
             <HugeiconsIcon icon={documentsIcon} />

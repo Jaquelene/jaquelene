@@ -4,7 +4,7 @@ import { SqlClient } from "effect/sql";
 import type { CampaignScenarios } from "#bridge/campaigns.ts";
 import type { Chat, KnowledgeRole, KnowledgeSnapshot } from "#bridge/chats.ts";
 import { createDocumentLinkReplacer } from "#bridge/documents.ts";
-import { getScenarioTitle, type ScenarioPiece } from "#bridge/scenarios.ts";
+import { getScenarioTitle, type ScenarioPieceKey } from "#bridge/scenarios.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { Chats } from "#main/chats/chats.ts";
@@ -17,7 +17,7 @@ import { runQuery } from "#main/storage/run-query.ts";
 const knowledgePieces = {
   worldId: "world",
   characterId: "character",
-} satisfies Partial<Record<ScenarioPiece, KnowledgeRole>>;
+} satisfies Partial<Record<ScenarioPieceKey, KnowledgeRole>>;
 
 const excerptLength = 160;
 

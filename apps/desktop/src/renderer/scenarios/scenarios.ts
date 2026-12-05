@@ -1,24 +1,61 @@
+import BookOpen02Icon from "@hugeicons-pro/core-stroke-rounded/BookOpen02Icon";
+import MapsIcon from "@hugeicons-pro/core-stroke-rounded/MapsIcon";
+import MicVocalIcon from "@hugeicons-pro/core-stroke-rounded/MicVocalIcon";
+import UserIcon from "@hugeicons-pro/core-stroke-rounded/UserIcon";
+import type { IconSvgElement } from "@hugeicons/react";
 import { linkOptions } from "@tanstack/react-router";
-import { artworkSlots, type Scenario, type ScenarioPiece } from "#bridge/scenarios.ts";
+import { artworkSlots, type Scenario, type ScenarioPieceKey } from "#bridge/scenarios.ts";
+import { type AutosavedStore, createAutosavedStore } from "#renderer/autosave.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 
 export const scenarios = createLiveValue((backend) => backend.WatchScenarios());
 
-export const scenarioPieces: readonly { key: ScenarioPiece; label: string; description: string }[] =
-  [
-    { key: "worldId", label: "World", description: "Its people, places and rules" },
-    { key: "characterId", label: "Your character", description: "Who you play in the story" },
-    { key: "narratorId", label: "Narrator", description: "Who tells the story, and how" },
-    {
-      key: "openingId",
-      label: "Opening",
-      description: "What you read first, or skip it to start yourself",
-    },
-  ];
+export interface ScenarioPiece {
+  key: ScenarioPieceKey;
+  slug: string;
+  label: string;
+  description: string;
+  icon: IconSvgElement;
+}
+
+export const scenarioPieces: readonly ScenarioPiece[] = [
+  {
+    key: "worldId",
+    slug: "world",
+    label: "World",
+    description: "Its people, places and rules.",
+    icon: MapsIcon,
+  },
+  {
+    key: "characterId",
+    slug: "protagonist",
+    label: "Protagonist",
+    description: "Who you play in the story.",
+    icon: UserIcon,
+  },
+  {
+    key: "narratorId",
+    slug: "narrator",
+    label: "Narrator",
+    description: "Who tells the story, and how.",
+    icon: MicVocalIcon,
+  },
+  {
+    key: "openingId",
+    slug: "opening",
+    label: "Opening",
+    description: "What you read first, or leave it empty to begin yourself.",
+    icon: BookOpen02Icon,
+  },
+];
 
 export function scenarioLink(scenarioId: string) {
   return linkOptions({ to: "/scenarios/$scenarioId", params: { scenarioId } });
+}
+
+export function scenarioPieceLink(scenarioId: string, { slug }: ScenarioPiece) {
+  return linkOptions({ to: "/scenarios/$scenarioId/$piece", params: { scenarioId, piece: slug } });
 }
 
 const drafts = new Map<string, Scenario>();
@@ -49,15 +86,26 @@ export function createDraftScenario() {
   return id;
 }
 
+async function loadScenario(id: string) {
+  return drafts.get(id) ?? (await callBackend((backend) => backend.GetScenario({ id })));
+}
+
+export type OpenScenario = AutosavedStore<Scenario>;
+
+export async function openScenario(id: string): Promise<OpenScenario | null> {
+  const scenario = await loadScenario(id);
+  return scenario && createAutosavedStore(scenario, saveScenario);
+}
+
+export function updateScenario(open: OpenScenario, changes: Partial<Scenario>) {
+  open.set({ ...open.get(), ...changes });
+}
+
 export function forgetDraftScenario(id: string) {
   drafts.delete(id);
 }
 
-export async function loadScenario(id: string) {
-  return drafts.get(id) ?? (await callBackend((backend) => backend.GetScenario({ id })));
-}
-
-export async function saveScenario(scenario: Scenario) {
+async function saveScenario(scenario: Scenario) {
   if (drafts.has(scenario.id) && isBlankScenario(scenario)) return;
   await callBackend((backend) => backend.SaveScenario(scenario));
   drafts.delete(scenario.id);

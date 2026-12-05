@@ -1,3 +1,4 @@
+import Delete02Icon from "@hugeicons-pro/core-stroke-rounded/Delete02Icon";
 import FolderOpenIcon from "@hugeicons-pro/core-stroke-rounded/FolderOpenIcon";
 import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -17,6 +18,7 @@ export interface ImagePickRequest {
   action: string;
   selectedId?: string | undefined;
   onPick: (asset: NamedAsset) => void;
+  onRemove?: (() => void) | undefined;
 }
 
 export const imagePicker = Dialog.createHandle<ImagePickRequest>();
@@ -38,7 +40,15 @@ export function ImagePicker() {
   );
 }
 
-function ImagePickerForm({ action, selectedId: initialId, onPick }: ImagePickRequest) {
+function PasteHint() {
+  return (
+    <p className="flex shrink-0 items-center gap-1.5 text-muted">
+      Paste <Kbd shortcut={pasteShortcut} /> or drop an image
+    </p>
+  );
+}
+
+function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: ImagePickRequest) {
   const images = useStore(assets) ?? [];
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState(initialId);
@@ -58,6 +68,13 @@ function ImagePickerForm({ action, selectedId: initialId, onPick }: ImagePickReq
     if (selectedId) pick(selectedId);
   }
 
+  const importButton = (
+    <Button type="button" onClick={() => void importImages().then(revealAdded)}>
+      <HugeiconsIcon icon={FolderOpenIcon} />
+      Import…
+    </Button>
+  );
+
   return (
     <form className="relative flex min-h-0 flex-1 flex-col" onSubmit={submit} {...dropProps}>
       {images.length > 0 && (
@@ -69,6 +86,8 @@ function ImagePickerForm({ action, selectedId: initialId, onPick }: ImagePickReq
             value={query}
             onValueChange={setQuery}
           />
+          <PasteHint />
+          {importButton}
         </Dialog.Field>
       )}
       {shown.length > 0 ? (
@@ -81,20 +100,28 @@ function ImagePickerForm({ action, selectedId: initialId, onPick }: ImagePickReq
           onOpen={pick}
         />
       ) : (
-        <p className="grid flex-1 place-content-center text-muted">
+        <div className="grid flex-1 place-content-center justify-items-center gap-1.5 text-muted">
           {images.length > 0 ? "No images match that search" : "No images yet"}
-        </p>
+          {images.length === 0 && (
+            <>
+              <PasteHint />
+              <div className="mt-2">{importButton}</div>
+            </>
+          )}
+        </div>
       )}
-      <footer className="flex shrink-0 items-center gap-2 border-t border-line p-3">
-        <Button type="button" onClick={() => void importImages().then(revealAdded)}>
-          <HugeiconsIcon icon={FolderOpenIcon} />
-          Import from computer…
-        </Button>
-        <p className="mr-auto flex items-center gap-1.5 text-muted">
-          or paste <Kbd shortcut={pasteShortcut} /> or drop an image
-        </p>
+      <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-line p-3">
+        {onRemove && (
+          <Dialog.Close
+            render={<Button type="button" variant="ghost" className="mr-auto" />}
+            onClick={onRemove}
+          >
+            <HugeiconsIcon icon={Delete02Icon} />
+            Remove
+          </Dialog.Close>
+        )}
         <Dialog.Close render={<Button type="button" variant="ghost" />}>Cancel</Dialog.Close>
-        <Button type="submit" variant="accent" disabled={selectedId === undefined}>
+        <Button type="submit" disabled={selectedId === undefined}>
           {action}
         </Button>
       </footer>

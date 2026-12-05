@@ -21,7 +21,7 @@ export function SectionTitle({ className, ...props }: ComponentProps<"h2">) {
   return <Title {...props} className={cn("flex items-center gap-2 px-4", className)} />;
 }
 
-const dividers = "*:not-first:border-t *:not-first:border-line";
+const dividers = "*:not-first:border-t *:not-first:border-line *:bg-clip-padding";
 
 export function Group({ className, ...props }: ComponentProps<"div">) {
   return <div {...props} className={cn("surface-raised rounded-xl px-4", dividers, className)} />;
