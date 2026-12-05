@@ -1,5 +1,4 @@
 import { useState } from "react";
-import type { ChatMessage } from "#bridge/chats.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 import {
   CampaignKnowledgeDetails,
@@ -11,7 +10,7 @@ import {
 } from "#renderer/campaigns/campaign-narrator-panel.tsx";
 import type { LiveChatKnowledge } from "#renderer/chats/chat-knowledge.ts";
 import { ChatCostSummary, ChatUsageDetails } from "#renderer/chats/chat-usage-panel.tsx";
-import { type ChatUsage, getContextTokens } from "#renderer/chats/chat-usage.ts";
+import type { ChatUsage, LiveContextTokens } from "#renderer/chats/chat-usage.ts";
 import { ContextDetails, ContextSummary } from "#renderer/chats/context-panel.tsx";
 import { CompactionsDetails, CompactionsSummary } from "#renderer/compaction/compactions-panel.tsx";
 import { PanelStack } from "#renderer/side-panel/panel-stack.tsx";
@@ -21,23 +20,23 @@ import { useStore } from "#renderer/store.ts";
 
 interface Props {
   campaignId: string;
-  messages: readonly ChatMessage[];
   knowledge: LiveChatKnowledge;
   usage: ChatUsage;
+  contextTokens: LiveContextTokens;
   statistics: LiveChatStatistics;
   contextLimit: number | undefined;
 }
 
 export function CampaignDetails({
   campaignId,
-  messages,
   knowledge,
   usage,
+  contextTokens,
   statistics,
   contextLimit,
 }: Props) {
   const usageRecords = useStore(usage) ?? [];
-  const context = { tokens: getContextTokens(messages, usageRecords), limit: contextLimit };
+  const context = { tokens: useStore(contextTokens) ?? undefined, limit: contextLimit };
   const [liveCompactions] = useState(() =>
     createLiveValue((backend) => backend.WatchCompactions({ chatId: campaignId })),
   );

@@ -179,6 +179,7 @@ const layerHandlers = BackendRpcs.toLayer(
       InstallUpdate: () => updater.install,
       WatchUsage: (filter) => usageStore.watch(filter),
       WatchChatUsage: ({ chatId }) => usageStore.watchChat(chatId),
+      WatchContextTokens: ({ chatId }) => usageStore.watchContextTokens(chatId),
     });
   }),
 );
@@ -229,9 +230,10 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
     CompactionStore.layer,
     RecallSettingsStore.layer,
     DocumentStore.layer,
+    UsageStore.layer,
   ]),
   Layer.provide(ChatStore.layer),
-  Layer.provide([OpenRouter.layer, SearchIndex.layer, UsageStore.layer]),
+  Layer.provide([OpenRouter.layer, SearchIndex.layer]),
   Layer.provide(layerDatabase),
   Layer.provide([FetchHttpClient.layer, layerChildProcesses]),
   Layer.provide(layerServerProtocol(listenForPorts)),

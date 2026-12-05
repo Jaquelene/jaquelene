@@ -81,4 +81,9 @@ export class UsageRpcs extends RpcGroup.make(
     success: Schema.NullOr(Schema.Array(ChatUsageRecord)),
     stream: true,
   }),
+  Rpc.make("WatchContextTokens", {
+    payload: { chatId: Schema.String },
+    success: Schema.NullOr(Schema.Number),
+    stream: true,
+  }),
 ) {}
