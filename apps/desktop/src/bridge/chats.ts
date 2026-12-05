@@ -20,7 +20,13 @@ export const modelRules: Record<ChatKind, ModelRule> = {
   assistant: { providers: ProviderId.literals, need: "tools" },
 };
 
-const MessageStatus = Schema.Literals(["streaming", "complete", "stopped", "failed"]);
+const MessageStatus = Schema.Literals([
+  "streaming",
+  "complete",
+  "stopped",
+  "interrupted",
+  "failed",
+]);
 
 export const Chat = Schema.Struct({
   id: Schema.String,
