@@ -1,5 +1,7 @@
 import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { Button } from "@jaquelene/ui/button";
+import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import type { ArtworkSlot } from "#bridge/scenarios.ts";
 import { imagePicker } from "#renderer/assets/image-picker.tsx";
 import { ScenarioArt } from "#renderer/scenarios/scenario-art.tsx";
@@ -14,7 +16,7 @@ interface Props {
   compact?: boolean;
 }
 
-export function ArtworkButton({ slot, label, className, compact = false }: Props) {
+export function EditableArtwork({ slot, label, className, compact = false }: Props) {
   const openScenario = useOpenScenario();
   const scenario = useStore(openScenario);
   const assetId = scenario[slot];
@@ -31,21 +33,20 @@ export function ArtworkButton({ slot, label, className, compact = false }: Props
   }
 
   return (
-    <button
-      type="button"
-      aria-label={`Edit ${name}`}
-      className={`group/art relative block overflow-hidden outline-2 -outline-offset-2 outline-transparent hover:outline-placeholder focus-visible:outline-muted ${className}`}
-      onClick={choose}
-    >
+    <div className={`group/art relative overflow-hidden ${className}`}>
       <ScenarioArt owner={scenario} slot={slot} size="fill" />
-      <span className="absolute inset-0 grid place-items-center opacity-0 transition-opacity group-hover/art:opacity-100 group-focus-visible/art:opacity-100">
-        <span
-          className={`surface-control inline-flex h-7 items-center justify-center gap-1.5 [&_svg]:size-4 ${compact ? "w-7 rounded-full" : "rounded-lg px-2.5"}`}
-        >
-          <HugeiconsIcon icon={PencilEdit02Icon} />
-          {!compact && "Edit"}
-        </span>
-      </span>
-    </button>
+      <div className="absolute inset-0 grid place-items-center opacity-0 transition-opacity group-hover/art:opacity-100 has-focus-visible:opacity-100">
+        {compact ? (
+          <TooltipButton label={`Edit ${name}`} className="surface-control" onClick={choose}>
+            <HugeiconsIcon icon={PencilEdit02Icon} />
+          </TooltipButton>
+        ) : (
+          <Button aria-label={`Edit ${name}`} onClick={choose}>
+            <HugeiconsIcon icon={PencilEdit02Icon} />
+            Edit
+          </Button>
+        )}
+      </div>
+    </div>
   );
 }

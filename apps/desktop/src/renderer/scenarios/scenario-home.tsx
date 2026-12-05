@@ -8,7 +8,7 @@ import { scenarioDescriptionMaxLength, scenarioTitleMaxLength } from "#bridge/sc
 import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
 import { documents, type OpenDocument } from "#renderer/documents/documents.ts";
 import { useLoadedDocument } from "#renderer/documents/use-loaded-document.ts";
-import { ArtworkButton } from "#renderer/scenarios/artwork-button.tsx";
+import { EditableArtwork } from "#renderer/scenarios/editable-artwork.tsx";
 import { PlayButton } from "#renderer/scenarios/play-button.tsx";
 import {
   type ScenarioPiece,
@@ -91,7 +91,7 @@ function ShelfPreview() {
     >
       <GhostTile />
       <div className="grid content-start gap-2">
-        <ArtworkButton slot="coverId" label="Cover" className="aspect-video rounded-xl" />
+        <EditableArtwork slot="coverId" label="Cover" className="aspect-video rounded-xl" />
         <ScenarioTileCaption scenario={scenario} />
       </div>
       <GhostTile />
@@ -109,10 +109,10 @@ export function ScenarioHome() {
       contentClassName="@container pb-16"
       data-scroll-restoration-id={pageScrollId}
     >
-      <ArtworkButton slot="bannerId" label="Banner" className="h-48 w-full" />
+      <EditableArtwork slot="bannerId" label="Banner" className="h-48 w-full" />
       <div className="mx-auto grid max-w-4xl gap-3 px-10">
         <div className="flex items-start justify-between">
-          <ArtworkButton
+          <EditableArtwork
             slot="iconId"
             label="Icon"
             compact
