@@ -1,4 +1,4 @@
-import { type SortDirection, type SortFieldId, Sorting } from "#bridge/image-query.ts";
+import { type SortDirection, type SortFieldId, Sorting } from "#bridge/file-query.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
 
 interface SortField {
@@ -30,4 +30,4 @@ export function sortedBy(field: SortFieldId): Sorting {
   return { field, direction: sortFields[field].first };
 }
 
-export const imageSorting = createPreference("images.sorting", Sorting, sortedBy("added"));
+export const fileSorting = createPreference("files.sorting", Sorting, sortedBy("added"));

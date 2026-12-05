@@ -21,7 +21,7 @@ import {
   places,
   type Shape,
   shapes,
-} from "#bridge/image-query.ts";
+} from "#bridge/file-query.ts";
 import { campaignIcon } from "#renderer/campaigns/campaign-icon.ts";
 
 export interface Choice {
@@ -109,6 +109,11 @@ const facets: Record<FacetKey, Facet> = {
     })),
   },
 };
+
+export function labelFormat(mime: string) {
+  const format = formats.find((known) => known === mime);
+  return format ? formatLabels[format] : mime;
+}
 
 export function facetOf(key: FacetKey) {
   return facets[key];

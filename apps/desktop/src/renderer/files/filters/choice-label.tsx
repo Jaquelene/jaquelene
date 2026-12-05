@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import type { Choice } from "#renderer/images/filters/facets.ts";
+import type { Choice } from "#renderer/files/filters/facets.ts";
 
 export function ChoiceLabel({ icon, label }: Choice) {
   return (
