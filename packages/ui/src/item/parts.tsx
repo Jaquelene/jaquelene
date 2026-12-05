@@ -1,7 +1,8 @@
 import { Field } from "@base-ui/react/field";
 import { cn } from "cn";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { WithClassName } from "#ui/class-name.ts";
+import * as Collapsible from "#ui/collapsible/parts.tsx";
 
 export function Sections({ className, ...props }: ComponentProps<"div">) {
   return <div {...props} className={cn("grid gap-6", className)} />;
@@ -21,6 +22,31 @@ export function Group({ className, ...props }: ComponentProps<"div">) {
       {...props}
       className={cn("surface-raised divide-y divide-line rounded-xl px-4", className)}
     />
+  );
+}
+
+interface RevealProps {
+  open: boolean;
+  children: ReactNode;
+}
+
+function Reveal({ open, className, children }: RevealProps & { className: string }) {
+  return (
+    <Collapsible.Root open={open} className="contents">
+      <Collapsible.Panel className={className}>{children}</Collapsible.Panel>
+    </Collapsible.Root>
+  );
+}
+
+export function RevealItems(props: RevealProps) {
+  return <Reveal {...props} className="divide-y divide-line border-t border-line" />;
+}
+
+export function RevealSection({ children, ...props }: RevealProps) {
+  return (
+    <Reveal {...props} className="-mt-6">
+      <Section className="pt-6">{children}</Section>
+    </Reveal>
   );
 }
 
