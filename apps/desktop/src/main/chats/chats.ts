@@ -21,7 +21,7 @@ import {
   turnedOffProviders,
 } from "#bridge/chats.ts";
 import type { CompactionOutcome } from "#bridge/compaction.ts";
-import type { ModelChoice, ProviderId } from "#bridge/providers.ts";
+import type { ModelChoice } from "#bridge/providers.ts";
 import { type CompactionStep, isToolStep, type ReplyStep, type ToolStep } from "#bridge/steps.ts";
 import { Assets } from "#main/assets/assets.ts";
 import { detailSize, toImageUrl } from "#main/assets/model-images.ts";
@@ -29,7 +29,7 @@ import { buildConversation } from "#main/chats/build-conversation.ts";
 import { ChatBriefs } from "#main/chats/chat-briefs.ts";
 import { ChatStore, endsUnread } from "#main/chats/chat-store.ts";
 import { createMessage } from "#main/chats/create-message.ts";
-import { HarnessSessions, hashInstructions } from "#main/chats/harness-sessions.ts";
+import { HarnessSessions } from "#main/chats/harness-sessions.ts";
 import { makeMentionSnapshots, type MentionSnapshots } from "#main/chats/message-knowledge.ts";
 import { makePendingReplies } from "#main/chats/pending-replies.ts";
 import { type CompactionRequest, Compactor, uncompacted } from "#main/compaction/compactor.ts";
@@ -350,29 +350,6 @@ export class Chats extends Context.Service<
           ).pipe(Effect.ensuring(settle));
         });
 
-      const dropSession = (provider: ProviderId, session: string | null) =>
-        session ? (providers[provider].forget?.(session) ?? Effect.void) : Effect.void;
-
-      const forgetSession = (chatId: string, provider: ProviderId, session: string | null) =>
-        Effect.andThen(dropSession(provider, session), sessions.remove(chatId, provider));
-
-      const findResumable = Effect.fnUntraced(function* (
-        chatId: string,
-        provider: ProviderId,
-        history: ReadonlyArray<ChatMessage>,
-        instructionsHash: string,
-      ) {
-        const saved = yield* sessions.find(chatId, provider);
-        if (!saved) return null;
-        const prompt = history.findLastIndex(({ role }) => role === "user");
-        const isCurrent =
-          history[prompt - 1]?.id === saved.throughId &&
-          saved.instructionsHash === instructionsHash;
-        if (isCurrent) return saved.session;
-        yield* forgetSession(chatId, provider, saved.session);
-        return null;
-      });
-
       const generate = Effect.fnUntraced(function* (
         chat: Chat,
         messageId: string,
@@ -404,14 +381,13 @@ export class Chats extends Context.Service<
         });
 
         const conversation = buildConversation(brief, uncompacted(history), null, promptImages);
-        const instructionsHash = hashInstructions(conversation.instructions);
-        const resume = yield* findResumable(chatId, provider, history, instructionsHash);
-        let latest = resume;
-        const saveSession = (session: string) =>
-          Effect.andThen(
-            Effect.sync(() => (latest = session)),
-            sessions.save(chatId, provider, { session, throughId: messageId, instructionsHash }),
-          );
+        const kept = yield* sessions.keep({
+          chatId,
+          provider,
+          replyId: messageId,
+          instructions: conversation.instructions,
+          history,
+        });
 
         const replying = providers[provider]
           .reply({
@@ -422,11 +398,11 @@ export class Chats extends Context.Service<
             effort,
             ...conversation,
             toolServer: tools?.server,
-            session: { seed, resume },
+            session: { seed, resume: kept.resume },
           })
           .pipe(
             Stream.tap((event) =>
-              event._tag === "Saved" ? saveSession(event.session) : Effect.void,
+              event._tag === "Saved" ? kept.save(event.session) : Effect.void,
             ),
             Stream.filter(isShown),
             Stream.groupedWithin(maxEventsPerUpdate, updateInterval),
@@ -449,7 +425,7 @@ export class Chats extends Context.Service<
               message: "The model didn’t write a reply.",
             });
           }
-        }).pipe(Effect.onError(() => forgetSession(chatId, provider, latest)));
+        }).pipe(Effect.onError(() => kept.discard));
       });
 
       const startReply = (chat: Chat, reply: ChatMessage, choice: ModelChoice) =>
@@ -572,10 +548,7 @@ export class Chats extends Context.Service<
             concurrency: "unbounded",
             discard: true,
           });
-          const saved = yield* sessions.ofChats(chatIds);
-          yield* Effect.forEach(saved, ({ provider, session }) => dropSession(provider, session), {
-            discard: true,
-          });
+          yield* sessions.forgetChats(chatIds);
           yield* store.delete(chatIds);
           yield* refreshChats;
         }, runExclusively),
