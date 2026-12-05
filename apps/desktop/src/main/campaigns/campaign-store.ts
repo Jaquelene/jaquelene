@@ -1,8 +1,9 @@
-import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
+import { Context, Effect, Layer, Schema, Stream } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
 import type { CampaignScenarios } from "#bridge/campaigns.ts";
 import { Document } from "#bridge/documents.ts";
 import { getScenarioTitle } from "#bridge/scenarios.ts";
+import { makeChangeSignals } from "#main/storage/change-signals.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
@@ -31,7 +32,7 @@ export class CampaignStore extends Context.Service<
   static readonly layer = Layer.effect(CampaignStore)(
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
-      const narratorCount = yield* SubscriptionRef.make(0);
+      const narrators = yield* makeChangeSignals;
 
       const decodeScenarioIds = decodeRows(
         Schema.Struct({ chatId: Schema.String, scenarioId: Schema.String }),
@@ -93,14 +94,14 @@ export class CampaignStore extends Context.Service<
             runQuery,
           ),
         narratorChanges: (chatId) =>
-          SubscriptionRef.changes(narratorCount).pipe(
+          narrators.changes(chatId).pipe(
             Stream.mapEffect(() => runQuery(findNarratorId(chatId))),
             Stream.map(([row]) => row?.narratorId ?? null),
             Stream.changes,
           ),
         setNarrator: (chatId, narratorId) =>
           sql`UPDATE campaigns SET narrator_id = ${narratorId} WHERE chat_id = ${chatId}`.pipe(
-            Effect.andThen(SubscriptionRef.update(narratorCount, (count) => count + 1)),
+            Effect.andThen(narrators.announce(chatId)),
             runQuery,
           ),
         titlesNarratedBy: (documentIds) =>
