@@ -73,7 +73,7 @@ export function Input({ className, ...props }: WithClassName<Menu.Input.Props>) 
     <Menu.Input
       {...props}
       className={cn(
-        "mb-1 h-8 w-full min-w-0 border-b border-line bg-transparent px-2.5 outline-none placeholder:text-placeholder",
+        "mb-1 h-8 w-full min-w-0 border-b border-line bg-transparent px-2.5 outline-none placeholder:text-subtle",
         className,
       )}
     />

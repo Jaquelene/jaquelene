@@ -23,7 +23,7 @@ export function PlayButton() {
   return (
     <TooltipButton
       label="Play"
-      className="relative -mt-5.5 size-11 bg-accent text-on-accent shadow-xs [--theme-hover:color-mix(in_oklab,var(--theme-on-accent)_15%,transparent)] ring-4 ring-surface engaged:text-on-accent data-disabled:bg-control data-disabled:text-placeholder data-disabled:opacity-100 [&_svg]:size-5"
+      className="relative -mt-5.5 size-11 bg-accent text-on-accent shadow-xs [--theme-hover:color-mix(in_oklab,var(--theme-on-accent)_15%,transparent)] ring-4 ring-surface engaged:text-on-accent data-disabled:bg-control data-disabled:text-subtle data-disabled:opacity-100 [&_svg]:size-5"
       disabled={isBlank}
       onClick={() => void play(openScenario.get().id, saveAll)}
     >

@@ -1,4 +1,3 @@
-import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon";
 import ArrowRight01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowRight01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
@@ -7,6 +6,7 @@ import { SmoothHeight } from "@jaquelene/ui/smooth-height";
 import { Schema } from "effect";
 import { type ReactNode, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { BackIcon } from "#renderer/back-icon.tsx";
 import { createPreference, usePreference } from "#renderer/preferences/preference.ts";
 
 export interface PanelPage {
@@ -109,7 +109,7 @@ function SectionCard({ section: { id: sectionId, title, pages } }: { section: Pa
             <>
               <h2>
                 <Button ref={backButton} variant="ghost" className="px-1.5" onClick={showList}>
-                  <HugeiconsIcon icon={ArrowLeft01Icon} className="text-muted" />
+                  <BackIcon />
                   {shown.title}
                 </Button>
               </h2>

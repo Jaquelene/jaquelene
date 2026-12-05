@@ -55,7 +55,7 @@
   --color-bubble: var(--theme-bubble);
   --color-foreground: var(--theme-foreground);
   --color-muted: var(--theme-muted);
-  --color-placeholder: --alpha(var(--theme-muted) / 45%);
+  --color-subtle: --alpha(var(--theme-muted) / 45%);
   --color-track: var(--theme-track);
   --color-link: var(--theme-link);
   --color-accent: var(--theme-accent);
@@ -223,7 +223,7 @@
   }
 
   ::placeholder {
-    @apply text-placeholder;
+    @apply text-subtle;
   }
 
   :is(

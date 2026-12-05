@@ -1,10 +1,9 @@
-import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { toasts } from "@jaquelene/ui/toast";
 import { useState } from "react";
 import type { CompactionRecord, CompactionTrigger } from "#bridge/compaction.ts";
 import type { ChatUsageRecord } from "#bridge/usage.ts";
+import { BackIcon } from "#renderer/back-icon.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
 import { formatUsageTotal } from "#renderer/chats/chat-usage.ts";
 import { formatMoment, useToday } from "#renderer/format-time.ts";
@@ -144,7 +143,7 @@ function CompactionDetail({ chatId, compaction, cost, isInUse, onBack }: DetailP
   return (
     <>
       <Button variant="ghost" className="-mx-2.5 w-fit px-1.5" onClick={onBack}>
-        <HugeiconsIcon icon={ArrowLeft01Icon} className="text-muted" />
+        <BackIcon />
         {time}
       </Button>
       <dl className="grid gap-1.5">

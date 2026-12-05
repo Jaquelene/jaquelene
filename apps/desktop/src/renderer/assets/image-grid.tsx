@@ -264,7 +264,7 @@ function ImageTile({ tileRef, image, box, isSelected, onSelect, onOpen, menu }: 
         onDoubleClick={onOpen}
       >
         <span
-          className={`relative block overflow-hidden rounded-md bg-fill outline-2 outline-offset-2 ${isSelected ? "outline-accent" : "outline-transparent group-hover:outline-placeholder group-focus-visible/tile:outline-muted"}`}
+          className={`relative block overflow-hidden rounded-md bg-fill outline-2 outline-offset-2 ${isSelected ? "outline-accent" : "outline-transparent group-hover:outline-subtle group-focus-visible/tile:outline-muted"}`}
           style={{ height: box.height }}
         >
           <img
