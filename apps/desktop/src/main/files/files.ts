@@ -8,11 +8,11 @@ import { makeChangeSignals } from "#main/storage/change-signals.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 import { WriteAheadLog } from "#main/storage/write-ahead-log.ts";
 
-export interface FileEntry {
+interface FileEntry {
   readonly id: string;
   readonly kind: FileKind;
   readonly name: string;
-  readonly body: string;
+  readonly searchText: string;
 }
 
 type Statement = Effect.Effect<unknown, SqlError.SqlError>;
@@ -43,8 +43,8 @@ export class Files extends Context.Service<
           runQuery,
         );
 
-      const index = ({ id, kind, name, body }: FileEntry) =>
-        searchIndex.index({ kind, id, title: name, body });
+      const index = ({ id, kind, name, searchText }: FileEntry) =>
+        searchIndex.index({ kind, id, title: name, body: searchText });
 
       const pruneFolders = sql`
         DELETE FROM folders
@@ -107,7 +107,7 @@ export class Files extends Context.Service<
           ),
         delete: Effect.fnUntraced(function* (ids) {
           if (ids.length === 0) return;
-          const blobIds = yield* blobStore.referencedBy(ids);
+          const blobIds = yield* blobStore.blobsOf(ids);
           yield* write(
             fileKinds,
             Effect.all([
@@ -116,7 +116,7 @@ export class Files extends Context.Service<
               searchIndex.remove(ids),
             ]),
           );
-          yield* blobStore.collect(blobIds);
+          yield* blobStore.removeUnreferenced(blobIds);
           yield* writeAheadLog.truncate;
         }),
       });

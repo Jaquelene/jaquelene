@@ -43,8 +43,8 @@ export class BlobStore extends Context.Service<
     readonly read: (blobId: string) => Effect.Effect<Buffer | null>;
     readonly readRendition: (blobId: string, pixels: number) => Effect.Effect<Buffer | null>;
     readonly prepareRenditions: (blobId: string) => Effect.Effect<void>;
-    readonly referencedBy: (fileIds: ReadonlyArray<string>) => Effect.Effect<ReadonlyArray<string>>;
-    readonly collect: (blobIds: ReadonlyArray<string>) => Effect.Effect<void>;
+    readonly blobsOf: (fileIds: ReadonlyArray<string>) => Effect.Effect<ReadonlyArray<string>>;
+    readonly removeUnreferenced: (blobIds: ReadonlyArray<string>) => Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/BlobStore") {
   static readonly layer = Layer.effect(BlobStore)(
@@ -56,19 +56,14 @@ export class BlobStore extends Context.Service<
         sizes: renditionSizes,
       });
 
-      const findReferenced = (blobIds: ReadonlyArray<string>) =>
-        sql`
-          SELECT DISTINCT blob_id FROM image_contents WHERE ${sql.in("blob_id", blobIds)}
-        `.pipe(decodeBlobIds);
-
       const removeStrayFiles = Effect.gen(function* () {
-        const rows = yield* sql`SELECT DISTINCT blob_id FROM image_contents`.pipe(decodeBlobIds);
+        const rows = yield* sql`SELECT blob_id FROM image_contents`.pipe(decodeBlobIds);
         const knownIds = new Set(rows.map(({ blobId }) => blobId));
         const stray = yield* tryStorage(() => findStrayFiles(knownIds, Date.now() - strayGrace));
         yield* tryStorage(() => Promise.all(stray.map((file) => rm(file, { force: true }))));
       }).pipe(
         waitWhileBusy,
-        Effect.catch((error) => logFailure("Couldn't remove leftover files", error)),
+        Effect.catch((error) => logFailure("Couldn't remove leftover blobs", error)),
       );
 
       const pruneRenditions = Effect.tryPromise(renditions.prune).pipe(
@@ -101,7 +96,7 @@ export class BlobStore extends Context.Service<
           Effect.forEach(preparedRenditionSizes, (size) => readRendition(blobId, size), {
             discard: true,
           }),
-        referencedBy: (fileIds) =>
+        blobsOf: (fileIds) =>
           sql`
             SELECT DISTINCT blob_id FROM image_contents WHERE ${sql.in("file_id", fileIds)}
           `.pipe(
@@ -109,17 +104,20 @@ export class BlobStore extends Context.Service<
             Effect.map((rows) => rows.map(({ blobId }) => blobId)),
             runQuery,
           ),
-        collect: Effect.fnUntraced(function* (blobIds) {
+        removeUnreferenced: Effect.fnUntraced(function* (blobIds) {
           if (blobIds.length === 0) return;
-          const referenced = new Set(
-            (yield* runQuery(findReferenced(blobIds))).map(({ blobId }) => blobId),
+          const rows = yield* runQuery(
+            sql`SELECT blob_id FROM image_contents WHERE ${sql.in("blob_id", blobIds)}`.pipe(
+              decodeBlobIds,
+            ),
           );
+          const referenced = new Set(rows.map(({ blobId }) => blobId));
           yield* Effect.forEach(
             blobIds.filter((blobId) => !referenced.has(blobId)),
             (blobId) =>
               Effect.andThen(
                 removeDataFile(blobFile(blobId)).pipe(
-                  Effect.catch((error) => logFailure("Couldn't remove a file", error)),
+                  Effect.catch((error) => logFailure("Couldn't remove a blob", error)),
                 ),
                 Effect.promise(() => renditions.forget(blobId)),
               ),

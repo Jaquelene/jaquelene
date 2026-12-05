@@ -10,7 +10,7 @@ import { runQuery } from "#main/storage/run-query.ts";
 
 const kind = "image";
 
-export interface StoredImage {
+interface StoredImage {
   mime: string;
   data: Buffer;
 }
@@ -64,7 +64,7 @@ export class ImageStore extends Context.Service<
           const blobId = yield* blobStore.write(data);
           const id = randomUUID();
           yield* files.create(
-            { id, kind, name, body: "" },
+            { id, kind, name, searchText: "" },
             sql`
               INSERT INTO image_contents ${sql.insert({ fileId: id, blobId, source, mime, width, height })}
             `,

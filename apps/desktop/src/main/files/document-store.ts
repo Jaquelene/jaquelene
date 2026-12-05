@@ -2,7 +2,7 @@ import { toPlainText } from "@jaquelene/markdown/plain-text";
 import { Context, Effect, Layer, Schema, Stream } from "effect";
 import { SqlClient } from "effect/sql";
 import { Document, DocumentSummary, ListedDocument } from "#bridge/documents.ts";
-import { getFileLink } from "#bridge/files.ts";
+import { fileLinkPrefix } from "#bridge/files.ts";
 import { Files } from "#main/files/files.ts";
 import { SearchIndex } from "#main/search/search-index.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
@@ -18,7 +18,7 @@ export const DocumentMatch = Schema.Struct({
 export type DocumentMatch = typeof DocumentMatch.Type;
 
 function documentEntry({ id, name, text }: Document) {
-  return { id, kind, name, body: toPlainText(text) } as const;
+  return { id, kind, name, searchText: toPlainText(text) } as const;
 }
 
 export class DocumentStore extends Context.Service<
@@ -66,7 +66,7 @@ export class DocumentStore extends Context.Service<
           FROM document_contents
           WHERE file_id NOT IN (SELECT id FROM targets) AND EXISTS (
             SELECT 1 FROM targets
-            WHERE instr(document_contents.text, '](' || ${getFileLink("")} || targets.id || ')') > 0
+            WHERE instr(document_contents.text, '](' || ${fileLinkPrefix} || targets.id || ')') > 0
           )
         `.pipe(decodeCounts);
 

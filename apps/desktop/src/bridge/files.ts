@@ -19,12 +19,18 @@ export function findFileId(url: string) {
   return url.startsWith(fileLinkPrefix) ? url.slice(fileLinkPrefix.length) : undefined;
 }
 
+function findFileIds(text: string, embedded: boolean) {
+  return Array.from(text.matchAll(fileReference)).flatMap(([, embed, , id]) =>
+    Boolean(embed) === embedded ? [id] : [],
+  );
+}
+
 export function findLinkedFileIds(text: string) {
-  return Array.from(text.matchAll(fileReference)).flatMap(([, embed, , id]) => (embed ? [] : [id]));
+  return findFileIds(text, false);
 }
 
 export function findEmbeddedFileIds(text: string) {
-  return Array.from(text.matchAll(fileReference)).flatMap(([, embed, , id]) => (embed ? [id] : []));
+  return findFileIds(text, true);
 }
 
 export function replaceFileLinks(

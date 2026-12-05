@@ -2,12 +2,12 @@ import { Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import type { AssetPlace, AssetUsage } from "#bridge/assets.ts";
 import { getDocumentName } from "#bridge/documents.ts";
-import { findEmbeddedFileIds, getFileLink } from "#bridge/files.ts";
+import { fileLinkPrefix, findEmbeddedFileIds } from "#bridge/files.ts";
 import { getScenarioTitle } from "#bridge/scenarios.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
-const mayEmbedFile = `%](${getFileLink("")}%`;
+const mayEmbedFile = `%](${fileLinkPrefix}%`;
 const imageStepTag = "GenerateImage";
 const campaignKind = "campaign";
 
