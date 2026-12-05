@@ -44,16 +44,20 @@ export function findLinkedDocumentIds(text: string) {
   return Array.from(text.matchAll(documentLink), ([, , id]) => id);
 }
 
-export function createDocumentLinkReplacer(documents: readonly DocumentSummary[]) {
+export function createDocumentLinkReplacer(
+  documents: readonly DocumentSummary[],
+  { keepsLinks = false } = {},
+) {
   const names = new Map<string, string>();
   for (const document of documents) {
     if (!names.has(document.id)) names.set(document.id, getDocumentName(document));
   }
   return (text: string) =>
-    text.replace(
-      documentLink,
-      (_link, label: string, id: string) => names.get(id) ?? label.replace(/\\(.)/g, "$1"),
-    );
+    text.replace(documentLink, (link, label: string, id: string) => {
+      const name = names.get(id);
+      if (name === undefined) return label.replace(/\\(.)/g, "$1");
+      return keepsLinks ? link : name;
+    });
 }
 
 const DocumentTargets = { documentIds: Schema.Array(Schema.String) };

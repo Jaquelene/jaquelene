@@ -1,5 +1,5 @@
 import type { ImageGenerator } from "@jaquelene/image-generation";
-import { Cause, Context, Data, type Effect, Exit, type Stream } from "effect";
+import { Cause, Context, Data, Effect, Exit, Option, Stream } from "effect";
 import type {
   ModelChoice,
   ModelsState,
@@ -150,3 +150,13 @@ export class ChatProviders extends Context.Service<
   ChatProviders,
   { readonly [Id in ProviderId]: ProviderOfKind<(typeof providerKinds)[Id]> }
 >()("@jaquelene/desktop/ChatProviders") {}
+
+export function findModel(
+  chatProviders: ChatProviders["Service"],
+  { provider, model }: ModelChoice,
+) {
+  return Effect.map(Stream.runHead(chatProviders[provider].models), (state) => {
+    const loaded = Option.getOrUndefined(state);
+    return loaded?._tag === "Ready" ? loaded.models.find(({ id }) => id === model) : undefined;
+  });
+}

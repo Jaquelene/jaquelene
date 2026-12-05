@@ -1,16 +1,5 @@
 import { randomUUID } from "node:crypto";
-import {
-  Context,
-  Effect,
-  Exit,
-  FiberSet,
-  Layer,
-  Option,
-  PubSub,
-  Result,
-  Semaphore,
-  Stream,
-} from "effect";
+import { Context, Effect, Exit, FiberSet, Layer, PubSub, Result, Semaphore, Stream } from "effect";
 import type { ChatKind, ChatMessage } from "#bridge/chats.ts";
 import {
   type CompactionActivity,
@@ -32,7 +21,7 @@ import {
   splitForSummary,
 } from "#main/compaction/plan-compaction.ts";
 import { summarize } from "#main/compaction/summarize.ts";
-import { ChatProviders } from "#main/providers/chat-provider.ts";
+import { ChatProviders, findModel } from "#main/providers/chat-provider.ts";
 import { UsageStore } from "#main/usage/usage-store.ts";
 
 const summaryInputShare = 0.5;
@@ -105,12 +94,8 @@ export class Compactor extends Context.Service<
           return Semaphore.withPermit(lock, effect);
         });
 
-      const contextLengthOf = ({ provider, model }: ModelChoice) =>
-        Effect.map(Stream.runHead(providers[provider].models), (state) => {
-          const models = Option.getOrUndefined(state);
-          if (models?._tag !== "Ready") return null;
-          return models.models.find(({ id }) => id === model)?.contextLength ?? null;
-        });
+      const contextLengthOf = (choice: ModelChoice) =>
+        Effect.map(findModel(providers, choice), (found) => found?.contextLength ?? null);
 
       const counterFor = (chatId: string, choice: ModelChoice) =>
         Effect.map(usageStore.charactersPerToken(chatId, choice), makeTokenCounter);

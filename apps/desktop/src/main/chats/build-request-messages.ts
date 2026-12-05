@@ -51,7 +51,9 @@ export function buildRequestMessages(
 
   return [
     ...(instructions === "" ? [] : [{ role: "system" as const, content: instructions }]),
-    ...(summary ? [{ role: "system" as const, content: `${summaryHeading}\n\n${summary}` }] : []),
+    ...(summary
+      ? [{ role: "system" as const, content: `${summaryHeading}\n\n${replaceLinks(summary)}` }]
+      : []),
     ...(messages[0]?.role === "assistant" ? [firstPrompt] : []),
     ...messages,
   ];

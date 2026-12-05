@@ -2,6 +2,7 @@ import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { IconButton } from "@jaquelene/ui/icon-button";
 import { Item } from "@jaquelene/ui/item";
+import type { ReactNode } from "react";
 import type { ChatKind } from "#bridge/chats.ts";
 import { CompactionThreshold, RecentLength } from "#bridge/compaction.ts";
 import { providerKinds } from "#bridge/providers.ts";
@@ -42,7 +43,12 @@ function withNote(description: string, note: string | null) {
   return note ? `${description}. ${note}` : description;
 }
 
-export function ContextSettings({ kind }: { kind: ChatKind }) {
+interface Props {
+  kind: ChatKind;
+  children?: ReactNode;
+}
+
+export function ContextSettings({ kind, children }: Props) {
   const compaction = compactionSettings[kind];
   const recall = recallSettings[kind];
   const harnesses = useHarnessNames(kind);
@@ -105,6 +111,7 @@ export function ContextSettings({ kind }: { kind: ChatKind }) {
           </Item.RevealItems>
         </Item.Group>
       </Item.RevealSection>
+      {children}
     </Item.Sections>
   );
 }
