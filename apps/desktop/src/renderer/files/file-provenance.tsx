@@ -1,7 +1,7 @@
 import { Item } from "@jaquelene/ui/item";
 import { Link } from "@tanstack/react-router";
 import type { ChatKind } from "#bridge/chats.ts";
-import type { Provenance } from "#bridge/images.ts";
+import type { Provenance } from "#bridge/files.ts";
 import type { Provider } from "#bridge/providers.ts";
 import { assistantChatLink } from "#renderer/assistant/assistant-chats.ts";
 import { campaignLink } from "#renderer/campaigns/campaigns.ts";

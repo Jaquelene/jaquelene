@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
+import { ChatKind } from "#bridge/chats.ts";
 
 export const fileKinds = ["document", "image"] as const;
 export const FileKind = Schema.Literals(fileKinds);
@@ -79,6 +80,15 @@ export function usageOf(usage: UsageByFile, fileId: string) {
   return usage[fileId] ?? noUsage;
 }
 
+export const Provenance = Schema.Struct({
+  chat: Schema.NullOr(Schema.Struct({ id: Schema.String, kind: ChatKind, title: Schema.String })),
+  prompt: Schema.NullOr(Schema.String),
+  provider: Schema.NullOr(Schema.String),
+  model: Schema.NullOr(Schema.String),
+  referenceIds: Schema.Array(Schema.String),
+});
+export type Provenance = typeof Provenance.Type;
+
 const FileTargets = { fileIds: Schema.Array(Schema.String) };
 
 export class FileRpcs extends RpcGroup.make(
@@ -86,4 +96,8 @@ export class FileRpcs extends RpcGroup.make(
   Rpc.make("MoveFiles", { payload: { ...FileTargets, folder: Schema.NullOr(Schema.String) } }),
   Rpc.make("DeleteFiles", { payload: FileTargets }),
   Rpc.make("GetFileUsage", { success: Schema.Record(Schema.String, FileUsage) }),
+  Rpc.make("GetFileProvenance", {
+    payload: { id: Schema.String },
+    success: Schema.NullOr(Provenance),
+  }),
 ) {}

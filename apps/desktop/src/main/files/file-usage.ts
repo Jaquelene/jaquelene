@@ -75,8 +75,8 @@ export const findFileUsage = Effect.gen(function* () {
         WHERE messages.image_ids <> '[]'
       `.pipe(decodeUses),
       sql`
-        SELECT image_provenance.file_id, chats.id AS campaign_id
-        FROM image_provenance JOIN chats ON chats.id = image_provenance.chat_id
+        SELECT file_provenance.file_id, chats.id AS campaign_id
+        FROM file_provenance JOIN chats ON chats.id = file_provenance.chat_id
         WHERE chats.kind = ${campaignKind}
       `.pipe(decodeTies),
     ]),

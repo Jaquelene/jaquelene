@@ -2,14 +2,10 @@ import { randomUUID } from "node:crypto";
 import { normalizeImage } from "@jaquelene/imaging";
 import { Context, Effect, Layer, Schema, Stream } from "effect";
 import { SqlClient } from "effect/sql";
-import { ImageFile, maxImageBytes, type Provenance, UnsupportedImage } from "#bridge/images.ts";
+import { ImageFile, maxImageBytes, UnsupportedImage } from "#bridge/images.ts";
 import { BlobStore } from "#main/files/blob-store.ts";
 import { Files } from "#main/files/files.ts";
-import {
-  findProvenance,
-  type NewProvenance,
-  saveProvenance,
-} from "#main/files/image-provenance.ts";
+import { type NewProvenance, saveProvenance } from "#main/files/provenance.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
@@ -31,7 +27,6 @@ export class ImageStore extends Context.Service<
     ) => Effect.Effect<string, UnsupportedImage>;
     readonly read: (id: string) => Effect.Effect<StoredImage | null>;
     readonly readRendition: (id: string, pixels: number) => Effect.Effect<Buffer | null>;
-    readonly provenance: (id: string) => Effect.Effect<Provenance | null>;
   }
 >()("@jaquelene/desktop/ImageStore") {
   static readonly layer = Layer.effect(ImageStore)(
@@ -45,10 +40,10 @@ export class ImageStore extends Context.Service<
         SELECT
           files.id, files.name, image_contents.mime, image_contents.width,
           image_contents.height, files.created_at,
-          CASE WHEN image_provenance.file_id IS NULL THEN 'imported' ELSE 'generated' END AS source
+          CASE WHEN file_provenance.file_id IS NULL THEN 'imported' ELSE 'generated' END AS source
         FROM files
         JOIN image_contents ON image_contents.file_id = files.id
-        LEFT JOIN image_provenance ON image_provenance.file_id = files.id
+        LEFT JOIN file_provenance ON file_provenance.file_id = files.id
         ORDER BY files.created_at DESC
       `.pipe(decodeRows(ImageFile));
 
@@ -92,7 +87,6 @@ export class ImageStore extends Context.Service<
           Effect.flatMap(findBlob(id), (blob) =>
             blob ? blobStore.readRendition(blob.blobId, pixels) : Effect.succeed(null),
           ),
-        provenance: (id) => runQuery(findProvenance(sql, id)),
       });
     }),
   );

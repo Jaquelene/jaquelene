@@ -1,7 +1,6 @@
 import { defineSetting } from "@jaquelene/settings";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
-import { ChatKind } from "#bridge/chats.ts";
 import { NamedFile } from "#bridge/files.ts";
 import { ModelChoice } from "#bridge/providers.ts";
 import { search } from "#bridge/search.ts";
@@ -40,15 +39,6 @@ export const ImportedImages = Schema.Struct({
 });
 export type ImportedImages = typeof ImportedImages.Type;
 
-export const Provenance = Schema.Struct({
-  prompt: Schema.NullOr(Schema.String),
-  provider: Schema.NullOr(Schema.String),
-  model: Schema.NullOr(Schema.String),
-  referenceIds: Schema.Array(Schema.String),
-  chat: Schema.NullOr(Schema.Struct({ id: Schema.String, kind: ChatKind, title: Schema.String })),
-});
-export type Provenance = typeof Provenance.Type;
-
 export function getImageName({ name }: Pick<NamedFile, "name">) {
   return name.trim() || "Untitled image";
 }
@@ -76,8 +66,4 @@ export class ImageRpcs extends RpcGroup.make(
   Rpc.make("ImportImages", { success: ImportedImages }),
   Rpc.make("ExportImage", { payload: NamedFile.fields, error: ImageNotFound }),
   Rpc.make("CopyImage", { payload: { id: Schema.String }, error: ImageNotFound }),
-  Rpc.make("GetImageProvenance", {
-    payload: { id: Schema.String },
-    success: Schema.NullOr(Provenance),
-  }),
 ) {}

@@ -11,7 +11,7 @@ export const Route = createFileRoute("/files/$fileId")({
     if (!(await imageFiles.load()).some(({ id }) => id === fileId)) {
       throw redirect({ to: "/files", replace: true });
     }
-    return callBackend((backend) => backend.GetImageProvenance({ id: fileId }));
+    return callBackend((backend) => backend.GetFileProvenance({ id: fileId }));
   },
   component: File,
 });
