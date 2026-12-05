@@ -17,7 +17,7 @@ export interface ReplyRequest extends Seed, Pick<ModelChoice, "model" | "effort"
   readonly chatId: string;
   readonly messageId: string;
   readonly toolServer?: ToolServer;
-  readonly session?: { readonly seed: Effect.Effect<Seed> };
+  readonly session?: { readonly seed: Effect.Effect<Seed>; readonly resume: string | null };
 }
 
 export type WritingEvent = { readonly _tag: "Text" | "Thinking"; readonly text: string };
@@ -32,7 +32,8 @@ export type ReplyEvent =
       readonly failed: boolean;
       readonly result: unknown;
       readonly tookMs: number | null;
-    };
+    }
+  | { readonly _tag: "Saved"; readonly session: string };
 
 export interface ReplyFailure {
   readonly reason: FailureReason;
@@ -80,6 +81,7 @@ export interface ChatProvider {
   readonly models: Stream.Stream<ModelsState>;
   readonly images?: ImageGenerator;
   readonly reply: (request: ReplyRequest) => Stream.Stream<ReplyEvent, ReplyError>;
+  readonly forget?: (session: string) => Effect.Effect<void>;
 }
 
 export class ChatProviders extends Context.Service<

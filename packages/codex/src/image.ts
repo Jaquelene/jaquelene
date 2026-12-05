@@ -71,7 +71,7 @@ export function generateImage(
   return Stream.unwrap(
     Effect.gen(function* () {
       const subscription = yield* connection.subscribe;
-      const threadId = yield* startThread(connection, { model, instructions, config });
+      const threadId = yield* startThread(connection, { model, instructions, config }, false);
       let turnId: string | undefined;
 
       yield* Effect.addFinalizer(() =>

@@ -6,11 +6,16 @@ import {
 } from "@jaquelene/harness";
 import { Effect, Stream } from "effect";
 import type { Connection, ServerEvent } from "./connection.ts";
-import { closeConversation, type Conversation, startConversation } from "./conversations.ts";
+import {
+  closeConversation,
+  type Conversation,
+  resumeConversation,
+  startConversation,
+} from "./conversations.ts";
 import { CodexError, fromTurnError } from "./error.ts";
 import type { FinishedToolCall, StartedToolCall } from "./protocol.ts";
-import { interruptTurn, startTurn, threadEvents } from "./threads.ts";
-import { subtract } from "./usage.ts";
+import { deleteThread, interruptTurn, startTurn, threadEvents } from "./threads.ts";
+import { makeTurnUsage } from "./usage.ts";
 
 function toToolCall({ id, server, tool, arguments: input }: StartedToolCall): ToolCall {
   return { id, server, tool, arguments: JSON.stringify(input ?? {}) };
@@ -29,71 +34,70 @@ function readResult(result: FinishedToolCall["result"]) {
   }
 }
 
-function toStep(event: ServerEvent): Effect.Effect<ChatEvent | "Done" | null, CodexError> {
-  switch (event._tag) {
-    case "item/agentMessage/delta":
-      return Effect.succeed({ _tag: "Text", text: event.delta });
-    case "item/reasoning/summaryTextDelta":
-      return Effect.succeed({ _tag: "Thinking", text: event.delta });
-    case "item/started":
-      if (event.item.type !== "mcpToolCall") return Effect.succeed(null);
-      return Effect.succeed({ _tag: "ToolStarted", ...toToolCall(event.item) });
-    case "item/completed": {
-      if (event.item.type !== "mcpToolCall") return Effect.succeed(null);
-      const { status, durationMs, result } = event.item;
-      return Effect.succeed({
-        _tag: "ToolFinished",
-        ...toToolCall(event.item),
-        failed: status !== "completed",
-        result: readResult(result),
-        tookMs: durationMs ?? null,
-      });
+function makeToStep(turnId: string) {
+  const measure = makeTurnUsage();
+  return (event: ServerEvent): Effect.Effect<ChatEvent | "Done" | null, CodexError> => {
+    switch (event._tag) {
+      case "item/agentMessage/delta":
+        return Effect.succeed({ _tag: "Text", text: event.delta });
+      case "item/reasoning/summaryTextDelta":
+        return Effect.succeed({ _tag: "Thinking", text: event.delta });
+      case "item/started":
+        if (event.item.type !== "mcpToolCall") return Effect.succeed(null);
+        return Effect.succeed({ _tag: "ToolStarted", ...toToolCall(event.item) });
+      case "item/completed": {
+        if (event.item.type !== "mcpToolCall") return Effect.succeed(null);
+        const { status, durationMs, result } = event.item;
+        return Effect.succeed({
+          _tag: "ToolFinished",
+          ...toToolCall(event.item),
+          failed: status !== "completed",
+          result: readResult(result),
+          tookMs: durationMs ?? null,
+        });
+      }
+      case "thread/tokenUsage/updated":
+        if (event.turnId !== turnId) return Effect.succeed(null);
+        return Effect.succeed({ _tag: "Usage", usage: measure(event.tokenUsage) });
+      case "error":
+        return event.willRetry ? Effect.succeed(null) : Effect.fail(fromTurnError(event.error));
+      case "turn/completed": {
+        const { status, error } = event.turn;
+        if (status === "completed") return Effect.succeed("Done");
+        return Effect.fail(error ? fromTurnError(error) : new CodexError({ reason: "Failed" }));
+      }
+      case "Closed":
+        return Effect.fail(new CodexError({ reason: "Stopped" }));
     }
-    case "thread/tokenUsage/updated": {
-      const { total } = event.tokenUsage;
-      return Effect.succeed({
-        _tag: "Usage",
-        usage: {
-          inputTokens: total.inputTokens,
-          cachedInputTokens: total.cachedInputTokens,
-          cacheWriteTokens: total.cacheWriteInputTokens,
-          outputTokens: total.outputTokens,
-          reasoningTokens: total.reasoningOutputTokens,
-          cost: null,
-        },
-      });
-    }
-    case "error":
-      return event.willRetry ? Effect.succeed(null) : Effect.fail(fromTurnError(event.error));
-    case "turn/completed": {
-      const { status, error } = event.turn;
-      if (status === "completed") return Effect.succeed("Done");
-      return Effect.fail(error ? fromTurnError(error) : new CodexError({ reason: "Failed" }));
-    }
-    case "Closed":
-      return Effect.fail(new CodexError({ reason: "Stopped" }));
-  }
+  };
 }
 
-export function makeStreamChat() {
-  const conversations = makeConversations<Conversation>(closeConversation);
+export function makeStreamChat(connect: Effect.Effect<Connection, CodexError>) {
+  const conversations = makeConversations<Conversation>({
+    idOf: ({ threadId }) => threadId,
+    close: closeConversation,
+    remove: (threadId) =>
+      connect.pipe(
+        Effect.flatMap((connection) => deleteThread(connection, threadId)),
+        Effect.ignore,
+      ),
+  });
 
-  return (connection: Connection, request: ChatRequest): Stream.Stream<ChatEvent, CodexError> => {
+  const streamChat = (request: ChatRequest): Stream.Stream<ChatEvent, CodexError> => {
     const prompt = request.messages.at(-1);
     if (prompt?.role !== "user") return Stream.fail(new CodexError({ reason: "Failed" }));
 
     return Stream.unwrap(
       Effect.gen(function* () {
+        const connection = yield* connect;
         const subscription = yield* connection.subscribe;
-        const opened = yield* conversations.open(
-          request,
-          (opening) => startConversation(connection, request, opening),
-          (kept) => kept.connection === connection,
-        );
+        const opened = yield* conversations.open(request, {
+          start: (opening) => startConversation(connection, request, opening),
+          resume: (threadId) => resumeConversation(connection, request, threadId),
+          isAlive: (kept) => kept.connection === connection,
+        });
         const { threadId } = opened;
-        let totals = opened.totals;
         let turnId: string | undefined;
-        let reply = "";
         let outcome: "Running" | "Completed" | "Failed" = "Running";
         const settle = (result: typeof outcome) =>
           Effect.sync(() => {
@@ -105,11 +109,7 @@ export function makeStreamChat() {
             outcome === "Running" && turnId
               ? interruptTurn(connection, threadId, turnId)
               : Effect.void,
-            conversations.release(
-              request,
-              { ...opened, totals },
-              outcome === "Completed" ? reply : null,
-            ),
+            conversations.release(request, opened, outcome === "Completed"),
           ),
         );
 
@@ -120,28 +120,27 @@ export function makeStreamChat() {
           effort: request.effort,
           summary: "auto",
         });
+        const toStep = makeToStep(turnId);
+        const saved = Stream.suspend(() =>
+          outcome === "Completed" && request.conversation
+            ? Stream.succeed<ChatEvent>({ _tag: "Saved", session: threadId })
+            : Stream.empty,
+        );
 
         return threadEvents(subscription, threadId).pipe(
           Stream.mapEffect((event) =>
             toStep(event).pipe(
-              Effect.map((step) => {
-                if (step === "Done" || step?._tag !== "Usage") return step;
-                totals = step.usage;
-                const usage = { ...subtract(step.usage, opened.totals), cost: null };
-                return { _tag: "Usage", usage } as const;
-              }),
-              Effect.tap((step) => {
-                if (step === "Done") return settle("Completed");
-                if (step?._tag === "Text") reply += step.text;
-                return Effect.void;
-              }),
+              Effect.tap((step) => (step === "Done" ? settle("Completed") : Effect.void)),
               Effect.tapError(() => settle("Failed")),
             ),
           ),
           Stream.takeWhile((step) => step !== "Done"),
           Stream.filter((step) => step !== null),
+          Stream.concat(saved),
         );
       }),
     );
   };
+
+  return { streamChat, forget: conversations.forget };
 }

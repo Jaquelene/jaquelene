@@ -1,16 +1,20 @@
-import type { SDKMessage, SDKResultMessage } from "@anthropic-ai/claude-agent-sdk";
+import {
+  deleteSession,
+  getSessionInfo,
+  type SDKMessage,
+  type SDKResultMessage,
+} from "@anthropic-ai/claude-agent-sdk";
 import {
   type ChatEvent,
   type ChatMessage,
   type ChatRequest,
   type ChatUsage,
   makeConversations,
-  type Opening,
   type ToolCall,
 } from "@jaquelene/harness";
 import { Effect, Stream } from "effect";
 import { ClaudeError, fromAssistantError } from "./error.ts";
-import { openSession, type Session } from "./session.ts";
+import { openSession, type Session, type SessionSetup } from "./session.ts";
 import { type ClaudeOptions, findExecutable, hasPlan } from "./setup.ts";
 
 const toolNamePattern = /^mcp__(.+?)__(.+)$/;
@@ -63,17 +67,32 @@ function failureOf(result: SDKResultMessage) {
 }
 
 export function makeStreamChat(options: ClaudeOptions) {
-  const conversations = makeConversations<Conversation>(({ session }) => session.close);
+  const conversations = makeConversations<Conversation>({
+    idOf: ({ session }) => session.id(),
+    close: ({ session }) => session.close,
+    remove: (id) => Effect.promise(() => deleteSession(id, { dir: options.cwd }).catch(() => {})),
+  });
 
-  const start = ({ toolServer }: ChatRequest, { instructions, history }: Opening) =>
+  const open = (
+    { toolServer, conversation }: ChatRequest,
+    setup: Pick<SessionSetup, "instructions" | "resume">,
+  ) =>
     Effect.gen(function* () {
       const session = openSession(options, yield* findExecutable(options), {
-        instructions: withHistory(instructions, history),
+        ...setup,
         toolServer,
+        persists: conversation !== null,
       });
       const account = yield* session.account.pipe(Effect.onError(() => session.close));
       const opened: Conversation = { session, isOnPlan: hasPlan(account), cost: 0 };
       return opened;
+    });
+
+  const resume = (request: ChatRequest, id: string) =>
+    Effect.gen(function* () {
+      const saved = yield* Effect.promise(() => getSessionInfo(id, { dir: options.cwd }));
+      if (!saved) return yield* new ClaudeError({ reason: "Failed" });
+      return yield* open(request, { instructions: request.instructions, resume: id });
     });
 
   const streamChat = (request: ChatRequest): Stream.Stream<ChatEvent, ClaudeError> => {
@@ -82,20 +101,17 @@ export function makeStreamChat(options: ClaudeOptions) {
 
     return Stream.unwrap(
       Effect.gen(function* () {
-        const { session, isOnPlan, cost } = yield* conversations.open(request, (opening) =>
-          start(request, opening),
-        );
+        const { session, isOnPlan, cost } = yield* conversations.open(request, {
+          start: ({ instructions, history }) =>
+            open(request, { instructions: withHistory(instructions, history) }),
+          resume: (id) => resume(request, id),
+        });
         const started = new Map<string, { readonly call: ToolCall; readonly at: number }>();
-        let reply = "";
         let total = cost;
         let isComplete = false;
 
         yield* Effect.addFinalizer(() =>
-          conversations.release(
-            request,
-            { session, isOnPlan, cost: total },
-            isComplete ? reply : null,
-          ),
+          conversations.release(request, { session, isOnPlan, cost: total }, isComplete),
         );
 
         const translate = (message: SDKMessage): Effect.Effect<ChatEvent[], ClaudeError> => {
@@ -107,7 +123,6 @@ export function makeStreamChat(options: ClaudeOptions) {
               const { event } = message;
               if (event.type !== "content_block_delta") return Effect.succeed([]);
               if (event.delta.type === "text_delta") {
-                reply += event.delta.text;
                 return Effect.succeed([{ _tag: "Text", text: event.delta.text }]);
               }
               if (event.delta.type === "thinking_delta") {
@@ -150,7 +165,12 @@ export function makeStreamChat(options: ClaudeOptions) {
               const turnCost = message.total_cost_usd - total;
               total = message.total_cost_usd;
               isComplete = true;
-              return Effect.succeed([{ _tag: "Usage", usage: toUsage(message, turnCost) }]);
+              const usage: ChatEvent = { _tag: "Usage", usage: toUsage(message, turnCost) };
+              return Effect.succeed(
+                request.conversation
+                  ? [usage, { _tag: "Saved", session: message.session_id }]
+                  : [usage],
+              );
             }
             default:
               return Effect.succeed([]);
@@ -164,5 +184,5 @@ export function makeStreamChat(options: ClaudeOptions) {
     );
   };
 
-  return { streamChat, close: conversations.closeAll };
+  return { streamChat, forget: conversations.forget, close: conversations.closeAll };
 }

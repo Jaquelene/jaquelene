@@ -45,6 +45,8 @@ export const results = {
   }),
   "modelProvider/capabilities/read": Schema.Struct({ imageGeneration: Schema.Boolean }),
   "thread/start": Schema.Struct({ thread: Schema.Struct({ id: Schema.String }) }),
+  "thread/resume": Schema.Struct({ thread: Schema.Struct({ id: Schema.String }) }),
+  "thread/delete": Schema.Unknown,
   "thread/inject_items": Schema.Unknown,
   "turn/start": Schema.Struct({ turn: Schema.Struct({ id: Schema.String }) }),
   "turn/interrupt": Schema.Unknown,
@@ -104,7 +106,8 @@ export const Notification = Schema.Union([
   }),
   Schema.TaggedStruct("thread/tokenUsage/updated", {
     threadId: Schema.String,
-    tokenUsage: Schema.Struct({ total: TokenUsage }),
+    turnId: Schema.String,
+    tokenUsage: Schema.Struct({ total: TokenUsage, last: TokenUsage }),
   }),
   Schema.TaggedStruct("turn/completed", {
     threadId: Schema.String,

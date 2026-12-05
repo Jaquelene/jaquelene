@@ -21,7 +21,7 @@ import {
   turnedOffProviders,
 } from "#bridge/chats.ts";
 import type { CompactionOutcome } from "#bridge/compaction.ts";
-import type { ModelChoice } from "#bridge/providers.ts";
+import type { ModelChoice, ProviderId } from "#bridge/providers.ts";
 import { type CompactionStep, isToolStep, type ReplyStep, type ToolStep } from "#bridge/steps.ts";
 import { Assets } from "#main/assets/assets.ts";
 import { detailSize, toImageUrl } from "#main/assets/model-images.ts";
@@ -29,6 +29,7 @@ import { buildConversation } from "#main/chats/build-conversation.ts";
 import { ChatBriefs } from "#main/chats/chat-briefs.ts";
 import { ChatStore, endsUnread } from "#main/chats/chat-store.ts";
 import { createMessage } from "#main/chats/create-message.ts";
+import { HarnessSessions, hashInstructions } from "#main/chats/harness-sessions.ts";
 import { makeMentionSnapshots, type MentionSnapshots } from "#main/chats/message-knowledge.ts";
 import { makePendingReplies } from "#main/chats/pending-replies.ts";
 import { type CompactionRequest, Compactor, uncompacted } from "#main/compaction/compactor.ts";
@@ -210,6 +211,7 @@ export class Chats extends Context.Service<
       const store = yield* ChatStore;
       const briefs = yield* ChatBriefs;
       const compactor = yield* Compactor;
+      const sessions = yield* HarnessSessions;
       const snapshotMentions = yield* makeMentionSnapshots;
       yield* store.interruptUnfinishedReplies;
 
@@ -348,6 +350,29 @@ export class Chats extends Context.Service<
           ).pipe(Effect.ensuring(settle));
         });
 
+      const dropSession = (provider: ProviderId, session: string | null) =>
+        session ? (providers[provider].forget?.(session) ?? Effect.void) : Effect.void;
+
+      const forgetSession = (chatId: string, provider: ProviderId, session: string | null) =>
+        Effect.andThen(dropSession(provider, session), sessions.remove(chatId, provider));
+
+      const findResumable = Effect.fnUntraced(function* (
+        chatId: string,
+        provider: ProviderId,
+        history: ReadonlyArray<ChatMessage>,
+        instructionsHash: string,
+      ) {
+        const saved = yield* sessions.find(chatId, provider);
+        if (!saved) return null;
+        const prompt = history.findLastIndex(({ role }) => role === "user");
+        const isCurrent =
+          history[prompt - 1]?.id === saved.throughId &&
+          saved.instructionsHash === instructionsHash;
+        if (isCurrent) return saved.session;
+        yield* forgetSession(chatId, provider, saved.session);
+        return null;
+      });
+
       const generate = Effect.fnUntraced(function* (
         chat: Chat,
         messageId: string,
@@ -378,6 +403,16 @@ export class Chats extends Context.Service<
           return buildConversation(brief, compacted, recalled, promptImages);
         });
 
+        const conversation = buildConversation(brief, uncompacted(history), null, promptImages);
+        const instructionsHash = hashInstructions(conversation.instructions);
+        const resume = yield* findResumable(chatId, provider, history, instructionsHash);
+        let latest = resume;
+        const saveSession = (session: string) =>
+          Effect.andThen(
+            Effect.sync(() => (latest = session)),
+            sessions.save(chatId, provider, { session, throughId: messageId, instructionsHash }),
+          );
+
         const replying = providers[provider]
           .reply({
             purpose: "reply",
@@ -385,11 +420,14 @@ export class Chats extends Context.Service<
             messageId,
             model,
             effort,
-            ...buildConversation(brief, uncompacted(history), null, promptImages),
+            ...conversation,
             toolServer: tools?.server,
-            session: { seed },
+            session: { seed, resume },
           })
           .pipe(
+            Stream.tap((event) =>
+              event._tag === "Saved" ? saveSession(event.session) : Effect.void,
+            ),
             Stream.filter(isShown),
             Stream.groupedWithin(maxEventsPerUpdate, updateInterval),
             Stream.runForEach((events) =>
@@ -397,19 +435,21 @@ export class Chats extends Context.Service<
             ),
           );
         const approvals = tools?.approvals;
-        yield* approvals
-          ? Effect.forkScoped(countWaits(chatId, approvals.waiting(chatId))).pipe(
-              Effect.andThen(replying),
-              Effect.scoped,
-              Effect.ensuring(approvals.cancel(chatId)),
-            )
-          : replying;
-        if (!replies.get(chatId)?.text.trim()) {
-          return yield* new ReplyError({
-            reason: "other",
-            message: "The model didn’t write a reply.",
-          });
-        }
+        yield* Effect.gen(function* () {
+          yield* approvals
+            ? Effect.forkScoped(countWaits(chatId, approvals.waiting(chatId))).pipe(
+                Effect.andThen(replying),
+                Effect.scoped,
+                Effect.ensuring(approvals.cancel(chatId)),
+              )
+            : replying;
+          if (!replies.get(chatId)?.text.trim()) {
+            return yield* new ReplyError({
+              reason: "other",
+              message: "The model didn’t write a reply.",
+            });
+          }
+        }).pipe(Effect.onError(() => forgetSession(chatId, provider, latest)));
       });
 
       const startReply = (chat: Chat, reply: ChatMessage, choice: ModelChoice) =>
@@ -530,6 +570,10 @@ export class Chats extends Context.Service<
         delete: Effect.fnUntraced(function* (chatIds) {
           yield* Effect.forEach(chatIds, (chatId) => FiberMap.remove(running, chatId), {
             concurrency: "unbounded",
+            discard: true,
+          });
+          const saved = yield* sessions.ofChats(chatIds);
+          yield* Effect.forEach(saved, ({ provider, session }) => dropSession(provider, session), {
             discard: true,
           });
           yield* store.delete(chatIds);

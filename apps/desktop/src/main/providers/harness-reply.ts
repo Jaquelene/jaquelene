@@ -13,7 +13,7 @@ export function toChatRequest({
   session,
 }: ReplyRequest): ChatRequest {
   return {
-    conversation: session ? { id: chatId, seed: session.seed } : null,
+    conversation: session ? { id: chatId, ...session } : null,
     model,
     effort,
     instructions,

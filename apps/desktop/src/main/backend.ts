@@ -29,6 +29,7 @@ import { ChatBriefs } from "#main/chats/chat-briefs.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { Chats } from "#main/chats/chats.ts";
 import { DraftStore } from "#main/chats/draft-store.ts";
+import { HarnessSessions } from "#main/chats/harness-sessions.ts";
 import { CompactionStore } from "#main/compaction/compaction-store.ts";
 import { Compactor } from "#main/compaction/compactor.ts";
 import { diskTraces, showDiskTrace } from "#main/disk/disk-traces.ts";
@@ -221,6 +222,7 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
     CampaignStore.layer,
     CompactionStore.layer,
     DocumentStore.layer,
+    HarnessSessions.layer,
     UsageStore.layer,
   ]),
   Layer.provide(ChatStore.layer),
