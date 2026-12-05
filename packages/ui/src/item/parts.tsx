@@ -33,7 +33,7 @@ interface RevealProps {
 }
 
 const revealMotion =
-  "h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)] data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:h-0 data-starting-style:opacity-0";
+  "h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-200 ease-emphasized data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:h-0 data-starting-style:opacity-0";
 
 function Reveal({ open, className, children }: RevealProps & { className: string }) {
   return (
