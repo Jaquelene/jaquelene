@@ -1,8 +1,7 @@
 import { Context, Effect, Layer } from "effect";
-import type { ChatKind, ChatMessage } from "#bridge/chats.ts";
+import type { ChatMessage } from "#bridge/chats.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
 import type { RecallAmount } from "#bridge/recall.ts";
-import type { ChatBrief } from "#main/chats/chat-briefs.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { makeTokenCounter } from "#main/chats/count-tokens.ts";
 import { formatTranscript } from "#main/chats/format-transcript.ts";
@@ -21,10 +20,9 @@ const recallTokens: Record<RecallAmount, number> = {
 };
 
 export interface RecallRequest {
-  readonly kind: ChatKind;
   readonly chatId: string;
   readonly choice: ModelChoice;
-  readonly brief: ChatBrief;
+  readonly replaceLinks: (text: string) => string;
   readonly history: ReadonlyArray<ChatMessage>;
   readonly compacted: CompactedHistory;
 }
@@ -40,14 +38,13 @@ export class Recaller extends Context.Service<
       const usageStore = yield* UsageStore;
 
       const recall = Effect.fnUntraced(function* ({
-        kind,
         chatId,
         choice,
-        brief,
+        replaceLinks,
         history,
         compacted,
       }: RecallRequest) {
-        const settings = yield* settingsStore[kind].get;
+        const settings = yield* settingsStore.get;
         if (!settings.enabled || compacted.summary === null) return null;
         const sent = new Set(compacted.history.map(({ id }) => id));
         const omitted = history.filter(({ id, text }) => text !== "" && !sent.has(id));
@@ -70,7 +67,7 @@ export class Recaller extends Context.Service<
         return passages.length === 0
           ? null
           : passages
-              .map((passage) => formatTranscript(passage, brief.replaceLinks))
+              .map((passage) => formatTranscript(passage, replaceLinks))
               .join(passageSeparator);
       });
 

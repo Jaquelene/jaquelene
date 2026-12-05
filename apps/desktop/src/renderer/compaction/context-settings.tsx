@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import type { ChatKind } from "#bridge/chats.ts";
 import { CompactionThreshold, RecentLength } from "#bridge/compaction.ts";
 import { providerKinds } from "#bridge/providers.ts";
-import { RecallAmount } from "#bridge/recall.ts";
 import {
   compactionSettings,
   recentLabels,
@@ -19,17 +18,12 @@ import { PreferenceSelectItem } from "#renderer/preferences/preference-select-it
 import { PreferenceSwitchItem } from "#renderer/preferences/preference-switch-item.tsx";
 import { usePreference } from "#renderer/preferences/preference.ts";
 import { providers } from "#renderer/providers/providers.ts";
-import { amountLabels, recallSettings } from "#renderer/recall/recall-settings.ts";
 import { useStore } from "#renderer/store.ts";
 
 const listFormat = new Intl.ListFormat("en", { type: "conjunction" });
 
 export function loadContextSettings(kind: ChatKind) {
-  return Promise.all([
-    providers.load(),
-    compactionSettings[kind].load(),
-    recallSettings[kind].load(),
-  ]);
+  return Promise.all([providers.load(), compactionSettings[kind].load()]);
 }
 
 function useHarnessNames(kind: ChatKind) {
@@ -50,10 +44,8 @@ interface Props {
 
 export function ContextSettings({ kind, children }: Props) {
   const compaction = compactionSettings[kind];
-  const recall = recallSettings[kind];
   const harnesses = useHarnessNames(kind);
   const isCompacting = useStore(compaction.enabled);
-  const isRecalling = useStore(recall.enabled);
 
   return (
     <Item.Sections>
@@ -89,28 +81,6 @@ export function ContextSettings({ kind, children }: Props) {
           </Item.RevealItems>
         </Item.Group>
       </Item.Section>
-      <Item.RevealSection open={isCompacting}>
-        <Item.SectionTitle>Recall</Item.SectionTitle>
-        <Item.Group>
-          <PreferenceSwitchItem
-            preference={recall.enabled}
-            label="Recall compacted messages"
-            description={withNote(
-              "Before each reply, passages related to your latest message come back from what compaction summarized",
-              harnesses && `Not used with ${harnesses}, which keep their own context`,
-            )}
-          />
-          <Item.RevealItems open={isRecalling}>
-            <PreferenceSelectItem
-              preference={recall.amount}
-              label="How much to recall"
-              description="More brings back more detail, but each reply costs more"
-              options={RecallAmount.literals}
-              getLabel={(amount) => amountLabels[amount]}
-            />
-          </Item.RevealItems>
-        </Item.Group>
-      </Item.RevealSection>
       {children}
     </Item.Sections>
   );

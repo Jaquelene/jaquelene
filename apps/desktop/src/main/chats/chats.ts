@@ -39,7 +39,6 @@ import {
   type WritingEvent,
 } from "#main/providers/chat-provider.ts";
 import { TurnedOffProvidersStore } from "#main/providers/turned-off-providers.ts";
-import { Recaller } from "#main/recall/recaller.ts";
 import { describeTool, settleTool } from "#main/tools/tool-steps.ts";
 
 const updateInterval = "33 millis";
@@ -210,7 +209,6 @@ export class Chats extends Context.Service<
       const store = yield* ChatStore;
       const briefs = yield* ChatBriefs;
       const compactor = yield* Compactor;
-      const recaller = yield* Recaller;
       const snapshotMentions = yield* makeMentionSnapshots;
       yield* store.interruptUnfinishedReplies;
 
@@ -374,7 +372,7 @@ export class Chats extends Context.Service<
 
         const seed = Effect.gen(function* () {
           const compacted = yield* prepare;
-          const recalled = yield* recaller.recall({ ...request, compacted });
+          const recalled = brief.recall ? yield* brief.recall(history, compacted) : null;
           return buildConversation(brief, compacted, recalled, promptImages);
         });
 
