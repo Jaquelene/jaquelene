@@ -26,6 +26,7 @@ import { CompactionBar } from "#renderer/compaction/compaction-bar.tsx";
 import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
+import { createCampaignSettings } from "#renderer/settings/campaign-settings.ts";
 import { SidePanelLayout } from "#renderer/side-panel/side-panel-layout.tsx";
 import { type LiveChatStatistics, useRecordOpen } from "#renderer/statistics/chat-statistics.ts";
 import { useStore } from "#renderer/store.ts";
@@ -57,7 +58,8 @@ export function CampaignPage({
     [chatId, chat.title],
   );
   const modelSelection = useModelSelection("campaign", chat.choice);
-  const display = useCampaignDisplay();
+  const [settings] = useState(() => createCampaignSettings(chatId));
+  const display = useCampaignDisplay(settings);
   const composer = useRef<Composer.Handle>(null);
   const [deletePrompt] = useState(() => createDeletePrompt("message"));
   const [editingId, setEditingId] = useState<string>();
@@ -170,6 +172,7 @@ export function CampaignPage({
           details={
             <CampaignDetails
               campaignId={chatId}
+              settings={settings}
               knowledge={knowledge}
               usage={usage}
               contextTokens={contextTokens}

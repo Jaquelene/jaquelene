@@ -1,5 +1,6 @@
 import { Item } from "@jaquelene/ui/item";
 import { Switch } from "@jaquelene/ui/switch";
+import type { ReactNode } from "react";
 import { usePreference } from "#renderer/preferences/preference.ts";
 import type { Store } from "#renderer/store.ts";
 
@@ -7,9 +8,10 @@ interface Props {
   preference: Store<boolean>;
   label: string;
   description: string;
+  note?: ReactNode;
 }
 
-export function PreferenceSwitchItem({ preference, label, description }: Props) {
+export function PreferenceSwitchItem({ preference, label, description, note }: Props) {
   const [enabled, setEnabled] = usePreference(preference);
 
   return (
@@ -17,6 +19,7 @@ export function PreferenceSwitchItem({ preference, label, description }: Props) 
       <Item.Content>
         <Item.Label>{label}</Item.Label>
         <Item.Description>{description}</Item.Description>
+        {note}
       </Item.Content>
       <Item.Control>
         <Switch checked={enabled} onCheckedChange={setEnabled} />

@@ -47,6 +47,7 @@ export class Settings extends Context.Service<
   {
     readonly values: Stream.Stream<SettingValues>;
     readonly campaignValues: (chatId: string) => Stream.Stream<SettingValues>;
+    readonly overridingCampaigns: Stream.Stream<Readonly<Record<string, ReadonlyArray<string>>>>;
     readonly read: (chatId?: string) => Effect.Effect<ReadSetting>;
     readonly get: <Value>(setting: Setting<Value>, chatId?: string) => Effect.Effect<Value>;
     readonly watch: <Value>(setting: Setting<Value>) => Stream.Stream<Value>;
@@ -83,6 +84,16 @@ export class Settings extends Context.Service<
           Effect.map((rows) => toValues(rows, campaignOverrides.accepts)),
         );
 
+      const findOverridingCampaigns = sql`SELECT chat_id, key FROM campaign_settings`.pipe(
+        decodeRows(Schema.Struct({ chatId: Schema.String, key: Schema.String })),
+        runQuery,
+        Effect.map((rows) => {
+          const byKey: Record<string, Array<string>> = {};
+          for (const { chatId, key } of rows) (byKey[key] ??= []).push(chatId);
+          return byKey;
+        }),
+      );
+
       const isCampaign = (chatId: string) =>
         sql`SELECT chat_id FROM campaigns WHERE chat_id = ${chatId}`.pipe(
           runQuery,
@@ -114,6 +125,17 @@ export class Settings extends Context.Service<
               );
             }),
           ),
+        overridingCampaigns: Stream.unwrap(
+          Effect.gen(function* () {
+            const changes = yield* PubSub.subscribe(changedCampaigns);
+            return Stream.concat(
+              Stream.fromEffect(findOverridingCampaigns),
+              Stream.fromSubscription(changes).pipe(
+                Stream.mapEffect(() => findOverridingCampaigns),
+              ),
+            );
+          }),
+        ),
         read,
         get: (setting, chatId) => Effect.map(read(chatId), (readSetting) => readSetting(setting)),
         watch: (setting) =>

@@ -8,11 +8,16 @@ import {
   CampaignNarratorDetails,
   CampaignNarratorSummary,
 } from "#renderer/campaigns/campaign-narrator-panel.tsx";
+import {
+  CampaignSettingsDetails,
+  CampaignSettingsSummary,
+} from "#renderer/campaigns/campaign-settings-panel.tsx";
 import type { LiveChatKnowledge } from "#renderer/chats/chat-knowledge.ts";
 import { ChatCostSummary, ChatUsageDetails } from "#renderer/chats/chat-usage-panel.tsx";
 import type { ChatUsage, LiveContextTokens } from "#renderer/chats/chat-usage.ts";
 import { ContextDetails, ContextSummary } from "#renderer/chats/context-panel.tsx";
 import { CompactionsDetails, CompactionsSummary } from "#renderer/compaction/compactions-panel.tsx";
+import type { CampaignSettings } from "#renderer/settings/campaign-settings.ts";
 import { PanelStack } from "#renderer/side-panel/panel-stack.tsx";
 import type { LiveChatStatistics } from "#renderer/statistics/chat-statistics.ts";
 import { StatisticsDetails, TimePlayedSummary } from "#renderer/statistics/statistics-panel.tsx";
@@ -20,6 +25,7 @@ import { useStore } from "#renderer/store.ts";
 
 interface Props {
   campaignId: string;
+  settings: CampaignSettings;
   knowledge: LiveChatKnowledge;
   usage: ChatUsage;
   contextTokens: LiveContextTokens;
@@ -29,6 +35,7 @@ interface Props {
 
 export function CampaignDetails({
   campaignId,
+  settings,
   knowledge,
   usage,
   contextTokens,
@@ -48,56 +55,78 @@ export function CampaignDetails({
 
   return (
     <PanelStack
-      pages={[
+      sections={[
         {
-          id: "context",
-          label: "Context",
-          summary: <ContextSummary {...context} />,
-          title: "Context",
-          content: <ContextDetails {...context} />,
+          id: "stats",
+          title: "Stats",
+          pages: [
+            {
+              id: "context",
+              label: "Context",
+              summary: <ContextSummary {...context} />,
+              title: "Context",
+              content: <ContextDetails {...context} />,
+            },
+            {
+              id: "usage",
+              label: "Cost",
+              summary: <ChatCostSummary records={usageRecords} />,
+              title: "Usage",
+              content: <ChatUsageDetails records={usageRecords} />,
+            },
+            {
+              id: "statistics",
+              label: "Time played",
+              summary: <TimePlayedSummary statistics={statistics} />,
+              title: "Statistics",
+              content: <StatisticsDetails campaignId={campaignId} statistics={statistics} />,
+            },
+          ],
         },
         {
-          id: "usage",
-          label: "Cost",
-          summary: <ChatCostSummary records={usageRecords} />,
-          title: "Usage",
-          content: <ChatUsageDetails records={usageRecords} />,
+          id: "story",
+          title: "Story",
+          pages: [
+            {
+              id: "narrator",
+              label: "Narrator",
+              summary: <CampaignNarratorSummary {...narrator} />,
+              title: "Narrator",
+              content: <CampaignNarratorDetails {...narrator} />,
+            },
+            {
+              id: "knowledge",
+              label: "Knowledge",
+              summary: <CampaignKnowledgeSummary knowledge={knowledge} />,
+              title: "Knowledge",
+              content: <CampaignKnowledgeDetails knowledge={knowledge} />,
+            },
+            {
+              id: "compactions",
+              label: "Compactions",
+              summary: <CompactionsSummary compactions={compactions} />,
+              title: "Compactions",
+              content: (
+                <CompactionsDetails
+                  chatId={campaignId}
+                  compactions={compactions}
+                  usageRecords={usageRecords}
+                />
+              ),
+            },
+          ],
         },
         {
-          id: "statistics",
-          label: "Time played",
-          summary: <TimePlayedSummary statistics={statistics} />,
-          title: "Statistics",
-          content: <StatisticsDetails campaignId={campaignId} statistics={statistics} />,
-        },
-        {
-          id: "narrator",
-          label: "Narrator",
-          summary: <CampaignNarratorSummary {...narrator} />,
-          title: "Narrator",
-          content: <CampaignNarratorDetails {...narrator} />,
-          separated: true,
-        },
-        {
-          id: "knowledge",
-          label: "Knowledge",
-          summary: <CampaignKnowledgeSummary knowledge={knowledge} />,
-          title: "Knowledge",
-          content: <CampaignKnowledgeDetails knowledge={knowledge} />,
-        },
-        {
-          id: "compactions",
-          label: "Compactions",
-          summary: <CompactionsSummary compactions={compactions} />,
-          title: "Compactions",
-          content: (
-            <CompactionsDetails
-              chatId={campaignId}
-              compactions={compactions}
-              usageRecords={usageRecords}
-            />
-          ),
-          separated: true,
+          id: "settings",
+          pages: [
+            {
+              id: "settings",
+              label: "Settings",
+              summary: <CampaignSettingsSummary settings={settings} />,
+              title: "Settings",
+              content: <CampaignSettingsDetails settings={settings} />,
+            },
+          ],
         },
       ]}
     />

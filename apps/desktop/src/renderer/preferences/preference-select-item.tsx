@@ -1,4 +1,5 @@
 import { Item } from "@jaquelene/ui/item";
+import type { ReactNode } from "react";
 import {
   PreferenceSelect,
   type PreferenceSelectProps,
@@ -6,10 +7,12 @@ import {
 
 interface Props<Value extends string> extends PreferenceSelectProps<Value> {
   description: string;
+  note?: ReactNode;
 }
 
 export function PreferenceSelectItem<Value extends string>({
   description,
+  note,
   ...select
 }: Props<Value>) {
   return (
@@ -19,6 +22,7 @@ export function PreferenceSelectItem<Value extends string>({
           {select.label}
         </Item.Label>
         <Item.Description>{description}</Item.Description>
+        {note}
       </Item.Content>
       <Item.Control>
         <PreferenceSelect {...select} />

@@ -10,6 +10,7 @@ import { Switch } from "@jaquelene/ui/switch";
 import { Fragment } from "react";
 import { narratorReadsLinkedDocuments } from "#bridge/campaigns.ts";
 import { usePreference } from "#renderer/preferences/preference.ts";
+import { OverriddenIn } from "#renderer/settings/overridden-in.tsx";
 import { settingStore } from "#renderer/settings/setting-store.ts";
 
 const readsLinkedDocuments = settingStore(narratorReadsLinkedDocuments);
@@ -55,6 +56,7 @@ export function LinkedDocumentsItem() {
       <Item.Content>
         <Item.Label>Narrator reads linked documents</Item.Label>
         <Item.Description>Opens documents your world, PC and mentions link to</Item.Description>
+        <OverriddenIn setting={narratorReadsLinkedDocuments} />
       </Item.Content>
       <Item.Control>
         <HowItWorks />
