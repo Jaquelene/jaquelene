@@ -22,7 +22,7 @@ export const importAssets = Effect.gen(function* () {
   for (const file of files) {
     const name = path.basename(file);
     const id = yield* tryStorage(() => readFile(file)).pipe(
-      Effect.flatMap((bytes) => imageStore.add(bytes, name, "imported")),
+      Effect.flatMap((bytes) => imageStore.add(bytes, name, null)),
       Effect.orElseSucceed(() => null),
     );
     if (id) imported.added.push({ id, name });

@@ -1,8 +1,8 @@
-import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon";
 import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { type SubmitEvent, useState } from "react";
+import { CloseAction } from "#renderer/close-action.tsx";
 
 export interface NameRequest {
   title: string;
@@ -32,10 +32,11 @@ export function NameDialog() {
 function NameForm({ label, action, name: currentName, submit }: NameRequest) {
   const [name, setName] = useState(currentName);
   const trimmedName = name.trim();
+  const newName = trimmedName !== "" && trimmedName !== currentName ? trimmedName : undefined;
 
   function onSubmit(event: SubmitEvent) {
     event.preventDefault();
-    if (trimmedName !== currentName) submit(trimmedName);
+    if (newName) submit(newName);
     nameDialog.close();
   }
 
@@ -47,12 +48,9 @@ function NameForm({ label, action, name: currentName, submit }: NameRequest) {
       <Dialog.Actions>
         <Dialog.Action type="submit" disabled={trimmedName === ""}>
           <HugeiconsIcon icon={Tick02Icon} />
-          {action}
+          <span className="min-w-0 truncate">{newName ? `${action} to “${newName}”` : action}</span>
         </Dialog.Action>
-        <Dialog.Close render={<Dialog.Action />}>
-          <HugeiconsIcon icon={ArrowLeft01Icon} />
-          Cancel
-        </Dialog.Close>
+        <CloseAction />
       </Dialog.Actions>
     </form>
   );

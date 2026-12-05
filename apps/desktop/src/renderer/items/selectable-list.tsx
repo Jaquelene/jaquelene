@@ -51,7 +51,7 @@ export function SelectableList<Item extends ListItem>({
 }: Props<Item>) {
   const navigate = useNavigate();
   const { selection, hasSelection } = useSelection(items, openId);
-  const { listRef, rowRef, createFinalFocus } = useListFocus(items, focusWhenEmpty);
+  const { listRef, rowRef, createFinalFocus } = useListFocus(items, findItemLink, focusWhenEmpty);
   const [menu] = useState(() => Menu.createHandle());
   const [menuTarget, setMenuTarget] = useState<MenuTarget<Item>>();
   const [menuOpen, setMenuOpen] = useState(false);

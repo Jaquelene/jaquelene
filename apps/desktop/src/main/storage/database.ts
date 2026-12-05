@@ -346,7 +346,43 @@ const migrations = Migrator.fromRecord({
       )
     `;
   }),
-  "0020_files": Effect.gen(function* () {
+  "0020_asset_provenance": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE asset_provenance (
+        asset_id TEXT PRIMARY KEY REFERENCES assets (id) ON DELETE CASCADE,
+        prompt TEXT,
+        provider TEXT,
+        model TEXT,
+        reference_ids TEXT NOT NULL DEFAULT '[]',
+        chat_id TEXT REFERENCES chats (id) ON DELETE SET NULL
+      )
+    `;
+    yield* sql`
+      INSERT OR IGNORE INTO asset_provenance (asset_id, provider, model, reference_ids, chat_id)
+      SELECT
+        assets.id,
+        COALESCE(usage.provider, messages.provider),
+        COALESCE(usage.model, messages.model),
+        COALESCE(step.value -> '$.references', '[]'),
+        messages.chat_id
+      FROM messages
+      JOIN json_each(messages.steps) AS step
+      JOIN assets ON assets.id = step.value ->> '$.assetId'
+      LEFT JOIN usage ON usage.kind = 'image'
+        AND usage.chat_id = messages.chat_id
+        AND usage.message_id IN (messages.id, messages.parent_id)
+      WHERE messages.steps LIKE '%"GenerateImage"%'
+        AND step.value ->> '$._tag' = 'GenerateImage'
+      ORDER BY messages.created_at
+    `;
+    yield* sql`
+      INSERT OR IGNORE INTO asset_provenance (asset_id)
+      SELECT id FROM assets WHERE source = 'generated'
+    `;
+    yield* sql`ALTER TABLE assets DROP COLUMN source`;
+  }),
+  "0021_files": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     const toFileLinks = (column: string) =>
       sql`replace(replace(${sql(column)}, '](document:', '](file:'), '](asset:', '](file:')`;
@@ -378,13 +414,22 @@ const migrations = Migrator.fromRecord({
       CREATE TABLE image_contents (
         file_id TEXT PRIMARY KEY REFERENCES files (id) ON DELETE CASCADE,
         blob_id TEXT NOT NULL,
-        source TEXT NOT NULL,
         mime TEXT NOT NULL,
         width INTEGER NOT NULL,
         height INTEGER NOT NULL
       )
     `;
     yield* sql`CREATE INDEX image_contents_blob_id ON image_contents (blob_id)`;
+    yield* sql`
+      CREATE TABLE image_provenance (
+        file_id TEXT PRIMARY KEY REFERENCES image_contents (file_id) ON DELETE CASCADE,
+        prompt TEXT,
+        provider TEXT,
+        model TEXT,
+        reference_ids TEXT NOT NULL DEFAULT '[]',
+        chat_id TEXT REFERENCES chats (id) ON DELETE SET NULL
+      )
+    `;
 
     yield* sql`
       INSERT INTO folders (id, name)
@@ -404,8 +449,12 @@ const migrations = Migrator.fromRecord({
       SELECT id, 'image', name, NULL, created_at, created_at FROM assets
     `;
     yield* sql`
-      INSERT INTO image_contents (file_id, blob_id, source, mime, width, height)
-      SELECT id, id, source, mime, width, height FROM assets
+      INSERT INTO image_contents (file_id, blob_id, mime, width, height)
+      SELECT id, id, mime, width, height FROM assets
+    `;
+    yield* sql`
+      INSERT INTO image_provenance (file_id, prompt, provider, model, reference_ids, chat_id)
+      SELECT asset_id, prompt, provider, model, reference_ids, chat_id FROM asset_provenance
     `;
 
     yield* sql`
@@ -459,6 +508,7 @@ const migrations = Migrator.fromRecord({
     yield* sql`DROP TABLE campaign_settings`;
     yield* sql`DROP TABLE campaigns`;
     yield* sql`DROP TABLE scenarios`;
+    yield* sql`DROP TABLE asset_provenance`;
     yield* sql`DROP TABLE documents`;
     yield* sql`DROP TABLE assets`;
     yield* sql`ALTER TABLE scenarios_next RENAME TO scenarios`;

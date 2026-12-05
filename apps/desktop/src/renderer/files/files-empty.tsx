@@ -33,11 +33,7 @@ export function NoFiles() {
 
 export function NoMatchingFiles({ onShowAll }: { onShowAll: () => void }) {
   return (
-    <EmptyState
-      icon={FilterHorizontalIcon}
-      title="No files match"
-      hint="Try another search or filter."
-    >
+    <EmptyState icon={FilterHorizontalIcon} title="No files match" hint="Try another filter.">
       <Button onClick={onShowAll}>Show all files</Button>
     </EmptyState>
   );

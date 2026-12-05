@@ -1,6 +1,7 @@
 import { defineSetting } from "@jaquelene/settings";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
+import { ChatKind } from "#bridge/chats.ts";
 import { ModelChoice } from "#bridge/providers.ts";
 import { search } from "#bridge/search.ts";
 
@@ -40,6 +41,15 @@ export const ImportedAssets = Schema.Struct({
   rejected: Schema.Array(Schema.String),
 });
 export type ImportedAssets = typeof ImportedAssets.Type;
+
+export const Provenance = Schema.Struct({
+  prompt: Schema.NullOr(Schema.String),
+  provider: Schema.NullOr(Schema.String),
+  model: Schema.NullOr(Schema.String),
+  referenceIds: Schema.Array(Schema.String),
+  chat: Schema.NullOr(Schema.Struct({ id: Schema.String, kind: ChatKind, title: Schema.String })),
+});
+export type Provenance = typeof Provenance.Type;
 
 export const AssetUsage = Schema.Struct({
   artwork: Schema.Array(Schema.String),
@@ -86,6 +96,10 @@ export class AssetRpcs extends RpcGroup.make(
   Rpc.make("SaveAsset", { payload: NamedAsset.fields, error: AssetNotFound }),
   Rpc.make("CopyAsset", { payload: { id: Schema.String }, error: AssetNotFound }),
   Rpc.make("GetAssetUsage", { success: Schema.Record(Schema.String, AssetUsage) }),
+  Rpc.make("GetProvenance", {
+    payload: { assetId: Schema.String },
+    success: Schema.NullOr(Provenance),
+  }),
   Rpc.make("RenameAsset", { payload: NamedAsset.fields }),
   Rpc.make("DeleteAssets", { payload: { assetIds: Schema.Array(Schema.String) } }),
 ) {}
