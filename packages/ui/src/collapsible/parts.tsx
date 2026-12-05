@@ -39,7 +39,7 @@ export function Panel({ className, ...props }: WithClassName<Collapsible.Panel.P
     <Collapsible.Panel
       {...props}
       className={cn(
-        "h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0",
+        "h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-200 ease-emphasized data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:h-0 data-starting-style:opacity-0",
         className,
       )}
     />
