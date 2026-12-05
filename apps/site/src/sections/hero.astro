@@ -3,18 +3,21 @@ import AppFrame from "#components/app-frame.astro";
 import { DOWNLOAD_URL } from "#content/site.ts";
 ---
 
-<section class="px-4 pt-[clamp(7rem,14vw,10rem)] pb-24 md:px-8">
-  <div class="mx-auto flex max-w-4xl flex-col items-center gap-6 text-center">
+<section class="pt-[clamp(7rem,14vw,10rem)] pb-24">
+  <div class="mx-auto flex max-w-4xl flex-col items-center gap-6 px-4 text-center">
     <h1 class="text-display font-semibold text-balance text-heading">
       Roleplay with AI, right out of the box.
     </h1>
-    <p class="text-lead">Free and open source. Your stories stay on your Mac.</p>
-    <a
-      href={DOWNLOAD_URL}
-      class="mt-2 rounded-full bg-heading px-6 py-3 font-semibold text-page transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-heading"
-    >
-      Download for Mac
-    </a>
+    <p class="text-lead">No setup. No presets. Just play.</p>
+    <div class="mt-2 flex flex-col items-center gap-3">
+      <a
+        href={DOWNLOAD_URL}
+        class="rounded-full bg-heading px-6 py-3 font-semibold text-page transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-heading"
+      >
+        Download for Mac
+      </a>
+      <p class="text-sm">Free and open source. Windows and Linux coming soon.</p>
+    </div>
   </div>
   <div class="mt-16 md:mt-20">
     <AppFrame />
