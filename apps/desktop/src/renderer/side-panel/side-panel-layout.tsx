@@ -4,7 +4,6 @@ import { ResizeHandle } from "@jaquelene/ui/resize-handle";
 import { CatchBoundary } from "@tanstack/react-router";
 import { Schema } from "effect";
 import {
-  Activity,
   type CSSProperties,
   type ReactNode,
   useId,
@@ -25,12 +24,13 @@ import { createPreference, useLocalPreference } from "#renderer/preferences/pref
 import { SidePanelToggle } from "#renderer/side-panel/side-panel-toggle.tsx";
 import type { Store } from "#renderer/store.ts";
 
-const Pane = Schema.Literals(["assistant", "settings"]);
-type Pane = typeof Pane.Type;
+const PaneView = Schema.Literals(["assistant", "settings"]);
+type PaneView = typeof PaneView.Type;
 
 const paneWidth = { min: 320, max: 640, default: 384 };
 const paneWidthProperty = "--pane-width";
-const panePreference = createPreference("sidePane", Schema.NullOr(Pane), null);
+const paneOpenPreference = createPreference("sidePane.open", Schema.Boolean, false);
+const paneViewPreference = createPreference("sidePane.view", PaneView, "assistant");
 const paneWidthPreference = createPreference("sidePaneWidth", Schema.Number, paneWidth.default);
 const motion = "duration-200 ease-out in-data-resizing:transition-none";
 
@@ -69,11 +69,15 @@ export function SidePanelLayout({
   const [width, setWidth] = useLocalPreference(paneWidthPreference);
   const [focusesAssistant, setFocusesAssistant] = useState(false);
 
-  const [savedPane, setPane] = useLocalPreference(panePreference);
-  const pane = savedPane === "settings" && !settings ? null : savedPane;
-  const isAssistantOpen = pane === "assistant";
+  const [isPaneOpen, setPaneOpen] = useLocalPreference(paneOpenPreference);
+  const [savedView, setView] = useLocalPreference(paneViewPreference);
+  const view: PaneView = settings ? savedView : "assistant";
+  const isAssistantOpen = isPaneOpen && view === "assistant";
+  const isSettingsOpen = isPaneOpen && view === "settings";
+  const [slidesView, setSlidesView] = useState(false);
   const detailsDocks =
-    sizes !== undefined && sizes.available - (pane ? width : 0) >= sizes.content + sizes.details;
+    sizes !== undefined &&
+    sizes.available - (isPaneOpen ? width : 0) >= sizes.content + sizes.details;
   const [isDetailsPinned, setDetailsPinned] = useLocalPreference(openPreference);
   const [isDetailsFloating, setDetailsFloating] = useState(false);
   const isDetailsOpen = detailsDocks ? isDetailsPinned : isDetailsFloating;
@@ -81,6 +85,7 @@ export function SidePanelLayout({
   const detailsInsets = detailsDocks && isDetailsOpen;
 
   const [hasOpenedAssistant, setHasOpenedAssistant] = useState(isAssistantOpen);
+
   if (isAssistantOpen && !hasOpenedAssistant) setHasOpenedAssistant(true);
 
   useLayoutEffect(() => {
@@ -110,9 +115,11 @@ export function SidePanelLayout({
   }, []);
 
   function toggleAssistant() {
-    if (isAssistantOpen) return setPane(null);
+    if (isAssistantOpen) return setPaneOpen(false);
     flushSync(() => {
-      setPane("assistant");
+      setSlidesView(isPaneOpen);
+      setView("assistant");
+      setPaneOpen(true);
       setFocusesAssistant(true);
     });
     composer.current?.focus();
@@ -121,7 +128,14 @@ export function SidePanelLayout({
   useAssistantHost(toggleAssistant);
 
   const assistantKey = attachmentKey(attachment.target);
-  const paneInset = pane ? `var(${paneWidthProperty})` : "0px";
+  function toggleSettings() {
+    if (isSettingsOpen) return setPaneOpen(false);
+    setSlidesView(isPaneOpen);
+    setView("settings");
+    setPaneOpen(true);
+  }
+
+  const paneInset = isPaneOpen ? `var(${paneWidthProperty})` : "0px";
   const style: CSSProperties & Record<`--${string}`, string> = {
     [paneWidthProperty]: `${width}px`,
     "--pane-inset": paneInset,
@@ -156,8 +170,8 @@ export function SidePanelLayout({
                 label={settings.label}
                 icon={SlidersHorizontalIcon}
                 aria-controls={paneId}
-                aria-expanded={pane === "settings"}
-                onClick={() => setPane(pane === "settings" ? null : "settings")}
+                aria-expanded={isSettingsOpen}
+                onClick={toggleSettings}
               />
             )}
           </HeaderActions>
@@ -171,32 +185,42 @@ export function SidePanelLayout({
           </aside>
           <aside
             id={paneId}
-            aria-label={pane === "settings" && settings ? settings.label : "Assistant"}
-            inert={!pane}
-            className={`absolute inset-y-0 right-0 z-20 flex w-(--pane-width) max-w-full flex-col transition-transform ${motion} ${pane ? "" : "translate-x-full"} border-l border-line bg-(--current-surface)`}
+            aria-label={view === "settings" && settings ? settings.label : "Assistant"}
+            inert={!isPaneOpen}
+            className={`absolute inset-y-0 right-0 z-20 flex w-(--pane-width) max-w-full flex-col transition-transform ${motion} ${isPaneOpen ? "" : "translate-x-full"} border-l border-line bg-(--current-surface)`}
           >
-            {settings && (
-              <Activity mode={pane === "settings" ? "visible" : "hidden"}>
-                {settings.content}
-              </Activity>
-            )}
-            {hasOpenedAssistant && (
-              <Activity mode={pane === "settings" ? "hidden" : "visible"}>
-                <CatchBoundary
-                  getResetKey={() => assistantKey}
-                  errorComponent={({ error, reset }) => (
-                    <LoadError label="Couldn’t open the assistant" error={error} onRetry={reset} />
+            <div className="flex min-h-0 flex-1 overflow-x-clip">
+              <div
+                className={`flex min-h-0 flex-1 ${slidesView ? `transition-transform ${motion}` : ""} ${view === "settings" ? "-translate-x-full" : ""}`}
+              >
+                <div inert={view !== "assistant"} className="flex w-full shrink-0 flex-col">
+                  {hasOpenedAssistant && (
+                    <CatchBoundary
+                      getResetKey={() => assistantKey}
+                      errorComponent={({ error, reset }) => (
+                        <LoadError
+                          label="Couldn’t open the assistant"
+                          error={error}
+                          onRetry={reset}
+                        />
+                      )}
+                    >
+                      <AssistantPanel
+                        key={assistantKey}
+                        composer={composer}
+                        attachment={attachment}
+                        autoFocus={focusesAssistant}
+                      />
+                    </CatchBoundary>
                   )}
-                >
-                  <AssistantPanel
-                    key={assistantKey}
-                    composer={composer}
-                    attachment={attachment}
-                    autoFocus={focusesAssistant}
-                  />
-                </CatchBoundary>
-              </Activity>
-            )}
+                </div>
+                {settings && (
+                  <div inert={view !== "settings"} className="flex w-full shrink-0 flex-col">
+                    {settings.content}
+                  </div>
+                )}
+              </div>
+            </div>
             <ResizeHandle
               label="Resize the side pane"
               edge="left"
