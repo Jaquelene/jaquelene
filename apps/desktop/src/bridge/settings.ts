@@ -7,7 +7,7 @@ import { recallSettings } from "#bridge/recall.ts";
 
 export const allSettings: ReadonlyArray<AnySetting> = [
   ...Object.values(compactionSettings).flatMap((group) => Object.values(group)),
-  ...Object.values(recallSettings).flatMap((group) => Object.values(group)),
+  ...Object.values(recallSettings),
   narratorReadsLinkedDocuments,
 ];
 

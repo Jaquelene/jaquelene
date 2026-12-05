@@ -7,6 +7,7 @@ import { NarratorToolServer } from "#main/campaigns/narrator-tool-server.ts";
 import type { ChatBrief, ChatTools } from "#main/chats/chat-briefs.ts";
 import { DocumentStore } from "#main/documents/document-store.ts";
 import { ChatProviders, findModel } from "#main/providers/chat-provider.ts";
+import { Recaller } from "#main/recall/recaller.ts";
 import { Settings } from "#main/settings/settings.ts";
 
 export const makeCampaignBriefs = Effect.gen(function* () {
@@ -14,6 +15,7 @@ export const makeCampaignBriefs = Effect.gen(function* () {
   const documentStore = yield* DocumentStore;
   const appSettings = yield* Settings;
   const chatProviders = yield* ChatProviders;
+  const recaller = yield* Recaller;
   const tools: ChatTools = { server: yield* NarratorToolServer };
 
   const canFollowLinks = Effect.fnUntraced(function* (choice: ModelChoice) {
@@ -33,6 +35,8 @@ export const makeCampaignBriefs = Effect.gen(function* () {
       instructions: replaceLinks(narrator?.text ?? "").trim(),
       replaceLinks,
       ...(followsLinks ? { tools } : {}),
+      recall: (history, compacted) =>
+        recaller.recall({ chatId, choice, replaceLinks, history, compacted }),
     } satisfies ChatBrief;
   });
 });
