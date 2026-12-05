@@ -5,7 +5,7 @@ import { Button } from "@jaquelene/ui/button";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { type SubmitEvent, useState } from "react";
 import { campaignSummaryInstructions, compactionSettings } from "#bridge/compaction.ts";
-import { DialogClose } from "#renderer/dialog-close.tsx";
+import { CloseAction } from "#renderer/close-action.tsx";
 import { SettingItem } from "#renderer/settings/setting-item.tsx";
 
 function formatInstructions(instructions: string | null) {
@@ -82,7 +82,7 @@ function InstructionsForm({ initial, onFinish }: FormProps) {
           <HugeiconsIcon icon={RefreshIcon} />
           Reset to default
         </Dialog.Action>
-        <DialogClose />
+        <CloseAction />
       </Dialog.Actions>
     </form>
   );

@@ -2,7 +2,7 @@ import { Markdown } from "@jaquelene/markdown";
 import { Dialog } from "@jaquelene/ui/dialog";
 import type { KnowledgeSnapshot } from "#bridge/chats.ts";
 import { getDocumentName } from "#bridge/documents.ts";
-import { DialogClose } from "#renderer/dialog-close.tsx";
+import { CloseAction } from "#renderer/close-action.tsx";
 import { renderDocumentLink } from "#renderer/documents/document-link.tsx";
 
 export const knowledgeDialog = Dialog.createHandle<KnowledgeSnapshot>();
@@ -19,7 +19,7 @@ export function KnowledgeDialog() {
               <Markdown text={snapshot.text} renderLink={renderDocumentLink} />
             </div>
             <Dialog.Actions className="pt-2">
-              <DialogClose>Close</DialogClose>
+              <CloseAction>Close</CloseAction>
             </Dialog.Actions>
           </Dialog.Content>
         )

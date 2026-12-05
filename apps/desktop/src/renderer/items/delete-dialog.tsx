@@ -4,7 +4,7 @@ import { Dialog } from "@jaquelene/ui/dialog";
 import { HoldButton } from "@jaquelene/ui/hold-button";
 import { toasts } from "@jaquelene/ui/toast";
 import { useRef } from "react";
-import { DialogClose } from "#renderer/dialog-close.tsx";
+import { CloseAction } from "#renderer/close-action.tsx";
 import type { DeletePrompt, DeleteRequest } from "#renderer/items/delete-prompt.ts";
 
 interface Props {
@@ -54,7 +54,7 @@ function DeleteDialogContent({ deletePrompt, items, finalFocus, onDelete, warnin
         </span>
       </Dialog.Description>
       <Dialog.Actions>
-        <DialogClose />
+        <CloseAction />
         <Dialog.Close
           render={<Dialog.Action render={<HoldButton />} variant="danger" />}
           onClick={() => void deleteItems()}

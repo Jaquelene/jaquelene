@@ -2,7 +2,7 @@ import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { type SubmitEvent, useState } from "react";
-import { DialogClose } from "#renderer/dialog-close.tsx";
+import { CloseAction } from "#renderer/close-action.tsx";
 
 export interface NameRequest {
   title: string;
@@ -49,7 +49,7 @@ function NameForm({ label, action, name: currentName, submit }: NameRequest) {
           <HugeiconsIcon icon={Tick02Icon} />
           {action}
         </Dialog.Action>
-        <DialogClose />
+        <CloseAction />
       </Dialog.Actions>
     </form>
   );
