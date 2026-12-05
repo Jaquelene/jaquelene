@@ -120,13 +120,13 @@ export class Compactor extends Context.Service<
         history: ReadonlyArray<ChatMessage>,
       ) {
         const read = yield* appSettings.read;
-        const setting = compactionSettings[kind];
+        const kindSettings = compactionSettings[kind];
         const settings = {
-          enabled: read(setting.enabled),
-          threshold: read(setting.threshold),
-          recent: read(setting.recent),
-          model: read(setting.model),
-          instructions: read(setting.instructions),
+          enabled: read(kindSettings.enabled),
+          threshold: read(kindSettings.threshold),
+          recent: read(kindSettings.recent),
+          model: read(kindSettings.model),
+          instructions: read(kindSettings.instructions),
         };
         const written = uncompacted(history);
         const resumed = settings.enabled ? yield* resume(chatId, written.history) : written;
@@ -149,7 +149,7 @@ export class Compactor extends Context.Service<
         const count = yield* counterFor(chatId, choice);
         const briefTokens = count.text(
           brief.instructions,
-          ...(brief.tools ? [JSON.stringify(brief.tools.definitions)] : []),
+          ...(brief.tools ? [JSON.stringify(brief.tools.server.definitions)] : []),
         );
         const plan = (force: boolean) =>
           settings.enabled

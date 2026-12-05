@@ -48,8 +48,8 @@ export class Recaller extends Context.Service<
         compacted,
       }: RecallRequest) {
         const read = yield* appSettings.read;
-        const setting = recallSettings[kind];
-        if (!read(setting.enabled) || compacted.summary === null) return null;
+        const kindSettings = recallSettings[kind];
+        if (!read(kindSettings.enabled) || compacted.summary === null) return null;
         const sent = new Set(compacted.history.map(({ id }) => id));
         const omitted = history.filter(({ id, text }) => text !== "" && !sent.has(id));
         const latest = (role: ChatMessage["role"]) =>
@@ -66,7 +66,7 @@ export class Recaller extends Context.Service<
           makeTokenCounter(yield* usageStore.charactersPerToken(chatId, choice)),
           omitted,
           hits,
-          recallTokens[read(setting.amount)],
+          recallTokens[read(kindSettings.amount)],
         );
         return passages.length === 0
           ? null

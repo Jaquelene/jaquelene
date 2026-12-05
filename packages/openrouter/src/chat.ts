@@ -95,7 +95,7 @@ export interface ChatRequest extends Account {
   readonly messages: ReadonlyArray<ChatMessage>;
   readonly tools: ReadonlyArray<ChatTool>;
   readonly effort: Effort | null;
-  readonly sessionId: string;
+  readonly sessionId: string | null;
 }
 
 const toolImagesNote = "The images from the tool results above.";
@@ -151,7 +151,7 @@ const openStream = Effect.fnUntraced(function* (request: ChatRequest) {
         model: request.model,
         messages: toApiMessages(request.messages),
         ...(request.tools.length > 0 && { tools: request.tools.map(toApiTool) }),
-        session_id: request.sessionId,
+        ...(request.sessionId && { session_id: request.sessionId }),
         ...(request.effort && { reasoning: { effort: request.effort } }),
         stream: true,
         plugins: [{ id: "context-compression", enabled: false }],

@@ -32,12 +32,10 @@ export class Settings extends Context.Service<
       );
       const values = yield* SubscriptionRef.make<SettingValues>(
         Object.fromEntries(
-          rows.flatMap(({ key, value }) =>
-            Option.match(parseValue(value), {
-              onNone: () => [],
-              onSome: (parsed) => [[key, parsed]],
-            }),
-          ),
+          rows.flatMap(({ key, value }) => {
+            const parsed = known.has(key) ? parseValue(value) : Option.none();
+            return Option.isSome(parsed) ? [[key, parsed.value]] : [];
+          }),
         ),
       );
       const writing = yield* Semaphore.make(1);

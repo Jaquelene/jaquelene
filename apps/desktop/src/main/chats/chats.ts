@@ -24,30 +24,26 @@ import type { ModelChoice } from "#bridge/providers.ts";
 import { type CompactionStep, isToolStep, type ReplyStep, type ToolStep } from "#bridge/steps.ts";
 import { Assets } from "#main/assets/assets.ts";
 import { detailSize, toImageUrl } from "#main/assets/model-images.ts";
-import { buildRequestMessages } from "#main/chats/build-request-messages.ts";
-import { ChatBriefs, type ChatTools } from "#main/chats/chat-briefs.ts";
+import { buildConversation } from "#main/chats/build-conversation.ts";
+import { ChatBriefs } from "#main/chats/chat-briefs.ts";
 import { ChatStore, endsUnread } from "#main/chats/chat-store.ts";
 import { createMessage } from "#main/chats/create-message.ts";
 import { makeMentionSnapshots, type MentionSnapshots } from "#main/chats/message-knowledge.ts";
 import { makePendingReplies } from "#main/chats/pending-replies.ts";
 import { type CompactionRequest, Compactor, uncompacted } from "#main/compaction/compactor.ts";
 import {
-  type ApiProvider,
   ChatProviders,
   getReplyResult,
-  type HarnessProvider,
   ReplyError,
   type ReplyEvent,
-  type RequestMessage,
-  type ToolCall,
   type WritingEvent,
 } from "#main/providers/chat-provider.ts";
 import { TurnedOffProvidersStore } from "#main/providers/turned-off-providers.ts";
 import { Recaller } from "#main/recall/recaller.ts";
+import { describeTool, settleTool } from "#main/tools/tool-steps.ts";
 
 const updateInterval = "33 millis";
 const maxEventsPerUpdate = 256;
-const maxToolRounds = 10;
 const paragraphBreak = "\n\n";
 
 interface NewMessage {
@@ -77,6 +73,10 @@ function isToolEvent(event: ReplyEvent): event is ToolEvent {
 
 function isWriting(event: ReplyEvent): event is WritingEvent {
   return event._tag === "Text" || event._tag === "Thinking";
+}
+
+function isShown(event: ReplyEvent): event is WritingEvent | ToolEvent {
+  return isWriting(event) || isToolEvent(event);
 }
 
 function openThought(reply: ChatMessage) {
@@ -119,7 +119,24 @@ function withStep(reply: ChatMessage, step: ToolStep): ChatMessage {
     };
   }
   const closed = closeThought(reply);
-  return { ...closed, steps: [...closed.steps, step] };
+  const text = closed.text.endsWith(paragraphBreak)
+    ? closed.text
+    : closed.text && closed.text + paragraphBreak;
+  return { ...closed, text, steps: [...closed.steps, step] };
+}
+
+function addToolEvent(reply: ChatMessage, event: ToolEvent): ChatMessage {
+  const known = reply.steps.filter(isToolStep).find(({ callId }) => callId === event.call.id);
+  if (event._tag === "ToolStarted") {
+    return withStep(reply, known ?? describeTool(event.call, Date.now()));
+  }
+  const { call, result, failed, tookMs } = event;
+  const step = known ?? describeTool(call, Date.now() - (tookMs ?? 0));
+  return withStep(reply, finishStep(settleTool(step, result, failed), tookMs ?? undefined));
+}
+
+function addEvent(reply: ChatMessage, event: WritingEvent | ToolEvent): ChatMessage {
+  return isWriting(event) ? addWriting(reply, event) : addToolEvent(reply, event);
 }
 
 function withCompaction(reply: ChatMessage, step: CompactionStep): ChatMessage {
@@ -355,108 +372,30 @@ export class Chats extends Context.Service<
         );
         const promptImages = yield* readPromptImages(history);
 
-        const runTool = (chatTools: ChatTools, call: ToolCall) =>
-          Effect.gen(function* () {
-            const step = chatTools.describe(call, Date.now());
-            yield* changeReply(chatId, (reply) => withStep(reply, step));
-            const result = yield* chatTools.run(call, chatId);
-            const settled = chatTools.settle(step, result.value, result.failed);
-            yield* changeReply(chatId, (reply) => withStep(reply, finishStep(settled)));
-            return { ...result, call };
-          });
-
-        const followTool = (chatTools: ChatTools, event: ToolEvent) =>
-          changeReply(chatId, (reply) => {
-            const known = reply.steps
-              .filter(isToolStep)
-              .find(({ callId }) => callId === event.call.id);
-            if (event._tag === "ToolStarted") {
-              return withStep(reply, known ?? chatTools.describe(event.call, Date.now()));
-            }
-            const { call, result, failed, tookMs } = event;
-            const step = known ?? chatTools.describe(call, Date.now() - (tookMs ?? 0));
-            return withStep(
-              reply,
-              finishStep(chatTools.settle(step, result, failed), tookMs ?? undefined),
-            );
-          });
-
-        const streamReply = (
-          events: Stream.Stream<ReplyEvent, ReplyError>,
-          observe: (event: ReplyEvent) => Effect.Effect<void>,
-        ) =>
-          events.pipe(
-            Stream.tap(observe),
-            Stream.filter(isWriting),
-            Stream.groupedWithin(maxEventsPerUpdate, updateInterval),
-            Stream.runForEach((events) =>
-              changeReply(chatId, (reply) => events.reduce(addWriting, reply)),
-            ),
-          );
-
-        const replyWithApi = Effect.fnUntraced(function* (api: ApiProvider) {
+        const seed = Effect.gen(function* () {
           const compacted = yield* prepare;
           const recalled = yield* recaller.recall({ ...request, compacted });
-          let messages = buildRequestMessages(brief, compacted, recalled, promptImages);
-          for (let round = 1; ; round++) {
-            const calls: ToolCall[] = [];
-            let text = "";
-            yield* streamReply(
-              api.reply({
-                purpose: "reply",
-                chatId,
-                messageId,
-                model,
-                effort,
-                messages,
-                tools: tools?.definitions,
-              }),
-              (event) =>
-                Effect.sync(() => {
-                  if (event._tag === "ToolCall") calls.push(event.call);
-                  if (event._tag === "Text") text += event.text;
-                }),
-            );
-            if (!tools || calls.length === 0 || round === maxToolRounds) return;
-
-            const results = yield* Effect.forEach(calls, (call) => runTool(tools, call));
-            yield* changeReply(chatId, (reply) => ({
-              ...reply,
-              text: reply.text && reply.text + paragraphBreak,
-            }));
-            messages = [
-              ...messages,
-              { role: "assistant", content: text, toolCalls: calls },
-              ...results.map(({ call, output, images }): RequestMessage => ({
-                role: "tool",
-                toolCallId: call.id,
-                content: output,
-                images,
-              })),
-            ];
-          }
+          return buildConversation(brief, compacted, recalled, promptImages);
         });
 
-        const replyWithHarness = (harness: HarnessProvider) =>
-          streamReply(
-            harness.reply({
-              purpose: "reply",
-              chatId,
-              messageId,
-              model,
-              effort,
-              messages: buildRequestMessages(brief, uncompacted(history), null, promptImages),
-              toolServer: tools?.server,
-              session: {
-                seed: Effect.map(prepare, (seed) => buildRequestMessages(brief, seed, null)),
-              },
-            }),
-            (event) => (tools && isToolEvent(event) ? followTool(tools, event) : Effect.void),
+        const replying = providers[provider]
+          .reply({
+            purpose: "reply",
+            chatId,
+            messageId,
+            model,
+            effort,
+            ...buildConversation(brief, uncompacted(history), null, promptImages),
+            toolServer: tools?.server,
+            session: { seed },
+          })
+          .pipe(
+            Stream.filter(isShown),
+            Stream.groupedWithin(maxEventsPerUpdate, updateInterval),
+            Stream.runForEach((events) =>
+              changeReply(chatId, (reply) => events.reduce(addEvent, reply)),
+            ),
           );
-
-        const chatProvider = providers[provider];
-        const replying =
-          chatProvider.kind === "api" ? replyWithApi(chatProvider) : replyWithHarness(chatProvider);
         const approvals = tools?.approvals;
         yield* approvals
           ? Effect.forkScoped(countWaits(chatId, approvals.waiting(chatId))).pipe(

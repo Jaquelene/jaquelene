@@ -22,6 +22,7 @@ import { Assistant } from "#main/assistant/assistant.ts";
 import { makeCampaignBriefs } from "#main/campaigns/campaign-briefs.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { Campaigns } from "#main/campaigns/campaigns.ts";
+import { NarratorToolServer } from "#main/campaigns/narrator-tool-server.ts";
 import { layerNarratorToolHandlers } from "#main/campaigns/narrator-tools.ts";
 import { Changelog } from "#main/changelog/changelog.ts";
 import { ChatBriefs } from "#main/chats/chat-briefs.ts";
@@ -218,7 +219,7 @@ export const layerBackend = RpcServer.layer(BackendRpcs, { disableFatalDefects: 
   Layer.provide(Chats.layer),
   Layer.provide([Compactor.layer, Recaller.layer]),
   Layer.provide(layerChatBriefs),
-  Layer.provide(AssistantToolServer.layer),
+  Layer.provide([AssistantToolServer.layer, NarratorToolServer.layer]),
   Layer.provide([layerAssistantToolHandlers, layerNarratorToolHandlers]),
   Layer.provide(layerChatProviders),
   Layer.provide(Approvals.layer),

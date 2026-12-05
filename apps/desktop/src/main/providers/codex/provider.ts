@@ -6,7 +6,7 @@ import {
 } from "@jaquelene/codex/client";
 import { makeCodexImageGenerator } from "@jaquelene/image-generation/codex";
 import { Effect } from "effect";
-import { type Capability, providerNames } from "#bridge/providers.ts";
+import type { Capability } from "#bridge/providers.ts";
 import { type ReplyFailure, sharedFailures } from "#main/providers/chat-provider.ts";
 import { makeHarnessProvider, toHarnessModel } from "#main/providers/harness.ts";
 
@@ -50,7 +50,7 @@ function toModel(model: CodexModel, makesImages: boolean) {
 }
 
 export const makeCodexProvider = makeHarnessProvider({
-  name: providerNames.codex,
+  id: "codex",
   folder: "codex",
   connect: ({ cwd, env }) => makeCodexClient({ command: "codex", cwd, env }),
   models: ({ isSignedIn, listModels, canGenerateImages }) =>

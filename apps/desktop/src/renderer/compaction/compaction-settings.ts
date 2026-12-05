@@ -7,13 +7,13 @@ import {
 import { settingStore } from "#renderer/settings/setting-store.ts";
 
 export const compactionStores = byChatKind((kind) => {
-  const setting = compactionSettings[kind];
+  const kindSettings = compactionSettings[kind];
   return {
-    enabled: settingStore(setting.enabled),
-    threshold: settingStore(setting.threshold),
-    recent: settingStore(setting.recent),
-    model: settingStore(setting.model),
-    instructions: settingStore(setting.instructions),
+    enabled: settingStore(kindSettings.enabled),
+    threshold: settingStore(kindSettings.threshold),
+    recent: settingStore(kindSettings.recent),
+    model: settingStore(kindSettings.model),
+    instructions: settingStore(kindSettings.instructions),
   };
 });
 
