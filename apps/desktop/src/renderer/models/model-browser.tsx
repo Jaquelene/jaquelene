@@ -24,7 +24,7 @@ import {
   isSameModel,
   type ModelOption,
 } from "#renderer/models/model-choice.ts";
-import { ModelFilterPanel, ModelFilterSummary } from "#renderer/models/model-filter-panel.tsx";
+import { ModelFilterDialog, ModelFilterSummary } from "#renderer/models/model-filter-dialog.tsx";
 import {
   countFilters,
   matchesFilters,
@@ -241,16 +241,6 @@ export function ModelBrowser({ providers, selected, searchRef, onChoose }: Props
     onChange: (next: typeof filters) => narrow(() => setFilters(next)),
   };
 
-  if (isFiltering) {
-    return (
-      <ModelFilterPanel
-        {...filterProps}
-        resultCount={results.length}
-        onDone={() => setIsFiltering(false)}
-      />
-    );
-  }
-
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col" onKeyDown={handleKeyDown}>
       <div className="flex h-10 shrink-0 items-center gap-1 border-b border-edge pr-1.5">
@@ -278,6 +268,12 @@ export function ModelBrowser({ providers, selected, searchRef, onChoose }: Props
         </Button>
       </div>
       <ModelFilterSummary {...filterProps} onEdit={() => setIsFiltering(true)} />
+      <ModelFilterDialog
+        {...filterProps}
+        open={isFiltering}
+        resultCount={results.length}
+        onOpenChange={setIsFiltering}
+      />
       <ScrollArea ref={scroller} tabIndex={-1} className="flex-1">
         {items.length === 0 && <p className="px-3.5 py-3 text-muted">No models match</p>}
         <div

@@ -1,11 +1,12 @@
 import AiBrain03Icon from "@hugeicons-pro/core-stroke-rounded/AiBrain03Icon";
-import ArrowLeft01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowLeft01Icon";
 import Building03Icon from "@hugeicons-pro/core-stroke-rounded/Building03Icon";
+import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import Coins01Icon from "@hugeicons-pro/core-stroke-rounded/Coins01Icon";
 import Plug01Icon from "@hugeicons-pro/core-stroke-rounded/Plug01Icon";
+import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
-import { IconButton } from "@jaquelene/ui/icon-button";
+import { Dialog } from "@jaquelene/ui/dialog";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { type Brand, Capability, type Provider } from "#bridge/providers.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
@@ -130,57 +131,58 @@ function summaryOf({ label, noun, selected }: FilterSection) {
   return `${label}: ${values}`;
 }
 
-interface PanelProps extends Props {
+interface DialogProps extends Props {
+  open: boolean;
   resultCount: number;
-  onDone: () => void;
+  onOpenChange: (open: boolean) => void;
 }
 
-export function ModelFilterPanel({ resultCount, onDone, ...props }: PanelProps) {
-  const hasFilters = countFilters(props.filters) > 0;
-
+export function ModelFilterDialog({ open, resultCount, onOpenChange, ...props }: DialogProps) {
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <header className="flex h-10 shrink-0 items-center gap-1 border-b border-edge px-1.5">
-        <IconButton aria-label="Back to models" onClick={onDone}>
-          <HugeiconsIcon icon={ArrowLeft01Icon} />
-        </IconButton>
-        <h2 className="font-medium">Filters</h2>
-        {hasFilters && (
-          <Button variant="ghost" className="ml-auto" onClick={() => props.onChange(noFilters)}>
-            Clear
-          </Button>
-        )}
-      </header>
-      <ScrollArea className="flex-1" contentClassName="grid gap-5 p-3">
-        {filterSections(props).map(({ label, icon, choices, isSelected, toggle }) => (
-          <section key={label} aria-label={label} className="grid gap-1">
-            <h3 className="flex items-center gap-2 px-2 text-muted">
-              <HugeiconsIcon icon={icon} className="size-4" />
-              {label}
-            </h3>
-            <div className="grid grid-cols-2 gap-0.5">
-              {choices.map((choice) => (
-                <button
-                  key={choice.value}
-                  type="button"
-                  aria-pressed={isSelected(choice.value)}
-                  className="interactive-quiet inner-rounded-1.5 flex h-8 min-w-0 items-center gap-2 px-2 text-left aria-pressed:text-foreground"
-                  onClick={() => toggle(choice.value)}
-                >
-                  <SelectionTick isSelected={isSelected(choice.value)} />
-                  <ChoiceLabel {...choice} />
-                </button>
-              ))}
-            </div>
-          </section>
-        ))}
-      </ScrollArea>
-      <footer className="flex shrink-0 justify-end border-t border-edge p-2">
-        <Button onClick={onDone}>
-          Show {resultCount} {resultCount === 1 ? "model" : "models"}
-        </Button>
-      </footer>
-    </div>
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Content className="flex max-h-[80vh] w-160 flex-col">
+        <Dialog.Title>Filter models</Dialog.Title>
+        <ScrollArea
+          className="min-h-0 flex-1 border-y border-edge"
+          contentClassName="grid gap-5 p-3"
+        >
+          {filterSections(props).map(({ label, icon, choices, isSelected, toggle }) => (
+            <section key={label} aria-label={label} className="grid gap-1">
+              <h3 className="flex items-center gap-2 px-2 text-muted">
+                <HugeiconsIcon icon={icon} className="size-4" />
+                {label}
+              </h3>
+              <div className="grid grid-cols-3 gap-0.5">
+                {choices.map((choice) => (
+                  <button
+                    key={choice.value}
+                    type="button"
+                    aria-pressed={isSelected(choice.value)}
+                    className="interactive-quiet inner-rounded-1.5 flex h-8 min-w-0 items-center gap-2 px-2 text-left aria-pressed:text-foreground"
+                    onClick={() => toggle(choice.value)}
+                  >
+                    <SelectionTick isSelected={isSelected(choice.value)} />
+                    <ChoiceLabel {...choice} />
+                  </button>
+                ))}
+              </div>
+            </section>
+          ))}
+        </ScrollArea>
+        <Dialog.Actions className="pt-2">
+          <Dialog.Close render={<Dialog.Action />}>
+            <HugeiconsIcon icon={Tick02Icon} />
+            Show {resultCount} {resultCount === 1 ? "model" : "models"}
+          </Dialog.Close>
+          {countFilters(props.filters) > 0 && (
+            <Dialog.Action onClick={() => props.onChange(noFilters)}>
+              <HugeiconsIcon icon={Cancel01Icon} />
+              Clear filters
+            </Dialog.Action>
+          )}
+        </Dialog.Actions>
+      </Dialog.Content>
+    </Dialog.Root>
   );
 }
 
