@@ -1,10 +1,16 @@
 import { Schema } from "effect";
 import { useMemo, useState } from "react";
-import { byChatKind, canUse, type ChatKind, modelRules } from "#bridge/chats.ts";
+import {
+  byChatKind,
+  canUse,
+  type ChatKind,
+  modelRules,
+  turnedOffProviders,
+} from "#bridge/chats.ts";
 import { type Capability, type Model, ModelChoice, type Provider } from "#bridge/providers.ts";
 import { createPreference, usePreference } from "#renderer/preferences/preference.ts";
 import { providers } from "#renderer/providers/providers.ts";
-import { useTurnedOffProviders } from "#renderer/providers/turned-off-providers.ts";
+import { useSetting } from "#renderer/settings/settings-scope.tsx";
 import { useStore } from "#renderer/store.ts";
 
 export interface ModelOption {
@@ -39,7 +45,7 @@ export function keepCapable(
 
 export function useAllowedProviders(kind: ChatKind) {
   const all = useStore(providers);
-  const turnedOff = useTurnedOffProviders(kind);
+  const turnedOff = useSetting(turnedOffProviders[kind]).value;
   return useMemo(
     () => (all ?? []).filter(({ id }) => canUse(kind, id, turnedOff)),
     [all, kind, turnedOff],

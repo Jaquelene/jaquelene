@@ -17,7 +17,7 @@ export interface PanelPage {
 
 export interface PanelSection {
   id: string;
-  title?: string;
+  title: string;
   pages: readonly PanelPage[];
 }
 
@@ -48,8 +48,6 @@ function SectionCard({ section: { title, pages }, onOpen }: SectionProps) {
       ))}
     </ul>
   );
-
-  if (!title) return <div className={card}>{rows}</div>;
 
   return (
     <Collapsible.Root defaultOpen className={card}>

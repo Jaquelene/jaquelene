@@ -1,42 +1,47 @@
 import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
+import type { Setting } from "@jaquelene/settings";
 import { IconButton } from "@jaquelene/ui/icon-button";
-import { Item } from "@jaquelene/ui/item";
 import type { ModelChoice, Provider } from "#bridge/providers.ts";
 import { findOption } from "#renderer/models/model-choice.ts";
 import { ModelPicker } from "#renderer/models/model-picker.tsx";
-import { usePreference } from "#renderer/preferences/preference.ts";
-import type { Store } from "#renderer/store.ts";
+import { SettingItem } from "#renderer/settings/setting-item.tsx";
+
+const chatsOwnModel = "Chat’s own model";
 
 interface Props {
-  preference: Store<ModelChoice | null>;
+  setting: Setting<ModelChoice | null>;
   providers: readonly Provider[];
   description: string;
 }
 
-export function ModelSettingItem({ preference, providers, description }: Props) {
-  const [model, setModel] = usePreference(preference);
-  const selected = model ? findOption(providers, model) : undefined;
+export function ModelSettingItem({ setting, providers, description }: Props) {
+  const optionOf = (choice: ModelChoice | null) =>
+    choice ? findOption(providers, choice) : undefined;
 
   return (
-    <Item.Root>
-      <Item.Content>
-        <Item.Label nativeLabel={false} render={<div />}>
-          Model
-        </Item.Label>
-        <Item.Description>{description}</Item.Description>
-      </Item.Content>
-      <Item.Control>
-        <ModelPicker
-          modelSelection={{ providers, selected, choose: setModel }}
-          emptyLabel="Chat’s own model"
-        />
-        {selected && (
-          <IconButton aria-label="Use the chat’s own model" onClick={() => setModel(null)}>
-            <HugeiconsIcon icon={Cancel01Icon} />
-          </IconButton>
-        )}
-      </Item.Control>
-    </Item.Root>
+    <SettingItem
+      setting={setting}
+      label="Model"
+      description={description}
+      format={(choice) => optionOf(choice)?.model.name ?? chatsOwnModel}
+    >
+      {({ value, set }) => {
+        const selected = optionOf(value);
+        return (
+          <>
+            <ModelPicker
+              modelSelection={{ providers, selected, choose: set }}
+              emptyLabel={chatsOwnModel}
+            />
+            {selected && (
+              <IconButton aria-label="Use the chat’s own model" onClick={() => set(null)}>
+                <HugeiconsIcon icon={Cancel01Icon} />
+              </IconButton>
+            )}
+          </>
+        );
+      }}
+    </SettingItem>
   );
 }

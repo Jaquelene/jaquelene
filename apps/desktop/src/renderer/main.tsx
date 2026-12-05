@@ -3,7 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { logError } from "#renderer/backend/client.ts";
 import { router } from "#renderer/router.ts";
-import { loadSettings } from "#renderer/settings/setting-store.ts";
+import { loadSettings } from "#renderer/settings/settings-scope.tsx";
 import { StoreFailure } from "#renderer/store.ts";
 import "#renderer/styles.css";
 

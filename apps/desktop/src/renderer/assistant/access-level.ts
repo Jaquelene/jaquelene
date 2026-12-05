@@ -1,5 +1,4 @@
-import { type AccessLevel, assistantAccess } from "#bridge/approvals.ts";
-import { settingStore } from "#renderer/settings/setting-store.ts";
+import type { AccessLevel } from "#bridge/approvals.ts";
 
 export const accessLevelLabels: Record<AccessLevel, string> = {
   read: "Read only",
@@ -12,5 +11,3 @@ export const accessLevelDescriptions: Record<AccessLevel, string> = {
   ask: "The assistant asks before it edits or creates a document",
   edit: "The assistant edits and creates documents without asking",
 };
-
-export const accessLevel = settingStore(assistantAccess);

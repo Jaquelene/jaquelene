@@ -1,13 +1,11 @@
-import { appTheme, type ThemeSetting } from "#bridge/theme.ts";
-import { settingStore } from "#renderer/settings/setting-store.ts";
-import type { Store } from "#renderer/store.ts";
+import { useLayoutEffect } from "react";
+import { appTheme } from "#bridge/theme.ts";
+import { useSetting } from "#renderer/settings/settings-scope.tsx";
 
-const saved = settingStore(appTheme);
+export function useApplyTheme() {
+  const theme = useSetting(appTheme).value;
 
-export const themePreference: Store<ThemeSetting> = {
-  ...saved,
-  set(setting) {
-    document.documentElement.dataset.theme = setting;
-    saved.set(setting);
-  },
-};
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+}

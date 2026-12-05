@@ -6,14 +6,9 @@ import { Chip } from "@jaquelene/ui/chip";
 import { IconButton } from "@jaquelene/ui/icon-button";
 import { Item } from "@jaquelene/ui/item";
 import { Popover } from "@jaquelene/ui/popover";
-import { Switch } from "@jaquelene/ui/switch";
 import { Fragment } from "react";
 import { narratorReadsLinkedDocuments } from "#bridge/campaigns.ts";
-import { usePreference } from "#renderer/preferences/preference.ts";
-import { OverriddenIn } from "#renderer/settings/overridden-in.tsx";
-import { settingStore } from "#renderer/settings/setting-store.ts";
-
-const readsLinkedDocuments = settingStore(narratorReadsLinkedDocuments);
+import { SettingSwitch } from "#renderer/settings/setting-item.tsx";
 
 const exampleChain = ["World", "The Ember Guild", "Guildmaster Ryn"];
 
@@ -48,20 +43,19 @@ function HowItWorks() {
   );
 }
 
-export function LinkedDocumentsItem() {
-  const [enabled, setEnabled] = usePreference(readsLinkedDocuments);
-
+export function DocumentsSection() {
   return (
-    <Item.Root>
-      <Item.Content>
-        <Item.Label>Narrator reads linked documents</Item.Label>
-        <Item.Description>Opens documents your world, PC and mentions link to</Item.Description>
-        <OverriddenIn setting={narratorReadsLinkedDocuments} />
-      </Item.Content>
-      <Item.Control>
-        <HowItWorks />
-        <Switch checked={enabled} onCheckedChange={setEnabled} />
-      </Item.Control>
-    </Item.Root>
+    <Item.Section>
+      <Item.SectionTitle>Documents</Item.SectionTitle>
+      <Item.Group>
+        <SettingSwitch
+          setting={narratorReadsLinkedDocuments}
+          label="Narrator reads linked documents"
+          description="Opens documents your world, PC and mentions link to"
+        >
+          <HowItWorks />
+        </SettingSwitch>
+      </Item.Group>
+    </Item.Section>
   );
 }

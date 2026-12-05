@@ -28,9 +28,7 @@ export const allSettings: ReadonlyArray<AnySetting> = [
 ];
 
 export const campaignOverrides = defineScope("campaign", [
-  compactionSettings.enabled,
-  compactionSettings.threshold,
-  compactionSettings.recent,
+  ...Object.values(compactionSettings),
   recallSettings.enabled,
   recallSettings.amount,
   narratorReadsLinkedDocuments,
@@ -57,8 +55,4 @@ export class SettingsRpcs extends RpcGroup.make(
     error: SettingRejected,
   }),
   Rpc.make("ClearCampaignSetting", { payload: { chatId: Schema.String, key: Schema.String } }),
-  Rpc.make("WatchOverridingCampaigns", {
-    success: Schema.Record(Schema.String, Schema.Array(Schema.String)),
-    stream: true,
-  }),
 ) {}

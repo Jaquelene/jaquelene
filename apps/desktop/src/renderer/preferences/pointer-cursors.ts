@@ -1,12 +1,9 @@
 import { useLayoutEffect } from "react";
 import { displaySettings } from "#bridge/display.ts";
-import { settingStore } from "#renderer/settings/setting-store.ts";
-import { useStore } from "#renderer/store.ts";
-
-export const pointerCursors = settingStore(displaySettings.pointerCursors);
+import { useSetting } from "#renderer/settings/settings-scope.tsx";
 
 export function useApplyPointerCursors() {
-  const enabled = useStore(pointerCursors);
+  const enabled = useSetting(displaySettings.pointerCursors).value;
 
   useLayoutEffect(() => {
     document.documentElement.toggleAttribute("data-pointer-cursors", enabled);

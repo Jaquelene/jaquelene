@@ -7,6 +7,10 @@ import { callBackend } from "#renderer/backend/client.ts";
 import { CampaignComposer } from "#renderer/campaigns/campaign-composer.tsx";
 import { CampaignDetails } from "#renderer/campaigns/campaign-details.tsx";
 import { useCampaignDisplay } from "#renderer/campaigns/campaign-display.ts";
+import {
+  campaignSettingsLabel,
+  CampaignSettingsPane,
+} from "#renderer/campaigns/campaign-settings-pane.tsx";
 import { campaigns } from "#renderer/campaigns/campaigns.ts";
 import { deleteCampaignsPrompt } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
 import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
@@ -26,7 +30,7 @@ import { CompactionBar } from "#renderer/compaction/compaction-bar.tsx";
 import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
-import { createCampaignSettings } from "#renderer/settings/campaign-settings.ts";
+import { createCampaignScope, SettingsScopeProvider } from "#renderer/settings/settings-scope.tsx";
 import { SidePanelLayout } from "#renderer/side-panel/side-panel-layout.tsx";
 import { type LiveChatStatistics, useRecordOpen } from "#renderer/statistics/chat-statistics.ts";
 import { useStore } from "#renderer/store.ts";
@@ -43,14 +47,17 @@ interface Props {
   statistics: LiveChatStatistics;
 }
 
-export function CampaignPage({
-  loadedChat,
-  knowledge,
-  draft,
-  usage,
-  contextTokens,
-  statistics,
-}: Props) {
+export function CampaignPage(props: Props) {
+  const [scope] = useState(() => createCampaignScope(props.loadedChat.chat.id));
+
+  return (
+    <SettingsScopeProvider scope={scope}>
+      <CampaignView {...props} />
+    </SettingsScopeProvider>
+  );
+}
+
+function CampaignView({ loadedChat, knowledge, draft, usage, contextTokens, statistics }: Props) {
   const chatId = loadedChat.chat.id;
   const { chat, messages, hasOlder } = useStore(liveChat(chatId)) ?? loadedChat;
   const attachment = useMemo(
@@ -58,8 +65,7 @@ export function CampaignPage({
     [chatId, chat.title],
   );
   const modelSelection = useModelSelection("campaign", chat.choice);
-  const [settings] = useState(() => createCampaignSettings(chatId));
-  const display = useCampaignDisplay(settings);
+  const display = useCampaignDisplay();
   const composer = useRef<Composer.Handle>(null);
   const [deletePrompt] = useState(() =>
     createDeletePrompt("message", (items) =>
@@ -173,10 +179,10 @@ export function CampaignPage({
           openPreference={panelPreference}
           contentWidth="w-chat-page"
           attachment={attachment}
+          settings={{ label: campaignSettingsLabel, content: <CampaignSettingsPane /> }}
           details={
             <CampaignDetails
               campaignId={chatId}
-              settings={settings}
               knowledge={knowledge}
               usage={usage}
               contextTokens={contextTokens}

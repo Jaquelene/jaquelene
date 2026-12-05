@@ -1,9 +1,9 @@
 import { Item } from "@jaquelene/ui/item";
 import { Switch } from "@jaquelene/ui/switch";
-import { canUse, ChatKind, supports } from "#bridge/chats.ts";
+import { canUse, ChatKind, supports, turnedOffProviders } from "#bridge/chats.ts";
 import type { ProviderId } from "#bridge/providers.ts";
 import { chatKindLabels } from "#renderer/chats/chat-kind-labels.ts";
-import { setProviderUse, useTurnedOffProviders } from "#renderer/providers/turned-off-providers.ts";
+import { useSetting } from "#renderer/settings/settings-scope.tsx";
 
 interface Props {
   id: ProviderId;
@@ -11,7 +11,7 @@ interface Props {
 }
 
 function ProviderUseItem({ id, kind }: Props) {
-  const turnedOff = useTurnedOffProviders(kind);
+  const { value: turnedOff, set } = useSetting(turnedOffProviders[kind]);
   const isSupported = supports(kind, id);
 
   return (
@@ -24,7 +24,10 @@ function ProviderUseItem({ id, kind }: Props) {
         <Switch
           checked={canUse(kind, id, turnedOff)}
           disabled={!isSupported}
-          onCheckedChange={(isOn) => setProviderUse(kind, id, isOn)}
+          onCheckedChange={(isOn) => {
+            const others = turnedOff.filter((provider) => provider !== id);
+            set(isOn ? others : [...others, id]);
+          }}
         />
       </Item.Control>
     </Item.Root>

@@ -1,6 +1,7 @@
 import { Item } from "@jaquelene/ui/item";
 import { createFileRoute } from "@tanstack/react-router";
-import { imageModelStore, useImageProviders } from "#renderer/assets/image-model.ts";
+import { imageModel } from "#bridge/assets.ts";
+import { useImageProviders } from "#renderer/assets/image-model.ts";
 import { ModelSettingItem } from "#renderer/models/model-setting-item.tsx";
 import { providers } from "#renderer/providers/providers.ts";
 
@@ -16,7 +17,7 @@ function ImageSettings() {
   return (
     <Item.Group>
       <ModelSettingItem
-        preference={imageModelStore}
+        setting={imageModel}
         providers={imageProviders}
         description="Makes images in every chat, even when the chat’s own model can’t"
       />
