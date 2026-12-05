@@ -2,9 +2,9 @@ import { Option, Schema } from "effect";
 
 export type Source<Scope extends string> = "default" | "global" | Scope;
 
-type Layered<Scope extends string> = Exclude<Source<Scope>, "default">;
+export type LayerSource<Scope extends string> = Exclude<Source<Scope>, "default">;
 
-export interface SettingSpec<Value, Scope extends string> {
+interface SettingSpec<Value, Scope extends string> {
   readonly key: string;
   readonly schema: Schema.Codec<Value, Schema.Json>;
   readonly default: Value;
@@ -20,7 +20,7 @@ export interface Setting<Value, Scope extends string = never> {
 }
 
 export interface Layer<Scope extends string> {
-  readonly source: Layered<Scope>;
+  readonly source: LayerSource<Scope>;
   readonly values: ReadonlyMap<string, Schema.Json>;
 }
 
@@ -46,7 +46,7 @@ export function defineSetting<Value, Scope extends string = never>({
 
 export function canHold<Scope extends string>(
   { overridablePer }: Pick<Setting<unknown, Scope>, "overridablePer">,
-  source: Layered<Scope>,
+  source: LayerSource<Scope>,
 ) {
   return source === "global" || source === overridablePer;
 }
@@ -56,8 +56,10 @@ export function resolve<Value, Scope extends string>(
   layers: ReadonlyArray<Layer<Scope>>,
 ): Resolved<Value, Scope> {
   for (const { source, values } of layers) {
-    const encoded = canHold(setting, source) ? values.get(setting.key) : undefined;
-    const decoded = encoded === undefined ? Option.none() : setting.decode(encoded);
+    if (!canHold(setting, source)) continue;
+    const encoded = values.get(setting.key);
+    if (encoded === undefined) continue;
+    const decoded = setting.decode(encoded);
     if (Option.isSome(decoded)) return { value: decoded.value, source };
   }
   return { value: setting.default, source: "default" };
