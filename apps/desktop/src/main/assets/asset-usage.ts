@@ -19,18 +19,21 @@ const campaignId = Schema.NullOr(Schema.String);
 const AssetTitle = Schema.Struct({ assetId: Schema.String, title: Schema.String, campaignId });
 type AssetTitle = typeof AssetTitle.Type;
 const decodeAssetTitles = decodeRows(AssetTitle);
+const decodeCampaignTies = decodeRows(
+  Schema.Struct({ assetId: Schema.String, campaignId: Schema.String }),
+);
 const decodeNamedTexts = decodeRows(
   Schema.Struct({ name: Schema.String, text: Schema.String, campaignId }),
 );
 
 interface Appearance {
-  place: AssetPlace | null;
+  place: AssetPlace;
   assetId: string;
   name: string;
   campaignId: string | null;
 }
 
-function appearAs(place: AssetPlace | null) {
+function appearAs(place: AssetPlace) {
   return ({ assetId, title, campaignId }: AssetTitle): Appearance => ({
     place,
     assetId,
@@ -59,15 +62,15 @@ export const findAssetUsage = Effect.gen(function* () {
         WHERE message_knowledge.text LIKE ${mayEmbedAsset}
       `.pipe(decodeNamedTexts),
       sql`
-        SELECT DISTINCT step.value ->> '$.assetId' AS asset_id, chats.title, ${campaignOf} AS campaign_id
+        SELECT DISTINCT step.value ->> '$.assetId' AS asset_id, chats.id AS campaign_id
         FROM messages
         JOIN chats ON chats.id = messages.chat_id
         JOIN json_each(messages.steps) AS step
-        WHERE messages.steps LIKE ${`%"${imageStepTag}"%`}
+        WHERE chats.kind = ${campaignKind}
+          AND messages.steps LIKE ${`%"${imageStepTag}"%`}
           AND step.value ->> '$._tag' = ${imageStepTag}
           AND step.value ->> '$.assetId' IS NOT NULL
-          AND chats.kind = ${campaignKind}
-      `.pipe(decodeAssetTitles),
+      `.pipe(decodeCampaignTies),
       sql`
         SELECT DISTINCT image.value AS asset_id, chats.title, ${campaignOf} AS campaign_id
         FROM messages
@@ -88,16 +91,20 @@ export const findAssetUsage = Effect.gen(function* () {
         campaignId: document.campaignId,
       })),
     ),
-    ...generatedInCampaigns.map(appearAs(null)),
     ...attached.map(appearAs("chats")),
   ];
   const usage: Record<string, { -readonly [Key in keyof AssetUsage]: string[] }> = {};
+  const usageFor = (assetId: string) =>
+    (usage[assetId] ??= { artwork: [], documents: [], chats: [], campaignIds: [] });
+  const tie = (assetId: string, campaignId: string | null) => {
+    const { campaignIds } = usageFor(assetId);
+    if (campaignId !== null && !campaignIds.includes(campaignId)) campaignIds.push(campaignId);
+  };
   for (const { place, assetId, name, campaignId } of appearances) {
-    const found = (usage[assetId] ??= { artwork: [], documents: [], chats: [], campaignIds: [] });
-    if (place !== null && !found[place].includes(name)) found[place].push(name);
-    if (campaignId !== null && !found.campaignIds.includes(campaignId)) {
-      found.campaignIds.push(campaignId);
-    }
+    const found = usageFor(assetId);
+    if (!found[place].includes(name)) found[place].push(name);
+    tie(assetId, campaignId);
   }
+  for (const { assetId, campaignId } of generatedInCampaigns) tie(assetId, campaignId);
   return usage;
 });
