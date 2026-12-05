@@ -32,11 +32,13 @@ function parseJson(text: string): unknown {
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function parseArguments(json: string) {
   const input = parseJson(json.trim() || "{}");
-  return typeof input === "object" && input !== null && !Array.isArray(input)
-    ? (input as Record<string, unknown>)
-    : null;
+  return isRecord(input) ? input : null;
 }
 
 function toOutcome(
