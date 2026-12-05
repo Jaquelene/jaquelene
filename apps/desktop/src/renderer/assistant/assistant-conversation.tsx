@@ -3,6 +3,7 @@ import { type Ref, Suspense, use } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { ApprovalCard } from "#renderer/assistant/approval-card.tsx";
 import { approvals } from "#renderer/assistant/approvals.ts";
+import { assistantChats } from "#renderer/assistant/assistant-chats.ts";
 import { useAssistantDisplay } from "#renderer/assistant/assistant-display.ts";
 import { AttachmentChip } from "#renderer/assistant/attachment-chip.tsx";
 import { type Attachment, attachmentKey } from "#renderer/assistant/attachment.ts";
@@ -15,6 +16,7 @@ import { type Draft, loadDraft } from "#renderer/chats/drafts.ts";
 import { MessageComposer } from "#renderer/chats/message-composer/index.ts";
 import { Message } from "#renderer/chats/message/index.ts";
 import { Transcript } from "#renderer/chats/transcript.tsx";
+import { useMarkRead } from "#renderer/chats/use-mark-read.ts";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
 import { useRecordOpen } from "#renderer/statistics/chat-statistics.ts";
@@ -63,6 +65,7 @@ export function AssistantConversation({
   const isReplying = messages.at(-1)?.status === "streaming";
   const display = useAssistantDisplay();
   useRecordOpen(chatId);
+  useMarkRead(chatId, assistantChats);
 
   return (
     <ChatDisplayScope display={display} className="flex min-h-0 flex-1 flex-col">

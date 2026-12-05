@@ -21,7 +21,8 @@ export function AssistantSidebar() {
   const newChat = useRef<HTMLAnchorElement>(null);
   const list = useStore(assistantChats) ?? [];
   const chatAge = useChatAge();
-  const chatStatus = useChatStatus();
+  const openId = useOpenAssistantChatId();
+  const chatStatus = useChatStatus(openId);
 
   return (
     <Nav.Root aria-label="Assistant">
@@ -35,21 +36,19 @@ export function AssistantSidebar() {
           id: chat.id,
           name: chat.title,
           detail: chatAge(chat),
-          status: chatStatus(chat),
+          ...chatStatus(chat),
         }))}
-        renderItem={({ name, status }) => ({
+        renderItem={({ name, status, isEmphasized }) => ({
           content: (
             <>
               <ChatStatusMark status={status} />
-              <span
-                className={`truncate ${status === "waiting" ? "font-semibold text-foreground" : ""}`}
-              >
+              <span className={`truncate ${isEmphasized ? "font-semibold text-foreground" : ""}`}>
                 {name}
               </span>
             </>
           ),
         })}
-        openId={useOpenAssistantChatId()}
+        openId={openId}
         getLink={assistantChatLink}
         focusWhenEmpty={newChat}
         deletePrompt={deleteAssistantChatsPrompt}

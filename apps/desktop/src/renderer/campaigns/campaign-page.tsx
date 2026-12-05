@@ -7,6 +7,7 @@ import { callBackend } from "#renderer/backend/client.ts";
 import { CampaignComposer } from "#renderer/campaigns/campaign-composer.tsx";
 import { CampaignDetails } from "#renderer/campaigns/campaign-details.tsx";
 import { useCampaignDisplay } from "#renderer/campaigns/campaign-display.ts";
+import { campaigns } from "#renderer/campaigns/campaigns.ts";
 import { deleteCampaignsPrompt } from "#renderer/campaigns/delete-campaigns-dialog.tsx";
 import { ChatDisplayScope } from "#renderer/chats/chat-display.tsx";
 import type { LiveChatKnowledge } from "#renderer/chats/chat-knowledge.ts";
@@ -20,6 +21,7 @@ import { MessageActions } from "#renderer/chats/message-actions.tsx";
 import { MessageEditor } from "#renderer/chats/message-editor.tsx";
 import { Message } from "#renderer/chats/message/index.ts";
 import { Transcript } from "#renderer/chats/transcript.tsx";
+import { useMarkRead } from "#renderer/chats/use-mark-read.ts";
 import { CompactionBar } from "#renderer/compaction/compaction-bar.tsx";
 import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
@@ -59,6 +61,7 @@ export function CampaignPage({ loadedChat, knowledge, draft, usage, statistics }
   const choice = modelSelection.selected?.choice;
 
   useRecordOpen(chatId);
+  useMarkRead(chatId, campaigns);
   useEffect(() => rememberVisit(chatId), [chatId]);
 
   const regenerate =
