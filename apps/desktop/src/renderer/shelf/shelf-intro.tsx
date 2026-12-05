@@ -6,6 +6,7 @@ import { useStore } from "#renderer/store.ts";
 
 const columnCount = 6;
 const imagesPerColumn = 8;
+const columnStagger = 3;
 const tilePixels = 240;
 
 const bundledImages = Object.values(
@@ -17,16 +18,16 @@ const bundledImages = Object.values(
 );
 
 const glows = [
-  { color: "var(--theme-accent)", className: "top-[5%] left-[8%]", to: "18% 10%" },
-  { color: "var(--theme-series-2)", className: "top-[20%] right-[6%]", to: "-20% -8%" },
-  { color: "var(--theme-series-4)", className: "bottom-0 left-[30%]", to: "10% -16%" },
+  { color: "var(--theme-accent)", className: "top-[5%] left-[8%] [--glow-to:18%_10%]" },
+  { color: "var(--theme-series-2)", className: "top-[20%] right-[6%] [--glow-to:-20%_-8%]" },
+  { color: "var(--theme-series-4)", className: "bottom-0 left-[30%] [--glow-to:10%_-16%]" },
 ];
 
 function toColumns(images: readonly string[]) {
   return Array.from({ length: columnCount }, (_, column) =>
     Array.from(
       { length: imagesPerColumn },
-      (_, row) => images[(row + column * 3) % images.length]!,
+      (_, row) => images[(row + column * columnStagger) % images.length]!,
     ),
   );
 }
@@ -62,13 +63,12 @@ function ImageWall({ images }: { images: readonly string[] }) {
 function Glow() {
   return (
     <div aria-hidden className="absolute -inset-1/3 -z-10">
-      {glows.map(({ color, className, to }) => (
+      {glows.map(({ color, className }) => (
         <div
           key={color}
           className={`shelf-glow absolute aspect-square w-1/2 rounded-full opacity-50 ${className}`}
           style={{
             backgroundImage: `radial-gradient(circle, color-mix(in oklab, ${color} 55%, transparent), transparent 65%)`,
-            ["--glow-to" as string]: to,
           }}
         />
       ))}

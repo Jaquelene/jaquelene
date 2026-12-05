@@ -8,9 +8,12 @@ export const campaigns = createLiveValue((backend) => backend.WatchChats({ kind:
 export const campaignScenarios = createLiveValue((backend) => backend.WatchCampaignScenarios());
 
 export function useScenarioOfCampaign() {
-  const scenarioIds = useStore(campaignScenarios);
-  const list = useStore(scenarios);
-  return (campaignId: string) => list?.find(({ id }) => id === scenarioIds?.[campaignId]);
+  const scenarioIds = useStore(campaignScenarios) ?? {};
+  const byId = new Map((useStore(scenarios) ?? []).map((scenario) => [scenario.id, scenario]));
+  return (campaignId: string) => {
+    const scenarioId = scenarioIds[campaignId];
+    return scenarioId === undefined ? undefined : byId.get(scenarioId);
+  };
 }
 
 export function campaignLink(campaignId: string) {
