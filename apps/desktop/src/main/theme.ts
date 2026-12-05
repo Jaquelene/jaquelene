@@ -27,7 +27,7 @@ function applySetting(newSetting: ThemeSetting) {
 export const layerTheme = Layer.effectDiscard(
   Effect.gen(function* () {
     const settings = yield* Settings;
-    applySetting((yield* settings.read)(appTheme));
+    applySetting(yield* settings.get(appTheme));
     yield* Effect.forkScoped(
       Stream.runForEach(settings.watch(appTheme), (newSetting) =>
         Effect.sync(() => applySetting(newSetting)),

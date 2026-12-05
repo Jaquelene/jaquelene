@@ -171,7 +171,7 @@ export class Compactor extends Context.Service<
         plan: Plan,
         trigger: CompactionTrigger,
       ) {
-        const turnedOff = (yield* appSettings.read)(turnedOffProviders[kind]);
+        const turnedOff = yield* appSettings.get(turnedOffProviders[kind]);
         const summaryChoice =
           settings.model && canUse(kind, settings.model.provider, turnedOff)
             ? settings.model

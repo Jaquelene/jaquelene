@@ -86,8 +86,8 @@ export class OpenRouter extends Context.Service<
         ),
         account: Effect.gen(function* () {
           const key = yield* readKey;
-          const read = yield* settings.read;
-          return key && { key, zeroDataRetention: read(openRouterZeroDataRetention) };
+          const zeroDataRetention = yield* settings.get(openRouterZeroDataRetention);
+          return key && { key, zeroDataRetention };
         }),
         check: FiberHandle.run(
           checking,

@@ -357,7 +357,8 @@ export class Chats extends Context.Service<
       ) {
         const chatId = chat.id;
         const { provider, model, effort } = choice;
-        if (!canUse(chat.kind, provider, (yield* settings.read)(turnedOffProviders[chat.kind]))) {
+        const turnedOff = yield* settings.get(turnedOffProviders[chat.kind]);
+        if (!canUse(chat.kind, provider, turnedOff)) {
           return yield* new ReplyError({
             reason: "unavailable",
             message: `This chat can’t use ${providers[provider].name}. Choose another model.`,

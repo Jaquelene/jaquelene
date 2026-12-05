@@ -19,6 +19,7 @@ export class Settings extends Context.Service<
   {
     readonly values: Stream.Stream<SettingValues>;
     readonly read: Effect.Effect<ReadSetting>;
+    readonly get: <Value>(setting: Setting<Value>) => Effect.Effect<Value>;
     readonly watch: <Value>(setting: Setting<Value>) => Stream.Stream<Value>;
     readonly set: (key: string, value: Schema.Json) => Effect.Effect<void, SettingRejected>;
   }
@@ -53,6 +54,8 @@ export class Settings extends Context.Service<
             (setting) =>
               resolveSaved(setting, saved),
         ),
+        get: (setting) =>
+          Effect.map(SubscriptionRef.get(values), (saved) => resolveSaved(setting, saved)),
         watch: (setting) =>
           SubscriptionRef.changes(values).pipe(
             Stream.changesWith((before, after) => before[setting.key] === after[setting.key]),

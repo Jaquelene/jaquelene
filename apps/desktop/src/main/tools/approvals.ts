@@ -74,7 +74,7 @@ export class Approvals extends Context.Service<
       const settings = yield* Settings;
       const pending = yield* SubscriptionRef.make<ReadonlyArray<Pending>>([]);
       const applied = yield* PubSub.unbounded<Document>();
-      const currentVerdict = Effect.map(settings.read, (read) => verdictOn(read(assistantAccess)));
+      const currentVerdict = Effect.map(settings.get(assistantAccess), verdictOn);
 
       const take = (id: string) =>
         SubscriptionRef.modify(pending, (list) => [
