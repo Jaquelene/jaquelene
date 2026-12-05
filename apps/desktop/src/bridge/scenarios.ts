@@ -1,6 +1,7 @@
 import { Schema, Struct } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { Chat } from "#bridge/chats.ts";
+import { ScenarioDescription, ScenarioTitle } from "#bridge/scenario-fields.ts";
 
 const ScenarioPieces = Schema.Struct({
   worldId: Schema.NullOr(Schema.String),
@@ -27,15 +28,12 @@ export interface ArtworkOwner extends Partial<ScenarioArtwork> {
 
 export const Scenario = Schema.Struct({
   id: Schema.String,
-  title: Schema.String,
-  description: Schema.String,
+  title: ScenarioTitle,
+  description: ScenarioDescription,
   ...ScenarioArtwork.fields,
   ...ScenarioPieces.fields,
 });
 export type Scenario = typeof Scenario.Type;
-
-export const scenarioTitleMaxLength = 80;
-export const scenarioDescriptionMaxLength = 300;
 
 const defaultScenarioTitle = "Untitled scenario";
 
