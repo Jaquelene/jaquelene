@@ -1,4 +1,4 @@
-import Add01Icon from "@hugeicons-pro/core-stroke-rounded/Add01Icon";
+import GridViewIcon from "@hugeicons-pro/core-stroke-rounded/GridViewIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
 import { Link } from "@tanstack/react-router";
@@ -6,15 +6,15 @@ import { useRef } from "react";
 import { CampaignList } from "#renderer/campaigns/campaign-list.tsx";
 
 export function MainSidebar() {
-  const newCampaign = useRef<HTMLAnchorElement>(null);
+  const browseScenarios = useRef<HTMLAnchorElement>(null);
 
   return (
     <Nav.Root aria-label="Campaigns">
-      <Nav.Item render={<Link ref={newCampaign} to="/scenarios" />}>
-        <HugeiconsIcon icon={Add01Icon} />
-        New campaign
+      <Nav.Item render={<Link ref={browseScenarios} to="/" />}>
+        <HugeiconsIcon icon={GridViewIcon} />
+        Browse scenarios
       </Nav.Item>
-      <CampaignList focusWhenEmpty={newCampaign} />
+      <CampaignList focusWhenEmpty={browseScenarios} />
     </Nav.Root>
   );
 }

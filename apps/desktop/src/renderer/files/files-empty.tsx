@@ -1,10 +1,10 @@
-import Files01Icon from "@hugeicons-pro/core-stroke-rounded/Files01Icon";
 import FilterHorizontalIcon from "@hugeicons-pro/core-stroke-rounded/FilterHorizontalIcon";
 import FolderOpenIcon from "@hugeicons-pro/core-stroke-rounded/FolderOpenIcon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import type { ReactNode } from "react";
 import { useImportFiles } from "#renderer/files/file-reveal.ts";
+import { filesIcon } from "#renderer/files/files-icon.ts";
 
 interface Props {
   icon: IconSvgElement;
@@ -30,7 +30,7 @@ export function NoFiles() {
   const importFiles = useImportFiles();
   return (
     <EmptyState
-      icon={Files01Icon}
+      icon={filesIcon}
       title="No files yet"
       hint="Import files or drop them anywhere on this page."
     >

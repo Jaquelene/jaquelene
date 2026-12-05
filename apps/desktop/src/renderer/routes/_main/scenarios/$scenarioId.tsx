@@ -2,15 +2,18 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { documents } from "#renderer/documents/documents.ts";
 import { ScenarioPage } from "#renderer/scenarios/scenario-page.tsx";
 import { ScenarioTitle } from "#renderer/scenarios/scenario-title.tsx";
-import { scenarios } from "#renderer/scenarios/scenarios.ts";
+import { loadScenario, scenarios } from "#renderer/scenarios/scenarios.ts";
 
 export const Route = createFileRoute("/_main/scenarios/$scenarioId")({
   staticData: { title: <ScenarioTitle /> },
   gcTime: 0,
   loader: async ({ params: { scenarioId } }) => {
-    const [list] = await Promise.all([scenarios.load(), documents.load()]);
-    const scenario = list.find(({ id }) => id === scenarioId);
-    if (!scenario) throw redirect({ to: "/scenarios", replace: true });
+    const [scenario] = await Promise.all([
+      loadScenario(scenarioId),
+      scenarios.load(),
+      documents.load(),
+    ]);
+    if (!scenario) throw redirect({ to: "/", replace: true });
     return scenario;
   },
   component: Scenario,

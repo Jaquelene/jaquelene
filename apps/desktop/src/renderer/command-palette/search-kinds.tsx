@@ -1,5 +1,4 @@
 import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
-import Navigation03Icon from "@hugeicons-pro/core-stroke-rounded/Navigation03Icon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import type { Command } from "@jaquelene/ui/command-list";
 import { useNavigate } from "@tanstack/react-router";
@@ -10,6 +9,7 @@ import { getScenarioTitle } from "#bridge/scenarios.ts";
 import type { SearchKind } from "#bridge/search-index.ts";
 import { Thumbnail } from "#renderer/assets/thumbnail.tsx";
 import { assistantChatLink } from "#renderer/assistant/assistant-chats.ts";
+import { assistantIcon } from "#renderer/assistant/assistant-icon.ts";
 import { campaignIcon } from "#renderer/campaigns/campaign-icon.ts";
 import { campaignLink } from "#renderer/campaigns/campaigns.ts";
 import { documentLink } from "#renderer/documents/documents.ts";
@@ -51,7 +51,7 @@ export const searchKinds: Record<SearchKind, SearchKindView> = {
   },
   assistant: {
     group: "Assistant",
-    icon: glyph(Navigation03Icon),
+    icon: glyph(assistantIcon),
     label: (title) => title,
     open: (navigate, id) => void navigate(assistantChatLink(id)),
   },

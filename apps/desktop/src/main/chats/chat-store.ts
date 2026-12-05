@@ -106,6 +106,7 @@ export class ChatStore extends Context.Service<
   ChatStore,
   {
     readonly list: Effect.Effect<ReadonlyArray<Chat>>;
+    readonly lastText: (chatId: string) => Effect.Effect<string | null>;
     readonly findHead: (chatId: string) => Effect.Effect<ChatHead | null>;
     readonly messages: (chatId: string) => Effect.Effect<ReadonlyArray<ChatMessage>>;
     readonly page: (chatId: string, beforeId: string | null) => Effect.Effect<MessagePage>;
@@ -181,6 +182,14 @@ export class ChatStore extends Context.Service<
         FROM chats
         ORDER BY updated_at DESC
       `.pipe(decodeChats);
+
+      const decodeTexts = decodeRows(Schema.Struct({ text: Schema.String }));
+      const findLastText = (chatId: string) =>
+        sql`
+          SELECT messages.text
+          FROM chats JOIN messages ON messages.id = chats.last_message_id
+          WHERE chats.id = ${chatId}
+        `.pipe(decodeTexts);
 
       const decodeChatHeads = decodeRows(ChatHead);
       const findChatHead = (chatId: string) =>
@@ -343,6 +352,11 @@ export class ChatStore extends Context.Service<
 
       return ChatStore.of({
         list: runQuery(findChats),
+        lastText: (chatId) =>
+          findLastText(chatId).pipe(
+            Effect.map(([row]) => row?.text ?? null),
+            runQuery,
+          ),
         findHead: (chatId) =>
           findChatHead(chatId).pipe(
             Effect.map(([head]) => head ?? null),

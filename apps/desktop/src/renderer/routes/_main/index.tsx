@@ -1,12 +1,9 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { findCampaignToOpen } from "#renderer/campaigns/campaigns.ts";
-import { NoCampaigns } from "#renderer/campaigns/no-campaigns.tsx";
+import { createFileRoute } from "@tanstack/react-router";
+import { assets } from "#renderer/assets/assets.ts";
+import { ShelfPage } from "#renderer/shelf/shelf-page.tsx";
 
 export const Route = createFileRoute("/_main/")({
-  staticData: { title: "Campaigns" },
-  beforeLoad: async () => {
-    const link = await findCampaignToOpen();
-    if (link) throw redirect({ ...link, replace: true });
-  },
-  component: NoCampaigns,
+  staticData: { title: "Play" },
+  loader: () => assets.load(),
+  component: ShelfPage,
 });
