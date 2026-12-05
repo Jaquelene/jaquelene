@@ -15,6 +15,7 @@ import { useStore } from "#renderer/store.ts";
 
 export function CompactionSection() {
   const isCompacting = useStore(compactionStores.enabled);
+  const campaignProviders = useAllowedProviders("campaign");
 
   return (
     <Item.Section>
@@ -43,20 +44,14 @@ export function CompactionSection() {
             options={RecentLength.literals}
             getLabel={(recent) => recentLabels[recent]}
           />
-          <ModelItem />
+          <ModelSettingItem
+            preference={compactionStores.model}
+            providers={campaignProviders}
+            description="Writes the summaries. Pick a cheaper one to save usage"
+          />
           <InstructionsItem />
         </Item.RevealItems>
       </Item.Group>
     </Item.Section>
-  );
-}
-
-function ModelItem() {
-  return (
-    <ModelSettingItem
-      preference={compactionStores.model}
-      providers={useAllowedProviders("campaign")}
-      description="Writes the summaries. Pick a cheaper one to save usage"
-    />
   );
 }

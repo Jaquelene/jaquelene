@@ -11,11 +11,13 @@ export const Route = createFileRoute("/settings/images")({
 });
 
 function ImageSettings() {
+  const imageProviders = useImageProviders();
+
   return (
     <Item.Group>
       <ModelSettingItem
         preference={imageModelStore}
-        providers={useImageProviders()}
+        providers={imageProviders}
         description="Makes images in every chat, even when the chat’s own model can’t"
       />
     </Item.Group>
