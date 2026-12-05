@@ -13,8 +13,8 @@ type FindItemElement = (container: Element, id: string) => HTMLElement | null;
 
 export function useListFocus(
   items: readonly ListItem[],
-  focusWhenEmpty: RefObject<HTMLElement | null> | undefined,
   findItemElement: FindItemElement = findItemLink,
+  focusWhenEmpty?: RefObject<HTMLElement | null>,
 ) {
   const listRef = useRef<HTMLDivElement>(null);
   const currentItems = useRef(items);

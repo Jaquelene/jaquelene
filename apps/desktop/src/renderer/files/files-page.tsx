@@ -70,7 +70,7 @@ export function FilesPage() {
   const selectedIds = new Set(selected.map(({ id }) => id));
   const selectedCount = countSelected(selectionState, total);
   useEscape(selectedCount > 0, () => selection.clear());
-  const { listRef, rowRef, createFinalFocus } = useListFocus(shown, undefined, findTileButton);
+  const { listRef, rowRef, createFinalFocus } = useListFocus(shown, findTileButton);
 
   const revealFiles = useRevealFiles();
   const { dropProps, overlay } = useImageDrop(revealFiles, { pastesAnywhere: true });
