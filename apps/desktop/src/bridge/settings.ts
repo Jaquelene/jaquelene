@@ -26,9 +26,7 @@ export const allSettings: ReadonlyArray<AnySetting> = [
 ];
 
 export const campaignOverrides = defineScope("campaign", [
-  compactionSettings.enabled,
-  compactionSettings.threshold,
-  compactionSettings.recent,
+  ...Object.values(compactionSettings),
   recallSettings.enabled,
   recallSettings.amount,
   narratorReadsLinkedDocuments,

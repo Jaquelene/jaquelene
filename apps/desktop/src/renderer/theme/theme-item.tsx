@@ -1,12 +1,11 @@
-import { themes, ThemeSetting } from "#bridge/theme.ts";
-import { PreferenceSelectItem } from "#renderer/preferences/preference-select-item.tsx";
+import { appTheme, themes, ThemeSetting } from "#bridge/theme.ts";
+import { SettingSelect } from "#renderer/settings/setting-item.tsx";
 import { ThemePreview } from "#renderer/theme/theme-preview.tsx";
-import { themePreference } from "#renderer/theme/theme.ts";
 
 export function ThemeItem() {
   return (
-    <PreferenceSelectItem
-      preference={themePreference}
+    <SettingSelect
+      setting={appTheme}
       label="Theme"
       description="Choose how the app looks"
       options={ThemeSetting.literals}

@@ -3,47 +3,40 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { IconButton } from "@jaquelene/ui/icon-button";
 import { Item } from "@jaquelene/ui/item";
 import { compactionSettings, CompactionThreshold, RecentLength } from "#bridge/compaction.ts";
-import {
-  compactionStores,
-  recentLabels,
-  thresholdLabels,
-} from "#renderer/compaction/compaction-settings.ts";
+import type { ModelChoice } from "#bridge/providers.ts";
+import { recentLabels, thresholdLabels } from "#renderer/compaction/compaction-settings.ts";
 import { InstructionsItem } from "#renderer/compaction/instructions-item.tsx";
 import { findOption, useAllowedProviders } from "#renderer/models/model-choice.ts";
 import { ModelPicker } from "#renderer/models/model-picker.tsx";
-import { PreferenceSelectItem } from "#renderer/preferences/preference-select-item.tsx";
-import { PreferenceSwitchItem } from "#renderer/preferences/preference-switch-item.tsx";
-import { usePreference } from "#renderer/preferences/preference.ts";
-import { OverriddenIn } from "#renderer/settings/overridden-in.tsx";
-import { useStore } from "#renderer/store.ts";
+import { SettingItem, SettingSelect, SettingSwitch } from "#renderer/settings/setting-item.tsx";
+import { useSetting } from "#renderer/settings/settings-scope.tsx";
+
+const chatsOwnModel = "Chat’s own model";
 
 export function CompactionSection() {
-  const isCompacting = useStore(compactionStores.enabled);
+  const isCompacting = useSetting(compactionSettings.enabled).value;
 
   return (
     <Item.Section>
       <Item.SectionTitle>Compaction</Item.SectionTitle>
       <Item.Group>
-        <PreferenceSwitchItem
-          preference={compactionStores.enabled}
+        <SettingSwitch
+          setting={compactionSettings.enabled}
           label="Compact long chats"
           description="When a chat outgrows its model, earlier messages are replaced with a summary"
-          note={<OverriddenIn setting={compactionSettings.enabled} />}
         />
         <Item.RevealItems open={isCompacting}>
-          <PreferenceSelectItem
-            preference={compactionStores.threshold}
+          <SettingSelect
+            setting={compactionSettings.threshold}
             label="Compact when context is"
             description="Later keeps more word for word, but each reply costs more"
-            note={<OverriddenIn setting={compactionSettings.threshold} />}
             options={CompactionThreshold.literals}
             getLabel={(threshold) => thresholdLabels[threshold]}
           />
-          <PreferenceSelectItem
-            preference={compactionStores.recent}
+          <SettingSelect
+            setting={compactionSettings.recent}
             label="Recent messages kept word for word"
             description="How much of the latest conversation is never compacted"
-            note={<OverriddenIn setting={compactionSettings.recent} />}
             options={RecentLength.literals}
             getLabel={(recent) => recentLabels[recent]}
           />
@@ -57,32 +50,31 @@ export function CompactionSection() {
 
 function ModelItem() {
   const list = useAllowedProviders("campaign");
-  const [model, setModel] = usePreference(compactionStores.model);
-  const selected = model ? findOption(list, model) : undefined;
+  const optionOf = (choice: ModelChoice | null) => (choice ? findOption(list, choice) : undefined);
 
   return (
-    <Item.Root>
-      <Item.Content>
-        <Item.Label nativeLabel={false} render={<div />}>
-          Model
-        </Item.Label>
-        <Item.Description>Writes the summaries. Pick a cheaper one to save usage</Item.Description>
-      </Item.Content>
-      <Item.Control>
-        <ModelPicker
-          modelSelection={{
-            providers: list,
-            selected,
-            choose: setModel,
-          }}
-          emptyLabel="Chat’s own model"
-        />
-        {selected && (
-          <IconButton aria-label="Use the chat’s own model" onClick={() => setModel(null)}>
-            <HugeiconsIcon icon={Cancel01Icon} />
-          </IconButton>
-        )}
-      </Item.Control>
-    </Item.Root>
+    <SettingItem
+      setting={compactionSettings.model}
+      label="Model"
+      description="Writes the summaries. Pick a cheaper one to save usage"
+      format={(choice) => optionOf(choice)?.model.name ?? chatsOwnModel}
+    >
+      {({ value, set }) => {
+        const selected = optionOf(value);
+        return (
+          <>
+            <ModelPicker
+              modelSelection={{ providers: list, selected, choose: set }}
+              emptyLabel={chatsOwnModel}
+            />
+            {selected && (
+              <IconButton aria-label="Use the chat’s own model" onClick={() => set(null)}>
+                <HugeiconsIcon icon={Cancel01Icon} />
+              </IconButton>
+            )}
+          </>
+        );
+      }}
+    </SettingItem>
   );
 }

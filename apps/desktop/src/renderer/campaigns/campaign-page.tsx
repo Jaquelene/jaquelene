@@ -26,7 +26,11 @@ import { CompactionBar } from "#renderer/compaction/compaction-bar.tsx";
 import { createDeletePrompt } from "#renderer/items/delete-prompt.ts";
 import { useModelSelection } from "#renderer/models/model-choice.ts";
 import { createPreference } from "#renderer/preferences/preference.ts";
-import { createCampaignSettings } from "#renderer/settings/campaign-settings.ts";
+import {
+  type CampaignScope,
+  createCampaignScope,
+  SettingsScopeProvider,
+} from "#renderer/settings/settings-scope.tsx";
 import { SidePanelLayout } from "#renderer/side-panel/side-panel-layout.tsx";
 import { type LiveChatStatistics, useRecordOpen } from "#renderer/statistics/chat-statistics.ts";
 import { useStore } from "#renderer/store.ts";
@@ -43,14 +47,25 @@ interface Props {
   statistics: LiveChatStatistics;
 }
 
-export function CampaignPage({
+export function CampaignPage(props: Props) {
+  const [scope] = useState(() => createCampaignScope(props.loadedChat.chat.id));
+
+  return (
+    <SettingsScopeProvider scope={scope}>
+      <CampaignView {...props} scope={scope} />
+    </SettingsScopeProvider>
+  );
+}
+
+function CampaignView({
   loadedChat,
   knowledge,
   draft,
   usage,
   contextTokens,
   statistics,
-}: Props) {
+  scope,
+}: Props & { scope: CampaignScope }) {
   const chatId = loadedChat.chat.id;
   const { chat, messages, hasOlder } = useStore(liveChat(chatId)) ?? loadedChat;
   const attachment = useMemo(
@@ -58,8 +73,7 @@ export function CampaignPage({
     [chatId, chat.title],
   );
   const modelSelection = useModelSelection("campaign", chat.choice);
-  const [settings] = useState(() => createCampaignSettings(chatId));
-  const display = useCampaignDisplay(settings);
+  const display = useCampaignDisplay();
   const composer = useRef<Composer.Handle>(null);
   const [deletePrompt] = useState(() => createDeletePrompt("message"));
   const [editingId, setEditingId] = useState<string>();
@@ -172,7 +186,7 @@ export function CampaignPage({
           details={
             <CampaignDetails
               campaignId={chatId}
-              settings={settings}
+              scope={scope}
               knowledge={knowledge}
               usage={usage}
               contextTokens={contextTokens}

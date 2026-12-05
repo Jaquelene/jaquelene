@@ -4,64 +4,68 @@ import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { Dialog } from "@jaquelene/ui/dialog";
-import { Item } from "@jaquelene/ui/item";
 import { type SubmitEvent, useState } from "react";
-import { campaignSummaryInstructions } from "#bridge/compaction.ts";
-import { compactionStores } from "#renderer/compaction/compaction-settings.ts";
-import { useStore } from "#renderer/store.ts";
+import { campaignSummaryInstructions, compactionSettings } from "#bridge/compaction.ts";
+import { SettingItem } from "#renderer/settings/setting-item.tsx";
+import { useSetting } from "#renderer/settings/settings-scope.tsx";
 
-function setInstructions(text: string | null) {
-  const custom = text?.trim();
-  compactionStores.instructions.set(
-    custom && custom !== campaignSummaryInstructions ? custom : null,
-  );
+function formatInstructions(custom: string | null) {
+  return custom === null ? "Built-in" : "Custom";
 }
 
 export function InstructionsItem() {
-  const [open, setOpen] = useState(false);
-  const custom = useStore(compactionStores.instructions);
+  const custom = useSetting(compactionSettings.instructions).value;
 
   return (
-    <Item.Root>
-      <Item.Content>
-        <Item.Label nativeLabel={false} render={<div />}>
-          Summary instructions
-        </Item.Label>
-        <Item.Description>{custom === null ? "Default" : "Customized"}</Item.Description>
-      </Item.Content>
-      <Item.Control>
-        <Button onClick={() => setOpen(true)}>Edit</Button>
-      </Item.Control>
+    <SettingItem
+      setting={compactionSettings.instructions}
+      label="Summary instructions"
+      description={custom === null ? "Default" : "Customized"}
+      format={formatInstructions}
+    >
+      {({ value, set }) => <InstructionsEditor custom={value} save={set} />}
+    </SettingItem>
+  );
+}
+
+interface EditorProps {
+  custom: string | null;
+  save: (custom: string | null) => void;
+}
+
+function InstructionsEditor({ custom, save }: EditorProps) {
+  const [open, setOpen] = useState(false);
+
+  function finish(text: string | null) {
+    const trimmed = text?.trim();
+    save(trimmed && trimmed !== campaignSummaryInstructions ? trimmed : null);
+    setOpen(false);
+  }
+
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Edit</Button>
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Content className="w-160">
           <Dialog.Title>Summary instructions</Dialog.Title>
-          <InstructionsForm
-            initial={custom ?? campaignSummaryInstructions}
-            onDone={() => setOpen(false)}
-          />
+          <InstructionsForm initial={custom ?? campaignSummaryInstructions} onFinish={finish} />
         </Dialog.Content>
       </Dialog.Root>
-    </Item.Root>
+    </>
   );
 }
 
 interface FormProps {
   initial: string;
-  onDone: () => void;
+  onFinish: (text: string | null) => void;
 }
 
-function InstructionsForm({ initial, onDone }: FormProps) {
+function InstructionsForm({ initial, onFinish }: FormProps) {
   const [text, setText] = useState(initial);
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    setInstructions(text);
-    onDone();
-  }
-
-  function reset() {
-    setInstructions(null);
-    onDone();
+    onFinish(text);
   }
 
   return (
@@ -77,7 +81,7 @@ function InstructionsForm({ initial, onDone }: FormProps) {
           <HugeiconsIcon icon={Tick02Icon} />
           Save
         </Dialog.Action>
-        <Dialog.Action type="button" onClick={reset}>
+        <Dialog.Action type="button" onClick={() => onFinish(null)}>
           <HugeiconsIcon icon={RefreshIcon} />
           Reset to default
         </Dialog.Action>

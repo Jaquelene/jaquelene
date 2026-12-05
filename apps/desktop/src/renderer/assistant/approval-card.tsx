@@ -7,13 +7,14 @@ import { Menu } from "@jaquelene/ui/menu";
 import { SmoothHeight } from "@jaquelene/ui/smooth-height";
 import { toasts } from "@jaquelene/ui/toast";
 import { useState } from "react";
-import type { Approval, ApprovalAction } from "#bridge/approvals.ts";
+import { type Approval, type ApprovalAction, assistantAccess } from "#bridge/approvals.ts";
 import { getDocumentName } from "#bridge/documents.ts";
-import { accessLevel, accessLevelLabels } from "#renderer/assistant/access-level.ts";
+import { accessLevelLabels } from "#renderer/assistant/access-level.ts";
 import { TextChanges } from "#renderer/assistant/text-changes.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
 import { saveDocuments } from "#renderer/documents/documents.ts";
 import { scenarioIcon } from "#renderer/scenarios/scenario-icon.ts";
+import { globalSettings } from "#renderer/settings/settings-scope.tsx";
 
 const editLook = { icon: PencilEdit02Icon, tile: "bg-accent/12 text-accent" };
 const createTile = "bg-success/12 text-success";
@@ -111,7 +112,7 @@ export function ApprovalCard({ approval, others }: Props) {
               <HugeiconsIcon icon={ArrowDown01Icon} className="text-muted" />
             </Menu.Trigger>
             <Menu.Content align="end">
-              <Menu.Item onClick={() => accessLevel.set("edit")}>
+              <Menu.Item onClick={() => globalSettings.set(assistantAccess, "edit")}>
                 <HugeiconsIcon icon={PencilEdit02Icon} />
                 {accessLevelLabels.edit} in all chats
               </Menu.Item>

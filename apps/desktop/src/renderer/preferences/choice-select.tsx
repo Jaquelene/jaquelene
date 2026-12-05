@@ -3,26 +3,24 @@ import Tick02Icon from "@hugeicons-pro/core-stroke-rounded/Tick02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Select } from "@jaquelene/ui/select";
 import type { ReactNode } from "react";
-import { usePreference } from "#renderer/preferences/preference.ts";
-import type { Store } from "#renderer/store.ts";
 
-export interface PreferenceSelectProps<Value extends string> {
-  preference: Store<Value>;
+export interface ChoiceSelectProps<Value extends string> {
+  value: Value;
+  onChange: (value: Value) => void;
   label: string;
   options: readonly Value[];
   getLabel: (option: Value) => string;
   renderPreview?: (option: Value) => ReactNode;
 }
 
-export function PreferenceSelect<Value extends string>({
-  preference,
+export function ChoiceSelect<Value extends string>({
+  value,
+  onChange,
   label,
   options,
   getLabel,
   renderPreview,
-}: PreferenceSelectProps<Value>) {
-  const [selected, setSelected] = usePreference(preference);
-
+}: ChoiceSelectProps<Value>) {
   function renderOption(option: Value) {
     return (
       <>
@@ -33,9 +31,9 @@ export function PreferenceSelect<Value extends string>({
   }
 
   return (
-    <Select.Root value={selected} onValueChange={(value) => value !== null && setSelected(value)}>
+    <Select.Root value={value} onValueChange={(next) => next !== null && onChange(next)}>
       <Select.Trigger aria-label={label} className={renderPreview && "pl-1"}>
-        <Select.Value>{renderOption(selected)}</Select.Value>
+        <Select.Value>{renderOption(value)}</Select.Value>
         <Select.Icon>
           <HugeiconsIcon icon={ArrowDown01Icon} />
         </Select.Icon>

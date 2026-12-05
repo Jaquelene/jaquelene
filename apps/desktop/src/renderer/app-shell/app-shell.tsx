@@ -37,6 +37,7 @@ import { useApplyInterfaceSize } from "#renderer/preferences/interface-size.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
 import { DeleteScenariosDialog } from "#renderer/scenarios/delete-scenarios-dialog.tsx";
 import { useSettingsCommand } from "#renderer/settings/use-settings-command.ts";
+import { useApplyTheme } from "#renderer/theme/theme.ts";
 import { UpdateAnnouncement } from "#renderer/updater/update-announcement.ts";
 import { UpdateButton } from "#renderer/updater/update-button.tsx";
 
@@ -47,6 +48,7 @@ export function AppShell() {
   useConfineHeldPress();
   useApplyInterfaceSize();
   useApplyPointerCursors();
+  useApplyTheme();
   useSettingsCommand();
   const sidebar = useSidebar();
 

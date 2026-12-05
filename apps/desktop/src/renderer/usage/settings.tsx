@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { ProviderId } from "#bridge/providers.ts";
 import { UsageRange, UsageSource, type UsageSummary } from "#bridge/usage.ts";
 import { chatKindLabels } from "#renderer/chats/chat-kind-labels.ts";
-import { PreferenceSelect } from "#renderer/preferences/preference-select.tsx";
+import { ChoiceSelect } from "#renderer/preferences/choice-select.tsx";
 import { usePreference } from "#renderer/preferences/preference.ts";
 import { useStore } from "#renderer/store.ts";
 import { CostCard } from "#renderer/usage/cost-card.tsx";
@@ -22,7 +22,7 @@ const sourceLabels: Record<UsageSource, string> = { all: "All chats", ...chatKin
 
 export function UsageSettings({ provider }: { provider: ProviderId }) {
   const [range, setRange] = usePreference(usageRange);
-  const [source] = usePreference(usageSource);
+  const [source, setSource] = usePreference(usageSource);
   const current = useStore(getUsage(usageFilter(provider, range, source)));
   const [shown, setShown] = useState(current);
   if (current !== undefined && current !== shown) setShown(current);
@@ -41,8 +41,9 @@ export function UsageSettings({ provider }: { provider: ProviderId }) {
             <Tabs.Indicator />
           </Tabs.List>
           {isShared(provider) && (
-            <PreferenceSelect
-              preference={usageSource}
+            <ChoiceSelect
+              value={source}
+              onChange={setSource}
               label="Chats"
               options={UsageSource.literals}
               getLabel={(option) => sourceLabels[option]}

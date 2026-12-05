@@ -1,19 +1,12 @@
-import type { ReactNode } from "react";
-import { PreferenceSwitchItem } from "#renderer/preferences/preference-switch-item.tsx";
-import type { Store } from "#renderer/store.ts";
+import type { Setting } from "@jaquelene/settings";
+import { SettingSwitch } from "#renderer/settings/setting-item.tsx";
 
-interface Props {
-  preference: Store<boolean>;
-  note?: ReactNode;
-}
-
-export function ShowThinkingItem({ preference, note }: Props) {
+export function ShowThinkingItem({ setting }: { setting: Setting<boolean> }) {
   return (
-    <PreferenceSwitchItem
-      preference={preference}
+    <SettingSwitch
+      setting={setting}
       label="Show thinking"
       description="See how the model worked out its reply"
-      note={note}
     />
   );
 }

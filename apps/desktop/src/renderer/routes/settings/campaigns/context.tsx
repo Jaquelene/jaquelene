@@ -1,6 +1,6 @@
 import { Item } from "@jaquelene/ui/item";
 import { createFileRoute } from "@tanstack/react-router";
-import { LinkedDocumentsItem } from "#renderer/campaigns/linked-documents-item.tsx";
+import { DocumentsSection } from "#renderer/campaigns/documents-section.tsx";
 import { CompactionSection } from "#renderer/compaction/compaction-section.tsx";
 import { providers } from "#renderer/providers/providers.ts";
 import { RecallSection } from "#renderer/recall/recall-section.tsx";
@@ -16,12 +16,7 @@ function CampaignContext() {
     <Item.Sections>
       <CompactionSection />
       <RecallSection />
-      <Item.Section>
-        <Item.SectionTitle>Documents</Item.SectionTitle>
-        <Item.Group>
-          <LinkedDocumentsItem />
-        </Item.Group>
-      </Item.Section>
+      <DocumentsSection />
     </Item.Sections>
   );
 }
