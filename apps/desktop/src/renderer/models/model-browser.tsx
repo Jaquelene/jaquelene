@@ -342,11 +342,7 @@ function ConnectRow({ provider }: { provider: Provider }) {
       {models._tag === "Ready" ? null : models._tag === "Loading" ? (
         <span className="text-muted shimmer-text">{connectLabels.Loading}</span>
       ) : (
-        <Button
-          nativeButton={false}
-          render={<Link to={providerSettingsPath(provider.id)} />}
-          className="h-6 shrink-0"
-        >
+        <Button nativeButton={false} render={<Link to={providerSettingsPath(provider.id)} />}>
           {connectLabels[models._tag]}
         </Button>
       )}
