@@ -46,11 +46,12 @@ function shapeOf({ width, height }: Asset): Shape | undefined {
   return ratio > 1 ? "landscape" : "portrait";
 }
 
-export const facetKeys = ["usedIn", "campaign", "format", "shape", "added"] as const;
+export const facetKeys = ["source", "usedIn", "campaign", "format", "shape", "added"] as const;
 export const FacetKey = Schema.Literals(facetKeys);
 export type FacetKey = typeof FacetKey.Type;
 
 const facetMatchers: Record<FacetKey, (value: string, facts: FileFacts) => boolean> = {
+  source: (value, { file }) => file.source === value,
   usedIn: (value, { usage }) =>
     isPlace(value)
       ? usage[value].length > 0

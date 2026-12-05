@@ -24,13 +24,13 @@ const decodeNamedTexts = decodeRows(
 );
 
 interface Appearance {
-  place: AssetPlace;
+  place: AssetPlace | null;
   assetId: string;
   name: string;
   campaignId: string | null;
 }
 
-function appearAs(place: AssetPlace) {
+function appearAs(place: AssetPlace | null) {
   return ({ assetId, title, campaignId }: AssetTitle): Appearance => ({
     place,
     assetId,
@@ -42,7 +42,7 @@ function appearAs(place: AssetPlace) {
 export const findAssetUsage = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const campaignOf = sql`CASE WHEN chats.kind = ${campaignKind} THEN chats.id END`;
-  const [artwork, documents, chats] = yield* runQuery(
+  const [artwork, documents, generatedInCampaigns, attached] = yield* runQuery(
     Effect.all([
       sql`
         SELECT slot.value AS asset_id, scenarios.title, campaigns.chat_id AS campaign_id
@@ -66,8 +66,10 @@ export const findAssetUsage = Effect.gen(function* () {
         WHERE messages.steps LIKE ${`%"${imageStepTag}"%`}
           AND step.value ->> '$._tag' = ${imageStepTag}
           AND step.value ->> '$.assetId' IS NOT NULL
-        UNION
-        SELECT image.value, chats.title, ${campaignOf} AS campaign_id
+          AND chats.kind = ${campaignKind}
+      `.pipe(decodeAssetTitles),
+      sql`
+        SELECT DISTINCT image.value AS asset_id, chats.title, ${campaignOf} AS campaign_id
         FROM messages
         JOIN chats ON chats.id = messages.chat_id
         JOIN json_each(messages.image_ids) AS image
@@ -86,12 +88,13 @@ export const findAssetUsage = Effect.gen(function* () {
         campaignId: document.campaignId,
       })),
     ),
-    ...chats.map(appearAs("chats")),
+    ...generatedInCampaigns.map(appearAs(null)),
+    ...attached.map(appearAs("chats")),
   ];
   const usage: Record<string, { -readonly [Key in keyof AssetUsage]: string[] }> = {};
   for (const { place, assetId, name, campaignId } of appearances) {
     const found = (usage[assetId] ??= { artwork: [], documents: [], chats: [], campaignIds: [] });
-    if (!found[place].includes(name)) found[place].push(name);
+    if (place !== null && !found[place].includes(name)) found[place].push(name);
     if (campaignId !== null && !found.campaignIds.includes(campaignId)) {
       found.campaignIds.push(campaignId);
     }

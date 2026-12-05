@@ -42,8 +42,13 @@ export function findEmbeddedAssetIds(text: string) {
 export const NamedAsset = Schema.Struct({ id: Schema.String, name: Schema.String });
 export type NamedAsset = typeof NamedAsset.Type;
 
+export const assetSources = ["generated", "imported"] as const;
+export const AssetSource = Schema.Literals(assetSources);
+export type AssetSource = typeof AssetSource.Type;
+
 export const Asset = Schema.Struct({
   ...NamedAsset.fields,
+  source: AssetSource,
   mime: Schema.String,
   width: Schema.Number,
   height: Schema.Number,
