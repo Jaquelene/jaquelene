@@ -4,7 +4,7 @@ import type { WithClassName } from "#ui/class-name.ts";
 
 const variants = {
   control: "surface-control",
-  ghost: "",
+  ghost: "text-muted engaged:text-foreground",
 };
 
 interface Props extends WithClassName<BaseButton.Props> {
