@@ -1,0 +1,33 @@
+import PlayIcon from "@hugeicons-pro/core-stroke-rounded/PlayIcon";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Button } from "@jaquelene/ui/button";
+import { saveDocuments } from "#renderer/documents/documents.ts";
+import { isBlankScenario } from "#renderer/scenarios/scenarios.ts";
+import { useOpenScenario } from "#renderer/scenarios/use-open-scenario.ts";
+import { usePlayScenario } from "#renderer/scenarios/use-play-scenario.ts";
+import { useStoreSelection } from "#renderer/store.ts";
+
+export function PlayButton() {
+  const openScenario = useOpenScenario();
+  const isBlank = useStoreSelection(openScenario, isBlankScenario);
+  const { isStarting, play } = usePlayScenario();
+
+  async function saveAll() {
+    await saveDocuments();
+    if (openScenario.saveStatus.get() !== "saved") await openScenario.save();
+    if (openScenario.saveStatus.get() === "failed") {
+      throw new Error("The scenario couldn’t be saved");
+    }
+  }
+
+  return (
+    <Button
+      className="justify-self-start"
+      disabled={isStarting || isBlank}
+      onClick={() => void play(openScenario.get().id, saveAll)}
+    >
+      <HugeiconsIcon icon={PlayIcon} />
+      Play
+    </Button>
+  );
+}

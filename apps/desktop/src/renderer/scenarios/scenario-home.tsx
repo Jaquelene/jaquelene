@@ -8,6 +8,7 @@ import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
 import { documents, type OpenDocument } from "#renderer/documents/documents.ts";
 import { useLoadedDocument } from "#renderer/documents/use-loaded-document.ts";
 import { ArtworkButton } from "#renderer/scenarios/artwork-button.tsx";
+import { PlayButton } from "#renderer/scenarios/play-button.tsx";
 import {
   type ScenarioPiece,
   scenarioPieceLink,
@@ -132,6 +133,7 @@ export function ScenarioHome() {
             updateScenario(openScenario, { description: event.currentTarget.value })
           }
         />
+        <PlayButton />
         <ShelfPreview />
       </div>
       <Item.Sections className="mx-auto mt-10 max-w-4xl px-10">
