@@ -1,7 +1,6 @@
 import Undo02Icon from "@hugeicons-pro/core-stroke-rounded/Undo02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { Setting } from "@jaquelene/settings";
-import { Button } from "@jaquelene/ui/button";
 import { Item } from "@jaquelene/ui/item";
 import { Switch } from "@jaquelene/ui/switch";
 import { Tooltip } from "@jaquelene/ui/tooltip";
@@ -32,23 +31,26 @@ export function SettingItem<Value>({
   return (
     <Item.Root>
       <Item.Content>
-        <Item.Label nativeLabel={labelsControl} render={labelsControl ? undefined : <div />}>
-          {label}
-        </Item.Label>
+        <div className="flex items-center gap-2">
+          <Item.Label nativeLabel={labelsControl} render={labelsControl ? undefined : <div />}>
+            {label}
+          </Item.Label>
+          {overridden && (
+            <Tooltip.Root>
+              <Tooltip.Trigger
+                onClick={overridden.reset}
+                className="interactive inline-flex h-5 items-center gap-1 rounded-md bg-accent/15 px-1.5 text-xs font-medium text-accent [&_svg]:size-3"
+              >
+                Overridden
+                <HugeiconsIcon icon={Undo02Icon} />
+              </Tooltip.Trigger>
+              <Tooltip.Content>Reset to default ({format(overridden.inherited)})</Tooltip.Content>
+            </Tooltip.Root>
+          )}
+        </div>
         <Item.Description>{description}</Item.Description>
       </Item.Content>
-      <Item.Control>
-        {overridden && (
-          <Tooltip.Root>
-            <Tooltip.Trigger render={<Button variant="ghost" onClick={overridden.reset} />}>
-              <HugeiconsIcon icon={Undo02Icon} />
-              Reset
-            </Tooltip.Trigger>
-            <Tooltip.Content>Default: {format(overridden.inherited)}</Tooltip.Content>
-          </Tooltip.Root>
-        )}
-        {children(handle)}
-      </Item.Control>
+      <Item.Control>{children(handle)}</Item.Control>
     </Item.Root>
   );
 }
