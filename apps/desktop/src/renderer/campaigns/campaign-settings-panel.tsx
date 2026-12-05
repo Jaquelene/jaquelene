@@ -101,7 +101,7 @@ export function CampaignSettingsDetails({ settings }: Props) {
   const isRecalling = useStore(settings.recallEnabled);
 
   return (
-    <>
+    <div>
       <Group title="Compaction">
         <SwitchRow store={settings.compactionEnabled} label="Compact long chats" />
         <Reveal open={isCompacting}>
@@ -138,6 +138,6 @@ export function CampaignSettingsDetails({ settings }: Props) {
       <Group title="Display">
         <SwitchRow store={settings.showThinking} label="Show thinking" />
       </Group>
-    </>
+    </div>
   );
 }
