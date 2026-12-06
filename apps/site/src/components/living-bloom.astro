@@ -7,10 +7,14 @@
 
 <script>
   import { bloom } from "#bloom/bloom.ts";
+  import { followPointer } from "#pointer/pointer.ts";
+
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!still) followPointer();
 
   const canvas = document.querySelector<HTMLCanvasElement>("[data-bloom]");
   if (canvas) {
-    await bloom(canvas, matchMedia("(prefers-reduced-motion: reduce)").matches);
+    await bloom(canvas, still);
     canvas.toggleAttribute("data-ready", true);
   }
 </script>

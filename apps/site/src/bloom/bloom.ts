@@ -12,9 +12,9 @@ import {
   vec3,
 } from "three/tsl";
 import { MeshBasicNodeMaterial, QuadMesh, Vector2, WebGPURenderer } from "three/webgpu";
+import { pointer } from "#pointer/pointer.ts";
 
 const RESOLUTION = 0.5;
-const POINTER_EASE = 0.04;
 const PARALLAX = 0.4;
 const FLOW = 0.04;
 const SCALE = 0.35;
@@ -39,14 +39,13 @@ export async function bloom(canvas: HTMLCanvasElement, still: boolean) {
   const aspect = uniform(1);
   const scroll = uniform(0);
   const glow = uniform(1);
-  const pointer = uniform(new Vector2(0.5, 0.35));
-  const target = new Vector2(0.5, 0.35);
+  const lampAt = uniform(new Vector2());
 
   const material = new MeshBasicNodeMaterial();
   material.colorNode = Fn(() => {
     const point = vec2(screenUV.x.mul(aspect), screenUV.y.add(scroll));
-    const toPointer = vec2(pointer.x.mul(aspect), pointer.y.add(scroll)).sub(point);
-    const lamp = exp(toPointer.dot(toPointer).mul(-LAMP_FALLOFF)).mul(LAMP);
+    const toLamp = vec2(lampAt.x.mul(aspect), lampAt.y.add(scroll)).sub(point);
+    const lamp = exp(toLamp.dot(toLamp).mul(-LAMP_FALLOFF)).mul(LAMP);
 
     const flow = time.mul(FLOW);
     const warp = mx_fractal_noise_float(vec3(point.mul(SCALE), flow));
@@ -79,20 +78,17 @@ export async function bloom(canvas: HTMLCanvasElement, still: boolean) {
   addEventListener("resize", resize);
   addEventListener("scroll", follow, { passive: true });
 
-  if (still) {
+  const render = () => {
+    lampAt.value.set(pointer.x / innerWidth, pointer.y / innerHeight);
     quad.render(renderer);
-    addEventListener("resize", () => quad.render(renderer));
-    addEventListener("scroll", () => quad.render(renderer), { passive: true });
+  };
+
+  if (still) {
+    render();
+    addEventListener("resize", render);
+    addEventListener("scroll", render, { passive: true });
     return;
   }
 
-  addEventListener(
-    "pointermove",
-    (event) => target.set(event.clientX / innerWidth, event.clientY / innerHeight),
-    { passive: true },
-  );
-  await renderer.setAnimationLoop(() => {
-    pointer.value.lerp(target, POINTER_EASE);
-    quad.render(renderer);
-  });
+  await renderer.setAnimationLoop(render);
 }

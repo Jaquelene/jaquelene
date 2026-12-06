@@ -20,6 +20,13 @@
   --text-lead--line-height: 1.4;
 }
 
+@layer base {
+  :root {
+    --pointer-nx: 0;
+    --pointer-ny: -0.3;
+  }
+}
+
 @theme inline {
   --color-app-canvas: var(--theme-canvas);
   --color-app-sunken: var(--theme-sunken);
@@ -69,6 +76,23 @@
     inset 0 1px 0 rgb(255 255 255 / 0.4),
     inset 0 0 0 1px rgb(255 255 255 / 0.1),
     0 20px 40px rgb(0 0 0 / 0.35);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: radial-gradient(
+      16rem circle at var(--glass-x, -100rem) var(--glass-y, -100rem),
+      rgb(255 236 240 / 0.75),
+      transparent
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
 }
 
 @utility grain {
