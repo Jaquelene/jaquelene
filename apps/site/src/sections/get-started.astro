@@ -26,9 +26,12 @@ const covers = campaigns.slice(1).map(({ title, cover }, index) => ({
 ---
 
 <section class="mx-auto max-w-6xl px-4 py-32 sm:px-8">
-  <h2 class="text-center text-title font-semibold text-balance text-heading">Start playing in minutes.</h2>
+  <div class="relative isolate">
+    <div aria-hidden="true" class="absolute top-1/2 left-1/2 -z-10 size-[min(36rem,90vw)] -translate-1/2 bloom"></div>
+    <h2 class="text-center text-title font-semibold text-balance text-heading">Start playing in minutes.</h2>
+  </div>
   <ol
-    class="relative mt-16 before:absolute before:inset-y-0 before:left-5 before:w-px before:bg-linear-to-b before:from-transparent before:via-white/25 before:to-transparent md:mt-24 lg:before:left-1/2"
+    class="relative mt-16 before:absolute before:inset-y-0 before:left-5 before:w-px before:bg-linear-to-b before:from-transparent before:via-rose/30 before:to-transparent md:mt-24 lg:before:left-1/2"
   >
     <TimelineStep number={1} title="Download" glow={placeholderArt("dusk")}>
       <div class="flex flex-col items-center gap-7">
@@ -55,7 +58,7 @@ const covers = campaigns.slice(1).map(({ title, cover }, index) => ({
               <Logo class="size-5" />
               <span class="flex-1">{name}</span>
               <span class="relative flex h-5 w-9 overflow-hidden rounded-full bg-app-fill p-0.5">
-                {connects && <span class="absolute inset-0 bg-app-accent opacity-(--reveal)" />}
+                {connects && <span class="absolute inset-0 bg-linear-to-r from-rose to-iris opacity-(--reveal)" />}
                 <span
                   class:list={[
                     "relative size-4 rounded-full bg-white shadow",
