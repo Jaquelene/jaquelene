@@ -7,7 +7,7 @@ export function useVirtualList<ScrollElement extends Element>(
   return {
     virtualItems: virtualizer.getVirtualItems(),
     totalSize: virtualizer.getTotalSize(),
-    lastVisibleIndex: virtualizer.range?.endIndex ?? -1,
+    lastVisibleIndex: virtualizer.calculateRange()?.endIndex ?? -1,
     scrollDirection: virtualizer.scrollDirection,
     measure: virtualizer.measure,
     measureElement: virtualizer.measureElement,
