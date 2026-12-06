@@ -1,5 +1,6 @@
 ---
 import { Font } from "astro:assets";
+import LivingBloom from "#components/living-bloom.astro";
 import { DESCRIPTION, NAME } from "#content/site.ts";
 import "#styles.css";
 ---
@@ -20,6 +21,7 @@ import "#styles.css";
     <meta property="og:description" content={DESCRIPTION} />
   </head>
   <body class="overflow-x-clip bg-page font-sans text-default antialiased">
+    <LivingBloom />
     <slot />
   </body>
 </html>

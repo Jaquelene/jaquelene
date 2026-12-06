@@ -17,8 +17,10 @@
     "@jaquelene/ui": "workspace:*",
     "@lobehub/icons-static-svg": "catalog:",
     "@tailwindcss/vite": "catalog:",
+    "@types/three": "catalog:",
     "astro": "7.4.14",
     "tailwindcss": "catalog:",
+    "three": "catalog:",
     "tsrs": "catalog:"
   }
 }

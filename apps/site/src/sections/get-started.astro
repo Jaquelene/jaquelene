@@ -1,5 +1,4 @@
 ---
-import { placeholderArt } from "@jaquelene/ui/placeholder-art";
 import ClaudeCode from "@lobehub/icons-static-svg/icons/claudecode-color.svg";
 import Codex from "@lobehub/icons-static-svg/icons/codex-color.svg";
 import OpenRouter from "@lobehub/icons-static-svg/icons/openrouter.svg";
@@ -26,14 +25,11 @@ const covers = campaigns.slice(1).map(({ title, cover }, index) => ({
 ---
 
 <section class="mx-auto max-w-6xl px-4 py-32 sm:px-8">
-  <div class="relative isolate">
-    <div aria-hidden="true" class="absolute top-1/2 left-1/2 -z-10 size-[min(36rem,90vw)] -translate-1/2 bloom"></div>
-    <h2 class="text-center text-title font-semibold text-balance text-heading">Start playing in minutes.</h2>
-  </div>
+  <h2 class="text-center text-title font-semibold text-balance text-heading">Start playing in minutes.</h2>
   <ol
     class="relative mt-16 before:absolute before:inset-y-0 before:left-5 before:w-px before:bg-linear-to-b before:from-transparent before:via-rose/30 before:to-transparent md:mt-24 lg:before:left-1/2"
   >
-    <TimelineStep number={1} title="Download" glow={placeholderArt("dusk")}>
+    <TimelineStep number={1} title="Download">
       <div class="flex flex-col items-center gap-7">
         <img
           src="/icon.svg"
@@ -48,7 +44,7 @@ const covers = campaigns.slice(1).map(({ title, cover }, index) => ({
       </div>
       <Fragment slot="text">Get Jaquelene for your computer. Free and open source.</Fragment>
     </TimelineStep>
-    <TimelineStep number={2} title="Connect your AI" glow={placeholderArt("rose")}>
+    <TimelineStep number={2} title="Connect your AI">
       <div
         class="theme-jaquelene-midnight flex w-64 flex-col rounded-2xl bg-app-raised p-1.5 text-sm text-app-foreground shadow-2xl shadow-black/40 ring-1 ring-white/10"
       >
@@ -72,7 +68,7 @@ const covers = campaigns.slice(1).map(({ title, cover }, index) => ({
       </div>
       <Fragment slot="text">Use the AI plan you already have, or an OpenRouter key.</Fragment>
     </TimelineStep>
-    <TimelineStep number={3} title="Start playing" glow={placeholderArt("ember")}>
+    <TimelineStep number={3} title="Start playing">
       <div class="relative h-44 w-32">
         {
           covers.map(({ title, cover, fan, front }) => (
