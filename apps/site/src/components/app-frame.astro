@@ -1,14 +1,15 @@
 ---
 import { campaigns, story } from "#content/frame.ts";
+import { DOWNLOAD_URL } from "#content/site.ts";
+
+const PLAYER = "max-w-[85%] self-end rounded-2xl bg-app-bubble px-4 py-2";
 ---
 
 <div class="theme-jaquelene-midnight" style={`--cover: ${story.cover}`}>
-  <div class="mx-3 perspective-[2400px] sm:mx-[9%]">
+  <div class="mx-3 sm:mx-[9%]">
     <div
-      role="img"
-      data-pointer
-      aria-label="Jaquelene playing a campaign, with the narrator telling the story and the player choosing what to do"
-      class="relative h-[min(47vw,72svh)] min-h-[32rem] rotate-x-[calc(var(--pointer-ny)*-2deg)] rotate-y-[calc(var(--pointer-nx)*3deg)] overflow-hidden will-change-transform rounded-xl bg-app-canvas text-[13px] text-app-foreground shadow-[0_30px_80px_-10px] shadow-black/60 ring-1 ring-white/15 select-none sm:rounded-2xl"
+      data-story={JSON.stringify(story.choices)}
+      class="h-[min(47vw,72svh)] min-h-[32rem] overflow-hidden rounded-xl bg-app-canvas text-[13px] text-app-foreground shadow-[0_30px_80px_-10px] shadow-black/60 ring-1 ring-white/15 select-none sm:rounded-2xl"
     >
       <div class="grid h-full grid-rows-1 md:grid-cols-[15rem_1fr] xl:grid-cols-[15rem_1fr_17rem]">
         <aside class="hidden flex-col gap-0.5 border-r border-app-line bg-app-sunken p-3 md:flex">
@@ -35,21 +36,18 @@ import { campaigns, story } from "#content/frame.ts";
             {story.title}
           </header>
           <div class="flex min-h-0 flex-1 flex-col justify-end overflow-hidden px-8 mask-t-from-70%">
-            <div class="mx-auto flex w-full max-w-xl flex-col gap-4 pb-5 text-[15px]/[1.65]">
-              {
-                story.turns.map(({ by, text }) =>
-                  by === "player" ? (
-                    <p class="max-w-[85%] self-end rounded-2xl bg-app-bubble px-4 py-2">{text}</p>
-                  ) : (
-                    <p>{text}</p>
-                  ),
-                )
-              }
+            <div
+              data-log
+              aria-live="polite"
+              class="mx-auto flex w-full max-w-xl flex-col gap-4 pb-5 text-[15px]/[1.65] select-text"
+            >
+              {story.turns.map(({ by, text }) => (by === "player" ? <p class={PLAYER}>{text}</p> : <p>{text}</p>))}
             </div>
           </div>
           <div class="px-8 pb-5">
             <div class="mx-auto max-w-xl rounded-2xl border border-app-edge bg-app-raised p-3">
-              <p class="pb-5 text-app-muted">What do you do?</p>
+              <p class="pb-3 text-app-muted">What do you do?</p>
+              <div data-choices class="flex min-h-8 flex-wrap gap-2 pb-4"></div>
               <div class="flex items-center justify-between">
                 <span class="rounded-full bg-app-fill px-2.5 py-1 text-xs text-app-muted">Narrator</span>
                 <span class="grid size-7 place-items-center rounded-full bg-app-accent text-app-on-accent">
@@ -79,11 +77,46 @@ import { campaigns, story } from "#content/frame.ts";
           </div>
         </aside>
       </div>
-      <div
-        aria-hidden="true"
-        data-pointer
-        class="pointer-events-none absolute inset-0 bg-linear-[105deg,transparent_35%,rgb(255_255_255/0.05)_50%,transparent_65%] bg-size-[300%_100%] bg-position-[calc(50%-var(--pointer-nx)*40%)_0]"
-      ></div>
+      <template data-part="player"><p class:list={[PLAYER, "animate-word"]}></p></template>
+      <template data-part="narrator"><p></p></template>
+      <template data-part="word"><span class="animate-word"></span></template>
+      <template data-part="thinking">
+        <p class="flex gap-1.5 py-2">
+          <span class="size-1.5 animate-pulse rounded-full bg-app-muted"></span>
+          <span class="size-1.5 animate-pulse rounded-full bg-app-muted [animation-delay:150ms]"></span>
+          <span class="size-1.5 animate-pulse rounded-full bg-app-muted [animation-delay:300ms]"></span>
+        </p>
+      </template>
+      <template data-part="choice">
+        <button
+          type="button"
+          class="animate-word rounded-full border border-app-edge px-3 py-1.5 text-left transition-colors hover:bg-app-selected focus-visible:outline-2 focus-visible:outline-app-accent"
+        ></button>
+      </template>
+      <template data-part="ending">
+        <div class="flex animate-word flex-wrap items-center gap-3">
+          <a
+            href={DOWNLOAD_URL}
+            class="rounded-full bg-app-accent px-3 py-1.5 font-medium text-app-on-accent focus-visible:outline-2 focus-visible:outline-app-accent"
+          >
+            Keep playing in Jaquelene
+          </a>
+          <button
+            type="button"
+            data-restart
+            class="rounded-full px-3 py-1.5 text-app-muted transition-colors hover:text-app-foreground focus-visible:outline-2 focus-visible:outline-app-accent"
+          >
+            Start over
+          </button>
+        </div>
+      </template>
     </div>
   </div>
 </div>
+
+<script>
+  import { play } from "#story/play.ts";
+
+  const frame = document.querySelector<HTMLElement>("[data-story]");
+  if (frame) play(frame);
+</script>

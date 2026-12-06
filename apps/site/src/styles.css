@@ -18,6 +18,15 @@
   --text-title--letter-spacing: -0.03em;
   --text-lead: clamp(1.25rem, 1.6vw, 1.75rem);
   --text-lead--line-height: 1.4;
+
+  --animate-word: word 400ms ease-out both;
+
+  @keyframes word {
+    from {
+      opacity: 0;
+      filter: blur(3px);
+    }
+  }
 }
 
 @theme inline {
@@ -34,18 +43,6 @@
   --color-app-muted: var(--theme-muted);
   --color-app-accent: var(--theme-accent);
   --color-app-on-accent: var(--theme-on-accent);
-}
-
-@property --pointer-nx {
-  syntax: "<number>";
-  inherits: false;
-  initial-value: 0;
-}
-
-@property --pointer-ny {
-  syntax: "<number>";
-  inherits: false;
-  initial-value: 0;
 }
 
 @property --reveal {
@@ -81,25 +78,11 @@
     inset 0 1px 0 rgb(255 255 255 / 0.4),
     inset 0 0 0 1px rgb(255 255 255 / 0.1),
     0 20px 40px rgb(0 0 0 / 0.35);
-
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    padding: 1px;
-    border-radius: inherit;
-    background: radial-gradient(
-      16rem circle at var(--glass-x, -100rem) var(--glass-y, -100rem),
-      rgb(255 236 240 / 0.75),
-      transparent
-    );
-    mask:
-      linear-gradient(#000 0 0) content-box exclude,
-      linear-gradient(#000 0 0);
-    pointer-events: none;
-  }
 }
 
-@utility grain {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+@utility velvet {
+  background:
+    radial-gradient(70% 50% at 50% 0%, oklch(0.42 0.13 350 / 0.55), transparent),
+    radial-gradient(45% 35% at 12% 65%, oklch(0.4 0.15 300 / 0.35), transparent),
+    radial-gradient(45% 35% at 90% 55%, oklch(0.5 0.13 20 / 0.25), transparent);
 }
