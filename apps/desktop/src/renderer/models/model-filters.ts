@@ -34,7 +34,10 @@ function keepListed(ids: readonly string[], brands: readonly Brand[]) {
   return ids.filter((id) => brands.some((brand) => brand.id === id));
 }
 
-export function keepAvailable(filters: ModelFilters, { providers, makers }: Available) {
+export function keepAvailable(
+  filters: ModelFilters,
+  { providers, makers }: Available,
+): ModelFilters {
   return {
     ...filters,
     providers: keepListed(filters.providers, providers),
