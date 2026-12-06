@@ -52,7 +52,7 @@ export function ModelPicker({ modelSelection, getFinalFocus, choosesEffort = tru
         <Dialog.Content
           initialFocus={search}
           finalFocus={getFinalFocus}
-          className={isReady ? "flex h-[min(36rem,85vh)] w-160 max-w-[92vw] flex-col" : "w-80"}
+          className={isReady ? "flex h-[min(32rem,80vh)] w-200 max-w-[92vw] flex-col" : "w-80"}
         >
           <Dialog.Title className="sr-only">Choose a model</Dialog.Title>
           {isReady ? (

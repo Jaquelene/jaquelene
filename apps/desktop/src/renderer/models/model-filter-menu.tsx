@@ -1,7 +1,7 @@
+import AiChipIcon from "@hugeicons-pro/core-stroke-rounded/AiChipIcon";
 import ArrowRight01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowRight01Icon";
 import Building03Icon from "@hugeicons-pro/core-stroke-rounded/Building03Icon";
 import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
-import CheckListIcon from "@hugeicons-pro/core-stroke-rounded/CheckListIcon";
 import Coins01Icon from "@hugeicons-pro/core-stroke-rounded/Coins01Icon";
 import FilterHorizontalIcon from "@hugeicons-pro/core-stroke-rounded/FilterHorizontalIcon";
 import Plug01Icon from "@hugeicons-pro/core-stroke-rounded/Plug01Icon";
@@ -16,6 +16,7 @@ import { capabilityLooks } from "#renderer/models/capabilities.ts";
 import {
   costKinds,
   costLabels,
+  countFilters,
   type ModelFilters,
   noFilters,
 } from "#renderer/models/model-filters.ts";
@@ -93,7 +94,7 @@ function filterSections({ filters, providers, makers, onChange }: Props) {
     section({
       label: "Capability",
       noun: "capabilities",
-      icon: CheckListIcon,
+      icon: AiChipIcon,
       choices: Capability.literals.map((value) => ({ value, ...capabilityLooks[value] })),
       selected: filters.capabilities,
       set: (values) => onChange({ ...filters, capabilities: values }),
@@ -147,26 +148,33 @@ function summaryOf({ noun, selected }: FilterSection) {
 
 export function ModelFilterMenu(props: Props) {
   return (
-    <Menu.Root>
-      <Menu.Trigger render={<Button variant="ghost" className="shrink-0" />}>
-        <HugeiconsIcon icon={FilterHorizontalIcon} />
-        Filter
-      </Menu.Trigger>
-      <Menu.Content align="end">
-        {filterSections(props).map((filterSection) => (
-          <Menu.SubmenuRoot key={filterSection.label}>
-            <Menu.SubmenuTrigger>
-              <HugeiconsIcon icon={filterSection.icon} />
-              {filterSection.label}
-              <HugeiconsIcon icon={ArrowRight01Icon} className="ml-auto" />
-            </Menu.SubmenuTrigger>
-            <Menu.Content className="max-h-80 overflow-y-auto">
-              <SectionItems {...filterSection} />
-            </Menu.Content>
-          </Menu.SubmenuRoot>
-        ))}
-      </Menu.Content>
-    </Menu.Root>
+    <>
+      {countFilters(props.filters) > 0 && (
+        <Button variant="ghost" className="shrink-0" onClick={() => props.onChange(noFilters)}>
+          Clear filters
+        </Button>
+      )}
+      <Menu.Root>
+        <Menu.Trigger render={<Button variant="ghost" className="shrink-0" />}>
+          <HugeiconsIcon icon={FilterHorizontalIcon} />
+          Filter
+        </Menu.Trigger>
+        <Menu.Content align="end">
+          {filterSections(props).map((filterSection) => (
+            <Menu.SubmenuRoot key={filterSection.label}>
+              <Menu.SubmenuTrigger>
+                <HugeiconsIcon icon={filterSection.icon} />
+                {filterSection.label}
+                <HugeiconsIcon icon={ArrowRight01Icon} className="ml-auto" />
+              </Menu.SubmenuTrigger>
+              <Menu.Content className="max-h-80 overflow-y-auto">
+                <SectionItems {...filterSection} />
+              </Menu.Content>
+            </Menu.SubmenuRoot>
+          ))}
+        </Menu.Content>
+      </Menu.Root>
+    </>
   );
 }
 
@@ -194,9 +202,6 @@ export function ModelFilterChips(props: Props) {
           />
         </FilterChip.Root>
       ))}
-      <Button variant="ghost" className="ml-auto text-sm" onClick={() => props.onChange(noFilters)}>
-        Clear filters
-      </Button>
     </div>
   );
 }

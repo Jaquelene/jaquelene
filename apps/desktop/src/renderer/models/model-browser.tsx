@@ -2,7 +2,6 @@ import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
-import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Link } from "@tanstack/react-router";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import {
@@ -21,6 +20,7 @@ import { capabilitiesOf, capabilityLooks } from "#renderer/models/capabilities.t
 import { useFavoriteModels } from "#renderer/models/favorite-models.ts";
 import { useFavoriteShortcutLabels } from "#renderer/models/favorite-shortcuts.ts";
 import { describeContext, describeCost } from "#renderer/models/format-model.ts";
+import { IconHint } from "#renderer/models/icon-hint.tsx";
 import {
   createOption,
   findOption,
@@ -389,26 +389,20 @@ export function NoModels({ providers }: { providers: readonly Provider[] }) {
   );
 }
 
-function ModelDetails({ option: { provider, model } }: { option: ModelOption }) {
+function ModelDetails({ option: { model } }: { option: ModelOption }) {
   const facts = [describeContext(model), describeCost(model)].filter((fact) => fact !== undefined);
   return (
     <footer className="grid shrink-0 gap-0.5 px-3.5 py-2.5">
       <p className="flex min-w-0 items-center gap-2">
         <BrandLogo brand={model.maker} />
         <span className="truncate font-medium">{model.name}</span>
-        <span className="shrink-0 text-muted">
-          {model.maker.name} via {provider.name}
-        </span>
         <span className="ml-auto flex shrink-0 gap-2.5 pl-2 text-muted">
           {capabilitiesOf(model).map((capability) => {
             const { label, icon } = capabilityLooks[capability];
             return (
-              <Tooltip.Root key={capability}>
-                <Tooltip.Trigger render={<span role="img" aria-label={label} />}>
-                  <HugeiconsIcon icon={icon} className="size-3.5" />
-                </Tooltip.Trigger>
-                <Tooltip.Content>{label}</Tooltip.Content>
-              </Tooltip.Root>
+              <IconHint key={capability} label={label}>
+                <HugeiconsIcon icon={icon} className="size-3.5" />
+              </IconHint>
             );
           })}
         </span>

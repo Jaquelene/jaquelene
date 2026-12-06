@@ -3,6 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { IconButton } from "@jaquelene/ui/icon-button";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
 import { effortLabels } from "#renderer/models/format-model.ts";
+import { IconHint } from "#renderer/models/icon-hint.tsx";
 import type { ModelOption } from "#renderer/models/model-choice.ts";
 import { SelectionTick } from "#renderer/models/selection-tick.tsx";
 
@@ -57,7 +58,13 @@ export function ModelRow({
           <span className="shrink-0 text-muted">{effortLabels[choice.effort]}</span>
         )}
       </div>
-      {showsProvider && <span className="shrink-0 px-2 text-muted">{provider.name}</span>}
+      {showsProvider && (
+        <span className="px-2">
+          <IconHint label={provider.name}>
+            <BrandLogo brand={provider} />
+          </IconHint>
+        </span>
+      )}
       {shortcut && <span className="shrink-0 px-2 text-muted">{shortcut}</span>}
       <IconButton
         aria-label={
