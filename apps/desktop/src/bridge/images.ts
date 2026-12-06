@@ -4,7 +4,6 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { FileSource } from "#bridge/file-kinds.ts";
 import { NamedFile } from "#bridge/files.ts";
 import { ModelChoice } from "#bridge/providers.ts";
-import { search } from "#bridge/search.ts";
 
 export const imageScheme = "image";
 export const maxImageBytes = 20 * 1024 * 1024;
@@ -39,12 +38,6 @@ export type ImportedImages = typeof ImportedImages.Type;
 
 export function getImageName({ name }: Pick<NamedFile, "name">) {
   return name.trim() || "Untitled image";
-}
-
-export function searchImages<Image extends NamedFile>(images: readonly Image[], query: string) {
-  if (!query) return images;
-  const labeled = images.map((image) => ({ label: image.name, image }));
-  return search(labeled, query, Infinity).map(({ image }) => image);
 }
 
 export class UnsupportedImage extends Schema.TaggedError<UnsupportedImage>()(

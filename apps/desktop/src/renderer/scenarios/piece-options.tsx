@@ -1,9 +1,7 @@
-import { Dialog } from "@jaquelene/ui/dialog";
 import { Menu } from "@jaquelene/ui/menu";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
-import { DocumentOptions } from "#renderer/documents/document-options.tsx";
 import { documents } from "#renderer/documents/documents.ts";
+import { filePicker } from "#renderer/files/file-picker.tsx";
 import { folderLink } from "#renderer/files/folders.ts";
 import { OptionsMenu } from "#renderer/options-menu.tsx";
 import {
@@ -15,15 +13,18 @@ import {
 import { useOpenScenario } from "#renderer/scenarios/use-open-scenario.ts";
 import { useStore } from "#renderer/store.ts";
 
+function idsOf(ids: readonly (string | null)[]) {
+  return new Set(ids.filter((id) => id !== null));
+}
+
 export function PieceOptions({ piece }: { piece: ScenarioPiece }) {
   const navigate = useNavigate();
   const openScenario = useOpenScenario();
   const scenario = useStore(openScenario);
   const allDocuments = useStore(documents) ?? [];
   const others = (useStore(scenarios) ?? []).filter(({ id }) => id !== scenario.id);
-  const [isChoosing, setIsChoosing] = useState(false);
   const assignedId = scenario[piece.key];
-  const chosenIds = scenarioPieces.map(({ key }) => scenario[key]);
+  const name = piece.label.toLowerCase();
 
   function openInFiles(documentId: string) {
     const folderId = allDocuments.find(({ id }) => id === documentId)?.folderId ?? null;
@@ -34,37 +35,34 @@ export function PieceOptions({ piece }: { piece: ScenarioPiece }) {
     updateScenario(openScenario, { [piece.key]: id });
   }
 
+  function choose() {
+    filePicker.openWithPayload({
+      kind: "document",
+      title: `Choose the ${name}`,
+      action: `Use as ${name}`,
+      hiddenIds: idsOf(scenarioPieces.map(({ key }) => scenario[key])),
+      usedIds: idsOf(others.map((other) => other[piece.key])),
+      onPick: ({ id }) => assign(id),
+    });
+  }
+
   if (allDocuments.length === 0 && !assignedId) return null;
 
   return (
-    <>
-      <OptionsMenu label={`Options for ${piece.label}`}>
-        {allDocuments.length > 0 && (
-          <Menu.Item onClick={() => setIsChoosing(true)}>
-            {assignedId ? "Use a different document…" : "Use an existing document…"}
+    <OptionsMenu label={`Options for ${piece.label}`}>
+      {allDocuments.length > 0 && (
+        <Menu.Item onClick={choose}>
+          {assignedId ? "Use a different document…" : "Use an existing document…"}
+        </Menu.Item>
+      )}
+      {assignedId && (
+        <>
+          <Menu.Item onClick={() => void navigate(openInFiles(assignedId))}>
+            Open in Files
           </Menu.Item>
-        )}
-        {assignedId && (
-          <>
-            <Menu.Item onClick={() => void navigate(openInFiles(assignedId))}>
-              Open in Files
-            </Menu.Item>
-            <Menu.Item onClick={() => assign(null)}>Remove from scenario</Menu.Item>
-          </>
-        )}
-      </OptionsMenu>
-      <Dialog.Root open={isChoosing} onOpenChange={setIsChoosing}>
-        <Dialog.Content aria-label={`Choose the ${piece.label.toLowerCase()}`} className="w-160">
-          <DocumentOptions
-            documents={allDocuments.filter(({ id }) => !chosenIds.includes(id))}
-            usedIds={new Set(others.map((other) => other[piece.key]))}
-            onSelect={(id) => {
-              setIsChoosing(false);
-              assign(id);
-            }}
-          />
-        </Dialog.Content>
-      </Dialog.Root>
-    </>
+          <Menu.Item onClick={() => assign(null)}>Remove from scenario</Menu.Item>
+        </>
+      )}
+    </OptionsMenu>
   );
 }

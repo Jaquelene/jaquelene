@@ -3,7 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import type { ArtworkSlot } from "#bridge/scenarios.ts";
-import { imagePicker } from "#renderer/images/image-picker.tsx";
+import { filePicker } from "#renderer/files/file-picker.tsx";
 import { ScenarioArt } from "#renderer/scenarios/scenario-art.tsx";
 import { updateScenario } from "#renderer/scenarios/scenarios.ts";
 import { useOpenScenario } from "#renderer/scenarios/use-open-scenario.ts";
@@ -23,7 +23,8 @@ export function EditableArtwork({ slot, label, className, compact = false }: Pro
   const name = label.toLowerCase();
 
   function choose() {
-    imagePicker.openWithPayload({
+    filePicker.openWithPayload({
+      kind: "image",
       title: `Choose ${name}`,
       action: `Use as ${name}`,
       selectedId: imageId ?? undefined,
