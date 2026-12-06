@@ -1,9 +1,9 @@
-import { useVirtualizer } from "@tanstack/react-virtual";
-import { type ReactNode, use, useCallback, useEffect, useState } from "react";
+import { type ReactNode, use, useEffect, useState } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { ChatViewportContext } from "#renderer/chats/chat-scroll-area.tsx";
 import { HoldTranscriptContext } from "#renderer/chats/hold-transcript.ts";
 import { formatMoment, hour, startOfDay, useToday } from "#renderer/format-time.ts";
+import { useVirtualList } from "#renderer/use-virtual-list.ts";
 
 const estimatedMessageHeight = 168;
 const startSpace = 32;
@@ -37,7 +37,7 @@ export function Transcript({ messages, isReplying, renderMessage, onReachStart }
   const lastPromptId = messages.findLast(({ role }) => role === "user")?.id;
   const [heldAtId, setHeldAtId] = useState<string>();
 
-  const virtualizer = useVirtualizer({
+  const { virtualItems, totalSize, scrollDirection, measureElement, scrollToEnd } = useVirtualList({
     count: messages.length,
     getScrollElement: () => viewport,
     getItemKey: (index) => messages[index]?.versionIds[0] ?? index,
@@ -50,31 +50,30 @@ export function Transcript({ messages, isReplying, renderMessage, onReachStart }
   });
 
   useEffect(() => {
-    if (lastPromptId) virtualizer.scrollToEnd();
-  }, [virtualizer, lastPromptId]);
+    if (lastPromptId) scrollToEnd();
+  }, [scrollToEnd, lastPromptId]);
 
-  const reachesStart =
-    virtualizer.scrollDirection === "backward" && virtualizer.getVirtualItems()[0]?.index === 0;
+  const reachesStart = scrollDirection === "backward" && virtualItems[0]?.index === 0;
 
   useEffect(() => {
     if (reachesStart) onReachStart?.();
   }, [reachesStart, onReachStart]);
 
-  const hold = useCallback(() => {
+  function hold() {
     if (!isReplying) setHeldAtId(lastId);
-  }, [isReplying, lastId]);
+  }
 
   return (
     <HoldTranscriptContext value={hold}>
       <div className="chat-column select-text">
-        <div className="relative mx-chat-gutter" style={{ height: virtualizer.getTotalSize() }}>
-          {virtualizer.getVirtualItems().map(({ key, index, start }) => {
+        <div className="relative mx-chat-gutter" style={{ height: totalSize }}>
+          {virtualItems.map(({ key, index, start }) => {
             const message = messages[index];
             return (
               message && (
                 <div
                   key={key}
-                  ref={virtualizer.measureElement}
+                  ref={measureElement}
                   data-index={index}
                   className="absolute inset-x-0 top-0"
                   style={{ transform: `translateY(${start}px)` }}
