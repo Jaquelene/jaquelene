@@ -7,12 +7,11 @@ interface Searchable {
   keywords?: readonly string[];
 }
 
+const keys = ["label", "keywords"];
+const keepOrder = () => 0;
+
 export function rank<Item extends Searchable>(items: readonly Item[], query: string) {
-  return matchSorter(items, query, {
-    keys: ["label", "keywords"],
-    threshold: rankings.NO_MATCH,
-    baseSort: () => 0,
-  });
+  return matchSorter(items, query, { keys, threshold: rankings.NO_MATCH, baseSort: keepOrder });
 }
 
 export function search<Item extends Searchable>(
@@ -21,8 +20,8 @@ export function search<Item extends Searchable>(
   limit = resultLimit,
 ) {
   return matchSorter(items, query, {
-    keys: ["label", "keywords"],
+    keys,
     threshold: rankings.CONTAINS,
-    baseSort: () => 0,
+    baseSort: keepOrder,
   }).slice(0, limit);
 }

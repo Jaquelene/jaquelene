@@ -23,8 +23,8 @@ import {
   type ModelsState,
   popularityRanked,
   type Provider,
+  type ProviderId,
 } from "#bridge/providers.ts";
-import { rank } from "#bridge/search.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
 import { capabilitiesOf, capabilityLooks } from "#renderer/models/capabilities.ts";
 import { useFavoriteModels } from "#renderer/models/favorite-models.ts";
@@ -36,11 +36,11 @@ import { ModelFilterChips, ModelFilterMenu } from "#renderer/models/model-filter
 import {
   countFilters,
   matchesFilters,
-  matchesSearch,
   noFilters,
+  searchOptions,
 } from "#renderer/models/model-filters.ts";
 import { ModelRow } from "#renderer/models/model-row.tsx";
-import { useRecentModels } from "#renderer/models/recent-models.ts";
+import { getRecentModels } from "#renderer/models/recent-models.ts";
 import { providerSettingsPath } from "#renderer/providers/providers.ts";
 
 const groupSize = 8;
@@ -59,7 +59,7 @@ type Item =
       showsShortcut: boolean;
       showsProvider: boolean;
     }
-  | { _tag: "More"; key: string; providerId: string; count: number }
+  | { _tag: "More"; key: string; providerId: ProviderId; count: number }
   | { _tag: "Connect"; key: string; provider: Provider };
 
 type OptionItem = Extract<Item, { _tag: "Option" }>;
@@ -74,10 +74,8 @@ function optionsOf(provider: Provider, effort: ModelChoice["effort"]) {
     : [];
 }
 
-function makersOf(options: readonly ModelOption[]) {
-  const makers = new Map<string, Brand>();
-  for (const { model } of options) makers.set(model.maker.id, model.maker);
-  return [...makers.values()].sort((a, b) => a.name.localeCompare(b.name));
+function distinct(brands: readonly Brand[]) {
+  return [...new Map(brands.map((brand) => [brand.id, brand])).values()];
 }
 
 type Section = "favorites" | "recent" | "results" | Provider["id"];
@@ -95,17 +93,11 @@ function optionItem(section: Section, option: ModelOption): OptionItem {
   };
 }
 
-function headingOf(provider: Provider, isCut: boolean) {
-  return isCut && popularityRanked.has(provider.id)
-    ? `${provider.name} · Most popular`
-    : provider.name;
-}
-
 interface BrowseInput {
   providers: readonly Provider[];
   favorites: readonly ModelOption[];
   recents: readonly ModelOption[];
-  expanded: ReadonlySet<string>;
+  expanded: ReadonlySet<ProviderId>;
   effort: ModelChoice["effort"];
 }
 
@@ -129,11 +121,15 @@ function browseItems({ providers, favorites, recents, expanded, effort }: Browse
   for (const provider of providers) {
     const options = optionsOf(provider, effort);
     if (options.length === 0) continue;
-    const shown = expanded.has(provider.id) ? options : options.slice(0, groupSize);
-    const label = headingOf(provider, shown.length < options.length);
+    const isCut = !expanded.has(provider.id) && options.length > groupSize;
+    const shown = isCut ? options.slice(0, groupSize) : options;
+    const label =
+      isCut && popularityRanked.has(provider.id)
+        ? `${provider.name} · Most popular`
+        : provider.name;
     items.push({ _tag: "Heading", key: `heading:${provider.id}`, label });
     items.push(...shown.map((option) => optionItem(provider.id, option)));
-    if (shown.length < options.length) {
+    if (isCut) {
       items.push({
         _tag: "More",
         key: `more:${provider.id}`,
@@ -154,16 +150,6 @@ function browseItems({ providers, favorites, recents, expanded, effort }: Browse
     );
   }
   return items;
-}
-
-function rankBySearch(options: readonly ModelOption[], query: string) {
-  if (!query) return options;
-  const labeled = options.map((option) => ({
-    label: option.model.name,
-    keywords: [`${option.model.maker.name} ${option.model.name}`, option.model.id],
-    option,
-  }));
-  return rank(labeled, query).map(({ option }) => option);
 }
 
 function resultItems(results: readonly ModelOption[]): Item[] {
@@ -197,30 +183,36 @@ export function ModelBrowser({
   const { favorites, isFavorite, toggle } = useFavoriteModels();
   const getShortcut = useFavoriteShortcutLabels(providers);
   const [initialFavorites] = useState(favorites);
-  const recents = useRecentModels();
-  const [initialRecents] = useState(recents);
+  const [initialRecents] = useState(getRecentModels);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState(noFilters);
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const [expanded, setExpanded] = useState<ReadonlySet<ProviderId>>(new Set());
   const effort = selected?.choice.effort ?? null;
   const all = useMemo(
     () => providers.flatMap((provider) => optionsOf(provider, effort)),
     [providers, effort],
   );
-  const makers = useMemo(() => makersOf(all), [all]);
+  const brands = useMemo(
+    () => ({
+      providers: distinct(all.map(({ provider }) => provider)),
+      makers: distinct(all.map(({ model }) => model.maker)).sort((a, b) =>
+        a.name.localeCompare(b.name),
+      ),
+    }),
+    [all],
+  );
 
   const shownFavorites = initialFavorites.flatMap((choice) => findOption(providers, choice) ?? []);
   const shownRecents = initialRecents
     .filter((recent) => !initialFavorites.some((favorite) => isSameModel(favorite, recent)))
     .flatMap((choice) => findOption(providers, choice) ?? []);
 
-  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
-  const isNarrowed = words.length > 0 || countFilters(filters) > 0;
+  const isNarrowed = search.trim() !== "" || countFilters(filters) > 0;
   const items = isNarrowed
     ? resultItems(
-        rankBySearch(
-          all.filter((option) => matchesSearch(option, words) && matchesFilters(option, filters)),
-          search.trim(),
+        searchOptions(
+          all.filter((option) => matchesFilters(option, filters)),
+          search,
         ),
       )
     : browseItems({
@@ -299,8 +291,7 @@ export function ModelBrowser({
   const clearLabel = describeClear(search !== "", countFilters(filters) > 0);
   const filterProps = {
     filters,
-    providers,
-    makers,
+    ...brands,
     returnFocus: searchRef,
     onChange: (next: typeof filters) => narrow(() => setFilters(next)),
   };

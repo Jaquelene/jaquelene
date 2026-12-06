@@ -1,4 +1,5 @@
 import type { Capability, Model } from "#bridge/providers.ts";
+import { rank } from "#bridge/search.ts";
 import type { ModelOption } from "#renderer/models/model-choice.ts";
 
 export const costKinds = ["subscription", "free", "cheap"] as const;
@@ -42,7 +43,20 @@ export function matchesFilters({ provider, model }: ModelOption, filters: ModelF
   );
 }
 
-export function matchesSearch({ provider, model }: ModelOption, words: readonly string[]) {
+function matchesWords({ provider, model }: ModelOption, words: readonly string[]) {
   const text = `${model.maker.name} ${model.name} ${model.id} ${provider.name}`.toLowerCase();
   return words.every((word) => text.includes(word));
+}
+
+export function searchOptions(options: readonly ModelOption[], query: string) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return options;
+  const matches = options
+    .filter((option) => matchesWords(option, words))
+    .map((option) => ({
+      label: option.model.name,
+      keywords: [`${option.model.maker.name} ${option.model.name}`, option.model.id],
+      option,
+    }));
+  return rank(matches, query.trim()).map(({ option }) => option);
 }

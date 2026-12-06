@@ -10,7 +10,7 @@ import { Button } from "@jaquelene/ui/button";
 import { FilterChip } from "@jaquelene/ui/filter-chip";
 import { Menu } from "@jaquelene/ui/menu";
 import type { RefObject } from "react";
-import { type Brand, Capability, type Provider } from "#bridge/providers.ts";
+import { type Brand, Capability } from "#bridge/providers.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
 import { menuTick } from "#renderer/menu-tick.tsx";
 import { capabilityLooks } from "#renderer/models/capabilities.ts";
@@ -72,9 +72,13 @@ function section<Value extends string>({
 interface Props {
   filters: ModelFilters;
   returnFocus: RefObject<HTMLElement | null>;
-  providers: readonly Provider[];
+  providers: readonly Brand[];
   makers: readonly Brand[];
   onChange: (filters: ModelFilters) => void;
+}
+
+function brandChoices(brands: readonly Brand[]) {
+  return brands.map((brand) => ({ value: brand.id, label: brand.name, brand }));
 }
 
 function filterSections({ filters, providers, makers, onChange }: Props) {
@@ -83,7 +87,7 @@ function filterSections({ filters, providers, makers, onChange }: Props) {
       label: "Provider",
       noun: "providers",
       icon: Plug01Icon,
-      choices: providers.map(({ id, name }) => ({ value: id, label: name, brand: { id, name } })),
+      choices: brandChoices(providers),
       selected: filters.providers,
       set: (values) => onChange({ ...filters, providers: values }),
     }),
@@ -107,7 +111,7 @@ function filterSections({ filters, providers, makers, onChange }: Props) {
       label: "Maker",
       noun: "makers",
       icon: Building03Icon,
-      choices: makers.map((brand) => ({ value: brand.id, label: brand.name, brand })),
+      choices: brandChoices(makers),
       selected: filters.makers,
       set: (values) => onChange({ ...filters, makers: values }),
     }),
