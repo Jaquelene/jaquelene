@@ -1,6 +1,5 @@
 import { Schema } from "effect";
-import { ModelChoice } from "#bridge/providers.ts";
-import { isSameModel } from "#renderer/models/model-choice.ts";
+import { isSameModel, ModelChoice } from "#bridge/providers.ts";
 import { createPreference, usePreference } from "#renderer/preferences/preference.ts";
 
 const favoriteModels = createPreference<readonly ModelChoice[]>(

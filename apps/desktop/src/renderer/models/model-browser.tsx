@@ -16,19 +16,22 @@ import {
   useRef,
   useState,
 } from "react";
-import type { Brand, ModelChoice, ModelsState, Provider } from "#bridge/providers.ts";
+import {
+  type Brand,
+  isSameModel,
+  type ModelChoice,
+  type ModelsState,
+  popularityRanked,
+  type Provider,
+} from "#bridge/providers.ts";
+import { rank } from "#bridge/search.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
 import { capabilitiesOf, capabilityLooks } from "#renderer/models/capabilities.ts";
 import { useFavoriteModels } from "#renderer/models/favorite-models.ts";
 import { useFavoriteShortcutLabels } from "#renderer/models/favorite-shortcuts.ts";
 import { describeContext, describeCost } from "#renderer/models/format-model.ts";
 import { IconHint } from "#renderer/models/icon-hint.tsx";
-import {
-  createOption,
-  findOption,
-  isSameModel,
-  type ModelOption,
-} from "#renderer/models/model-choice.ts";
+import { createOption, findOption, type ModelOption } from "#renderer/models/model-choice.ts";
 import { ModelFilterChips, ModelFilterMenu } from "#renderer/models/model-filter-menu.tsx";
 import {
   countFilters,
@@ -37,6 +40,7 @@ import {
   noFilters,
 } from "#renderer/models/model-filters.ts";
 import { ModelRow } from "#renderer/models/model-row.tsx";
+import { useRecentModels } from "#renderer/models/recent-models.ts";
 import { providerSettingsPath } from "#renderer/providers/providers.ts";
 
 const groupSize = 8;
@@ -51,7 +55,8 @@ type Item =
       _tag: "Option";
       key: string;
       option: ModelOption;
-      inFavorites: boolean;
+      showsEffort: boolean;
+      showsShortcut: boolean;
       showsProvider: boolean;
     }
   | { _tag: "More"; key: string; providerId: string; count: number }
@@ -75,36 +80,59 @@ function makersOf(options: readonly ModelOption[]) {
   return [...makers.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function optionItem(section: string, option: ModelOption, inFavorites: boolean): OptionItem {
+type Section = "favorites" | "recent" | "results" | Provider["id"];
+
+function optionItem(section: Section, option: ModelOption): OptionItem {
   const { provider, model } = option.choice;
+  const isPinned = section === "favorites" || section === "recent";
   return {
     _tag: "Option",
     key: `${section}:${provider}/${model}`,
     option,
-    inFavorites,
+    showsEffort: isPinned,
+    showsShortcut: section === "favorites",
     showsProvider: section !== provider,
   };
+}
+
+function headingOf(provider: Provider, isCut: boolean) {
+  return isCut && popularityRanked.has(provider.id)
+    ? `${provider.name} · Most popular`
+    : provider.name;
 }
 
 interface BrowseInput {
   providers: readonly Provider[];
   favorites: readonly ModelOption[];
+  recents: readonly ModelOption[];
   expanded: ReadonlySet<string>;
   effort: ModelChoice["effort"];
 }
 
-function browseItems({ providers, favorites, expanded, effort }: BrowseInput): Item[] {
-  const items: Item[] = [];
-  if (favorites.length > 0) {
-    items.push({ _tag: "Heading", key: "heading:favorites", label: "Favorites" });
-    items.push(...favorites.map((option) => optionItem("favorites", option, true)));
-  }
+function pinnedItems(
+  section: "favorites" | "recent",
+  label: string,
+  options: readonly ModelOption[],
+): Item[] {
+  if (options.length === 0) return [];
+  return [
+    { _tag: "Heading", key: `heading:${section}`, label },
+    ...options.map((option) => optionItem(section, option)),
+  ];
+}
+
+function browseItems({ providers, favorites, recents, expanded, effort }: BrowseInput): Item[] {
+  const items: Item[] = [
+    ...pinnedItems("favorites", "Favorites", favorites),
+    ...pinnedItems("recent", "Recent", recents),
+  ];
   for (const provider of providers) {
     const options = optionsOf(provider, effort);
     if (options.length === 0) continue;
-    items.push({ _tag: "Heading", key: `heading:${provider.id}`, label: provider.name });
     const shown = expanded.has(provider.id) ? options : options.slice(0, groupSize);
-    items.push(...shown.map((option) => optionItem(provider.id, option, false)));
+    const label = headingOf(provider, shown.length < options.length);
+    items.push({ _tag: "Heading", key: `heading:${provider.id}`, label });
+    items.push(...shown.map((option) => optionItem(provider.id, option)));
     if (shown.length < options.length) {
       items.push({
         _tag: "More",
@@ -128,12 +156,22 @@ function browseItems({ providers, favorites, expanded, effort }: BrowseInput): I
   return items;
 }
 
+function rankBySearch(options: readonly ModelOption[], query: string) {
+  if (!query) return options;
+  const labeled = options.map((option) => ({
+    label: option.model.name,
+    keywords: [`${option.model.maker.name} ${option.model.name}`, option.model.id],
+    option,
+  }));
+  return rank(labeled, query).map(({ option }) => option);
+}
+
 function resultItems(results: readonly ModelOption[]): Item[] {
   if (results.length === 0) return [];
   const label = `${results.length} ${results.length === 1 ? "model" : "models"}`;
   return [
     { _tag: "Heading", key: "heading:results", label },
-    ...results.map((option) => optionItem("results", option, false)),
+    ...results.map((option) => optionItem("results", option)),
   ];
 }
 
@@ -159,6 +197,8 @@ export function ModelBrowser({
   const { favorites, isFavorite, toggle } = useFavoriteModels();
   const getShortcut = useFavoriteShortcutLabels(providers);
   const [initialFavorites] = useState(favorites);
+  const recents = useRecentModels();
+  const [initialRecents] = useState(recents);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState(noFilters);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
@@ -169,22 +209,27 @@ export function ModelBrowser({
   );
   const makers = useMemo(() => makersOf(all), [all]);
 
-  const shownFavorites = [
-    ...initialFavorites.map(
-      (initial) => favorites.find((favorite) => isSameModel(favorite, initial)) ?? initial,
-    ),
-    ...favorites.filter(
-      (favorite) => !initialFavorites.some((initial) => isSameModel(initial, favorite)),
-    ),
-  ].flatMap((favorite) => findOption(providers, favorite) ?? []);
+  const shownFavorites = initialFavorites.flatMap((choice) => findOption(providers, choice) ?? []);
+  const shownRecents = initialRecents
+    .filter((recent) => !initialFavorites.some((favorite) => isSameModel(favorite, recent)))
+    .flatMap((choice) => findOption(providers, choice) ?? []);
 
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   const isNarrowed = words.length > 0 || countFilters(filters) > 0;
   const items = isNarrowed
     ? resultItems(
-        all.filter((option) => matchesSearch(option, words) && matchesFilters(option, filters)),
+        rankBySearch(
+          all.filter((option) => matchesSearch(option, words) && matchesFilters(option, filters)),
+          search.trim(),
+        ),
       )
-    : browseItems({ providers, favorites: shownFavorites, expanded, effort });
+    : browseItems({
+        providers,
+        favorites: shownFavorites,
+        recents: shownRecents,
+        expanded,
+        effort,
+      });
 
   const [highlightedKey, setHighlightedKey] = useState(
     () =>
@@ -342,9 +387,9 @@ export function ModelBrowser({
                       <ModelRow
                         id={getOptionId(index)}
                         option={item.option}
-                        showsEffort={item.inFavorites}
+                        showsEffort={item.showsEffort}
                         showsProvider={item.showsProvider}
-                        shortcut={item.inFavorites ? getShortcut(item.option.choice) : undefined}
+                        shortcut={item.showsShortcut ? getShortcut(item.option.choice) : undefined}
                         isSelected={
                           selected !== undefined && isSameModel(selected.choice, item.option.choice)
                         }

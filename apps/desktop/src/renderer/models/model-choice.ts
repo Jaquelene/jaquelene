@@ -8,6 +8,7 @@ import {
   turnedOffProviders,
 } from "#bridge/chats.ts";
 import { type Capability, type Model, ModelChoice, type Provider } from "#bridge/providers.ts";
+import { rememberModel } from "#renderer/models/recent-models.ts";
 import { createPreference, usePreference } from "#renderer/preferences/preference.ts";
 import { providers } from "#renderer/providers/providers.ts";
 import { useSetting } from "#renderer/settings/settings-scope.tsx";
@@ -75,10 +76,6 @@ export function findOption(list: readonly Provider[], choice: ModelChoice) {
   return model && createOption(provider, model, choice.effort);
 }
 
-export function isSameModel(a: ModelChoice, b: ModelChoice) {
-  return a.provider === b.provider && a.model === b.model;
-}
-
 export type ModelSelection = ReturnType<typeof useModelSelection>;
 
 export function useModelSelection(kind: ChatKind, chatChoice: ModelChoice | null = null) {
@@ -94,6 +91,7 @@ export function useModelSelection(kind: ChatKind, chatChoice: ModelChoice | null
     choose: (choice: ModelChoice) => {
       setPicked(choice);
       setLast(choice);
+      rememberModel(choice);
     },
   };
 }

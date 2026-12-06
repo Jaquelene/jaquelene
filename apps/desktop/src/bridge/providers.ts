@@ -14,6 +14,10 @@ export const ModelChoice = Schema.Struct({
 });
 export type ModelChoice = typeof ModelChoice.Type;
 
+export function isSameModel(a: ModelChoice, b: ModelChoice) {
+  return a.provider === b.provider && a.model === b.model;
+}
+
 export const Brand = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
@@ -51,6 +55,8 @@ export const ModelsState = Schema.Union([
   Schema.TaggedStruct("Ready", { models: Schema.Array(Model) }),
 ]);
 export type ModelsState = typeof ModelsState.Type;
+
+export const popularityRanked: ReadonlySet<ProviderId> = new Set(["openrouter"]);
 
 export const providerNames = {
   openrouter: "OpenRouter",

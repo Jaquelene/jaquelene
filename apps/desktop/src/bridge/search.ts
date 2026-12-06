@@ -7,6 +7,14 @@ interface Searchable {
   keywords?: readonly string[];
 }
 
+export function rank<Item extends Searchable>(items: readonly Item[], query: string) {
+  return matchSorter(items, query, {
+    keys: ["label", "keywords"],
+    threshold: rankings.NO_MATCH,
+    baseSort: () => 0,
+  });
+}
+
 export function search<Item extends Searchable>(
   items: readonly Item[],
   query: string,
