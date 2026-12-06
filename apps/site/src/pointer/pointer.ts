@@ -5,11 +5,13 @@ export const pointer = { x: innerWidth / 2, y: innerHeight * 0.35 };
 const target = { ...pointer };
 let moving = false;
 let glass: HTMLElement[] = [];
+let tilted: HTMLElement[] = [];
 
 function paint() {
-  const root = document.documentElement.style;
-  root.setProperty("--pointer-nx", `${(pointer.x / innerWidth) * 2 - 1}`);
-  root.setProperty("--pointer-ny", `${(pointer.y / innerHeight) * 2 - 1}`);
+  for (const element of tilted) {
+    element.style.setProperty("--pointer-nx", `${(pointer.x / innerWidth) * 2 - 1}`);
+    element.style.setProperty("--pointer-ny", `${(pointer.y / innerHeight) * 2 - 1}`);
+  }
 
   const placed = glass.map((element) => [element, element.getBoundingClientRect()] as const);
   for (const [element, rect] of placed) {
@@ -28,6 +30,7 @@ function step() {
 
 export function followPointer() {
   glass = [...document.querySelectorAll<HTMLElement>(".glass")];
+  tilted = [...document.querySelectorAll<HTMLElement>("[data-pointer]")];
   addEventListener("scroll", paint, { passive: true });
   addEventListener(
     "pointermove",

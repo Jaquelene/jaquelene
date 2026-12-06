@@ -4,6 +4,7 @@ import {
   Fn,
   mix,
   mx_fractal_noise_float,
+  mx_noise_float,
   screenUV,
   smoothstep,
   time,
@@ -14,7 +15,8 @@ import {
 import { MeshBasicNodeMaterial, QuadMesh, Vector2, WebGPURenderer } from "three/webgpu";
 import { pointer } from "#pointer/pointer.ts";
 
-const RESOLUTION = 0.5;
+const RESOLUTION = 0.25;
+const FRAME_MS = 1000 / 30;
 const PARALLAX = 0.4;
 const FLOW = 0.04;
 const SCALE = 0.35;
@@ -48,8 +50,8 @@ export async function bloom(canvas: HTMLCanvasElement, still: boolean) {
     const lamp = exp(toLamp.dot(toLamp).mul(-LAMP_FALLOFF)).mul(LAMP);
 
     const flow = time.mul(FLOW);
-    const warp = mx_fractal_noise_float(vec3(point.mul(SCALE), flow));
-    const field = mx_fractal_noise_float(vec3(point.mul(SCALE).add(warp), flow.mul(1.5)))
+    const warp = mx_noise_float(vec3(point.mul(SCALE), flow));
+    const field = mx_fractal_noise_float(vec3(point.mul(SCALE).add(warp), flow.mul(1.5)), 2)
       .mul(0.5)
       .add(0.5);
 
@@ -90,5 +92,10 @@ export async function bloom(canvas: HTMLCanvasElement, still: boolean) {
     return;
   }
 
-  await renderer.setAnimationLoop(render);
+  let last = 0;
+  await renderer.setAnimationLoop((now) => {
+    if (now - last < FRAME_MS) return;
+    last = now;
+    render();
+  });
 }

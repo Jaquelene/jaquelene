@@ -20,13 +20,6 @@
   --text-lead--line-height: 1.4;
 }
 
-@layer base {
-  :root {
-    --pointer-nx: 0;
-    --pointer-ny: -0.3;
-  }
-}
-
 @theme inline {
   --color-app-canvas: var(--theme-canvas);
   --color-app-sunken: var(--theme-sunken);
@@ -41,6 +34,18 @@
   --color-app-muted: var(--theme-muted);
   --color-app-accent: var(--theme-accent);
   --color-app-on-accent: var(--theme-on-accent);
+}
+
+@property --pointer-nx {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --pointer-ny {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
 }
 
 @property --reveal {
