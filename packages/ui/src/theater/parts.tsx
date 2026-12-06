@@ -61,9 +61,9 @@ export function Body({ className, ...props }: ComponentProps<"div">) {
   return <div {...props} className={cn("flex min-h-0 flex-1 gap-2 px-2 pb-2", className)} />;
 }
 
-export function Stage({ className, ...props }: ComponentProps<"main">) {
+export function Stage({ className, ...props }: ComponentProps<"div">) {
   return (
-    <main
+    <div
       {...props}
       className={cn(
         "surface-panel relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl",
