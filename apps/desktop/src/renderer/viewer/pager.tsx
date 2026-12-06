@@ -19,18 +19,20 @@ export interface PagerActions {
 
 export function usePager(fileId: string, showFile: (fileId: string) => void) {
   const listing = useStore(viewerListing);
-  const fileIds = listing?.fileIds ?? [];
-  const index = fileIds.indexOf(fileId);
-  const isNearEnd = index >= 0 && index >= fileIds.length - loadAheadCount;
+  const files = listing?.files ?? [];
+  const index = files.findIndex(({ id }) => id === fileId);
+  const isNearEnd = index >= 0 && index >= files.length - loadAheadCount;
 
   useEffect(() => {
     if (isNearEnd) listing?.loadMore();
   }, [isNearEnd, listing]);
 
-  if (index < 0) return null;
-  const previousId = fileIds[index - 1];
-  const nextId = fileIds[index + 1];
+  if (!listing || index < 0) return null;
+  const previousId = files[index - 1]?.id;
+  const nextId = files[index + 1]?.id;
   return {
+    listing,
+    index,
     previousId,
     nextId,
     onPrevious: previousId === undefined ? undefined : () => showFile(previousId),
@@ -38,18 +40,25 @@ export function usePager(fileId: string, showFile: (fileId: string) => void) {
   };
 }
 
-export function Pager({ onPrevious, onNext }: PagerActions) {
+export function Pager({ onPrevious, onNext, className }: PagerActions & { className?: string }) {
   return (
     <>
       <TooltipButton
         label="Previous"
         shortcut={previousShortcut}
         disabled={!onPrevious}
+        className={className}
         onClick={onPrevious}
       >
         <HugeiconsIcon icon={ArrowLeft01Icon} />
       </TooltipButton>
-      <TooltipButton label="Next" shortcut={nextShortcut} disabled={!onNext} onClick={onNext}>
+      <TooltipButton
+        label="Next"
+        shortcut={nextShortcut}
+        disabled={!onNext}
+        className={className}
+        onClick={onNext}
+      >
         <HugeiconsIcon icon={ArrowRight01Icon} />
       </TooltipButton>
     </>
