@@ -4,8 +4,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { Shortcut } from "@jaquelene/ui/keyboard";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { useEffect } from "react";
-import { useStore } from "#renderer/store.ts";
-import { viewerListing } from "#renderer/viewer/viewer-listing.ts";
+import type { ViewerListing } from "#renderer/viewer/viewer-listing.ts";
 
 const loadAheadCount = 3;
 
@@ -17,8 +16,11 @@ export interface PagerActions {
   readonly onNext: (() => void) | undefined;
 }
 
-export function usePager(fileId: string, showFile: (fileId: string) => void) {
-  const listing = useStore(viewerListing);
+export function usePager(
+  listing: ViewerListing | null,
+  fileId: string,
+  showFile: (fileId: string) => void,
+) {
   const files = listing?.files ?? [];
   const index = files.findIndex(({ id }) => id === fileId);
   const isNearEnd = index >= 0 && index >= files.length - loadAheadCount;

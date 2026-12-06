@@ -10,7 +10,7 @@ import { search } from "#bridge/search.ts";
 import { moveEntries } from "#renderer/files/entries.ts";
 import { entryIcons } from "#renderer/files/entry-look.tsx";
 import { filesIcon } from "#renderer/files/files-icon.ts";
-import { createFolder, folders } from "#renderer/files/folders.ts";
+import { createFolder, folders, rootFolderName } from "#renderer/files/folders.ts";
 import { useStore } from "#renderer/store.ts";
 
 export const moveDialog = Dialog.createHandle<readonly EntrySummary[]>();
@@ -57,7 +57,7 @@ function MoveOptions({ entries }: { entries: readonly EntrySummary[] }) {
   const destinations: Command[] = [
     {
       id: "root",
-      label: "Files",
+      label: rootFolderName,
       icon: <HugeiconsIcon icon={filesIcon} />,
       run: () => moveTo(null),
     },
