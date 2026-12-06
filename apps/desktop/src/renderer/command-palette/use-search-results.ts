@@ -2,10 +2,8 @@ import { useEffect, useState } from "react";
 import type { SearchResult } from "#bridge/search-index.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 
-const noResults: readonly SearchResult[] = [];
-
 export function useSearchResults(query: string) {
-  const [found, setFound] = useState(noResults);
+  const [found, setFound] = useState<readonly SearchResult[]>([]);
 
   useEffect(() => {
     if (!query) return;
@@ -17,5 +15,5 @@ export function useSearchResults(query: string) {
     return () => request.abort();
   }, [query]);
 
-  return query ? found : noResults;
+  return query ? found : [];
 }
