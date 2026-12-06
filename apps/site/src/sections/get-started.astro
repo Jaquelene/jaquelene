@@ -1,0 +1,95 @@
+---
+import { placeholderArt } from "@jaquelene/ui/placeholder-art";
+import ClaudeCode from "@lobehub/icons-static-svg/icons/claudecode-color.svg";
+import Codex from "@lobehub/icons-static-svg/icons/codex-color.svg";
+import OpenRouter from "@lobehub/icons-static-svg/icons/openrouter.svg";
+import StepCard from "#components/step-card.astro";
+import { campaigns } from "#content/frame.ts";
+
+const providers = [
+  { name: "OpenRouter", Logo: OpenRouter },
+  { name: "Claude Code", Logo: ClaudeCode, connects: true },
+  { name: "Codex", Logo: Codex },
+];
+
+const fan = [
+  "-translate-x-10 -rotate-8 group-hover:-translate-x-20 group-hover:-rotate-14",
+  "translate-x-10 rotate-8 group-hover:translate-x-20 group-hover:rotate-14",
+  "z-10 group-hover:-translate-y-2",
+];
+const covers = campaigns.slice(1).map(({ title, cover }, index) => ({
+  title,
+  cover,
+  fan: fan[index],
+  front: index === fan.length - 1,
+}));
+---
+
+<section class="mx-auto max-w-7xl px-4 py-32 sm:px-8">
+  <h2 class="text-center text-title font-semibold text-balance text-heading">Start playing in minutes.</h2>
+  <ol class="mt-16 grid gap-4 md:mt-20 lg:grid-cols-3">
+    <StepCard number={1} title="Download" glow={placeholderArt("dusk")}>
+      <div class="flex flex-col items-center gap-7">
+        <img
+          src="/icon.svg"
+          alt=""
+          width="96"
+          height="96"
+          class="drop-shadow-[0_20px_30px_rgb(0_0_0/0.45)] transition-transform duration-500 ease-out group-hover:-translate-y-1.5 group-hover:scale-105 motion-reduce:transition-none"
+        />
+        <div class="h-1.5 w-40 overflow-hidden rounded-full bg-white/10">
+          <div
+            class="h-full w-1/4 rounded-full bg-heading transition-[width] duration-1500 ease-out group-hover:w-full motion-reduce:transition-none"
+          />
+        </div>
+      </div>
+      <Fragment slot="text">Get Jaquelene for your computer. Free and open source.</Fragment>
+    </StepCard>
+    <StepCard number={2} title="Connect your AI" glow={placeholderArt("rose")}>
+      <div
+        class="theme-jaquelene-midnight flex w-64 flex-col rounded-2xl bg-app-raised p-1.5 text-sm text-app-foreground shadow-2xl shadow-black/40 ring-1 ring-white/10"
+      >
+        {
+          providers.map(({ name, Logo, connects }) => (
+            <div class="flex items-center gap-3 rounded-xl px-3 py-2.5">
+              <Logo class="size-5" />
+              <span class="flex-1">{name}</span>
+              <span
+                class:list={[
+                  "flex h-5 w-9 rounded-full bg-app-fill p-0.5 transition-colors duration-500",
+                  { "group-hover:bg-app-accent": connects },
+                ]}
+              >
+                <span
+                  class:list={[
+                    "size-4 rounded-full bg-white shadow transition-transform duration-500 ease-out motion-reduce:transition-none",
+                    { "group-hover:translate-x-4": connects },
+                  ]}
+                />
+              </span>
+            </div>
+          ))
+        }
+      </div>
+      <Fragment slot="text">Use the AI plan you already have, or an OpenRouter key.</Fragment>
+    </StepCard>
+    <StepCard number={3} title="Start playing" glow={placeholderArt("ember")}>
+      <div class="relative h-44 w-32">
+        {
+          covers.map(({ title, cover, fan, front }) => (
+            <div
+              class:list={[
+                "absolute inset-0 flex items-end overflow-hidden rounded-xl bg-cover bg-center p-3 shadow-xl shadow-black/40 ring-1 ring-white/15 transition-transform duration-500 ease-out motion-reduce:transition-none",
+                fan,
+              ]}
+              style={`background-image: ${cover}`}
+            >
+              {front && <span class="text-xs font-medium text-white drop-shadow">{title}</span>}
+            </div>
+          ))
+        }
+      </div>
+      <Fragment slot="text">Pick a campaign and the narrator takes it from there.</Fragment>
+    </StepCard>
+  </ol>
+</section>

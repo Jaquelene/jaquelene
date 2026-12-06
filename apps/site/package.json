@@ -15,6 +15,7 @@
     "@astrojs/ts-content-mapper": "0.2.0",
     "@fontsource-variable/inter": "catalog:",
     "@jaquelene/ui": "workspace:*",
+    "@lobehub/icons-static-svg": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "astro": "7.4.14",
     "tailwindcss": "catalog:",
