@@ -118,8 +118,8 @@ export function FilesPage({ folderId }: { folderId: string | null }) {
   }
 
   function runOnSelection(command: ItemCommand<EntrySummary>, focusId?: string) {
-    const focused = focusId ?? selected[0]?.id;
-    const finalFocus = focused === undefined ? undefined : finalFocusOn(focused);
+    const targetId = focusId ?? selected[0]?.id;
+    const finalFocus = targetId === undefined ? undefined : finalFocusOn(targetId);
     resolveSelected()
       .then((entries) => {
         if (entries.length > 0) command.run(entries, finalFocus);
