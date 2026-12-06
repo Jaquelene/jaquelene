@@ -41,7 +41,7 @@ export function ProvenanceCard({ provenance }: { provenance: Provenance }) {
   );
 }
 
-export function FileProvenance({ provenance }: { provenance: Provenance }) {
+export function ProvenanceSection({ provenance }: { provenance: Provenance }) {
   const { chat, prompt, referenceIds } = provenance;
   const model = useModelName(provenance.provider, provenance.model);
   const hasRows = chat !== null || model !== null || prompt !== null;
