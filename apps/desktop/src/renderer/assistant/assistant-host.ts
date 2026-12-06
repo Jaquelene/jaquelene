@@ -8,15 +8,14 @@ export function toggleFrontmostAssistant() {
   return toggle !== undefined;
 }
 
-export function useAssistantHost(toggleAssistant: () => void, isActive = true) {
+export function useAssistantHost(toggleAssistant: () => void) {
   const toggle = useEffectEvent(toggleAssistant);
 
   useEffect(() => {
-    if (!isActive) return;
     const host = () => toggle();
     hosts.push(host);
     return () => {
       hosts.splice(hosts.indexOf(host), 1);
     };
-  }, [isActive]);
+  }, []);
 }

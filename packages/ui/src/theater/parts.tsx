@@ -3,23 +3,22 @@ import { cn } from "cn";
 import { type ComponentProps, type KeyboardEventHandler, type ReactNode, useRef } from "react";
 
 interface RootProps {
-  open: boolean;
   onClose: () => void;
   onKeyDown?: KeyboardEventHandler<HTMLDivElement>;
   children: ReactNode;
 }
 
-export function Root({ open, onClose, onKeyDown, children }: RootProps) {
+export function Root({ onClose, onKeyDown, children }: RootProps) {
   const popup = useRef<HTMLDivElement>(null);
 
   return (
-    <Dialog.Root open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
+    <Dialog.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <Dialog.Portal>
         <Dialog.Popup
           ref={popup}
           initialFocus={popup}
           onKeyDown={onKeyDown}
-          className="fixed inset-0 flex flex-col bg-canvas outline-none transition-opacity duration-150 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0"
+          className="fixed inset-0 flex flex-col bg-canvas outline-none"
         >
           {children}
         </Dialog.Popup>

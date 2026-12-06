@@ -1,6 +1,7 @@
 import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import PanelRightIcon from "@hugeicons-pro/core-stroke-rounded/PanelRightIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { Button } from "@jaquelene/ui/button";
 import { matchesShortcut } from "@jaquelene/ui/keyboard";
 import { Separator } from "@jaquelene/ui/separator";
 import { Theater } from "@jaquelene/ui/theater";
@@ -15,15 +16,16 @@ import { assistantIcon } from "#renderer/assistant/assistant-icon.ts";
 import { AssistantPane } from "#renderer/assistant/assistant-pane.tsx";
 import type { Attachment } from "#renderer/assistant/attachment.ts";
 import { assistantShortcut } from "#renderer/assistant/use-assistant-shortcut.ts";
+import { BackIcon } from "#renderer/back-icon.tsx";
 import type { Composer } from "#renderer/chats/composer/index.ts";
 import { DocumentDetails } from "#renderer/documents/document-details.tsx";
 import { DocumentEditor } from "#renderer/documents/document-editor.tsx";
 import { entryCommands } from "#renderer/files/entry-commands.ts";
 import { entryIcons } from "#renderer/files/entry-look.tsx";
 import { fileReveal } from "#renderer/files/files-view.ts";
-import { FolderTrail } from "#renderer/files/folder-trail.tsx";
 import { useListedFile } from "#renderer/files/use-listed-file.ts";
-import { ItemTitle } from "#renderer/items/item-title.tsx";
+import { CommandMenuItems } from "#renderer/items/item-command.tsx";
+import { OptionsMenu } from "#renderer/options-menu.tsx";
 import { createPreference, usePreference } from "#renderer/preferences/preference.ts";
 import { SidePanelToggle } from "#renderer/side-panel/side-panel-toggle.tsx";
 import { FileCards } from "#renderer/viewer/file-cards.tsx";
@@ -103,13 +105,7 @@ function FileDetails({ viewed }: { viewed: ViewedFile }) {
   );
 }
 
-interface ViewerProps {
-  fileId: string;
-  isOpen: boolean;
-  onClose: () => void;
-}
-
-function Viewer({ fileId, isOpen, onClose }: ViewerProps) {
+function Viewer({ fileId, onClose }: { fileId: string; onClose: () => void }) {
   const viewed = useViewedFile(fileId);
   const pager = usePager(fileId, useShowFile());
   const listed = useListedFile(viewed?.id);
@@ -133,7 +129,7 @@ function Viewer({ fileId, isOpen, onClose }: ViewerProps) {
     composer.current?.focus();
   }
 
-  useAssistantHost(toggleAssistant, isOpen);
+  useAssistantHost(toggleAssistant);
 
   function handleKeyDown(event: KeyboardEvent) {
     const turnPage = pager && findPageTurn(event, pager);
@@ -143,19 +139,16 @@ function Viewer({ fileId, isOpen, onClose }: ViewerProps) {
   }
 
   return (
-    <Theater.Root open={isOpen} onClose={onClose} onKeyDown={handleKeyDown}>
+    <Theater.Root onClose={onClose} onKeyDown={handleKeyDown}>
       <Theater.Header>
-        <Theater.Start>{listed && <FolderTrail folderId={listed.folderId} />}</Theater.Start>
+        <Theater.Start>
+          <Button variant="ghost" onClick={onClose}>
+            <BackIcon />
+            Back
+          </Button>
+        </Theater.Start>
         <Theater.Title>
-          {listed ? (
-            <ItemTitle
-              item={{ kind: listed.kind, id: listed.id, name: listed.name }}
-              name={name}
-              commands={entryCommands}
-            />
-          ) : (
-            <span className="truncate">{name}</span>
-          )}
+          <span className="truncate">{name}</span>
         </Theater.Title>
         <Theater.End>
           {pager && (
@@ -177,6 +170,17 @@ function Viewer({ fileId, isOpen, onClose }: ViewerProps) {
             aria-expanded={aside === "assistant"}
             onClick={toggleAssistant}
           />
+          {listed && (
+            <OptionsMenu label={`Options for ${name}`} align="end">
+              <CommandMenuItems
+                commands={entryCommands}
+                count={1}
+                onRun={(command) =>
+                  command.run([{ kind: listed.kind, id: listed.id, name: listed.name }])
+                }
+              />
+            </OptionsMenu>
+          )}
           <TooltipButton label="Close" side="bottom" onClick={onClose}>
             <HugeiconsIcon icon={Cancel01Icon} />
           </TooltipButton>
@@ -198,7 +202,7 @@ function Viewer({ fileId, isOpen, onClose }: ViewerProps) {
         {viewed && aside === "assistant" && (
           <Theater.Aside
             aria-label="Assistant"
-            className="surface-panel w-96 overflow-hidden rounded-xl"
+            className="surface-raised w-96 overflow-hidden rounded-xl"
           >
             <AssistantPane
               composer={composer}
@@ -215,16 +219,16 @@ function Viewer({ fileId, isOpen, onClose }: ViewerProps) {
 export function FileViewer() {
   const fileId = useViewedFileId();
   const close = useCloseFile();
-  const [shownId, setShownId] = useState(fileId);
-  if (fileId !== undefined && fileId !== shownId) setShownId(fileId);
+  const lastViewedId = useRef<string>(undefined);
 
   useEffect(() => {
-    if (fileId === undefined && shownId !== undefined) fileReveal.set({ itemId: shownId });
-  }, [fileId, shownId]);
+    if (fileId !== undefined) {
+      lastViewedId.current = fileId;
+    } else if (lastViewedId.current !== undefined) {
+      fileReveal.set({ itemId: lastViewedId.current });
+      lastViewedId.current = undefined;
+    }
+  }, [fileId]);
 
-  return (
-    shownId !== undefined && (
-      <Viewer fileId={shownId} isOpen={fileId !== undefined} onClose={close} />
-    )
-  );
+  return fileId !== undefined && <Viewer fileId={fileId} onClose={close} />;
 }
