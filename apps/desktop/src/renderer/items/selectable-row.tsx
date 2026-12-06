@@ -4,8 +4,8 @@ import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
 import { Nav } from "@jaquelene/ui/nav";
 import { Link, type LinkProps } from "@tanstack/react-router";
-import { type ComponentProps, memo, type MouseEvent, type Ref } from "react";
-import type { ItemView } from "#renderer/items/list-item.ts";
+import { type ComponentProps, memo, type MouseEvent, type ReactNode, type Ref } from "react";
+import type { ItemView, ListItem } from "#renderer/items/list-item.ts";
 import type { Selection } from "#renderer/items/selection.ts";
 import { useStoreSelection } from "#renderer/store.ts";
 
@@ -18,12 +18,10 @@ export function findItemLink(container: Element, id: string) {
   return container.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(id)}"] > a`);
 }
 
-interface Props {
+interface Props<Item extends ListItem> {
   ref: Ref<HTMLDivElement>;
-  id: string;
-  name: string;
-  detail: string | undefined;
-  view: ItemView | undefined;
+  item: Item;
+  renderItem: ((item: Item) => ItemView) | undefined;
   selection: Selection;
   isOpen: boolean;
   menu: ComponentProps<typeof Menu.Trigger>["handle"];
@@ -31,18 +29,18 @@ interface Props {
   getLink: (id: string) => LinkProps;
 }
 
-export const SelectableRow = memo(function SelectableRow({
+export const SelectableRow = memo(function SelectableRow<Item extends ListItem>({
   ref,
-  id,
-  name,
-  detail,
-  view,
+  item,
+  renderItem,
   selection,
   isOpen,
   menu,
   menuOpen,
   getLink,
-}: Props) {
+}: Props<Item>) {
+  const { id, name, detail } = item;
+  const view = renderItem?.(item);
   const selected = useStoreSelection(selection, ({ ids }) => {
     if (ids.has(id)) return true;
     return isOpen && ids.size > 0 ? false : undefined;
@@ -79,4 +77,4 @@ export const SelectableRow = memo(function SelectableRow({
       </Menu.Trigger>
     </Nav.Row>
   );
-});
+}) as <Item extends ListItem>(props: Props<Item>) => ReactNode;

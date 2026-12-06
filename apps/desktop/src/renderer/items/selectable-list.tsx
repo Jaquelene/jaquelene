@@ -140,10 +140,8 @@ export function SelectableList<Item extends ListItem>({
                 {renderHeading?.(item, items[index - 1])}
                 <SelectableRow
                   ref={rowRef}
-                  id={item.id}
-                  name={item.name}
-                  detail={item.detail}
-                  view={renderItem?.(item)}
+                  item={item}
+                  renderItem={renderItem}
                   selection={selection}
                   isOpen={item.id === openId}
                   menu={menu}
