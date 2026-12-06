@@ -117,12 +117,9 @@ function pinnedItems(
 }
 
 function browseItems({ providers, favorites, recents, expanded, effort }: BrowseInput): Item[] {
-  const unpinnedRecents = recents.filter(
-    (recent) => !favorites.some((favorite) => isSameModel(favorite, recent)),
-  );
   const items: Item[] = [
     ...pinnedItems("favorites", "Favorites", providers, favorites),
-    ...pinnedItems("recent", "Recent", providers, unpinnedRecents),
+    ...pinnedItems("recent", "Recent", providers, recents),
   ];
   for (const provider of providers) {
     const options = optionsOf(provider, effort);
@@ -189,7 +186,12 @@ export function ModelBrowser({
   const { favorites, isFavorite, toggle } = useFavoriteModels();
   const getShortcut = useFavoriteShortcutLabels(providers);
   const [initialFavorites] = useState(favorites);
-  const [initialRecents] = useState(getRecentModels);
+  const [initialRecents] = useState(() => {
+    const listed = selected ? [...favorites, selected.choice] : favorites;
+    return getRecentModels().filter(
+      (recent) => !listed.some((other) => isSameModel(other, recent)),
+    );
+  });
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState(noFilters);
   const [expanded, setExpanded] = useState<ReadonlySet<ProviderId>>(new Set());
