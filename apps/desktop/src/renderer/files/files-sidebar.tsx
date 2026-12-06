@@ -8,14 +8,14 @@ import { useReturnShortcut } from "#renderer/app-shell/use-return-shortcut.ts";
 import { useStartImageChat } from "#renderer/assistant/new-chat-draft.ts";
 import { useOpenNewDocument } from "#renderer/documents/use-open-new-document.ts";
 import { useImportFiles } from "#renderer/files/files-view.ts";
+import { useOpenFolderId } from "#renderer/files/folders.ts";
 import { useNewFolder } from "#renderer/files/use-new-folder.ts";
-import { useCurrentFolderId } from "#renderer/files/use-open-file.ts";
 
 export function FilesSidebar() {
   useReturnShortcut();
   const openNewDocument = useOpenNewDocument();
   const newFolder = useNewFolder();
-  const importFiles = useImportFiles(useCurrentFolderId());
+  const importFiles = useImportFiles(useOpenFolderId());
   const startImageChat = useStartImageChat();
 
   return (

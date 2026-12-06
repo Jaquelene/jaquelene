@@ -7,6 +7,7 @@ import { rememberSectionPage } from "#renderer/app-shell/section-pages.ts";
 import { findSection } from "#renderer/app-shell/section.ts";
 import { loadHoldMs } from "#renderer/backend/live-value.ts";
 import { routeTree } from "#renderer/routeTree.gen.ts";
+import { pageHref } from "#renderer/viewer/viewer-history.ts";
 
 export const router = createRouter({
   routeTree,
@@ -22,7 +23,7 @@ export const router = createRouter({
 
 router.subscribe("onResolved", ({ toLocation }) => {
   const section = findSection(router.state.matches);
-  if (section) rememberSectionPage(section.routeId, toLocation.href);
+  if (section) rememberSectionPage(section.routeId, pageHref(toLocation.href));
 });
 
 declare module "@tanstack/react-router" {

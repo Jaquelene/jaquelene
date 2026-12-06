@@ -1,5 +1,6 @@
 import Download04Icon from "@hugeicons-pro/core-stroke-rounded/Download04Icon";
 import { toasts } from "@jaquelene/ui/toast";
+import { useNavigate } from "@tanstack/react-router";
 import { type SyntheticEvent, useState } from "react";
 import type { ImageFile } from "#bridge/images.ts";
 import type { ReplyStep, ToolStep } from "#bridge/steps.ts";
@@ -7,10 +8,10 @@ import { callBackend } from "#renderer/backend/client.ts";
 import { ActionButton, CopyButton } from "#renderer/chats/message/action-button.tsx";
 import { BouncingDots, dotTile } from "#renderer/images/bouncing-dots.tsx";
 import { ImageTiles } from "#renderer/images/image-tiles.tsx";
-import { imageViewer } from "#renderer/images/image-viewer.tsx";
 import { imageFiles, imageUrl } from "#renderer/images/images.ts";
 import { pictureSize } from "#renderer/images/picture.tsx";
 import { useStore } from "#renderer/store.ts";
+import { fileLink } from "#renderer/viewer/viewer-history.ts";
 
 type ImageStep = Extract<ToolStep, { _tag: "GenerateImage" }>;
 
@@ -58,6 +59,7 @@ export function GeneratedImages({ steps, isStreaming }: Props) {
 }
 
 function GeneratedImage({ step, image }: ShownImage) {
+  const navigate = useNavigate();
   const [showsDots, setShowsDots] = useState(image === null);
   const size = image ? pictureSize(image) : placeholderSize;
 
@@ -68,7 +70,9 @@ function GeneratedImage({ step, image }: ShownImage) {
         type="button"
         aria-label={image ? `Open “${step.name}”` : `Making “${step.name}”`}
         disabled={!image}
-        onClick={() => image && imageViewer.openWithPayload(image)}
+        onClick={() => {
+          if (image) void navigate(fileLink(image.id));
+        }}
         className="group/frame relative max-w-full overflow-hidden rounded-md enabled:cursor-zoom-in"
         style={size}
       >

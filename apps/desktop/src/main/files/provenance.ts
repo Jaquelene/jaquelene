@@ -39,11 +39,12 @@ export function saveProvenance(
 
 export function findProvenance(sql: SqlClient.SqlClient, fileId: string) {
   return sql`
-    SELECT prompt, provider, model, reference_ids, chats.id AS chat_id,
+    SELECT file_provenance.prompt, file_provenance.provider, file_provenance.model,
+      file_provenance.reference_ids, chats.id AS chat_id,
       chats.kind AS chat_kind, chats.title AS chat_title
     FROM file_provenance
     LEFT JOIN chats ON chats.id = file_provenance.chat_id
-    WHERE file_id = ${fileId}
+    WHERE file_provenance.file_id = ${fileId}
   `.pipe(
     decodeProvenance,
     Effect.map(([found]): Provenance | null => {

@@ -3,25 +3,19 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { MarkdownLink } from "@jaquelene/markdown";
 import { Chip } from "@jaquelene/ui/chip";
 import { Link, useNavigate } from "@tanstack/react-router";
-import type { MouseEvent } from "react";
 import { getDocumentName } from "#bridge/documents.ts";
 import { findFileId } from "#bridge/files.ts";
-import { openDocumentDialog } from "#renderer/documents/document-dialog-state.ts";
 import { documents, useDocumentSummary } from "#renderer/documents/documents.ts";
-import { useOpenDocumentId } from "#renderer/documents/use-open-document-id.ts";
-import { fileLink } from "#renderer/files/files.ts";
+import { fileLink } from "#renderer/viewer/viewer-history.ts";
 
 const documentIcon = <HugeiconsIcon icon={FileTextIcon} />;
 
 export function useFollowDocumentLink() {
   const navigate = useNavigate();
-  const isOnDocumentPage = useOpenDocumentId() !== undefined;
 
-  return ({ url }: MarkdownLink, finalFocus: HTMLElement) => {
+  return ({ url }: MarkdownLink) => {
     const id = findFileId(url);
-    if (!id || !documents.get()?.some((summary) => summary.id === id)) return;
-    if (isOnDocumentPage) void navigate(fileLink(id));
-    else void openDocumentDialog(id, () => finalFocus);
+    if (id && documents.get()?.some((summary) => summary.id === id)) void navigate(fileLink(id));
   };
 }
 
@@ -54,20 +48,14 @@ function DocumentChip({ id, label }: { id: string; label: string }) {
 
 function DocumentLink({ id, link }: { id: string; link: MarkdownLink }) {
   const summary = useDocumentSummary(id);
-  const followDocumentLink = useFollowDocumentLink();
   if (!summary) return <MissingDocumentChip label={link.label} />;
-
-  function follow(event: MouseEvent<HTMLElement>) {
-    event.preventDefault();
-    followDocumentLink(link, event.currentTarget);
-  }
 
   return (
     <Chip
       icon={documentIcon}
       label={getDocumentName(summary)}
       className="interactive cursor-pointer text-inherit no-underline"
-      render={<Link {...fileLink(id)} onClick={follow} />}
+      render={<Link {...fileLink(id)} />}
     />
   );
 }

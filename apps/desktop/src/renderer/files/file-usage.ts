@@ -3,17 +3,14 @@ import { callBackend } from "#renderer/backend/client.ts";
 import { quoteNames } from "#renderer/items/delete-prompt.ts";
 import type { ListItem } from "#renderer/items/list-item.ts";
 
-const placePhrases: readonly [FilePlace, string][] = [
+export const placePhrases: readonly [FilePlace, string][] = [
   ["scenarios", "Part of"],
   ["campaigns", "Narrator of"],
   ["documents", "Linked from"],
   ["chats", "Sent in"],
 ];
 
-export function describePlaces(
-  usages: readonly FileUsage[],
-  except: ReadonlySet<string> = new Set(),
-) {
+function describePlaces(usages: readonly FileUsage[], except: ReadonlySet<string> = new Set()) {
   return placePhrases.flatMap(([place, phrase]) => {
     const names = new Set(
       usages.flatMap((usage) =>

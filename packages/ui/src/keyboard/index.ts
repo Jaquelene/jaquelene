@@ -7,7 +7,13 @@ export interface Shortcut {
 
 const isMac = platform === "mac";
 const command = isMac ? { label: "⌘", aria: "Meta+" } : { label: "Ctrl+", aria: "Control+" };
-const keyLabels: Partial<Record<string, string>> = { Escape: "Esc", Enter: "↵", Backspace: "⌫" };
+const keyLabels: Partial<Record<string, string>> = {
+  Escape: "Esc",
+  Enter: "↵",
+  Backspace: "⌫",
+  ArrowLeft: "←",
+  ArrowRight: "→",
+};
 
 export const escapeShortcut: Shortcut = { key: "Escape" };
 export const enterShortcut: Shortcut = { key: "Enter" };

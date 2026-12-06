@@ -3,7 +3,7 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { ChangeError, Chat, NewMessage } from "#bridge/chats.ts";
 
 export const AssistantAttachment = Schema.Union([
-  Schema.TaggedStruct("Document", { id: Schema.String }),
+  Schema.TaggedStruct("File", { id: Schema.String }),
   Schema.TaggedStruct("Campaign", { id: Schema.String }),
 ]);
 export type AssistantAttachment = typeof AssistantAttachment.Type;
