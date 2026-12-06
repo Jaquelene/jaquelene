@@ -10,7 +10,7 @@ import { ContextMenu } from "@jaquelene/ui/context-menu";
 import { Menu } from "@jaquelene/ui/menu";
 import { findFileId, getFileLink, type NamedFile } from "#bridge/files.ts";
 import { getImageName } from "#bridge/images.ts";
-import { imagePicker } from "#renderer/images/image-picker.tsx";
+import { filePicker } from "#renderer/files/file-picker.tsx";
 import { addImageFiles, imageFiles } from "#renderer/images/images.ts";
 import { Picture } from "#renderer/images/picture.tsx";
 import { OptionsMenu } from "#renderer/options-menu.tsx";
@@ -67,7 +67,8 @@ function ImageEmbed({ embed }: { embed: Embed }) {
 function ImageActions({ embed, imageId }: { embed: Embed; imageId: string | undefined }) {
   const openFile = useOpenFile();
   function replace() {
-    imagePicker.openWithPayload({
+    filePicker.openWithPayload({
+      kind: "image",
       title: "Replace image",
       action: "Replace",
       selectedId: imageId,

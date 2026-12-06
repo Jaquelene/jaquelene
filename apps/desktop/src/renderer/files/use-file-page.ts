@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import type { FilePage, Filter, Sorting } from "#bridge/file-query.ts";
+import type { FileKind } from "#bridge/file-kinds.ts";
+import type { FilePage, FileQuery, Filter, Sorting } from "#bridge/file-query.ts";
 import { watchBackend } from "#renderer/backend/client.ts";
 import { StoreFailure } from "#renderer/store.ts";
 
@@ -10,51 +11,59 @@ function startOfToday() {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
 }
 
-interface Request {
+type Request = Omit<FileQuery, "today">;
+
+const requestKeys = ["folderId", "kind", "text", "filter", "sorting"] as const;
+
+interface Options {
   folderId: string | null;
+  kind?: FileKind | null;
+  text?: string;
   filter: Filter;
   sorting: Sorting;
+  reveal: string | undefined;
+  isActive?: boolean;
 }
 
 export function useFilePage({
   folderId,
+  kind = null,
+  text = "",
   filter,
   sorting,
   reveal,
   isActive = true,
-}: Request & { reveal: string | undefined; isActive?: boolean }) {
+}: Options) {
+  const request: Request = { folderId, kind, text, filter, sorting };
   const [today] = useState(startOfToday);
-  const [paging, setPaging] = useState({ folderId, filter, sorting, limit: pageSize });
-  const limit = isSameQuery(paging) ? paging.limit : pageSize;
-  const [result, setResult] = useState<Request & { limit: number; page: FilePage }>();
-  const isCurrent = result !== undefined && isSameQuery(result) && result.limit === limit;
+  const [paging, setPaging] = useState({ request, limit: pageSize });
+  const limit = isSameRequest(paging.request) ? paging.limit : pageSize;
+  const [result, setResult] = useState<{ request: Request; limit: number; page: FilePage }>();
+  const isCurrent = result !== undefined && isSameRequest(result.request) && result.limit === limit;
   const [failure, setFailure] = useState<StoreFailure>();
 
-  const query = { folderId, filter, sorting, today };
+  const query: FileQuery = { ...request, today };
 
-  function isSameQuery(other: Request) {
-    return other.folderId === folderId && other.filter === filter && other.sorting === sorting;
+  function isSameRequest(other: Request) {
+    return requestKeys.every((key) => other[key] === request[key]);
   }
 
   useEffect(() => {
     if (!isActive) return;
+    const watched = { folderId, kind, text, filter, sorting };
     return watchBackend(
       (backend) =>
-        backend.WatchFilePage({
-          query: { folderId, filter, sorting, today },
-          limit,
-          reveal: reveal ?? null,
-        }),
-      (page) => setResult({ folderId, filter, sorting, limit, page }),
+        backend.WatchFilePage({ query: { ...watched, today }, limit, reveal: reveal ?? null }),
+      (page) => setResult({ request: watched, limit, page }),
       () => setFailure(new StoreFailure(() => setFailure(undefined))),
     );
-  }, [folderId, filter, sorting, today, limit, reveal, isActive]);
+  }, [folderId, kind, text, filter, sorting, today, limit, reveal, isActive]);
 
   if (failure) throw failure;
 
   function loadMore() {
     if (!isCurrent || result.page.entries.length >= result.page.total) return;
-    setPaging({ folderId, filter, sorting, limit: result.page.entries.length + pageSize });
+    setPaging({ request, limit: result.page.entries.length + pageSize });
   }
 
   return { page: result?.page, query, loadMore };

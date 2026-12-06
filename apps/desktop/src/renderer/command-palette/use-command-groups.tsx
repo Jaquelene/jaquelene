@@ -3,7 +3,6 @@ import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Ico
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { CommandGroup } from "@jaquelene/ui/command-list";
 import { useNavigate } from "@tanstack/react-router";
-import { useMemo } from "react";
 import type { CommandPaletteMode } from "#bridge/command-palette.ts";
 import { search } from "#bridge/search.ts";
 import { assistantChats } from "#renderer/assistant/assistant-chats.ts";
@@ -44,29 +43,26 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
   const documentList = useStore(documents);
   const folderList = useStore(folders);
   const imageList = useStore(imageFiles);
-  const fileTargets = useMemo(
-    () => [
-      ...(documentList ?? []).map(({ id, name, folderId }) => ({
-        kind: "document" as const,
-        id,
-        title: name,
-        detail: folderPath(folderId),
-      })),
-      ...(folderList ?? []).map(({ id, name, parentId }) => ({
-        kind: "folder" as const,
-        id,
-        title: name,
-        detail: folderPath(parentId),
-      })),
-      ...(imageList ?? []).map(({ id, name, folderId }) => ({
-        kind: "image" as const,
-        id,
-        title: name,
-        detail: folderPath(folderId),
-      })),
-    ],
-    [documentList, folderList, imageList, folderPath],
-  );
+  const fileTargets = [
+    ...(documentList ?? []).map(({ id, name, folderId }) => ({
+      kind: "document" as const,
+      id,
+      title: name,
+      detail: folderPath(folderId),
+    })),
+    ...(folderList ?? []).map(({ id, name, parentId }) => ({
+      kind: "folder" as const,
+      id,
+      title: name,
+      detail: folderPath(parentId),
+    })),
+    ...(imageList ?? []).map(({ id, name, folderId }) => ({
+      kind: "image" as const,
+      id,
+      title: name,
+      detail: folderPath(folderId),
+    })),
+  ];
   const fileCommands = sortByVisit(
     fileTargets.filter(({ kind, id }) => kind !== "image" || visited.has(id)),
     visits,

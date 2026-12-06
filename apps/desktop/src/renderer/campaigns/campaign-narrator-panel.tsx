@@ -23,7 +23,7 @@ export function CampaignNarratorSummary({ narratorId }: Props) {
 }
 
 export function CampaignNarratorDetails({ campaignId, narratorId }: Props) {
-  const { allDocuments, narrator } = useNarrator(narratorId);
+  const { narrator } = useNarrator(narratorId);
 
   function select(newNarratorId: string | null) {
     callBackend((backend) =>
@@ -34,12 +34,7 @@ export function CampaignNarratorDetails({ campaignId, narratorId }: Props) {
   return (
     <div className="flex items-center justify-between gap-2">
       <span className="text-muted">Changes apply from the next message</span>
-      <DocumentPicker
-        label="Narrator"
-        selected={narrator}
-        documents={allDocuments}
-        onSelect={select}
-      />
+      <DocumentPicker label="Narrator" selected={narrator} onSelect={select} />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import {
   type ImageEntry,
   type ListedFile,
 } from "#bridge/entries.ts";
+import { FileKind } from "#bridge/file-kinds.ts";
 import {
   type FilePlace,
   filePlaces,
@@ -17,6 +18,7 @@ import {
   usageOf,
 } from "#bridge/files.ts";
 import { type Folder, folderSubtree } from "#bridge/folders.ts";
+import { search } from "#bridge/search.ts";
 
 const dayMs = 24 * 60 * 60 * 1000;
 const squareTolerance = 0.05;
@@ -122,6 +124,8 @@ export type Sorting = typeof Sorting.Type;
 
 export const FileQuery = Schema.Struct({
   folderId: Schema.NullOr(Schema.String),
+  kind: Schema.NullOr(FileKind),
+  text: Schema.String,
   filter: Filter,
   sorting: Sorting,
   today: Schema.Number,
@@ -180,6 +184,11 @@ function sortEntries<Item extends Sortable>(items: readonly Item[], { field, dir
   return items.toSorted((a, b) => sign * compare(a, b) || byName(a, b));
 }
 
+function searchFiles(files: readonly ListedFile[], text: string) {
+  const labeled = files.map((file) => ({ label: getEntryName(file), file }));
+  return search(labeled, text, Infinity).map(({ file }) => file);
+}
+
 function folderEntries(folders: readonly Folder[], folderId: string | null): FolderEntry[] {
   return folders.flatMap((folder) =>
     folder.parentId === folderId ? [{ kind: "folder" as const, ...folder }] : [],
@@ -189,10 +198,12 @@ function folderEntries(folders: readonly Folder[], folderId: string | null): Fol
 export function queryEntries(
   { folders, files }: Library,
   usage: UsageByFile,
-  { folderId, filter, sorting, today }: FileQuery,
+  { folderId, kind, text, filter, sorting, today }: FileQuery,
 ): readonly Entry[] {
-  if (filter.length === 0) {
-    const shown = files.filter((file) => file.folderId === folderId);
+  const ofKind = kind === null ? files : files.filter((file) => file.kind === kind);
+  const searched = text.trim();
+  if (filter.length === 0 && searched === "") {
+    const shown = ofKind.filter((file) => file.folderId === folderId);
     return [
       ...sortEntries(folderEntries(folders, folderId), sorting),
       ...sortEntries(shown, sorting),
@@ -201,9 +212,11 @@ export function queryEntries(
   const within = folderId === null ? null : folderSubtree(folders, [folderId]);
   const scoped =
     within === null
-      ? files
-      : files.filter((file) => file.folderId !== null && within.has(file.folderId));
-  return sortEntries(filterFiles(scoped, usage, filter, today), sorting);
+      ? ofKind
+      : ofKind.filter((file) => file.folderId !== null && within.has(file.folderId));
+  const filtered = filter.length === 0 ? scoped : filterFiles(scoped, usage, filter, today);
+  const sorted = sortEntries(filtered, sorting);
+  return searched === "" ? sorted : searchFiles(sorted, searched);
 }
 
 export class FileQueryRpcs extends RpcGroup.make(
