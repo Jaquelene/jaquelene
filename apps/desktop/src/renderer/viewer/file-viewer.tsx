@@ -27,6 +27,7 @@ import { useListedFile } from "#renderer/files/use-listed-file.ts";
 import { CommandMenuItems } from "#renderer/items/item-command.tsx";
 import { OptionsMenu } from "#renderer/options-menu.tsx";
 import { createPreference, usePreference } from "#renderer/preferences/preference.ts";
+import { PanelCardSurface } from "#renderer/side-panel/panel-card.tsx";
 import { SidePanelToggle } from "#renderer/side-panel/side-panel-toggle.tsx";
 import { FileCards } from "#renderer/viewer/file-cards.tsx";
 import { ImageDetails, ImageView } from "#renderer/viewer/image-view.tsx";
@@ -196,13 +197,15 @@ function Viewer({ fileId, onClose }: { fileId: string; onClose: () => void }) {
         </Theater.Stage>
         {viewed && aside === "details" && (
           <Theater.Aside aria-label="Details" className="w-side-panel overflow-y-auto">
-            <FileDetails key={viewed.id} viewed={viewed} />
+            <PanelCardSurface value="panel">
+              <FileDetails key={viewed.id} viewed={viewed} />
+            </PanelCardSurface>
           </Theater.Aside>
         )}
         {viewed && aside === "assistant" && (
           <Theater.Aside
             aria-label="Assistant"
-            className="surface-raised w-96 overflow-hidden rounded-xl"
+            className="surface-panel w-96 overflow-hidden rounded-xl"
           >
             <AssistantPane
               composer={composer}

@@ -1,7 +1,12 @@
-import type { ReactNode } from "react";
+import { createContext, type ReactNode, use } from "react";
+
+const surfaces = { raised: "surface-raised", panel: "surface-panel" };
+
+export const PanelCardSurface = createContext<keyof typeof surfaces>("raised");
 
 export function PanelCard({ children }: { children: ReactNode }) {
-  return <section className="surface-raised grid gap-2 rounded-xl px-4 py-3">{children}</section>;
+  const surface = surfaces[use(PanelCardSurface)];
+  return <section className={`${surface} grid gap-2 rounded-xl px-4 py-3`}>{children}</section>;
 }
 
 interface RowProps {
