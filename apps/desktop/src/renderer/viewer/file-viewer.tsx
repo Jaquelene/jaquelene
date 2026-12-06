@@ -3,6 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Breadcrumbs } from "@jaquelene/ui/breadcrumbs";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { matchesShortcut } from "@jaquelene/ui/keyboard";
+import { Separator } from "@jaquelene/ui/separator";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { getDocumentName } from "#bridge/documents.ts";
@@ -108,8 +109,13 @@ function ViewerContent({ fileId, onClose }: { fileId: string; onClose: () => voi
         <div className="mr-auto min-w-0 pl-1 font-medium">
           <FileTitle listed={listed} name={name} />
         </div>
+        {pager && (
+          <>
+            <Pager {...pager} />
+            <Separator />
+          </>
+        )}
         <div ref={setActions} className="flex shrink-0 items-center gap-1.5" />
-        {pager && <Pager {...pager} />}
         <TooltipButton label="Close" onClick={onClose}>
           <HugeiconsIcon icon={Cancel01Icon} />
         </TooltipButton>
