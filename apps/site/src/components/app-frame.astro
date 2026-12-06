@@ -1,36 +1,18 @@
 ---
-import { campaigns } from "#content/frame.ts";
-
-const covers = campaigns.map(({ cover }) => `background-image: ${cover}`);
-
-const active = (index: number) => (index === 0 ? { "data-active": "" } : {});
+import { campaigns, story } from "#content/frame.ts";
 ---
 
-<div class="theme-jaquelene-midnight">
-  <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 mask-t-from-10% mask-b-from-80%">
-    {
-      campaigns.map((_, index) => (
-        <div
-          data-campaign={index}
-          {...active(index)}
-          class="invisible absolute inset-0 bg-cover bg-center opacity-0 blur-[120px] transition-[opacity,visibility] duration-1500 data-active:visible data-active:opacity-75"
-          style={covers[index]}
-        />
-      ))
-    }
+<div class="theme-jaquelene-midnight" style={`--cover: ${story.cover}`}>
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-0 -z-10 bg-(image:--cover) bg-cover bg-center opacity-75 blur-[120px] mask-t-from-10% mask-b-from-80%"
+  >
   </div>
   <div class="relative mx-3 sm:mx-[9%]">
-    <div aria-hidden="true" class="pointer-events-none absolute -inset-[2%] -z-10">
-      {
-        campaigns.map((_, index) => (
-          <div
-            data-campaign={index}
-            {...active(index)}
-            class="invisible absolute inset-0 bg-cover bg-center opacity-0 blur-[60px] transition-[opacity,visibility] duration-1500 data-active:visible data-active:opacity-90"
-            style={covers[index]}
-          />
-        ))
-      }
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute -inset-[2%] -z-10 bg-(image:--cover) bg-cover bg-center opacity-90 blur-[60px]"
+    >
     </div>
     <div
       role="img"
@@ -46,13 +28,9 @@ const active = (index: number) => (index === 0 ? { "data-active": "" } : {});
           </div>
           <p class="px-2 pb-2 text-xs font-medium text-app-muted">Campaigns</p>
           {
-            campaigns.map(({ title, genre }, index) => (
-              <div
-                data-campaign={index}
-                {...active(index)}
-                class="flex items-center gap-3 rounded-lg p-2 transition-colors duration-500 data-active:bg-app-selected"
-              >
-                <span class="size-9 shrink-0 rounded-md bg-cover bg-center" style={covers[index]} />
+            campaigns.map(({ title, genre, cover }) => (
+              <div class:list={["flex items-center gap-3 rounded-lg p-2", { "bg-app-selected": title === story.title }]}>
+                <span class="size-9 shrink-0 rounded-md bg-cover bg-center" style={`background-image: ${cover}`} />
                 <div class="min-w-0">
                   <p class="truncate">{title}</p>
                   <p class="truncate text-xs text-app-muted">{genre}</p>
@@ -63,38 +41,20 @@ const active = (index: number) => (index === 0 ? { "data-active": "" } : {});
         </aside>
         <section class="flex min-w-0 flex-col">
           <header class="grid h-12 shrink-0 place-items-center border-b border-app-line font-medium">
-            {
-              campaigns.map(({ title }, index) => (
-                <span
-                  data-campaign={index}
-                  {...active(index)}
-                  class="[grid-area:1/1] opacity-0 transition-opacity duration-500 data-active:opacity-100"
-                >
-                  {title}
-                </span>
-              ))
-            }
+            {story.title}
           </header>
-          <div
-            class="flex min-h-0 flex-1 flex-col justify-end overflow-hidden px-8 mask-t-from-70%"
-          >
-            {
-              campaigns.map(({ history, turns, action, reply }, index) => (
-                <div
-                  data-campaign={index}
-                  {...active(index)}
-                  class="mx-auto hidden w-full max-w-xl flex-col gap-4 pb-5 text-[15px]/[1.65] data-active:flex"
-                >
-                  <p class="max-w-[85%] self-end rounded-2xl bg-app-bubble px-4 py-2">{history.action}</p>
-                  <p>{history.narration}</p>
-                  {turns.map((text) => (
+          <div class="flex min-h-0 flex-1 flex-col justify-end overflow-hidden px-8 mask-t-from-70%">
+            <div class="mx-auto flex w-full max-w-xl flex-col gap-4 pb-5 text-[15px]/[1.65]">
+              {
+                story.turns.map(({ by, text }) =>
+                  by === "player" ? (
+                    <p class="max-w-[85%] self-end rounded-2xl bg-app-bubble px-4 py-2">{text}</p>
+                  ) : (
                     <p>{text}</p>
-                  ))}
-                  <p class="max-w-[85%] self-end rounded-2xl bg-app-bubble px-4 py-2">{action}</p>
-                  <p>{reply}</p>
-                </div>
-              ))
-            }
+                  ),
+                )
+              }
+            </div>
           </div>
           <div class="px-8 pb-5">
             <div class="mx-auto max-w-xl rounded-2xl border border-app-edge bg-app-raised p-3">
@@ -103,64 +63,31 @@ const active = (index: number) => (index === 0 ? { "data-active": "" } : {});
                 <span class="rounded-full bg-app-fill px-2.5 py-1 text-xs text-app-muted">Narrator</span>
                 <span class="grid size-7 place-items-center rounded-full bg-app-accent text-app-on-accent">
                   <svg viewBox="0 0 16 16" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" stroke-linecap="round" stroke-linejoin="round"
-                    ></path>
+                    <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" stroke-linecap="round" stroke-linejoin="round"></path>
                   </svg>
                 </span>
               </div>
             </div>
           </div>
         </section>
-        <aside class="hidden border-l border-app-line bg-app-surface p-4 xl:block">
-          {
-            campaigns.map(({ title, setting, you, knowledge }, index) => (
-              <div
-                data-campaign={index}
-                {...active(index)}
-                class="hidden animate-enter flex-col gap-5 motion-reduce:animate-none data-active:flex"
-              >
-                <div class="aspect-4/3 w-full rounded-xl bg-cover bg-center" style={covers[index]} />
-                <div>
-                  <p class="font-medium">{title}</p>
-                  <p class="mt-1 text-app-muted">{setting}</p>
-                </div>
-                <div>
-                  <p class="pb-1 text-xs font-medium text-app-muted">You play</p>
-                  <p>{you}</p>
-                </div>
-                <div>
-                  <p class="pb-2 text-xs font-medium text-app-muted">Knowledge</p>
-                  <div class="flex flex-wrap gap-1.5">
-                    {knowledge.map((name) => (
-                      <span class="rounded-full bg-app-fill px-2.5 py-1">{name}</span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ))
-          }
+        <aside class="hidden flex-col gap-5 border-l border-app-line bg-app-surface p-4 xl:flex">
+          <div class="aspect-4/3 w-full rounded-xl bg-(image:--cover) bg-cover bg-center"></div>
+          <div>
+            <p class="font-medium">{story.title}</p>
+            <p class="mt-1 text-app-muted">{story.setting}</p>
+          </div>
+          <div>
+            <p class="pb-1 text-xs font-medium text-app-muted">You play</p>
+            <p>{story.you}</p>
+          </div>
+          <div>
+            <p class="pb-2 text-xs font-medium text-app-muted">Knowledge</p>
+            <div class="flex flex-wrap gap-1.5">
+              {story.knowledge.map((name) => <span class="rounded-full bg-app-fill px-2.5 py-1">{name}</span>)}
+            </div>
+          </div>
         </aside>
       </div>
     </div>
   </div>
 </div>
-
-<script>
-  const CAMPAIGN_MS = 11000;
-
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  if (!reducedMotion) {
-    const parts = [...document.querySelectorAll<HTMLElement>("[data-campaign]")];
-    const count = new Set(parts.map((part) => part.dataset.campaign)).size;
-    let active = 0;
-
-    setInterval(() => {
-      if (document.hidden) return;
-      active = (active + 1) % count;
-      for (const part of parts) {
-        part.toggleAttribute("data-active", part.dataset.campaign === String(active));
-      }
-    }, CAMPAIGN_MS);
-  }
-</script>
