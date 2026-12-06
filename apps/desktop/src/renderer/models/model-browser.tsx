@@ -189,7 +189,9 @@ export function ModelBrowser({
   const { favorites, isFavorite, toggle } = useFavoriteModels();
   const getShortcut = useFavoriteShortcutLabels(providers);
   const [initialFavorites] = useState(favorites);
-  const [initialRecents] = useState(getRecentModels);
+  const [initialRecents] = useState(() =>
+    getRecentModels().filter((recent) => !selected || !isSameModel(recent, selected.choice)),
+  );
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState(noFilters);
   const [expanded, setExpanded] = useState<ReadonlySet<ProviderId>>(new Set());
