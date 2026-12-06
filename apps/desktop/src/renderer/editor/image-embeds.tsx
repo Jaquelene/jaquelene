@@ -2,6 +2,7 @@ import Delete02Icon from "@hugeicons-pro/core-stroke-rounded/Delete02Icon";
 import Exchange01Icon from "@hugeicons-pro/core-stroke-rounded/Exchange01Icon";
 import ImageNotFound01Icon from "@hugeicons-pro/core-stroke-rounded/ImageNotFound01Icon";
 import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Icon";
+import ViewIcon from "@hugeicons-pro/core-stroke-rounded/ViewIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { MarkdownLink } from "@jaquelene/markdown";
 import { type Embed, embedControls, type EmbedRenderer } from "@jaquelene/markdown/editor";
@@ -14,6 +15,7 @@ import { addImageFiles, imageFiles } from "#renderer/images/images.ts";
 import { Picture } from "#renderer/images/picture.tsx";
 import { OptionsMenu } from "#renderer/options-menu.tsx";
 import { useStore } from "#renderer/store.ts";
+import { useOpenFile } from "#renderer/viewer/viewer-history.ts";
 
 const controls = { [embedControls]: "" };
 
@@ -28,6 +30,7 @@ export const imageEmbeds: EmbedRenderer = {
 };
 
 function ImageEmbed({ embed }: { embed: Embed }) {
+  const openFile = useOpenFile();
   const images = useStore(imageFiles);
   if (!images) return null;
   const imageId = findFileId(embed.link.url);
@@ -38,7 +41,9 @@ function ImageEmbed({ embed }: { embed: Embed }) {
     <ContextMenu.Root>
       <ContextMenu.Trigger className="relative w-fit max-w-full overflow-hidden rounded-md">
         {image ? (
-          <Picture image={image} label={embed.link.label} />
+          <div onDoubleClick={() => openFile(image.id)}>
+            <Picture image={image} label={embed.link.label} />
+          </div>
         ) : (
           <div className="flex items-center gap-2 bg-fill px-3 py-2 text-muted">
             <HugeiconsIcon icon={ImageNotFound01Icon} className="size-4 shrink-0" />
@@ -60,6 +65,7 @@ function ImageEmbed({ embed }: { embed: Embed }) {
 }
 
 function ImageActions({ embed, imageId }: { embed: Embed; imageId: string | undefined }) {
+  const openFile = useOpenFile();
   function replace() {
     imagePicker.openWithPayload({
       title: "Replace image",
@@ -71,6 +77,12 @@ function ImageActions({ embed, imageId }: { embed: Embed; imageId: string | unde
 
   return (
     <>
+      {imageId !== undefined && (
+        <Menu.Item onClick={() => openFile(imageId)}>
+          <HugeiconsIcon icon={ViewIcon} />
+          Open
+        </Menu.Item>
+      )}
       <Menu.Item onClick={replace}>
         <HugeiconsIcon icon={Exchange01Icon} />
         Replace…

@@ -28,12 +28,14 @@ export function usePager(fileId: string, showFile: (fileId: string) => void) {
   }, [isNearEnd, listing]);
 
   if (index < 0) return null;
-  const previous = fileIds[index - 1];
-  const next = fileIds[index + 1];
+  const previousId = fileIds[index - 1];
+  const nextId = fileIds[index + 1];
   return {
-    onPrevious: previous === undefined ? undefined : () => showFile(previous),
-    onNext: next === undefined ? undefined : () => showFile(next),
-  } satisfies PagerActions;
+    previousId,
+    nextId,
+    onPrevious: previousId === undefined ? undefined : () => showFile(previousId),
+    onNext: nextId === undefined ? undefined : () => showFile(nextId),
+  };
 }
 
 export function Pager({ onPrevious, onNext }: PagerActions) {

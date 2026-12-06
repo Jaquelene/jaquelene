@@ -1,12 +1,11 @@
 import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
-import { useNavigate } from "@tanstack/react-router";
 import { imageLabel } from "#bridge/chats.ts";
 import { getImageName } from "#bridge/images.ts";
 import { imageFiles, imageUrl } from "#renderer/images/images.ts";
 import { useStore } from "#renderer/store.ts";
-import { fileLink } from "#renderer/viewer/viewer-history.ts";
+import { useOpenFile } from "#renderer/viewer/viewer-history.ts";
 
 const tileSize = 64;
 
@@ -23,7 +22,7 @@ export function ImageTiles(props: Props) {
 }
 
 function Tiles({ imageIds, label, isNumbered = false, onRemove, className = "" }: Props) {
-  const navigate = useNavigate();
+  const openFile = useOpenFile();
   const images = useStore(imageFiles);
   const shown = imageIds.flatMap((imageId) => images?.find(({ id }) => id === imageId) ?? []);
   if (shown.length === 0) return null;
@@ -39,7 +38,7 @@ function Tiles({ imageIds, label, isNumbered = false, onRemove, className = "" }
               type="button"
               aria-label={`Open ${badge ? `${badge}, ${name}` : name}`}
               className="block size-full cursor-zoom-in overflow-hidden rounded-md bg-fill"
-              onClick={() => void navigate(fileLink(image.id))}
+              onClick={() => openFile(image.id)}
             >
               <img
                 src={imageUrl(image.id, tileSize)}
