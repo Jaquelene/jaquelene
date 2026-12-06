@@ -1,20 +1,44 @@
-import type { Capability, Model } from "#bridge/providers.ts";
+import { Schema } from "effect";
+import { type Brand, Capability, type Model } from "#bridge/providers.ts";
 import { rank } from "#bridge/search.ts";
 import type { ModelOption } from "#renderer/models/model-choice.ts";
+import { createPreference, usePreference } from "#renderer/preferences/preference.ts";
 
 export const costKinds = ["subscription", "free", "cheap"] as const;
 export type CostKind = (typeof costKinds)[number];
 
 const cheapPerMillion = 1;
 
-export interface ModelFilters {
-  readonly providers: readonly string[];
-  readonly capabilities: readonly Capability[];
-  readonly costs: readonly CostKind[];
-  readonly makers: readonly string[];
-}
+const ModelFilters = Schema.Struct({
+  providers: Schema.Array(Schema.String),
+  capabilities: Schema.Array(Capability),
+  costs: Schema.Array(Schema.Literals(costKinds)),
+  makers: Schema.Array(Schema.String),
+});
+export type ModelFilters = typeof ModelFilters.Type;
 
 export const noFilters: ModelFilters = { providers: [], capabilities: [], costs: [], makers: [] };
+
+const savedFilters = createPreference("chat.modelFilters", ModelFilters, noFilters);
+
+export function useSavedFilters() {
+  return usePreference(savedFilters);
+}
+
+interface Available {
+  providers: readonly Brand[];
+  makers: readonly Brand[];
+}
+
+export function keepAvailable(filters: ModelFilters, available: Available): ModelFilters {
+  const isAvailable = (brands: readonly Brand[]) => (id: string) =>
+    brands.some((brand) => brand.id === id);
+  return {
+    ...filters,
+    providers: filters.providers.filter(isAvailable(available.providers)),
+    makers: filters.makers.filter(isAvailable(available.makers)),
+  };
+}
 
 export const costLabels: Record<CostKind, string> = {
   subscription: "With your subscription",

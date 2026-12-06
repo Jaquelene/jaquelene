@@ -36,9 +36,11 @@ import { createOption, findOption, type ModelOption } from "#renderer/models/mod
 import { ModelFilterChips, ModelFilterMenu } from "#renderer/models/model-filter-menu.tsx";
 import {
   countFilters,
+  keepAvailable,
   matchesFilters,
   noFilters,
   searchOptions,
+  useSavedFilters,
 } from "#renderer/models/model-filters.ts";
 import { ModelRow } from "#renderer/models/model-row.tsx";
 import { getRecentModels } from "#renderer/models/recent-models.ts";
@@ -193,7 +195,7 @@ export function ModelBrowser({
     );
   });
   const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState(noFilters);
+  const [savedFilters, setFilters] = useSavedFilters();
   const [expanded, setExpanded] = useState<ReadonlySet<ProviderId>>(new Set());
   const effort = selected?.choice.effort ?? null;
   const all = useMemo(
@@ -209,6 +211,7 @@ export function ModelBrowser({
     }),
     [all],
   );
+  const filters = useMemo(() => keepAvailable(savedFilters, brands), [savedFilters, brands]);
 
   const items = useMemo(
     () =>
