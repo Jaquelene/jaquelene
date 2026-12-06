@@ -2,7 +2,7 @@ import { Item } from "@jaquelene/ui/item";
 import { type Provenance, usageOf } from "#bridge/files.ts";
 import { getImageName, type ImageFile } from "#bridge/images.ts";
 import { ItemPage } from "#renderer/app-shell/item-page.tsx";
-import { FileProvenance } from "#renderer/files/file-provenance.tsx";
+import { ProvenanceSection } from "#renderer/files/file-provenance.tsx";
 import { describePlaces } from "#renderer/files/file-usage.ts";
 import { fileUsage } from "#renderer/files/files.ts";
 import { labelFormat, labelSource } from "#renderer/files/filters/facets.ts";
@@ -41,7 +41,7 @@ export function ImagePage({ image, provenance }: Props) {
             { label: "Added", value: formatDate(image.createdAt) },
           ]}
         />
-        {provenance && <FileProvenance provenance={provenance} />}
+        {provenance && <ProvenanceSection provenance={provenance} />}
         {places.length > 0 && <ValueRows title="Used in" rows={places} />}
       </Item.Sections>
     </ItemPage>

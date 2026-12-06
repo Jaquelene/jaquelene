@@ -1,6 +1,7 @@
 import { defineSetting } from "@jaquelene/settings";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
+import { FileSource } from "#bridge/file-kinds.ts";
 import { NamedFile } from "#bridge/files.ts";
 import { ModelChoice } from "#bridge/providers.ts";
 import { search } from "#bridge/search.ts";
@@ -19,14 +20,10 @@ export function fitRenditionSize(pixels: number) {
   return renditionSizes.find((size) => size >= pixels) ?? renditionSizes[renditionSizes.length - 1];
 }
 
-export const imageSources = ["generated", "imported"] as const;
-export const ImageSource = Schema.Literals(imageSources);
-export type ImageSource = typeof ImageSource.Type;
-
 export const ImageFile = Schema.Struct({
   ...NamedFile.fields,
   folderId: Schema.NullOr(Schema.String),
-  source: ImageSource,
+  source: FileSource,
   mime: Schema.String,
   width: Schema.Number,
   height: Schema.Number,

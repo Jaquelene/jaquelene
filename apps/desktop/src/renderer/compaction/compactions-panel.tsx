@@ -8,21 +8,14 @@ import { callBackend } from "#renderer/backend/client.ts";
 import { formatUsageTotal } from "#renderer/chats/chat-usage.ts";
 import { formatMoment, useToday } from "#renderer/format-time.ts";
 import { formatTokens } from "#renderer/format-tokens.ts";
-import { providers } from "#renderer/providers/providers.ts";
+import { useModelName } from "#renderer/providers/providers.ts";
 import { PanelRow } from "#renderer/side-panel/panel-card.tsx";
-import { useStore } from "#renderer/store.ts";
 import { formatCost, formatCount } from "#renderer/usage/format-usage.ts";
 
 const triggerLabels: Record<CompactionTrigger, string> = {
   auto: "Automatic",
   manual: "Manual",
 };
-
-function useModelName({ provider, model }: CompactionRecord) {
-  const list = useStore(providers) ?? [];
-  const models = list.find(({ id }) => id === provider)?.models;
-  return (models?._tag === "Ready" && models.models.find(({ id }) => id === model)?.name) || model;
-}
 
 function formatChange({ tokensBefore, tokensAfter }: CompactionRecord) {
   return `${formatTokens(tokensBefore)} → ${formatTokens(tokensAfter)}`;
@@ -124,7 +117,7 @@ function CompactionDetail({ chatId, compaction, cost, isInUse, onBack }: DetailP
   const { throughId, summary, trigger, covered } = compaction;
   const [draft, setDraft] = useState(summary);
   const time = formatMoment(compaction.createdAt, useToday());
-  const model = useModelName(compaction);
+  const model = useModelName(compaction.provider, compaction.model);
   const edited = draft.trim();
 
   function save() {

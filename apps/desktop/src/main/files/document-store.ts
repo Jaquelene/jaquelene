@@ -2,7 +2,7 @@ import { toPlainText } from "@jaquelene/markdown/plain-text";
 import { Context, Effect, Layer, Stream } from "effect";
 import { SqlClient } from "effect/sql";
 import { Document, ListedDocument } from "#bridge/documents.ts";
-import { Files } from "#main/files/files.ts";
+import { type FilePlacement, Files } from "#main/files/files.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
@@ -18,7 +18,7 @@ export class DocumentStore extends Context.Service<
     readonly list: Effect.Effect<ReadonlyArray<ListedDocument>>;
     readonly changes: Stream.Stream<ReadonlyArray<ListedDocument>>;
     readonly get: (id: string) => Effect.Effect<Document | null>;
-    readonly create: (document: Document, folderId: string | null) => Effect.Effect<void>;
+    readonly create: (document: Document, placement: FilePlacement) => Effect.Effect<void>;
     readonly save: (document: Document) => Effect.Effect<void>;
   }
 >()("@jaquelene/desktop/DocumentStore") {
@@ -54,9 +54,9 @@ export class DocumentStore extends Context.Service<
             Effect.map(([document]) => document ?? null),
             runQuery,
           ),
-        create: (document, folderId) =>
+        create: (document, placement) =>
           files.create(
-            { ...documentEntry(document), folderId },
+            { ...documentEntry(document), ...placement },
             sql`INSERT INTO document_contents ${sql.insert({ fileId: document.id, text: document.text })}`,
           ),
         save: (document) =>

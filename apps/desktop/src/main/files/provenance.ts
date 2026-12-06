@@ -6,9 +6,9 @@ import type { ProviderId } from "#bridge/providers.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 
 export interface NewProvenance {
-  readonly prompt: string;
-  readonly provider: ProviderId;
-  readonly model: string;
+  readonly prompt: string | null;
+  readonly provider: ProviderId | null;
+  readonly model: string | null;
   readonly referenceIds: ReadonlyArray<string>;
   readonly chatId: string | null;
 }
@@ -24,6 +24,10 @@ const decodeProvenance = decodeRows(
     chatTitle: Schema.NullOr(Schema.String),
   }),
 );
+
+export function sourceColumn(sql: SqlClient.SqlClient) {
+  return sql`CASE WHEN file_provenance.file_id IS NULL THEN 'added' ELSE 'generated' END AS source`;
+}
 
 export function saveProvenance(
   sql: SqlClient.SqlClient,

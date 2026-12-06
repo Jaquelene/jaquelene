@@ -91,7 +91,7 @@ function DocumentDialogContent({ openDocument, previous, finalFocus }: ContentPr
             key={id}
             openDocument={openDocument}
             autoFocus={initialName === "" ? "name" : "text"}
-            uses={<ScenarioUses documentId={id} />}
+            details={<ScenarioUses documentId={id} />}
           />
         </HeaderActionsTarget>
       </div>

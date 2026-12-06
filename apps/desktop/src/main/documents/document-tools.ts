@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Effect, Result, Schema } from "effect";
 import { Tool, Toolkit } from "effect/ai";
 import { toolInputs } from "#bridge/steps.ts";
+import { ChatStore } from "#main/chats/chat-store.ts";
 import { applyEdits } from "#main/documents/apply-edits.ts";
 import { DocumentStore } from "#main/files/document-store.ts";
 import {
@@ -36,6 +37,7 @@ export const DocumentToolkit = Toolkit.make(EditDocument, CreateDocument);
 
 export const makeDocumentToolHandlers = Effect.gen(function* () {
   const store = yield* DocumentStore;
+  const chatStore = yield* ChatStore;
   const approvals = yield* Approvals;
 
   const editLatest = (id: string, edits: Parameters<typeof applyEdits>[1]) =>
@@ -77,11 +79,19 @@ export const makeDocumentToolHandlers = Effect.gen(function* () {
     CreateDocument: ({ name, text }) =>
       Effect.gen(function* () {
         const { chatId } = yield* ToolCaller;
+        const choice = (yield* chatStore.findHead(chatId))?.choice;
         const document = { id: randomUUID(), name, text };
+        const provenance = {
+          chatId,
+          provider: choice?.provider ?? null,
+          model: choice?.model ?? null,
+          prompt: null,
+          referenceIds: [],
+        };
         const outcome = yield* approvals.request(
           chatId,
           { _tag: "CreateDocument", name, text },
-          Effect.as(store.create(document, null), [document]),
+          Effect.as(store.create(document, { folderId: null, provenance }), [document]),
         );
         const settled = yield* settleOutcome(outcome);
         return { outcome: settled, id: settled === "applied" ? document.id : null };
