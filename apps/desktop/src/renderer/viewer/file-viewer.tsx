@@ -35,7 +35,7 @@ function ownsArrowKeys(target: EventTarget) {
   return target instanceof Element && target.closest(arrowKeyOwners) !== null;
 }
 
-function pageWith(event: KeyboardEvent, { onPrevious, onNext }: PagerActions) {
+function findPageTurn(event: KeyboardEvent, { onPrevious, onNext }: PagerActions) {
   const isOwn = event.target instanceof Node && event.currentTarget.contains(event.target);
   if (!isOwn || event.altKey || event.shiftKey || ownsArrowKeys(event.target)) return undefined;
   if (matchesShortcut(event.nativeEvent, previousShortcut)) return onPrevious;
@@ -60,23 +60,17 @@ function FileTitle({ listed, name }: { listed: Listed | undefined; name: string 
   );
 }
 
-function DocumentStage({ viewed }: { viewed: Extract<ViewedFile, { kind: "document" }> }) {
+function FileStage({ viewed }: { viewed: ViewedFile }) {
+  if (viewed.kind === "image")
+    return <ImageStage imageId={viewed.id} provenance={viewed.provenance} />;
   const { openDocument } = viewed;
 
   return (
     <DocumentWorkspace
       openDocument={openDocument}
       autoFocus={openDocument.get().name === "" ? "name" : undefined}
-      details={<FileCards fileId={viewed.id} />}
+      details={<FileCards fileId={viewed.id} provenance={viewed.provenance} />}
     />
-  );
-}
-
-function FileStage({ viewed }: { viewed: ViewedFile }) {
-  return viewed.kind === "document" ? (
-    <DocumentStage viewed={viewed} />
-  ) : (
-    <ImageStage imageId={viewed.id} />
   );
 }
 
@@ -96,10 +90,10 @@ function ViewerContent({ fileId, onClose }: { fileId: string; onClose: () => voi
   useEffect(() => rememberVisit(fileId), [fileId]);
 
   function handleKeyDown(event: KeyboardEvent) {
-    const page = pager && pageWith(event, pager);
-    if (!page) return;
+    const turnPage = pager && findPageTurn(event, pager);
+    if (!turnPage) return;
     event.preventDefault();
-    page();
+    turnPage();
   }
 
   return (

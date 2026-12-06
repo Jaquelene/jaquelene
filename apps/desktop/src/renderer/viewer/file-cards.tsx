@@ -1,11 +1,17 @@
+import type { Provenance } from "#bridge/files.ts";
 import { ProvenanceCard } from "#renderer/files/file-provenance.tsx";
 import { UsageCard } from "#renderer/files/usage-card.tsx";
 
-export function FileCards({ fileId }: { fileId: string }) {
+interface Props {
+  fileId: string;
+  provenance: Provenance | null;
+}
+
+export function FileCards({ fileId, provenance }: Props) {
   return (
     <>
       <UsageCard fileId={fileId} />
-      <ProvenanceCard fileId={fileId} />
+      {provenance && <ProvenanceCard provenance={provenance} />}
     </>
   );
 }

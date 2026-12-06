@@ -1,9 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
 import type { ChatKind } from "#bridge/chats.ts";
 import type { Provenance } from "#bridge/files.ts";
 import { assistantChatLink } from "#renderer/assistant/assistant-chats.ts";
-import { callBackend } from "#renderer/backend/client.ts";
 import { campaignLink } from "#renderer/campaigns/campaigns.ts";
 import { ImageTiles } from "#renderer/images/image-tiles.tsx";
 import { useModelName } from "#renderer/providers/providers.ts";
@@ -14,30 +12,9 @@ const chatLinks = {
   campaign: campaignLink,
 } satisfies Record<ChatKind, (chatId: string) => unknown>;
 
-function useProvenance(fileId: string) {
-  const [loaded, setLoaded] = useState<{ fileId: string; provenance: Provenance | null }>();
-
-  useEffect(() => {
-    let isCurrent = true;
-    callBackend((backend) => backend.GetFileProvenance({ id: fileId })).then(
-      (provenance) => {
-        if (isCurrent) setLoaded({ fileId, provenance });
-      },
-      () => {},
-    );
-    return () => {
-      isCurrent = false;
-    };
-  }, [fileId]);
-
-  return loaded?.fileId === fileId ? loaded.provenance : null;
-}
-
-export function ProvenanceCard({ fileId }: { fileId: string }) {
-  const provenance = useProvenance(fileId);
-  const model = useModelName(provenance?.provider ?? null, provenance?.model ?? null);
-  if (!provenance) return null;
+export function ProvenanceCard({ provenance }: { provenance: Provenance }) {
   const { chat, prompt, referenceIds } = provenance;
+  const model = useModelName(provenance.provider, provenance.model);
 
   return (
     <PanelCard>

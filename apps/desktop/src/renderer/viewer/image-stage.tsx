@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import type { Provenance } from "#bridge/files.ts";
 import { getImageName, type ImageFile } from "#bridge/images.ts";
 import { entryIcons } from "#renderer/files/entry-look.tsx";
 import { labelFormat, labelSource } from "#renderer/files/filters/facets.ts";
@@ -28,7 +29,13 @@ function ImageDetails({ image }: { image: ImageFile }) {
   );
 }
 
-export function ImageStage({ imageId }: { imageId: string }) {
+export function ImageStage({
+  imageId,
+  provenance,
+}: {
+  imageId: string;
+  provenance: Provenance | null;
+}) {
   const image = useStoreSelection(imageFiles, (list) => list?.find(({ id }) => id === imageId));
   if (!image) return <Unavailable />;
   const name = getImageName(image);
@@ -41,7 +48,7 @@ export function ImageStage({ imageId }: { imageId: string }) {
       details={
         <>
           <ImageDetails image={image} />
-          <FileCards fileId={image.id} />
+          <FileCards fileId={image.id} provenance={provenance} />
         </>
       }
       attachment={{ target: { _tag: "File", id: image.id }, name, icon: entryIcons.image }}

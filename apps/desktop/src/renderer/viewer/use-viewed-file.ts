@@ -1,17 +1,26 @@
 import { useEffect, useState } from "react";
+import type { Provenance } from "#bridge/files.ts";
+import { callBackend } from "#renderer/backend/client.ts";
 import { loadDocument, type OpenDocument } from "#renderer/documents/documents.ts";
 import { imageFiles } from "#renderer/images/images.ts";
 
-export type ViewedFile =
-  | { readonly kind: "image"; readonly id: string }
-  | { readonly kind: "document"; readonly id: string; readonly openDocument: OpenDocument };
+interface Viewed {
+  readonly id: string;
+  readonly provenance: Provenance | null;
+}
 
-async function openFile(fileId: string): Promise<ViewedFile | null> {
-  if ((await imageFiles.load()).some(({ id }) => id === fileId)) {
-    return { kind: "image", id: fileId };
-  }
-  const openDocument = await loadDocument(fileId);
-  return openDocument && { kind: "document", id: fileId, openDocument };
+export type ViewedFile =
+  | (Viewed & { readonly kind: "image" })
+  | (Viewed & { readonly kind: "document"; readonly openDocument: OpenDocument });
+
+async function openFile(id: string): Promise<ViewedFile | null> {
+  const [images, provenance] = await Promise.all([
+    imageFiles.load(),
+    callBackend((backend) => backend.GetFileProvenance({ id })),
+  ]);
+  if (images.some((image) => image.id === id)) return { kind: "image", id, provenance };
+  const openDocument = await loadDocument(id);
+  return openDocument && { kind: "document", id, provenance, openDocument };
 }
 
 export function useViewedFile(fileId: string) {

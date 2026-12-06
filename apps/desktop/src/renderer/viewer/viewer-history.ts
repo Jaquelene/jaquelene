@@ -17,7 +17,7 @@ declare module "@tanstack/react-router" {
 
 const fileParam = "file";
 
-export interface ViewerSearch {
+interface ViewerSearch {
   readonly file?: string;
 }
 
