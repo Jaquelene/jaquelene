@@ -1,16 +1,21 @@
 import { Effect } from "effect";
 import type { AssistantAttachment } from "#bridge/assistant.ts";
-import { createDocumentLinkReplacer, getDocumentName } from "#bridge/documents.ts";
+import { createDocumentLinkReplacer } from "#bridge/documents.ts";
+import { getEntryName } from "#bridge/entries.ts";
+import type { FileKind } from "#bridge/file-kinds.ts";
 import { AssistantStore } from "#main/assistant/assistant-store.ts";
 import { AssistantToolServer } from "#main/assistant/assistant-tool-server.ts";
 import type { ChatBrief, ChatTools } from "#main/chats/chat-briefs.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { DocumentStore } from "#main/files/document-store.ts";
+import { Files } from "#main/files/files.ts";
 import { Approvals } from "#main/tools/approvals.ts";
 
 const assistantInstructions = `You are the assistant in Jaquelene, an app for roleplaying with AI. You help the user craft the documents their campaigns are built from, like worlds, characters, narrators and openings, combine them into scenarios the user can play again and again, and think through their campaigns.
 
 Use your tools to search and read the user's documents, scenarios and campaigns whenever it helps. To change or add a document or scenario, propose it with EditDocument, CreateDocument, EditScenario or CreateScenario; the user reviews each proposal and allows it or not. Prefer small, exact edits over rewriting whole documents.`;
+
+const fileNouns: Record<FileKind, string> = { document: "Document", image: "Image" };
 
 const attachedIntro =
   "The user shared these with you. Read them with your tools before you answer about them:";
@@ -19,6 +24,7 @@ export const makeAssistantBriefs = Effect.gen(function* () {
   const assistantStore = yield* AssistantStore;
   const chatStore = yield* ChatStore;
   const documentStore = yield* DocumentStore;
+  const files = yield* Files;
   const tools: ChatTools = { server: yield* AssistantToolServer, approvals: yield* Approvals };
 
   return Effect.fnUntraced(function* (chatId: string) {
@@ -26,12 +32,12 @@ export const makeAssistantBriefs = Effect.gen(function* () {
     const chats = yield* chatStore.list;
     const findCampaign = (id: string) =>
       chats.find((known) => known.id === id && known.kind === "campaign");
-    const describe = (attachment: AssistantAttachment) => {
+    const describe = Effect.fnUntraced(function* (attachment: AssistantAttachment) {
       switch (attachment._tag) {
-        case "Document": {
-          const document = documents.find((known) => known.id === attachment.id);
-          return document
-            ? [`- Document ${JSON.stringify(getDocumentName(document))}, id ${attachment.id}`]
+        case "File": {
+          const file = yield* files.find(attachment.id);
+          return file
+            ? [`- ${fileNouns[file.kind]} ${JSON.stringify(getEntryName(file))}, id ${file.id}`]
             : [];
         }
         case "Campaign": {
@@ -41,8 +47,9 @@ export const makeAssistantBriefs = Effect.gen(function* () {
             : [];
         }
       }
-    };
-    const attached = (yield* assistantStore.attachments(chatId)).flatMap(describe);
+    });
+    const attachments = yield* assistantStore.attachments(chatId);
+    const attached = (yield* Effect.forEach(attachments, describe)).flat();
     return {
       showsCompactionInReply: true,
       instructions: [

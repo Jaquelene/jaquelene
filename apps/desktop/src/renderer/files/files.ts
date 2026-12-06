@@ -1,11 +1,6 @@
-import { linkOptions } from "@tanstack/react-router";
 import { Stream } from "effect";
 import { callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
-
-export function fileLink(fileId: string) {
-  return linkOptions({ to: "/files/$fileId", params: { fileId } });
-}
 
 export const fileUsage = createLiveValue((backend) =>
   backend.WatchImages().pipe(Stream.mapEffect(() => backend.GetFileUsage())),

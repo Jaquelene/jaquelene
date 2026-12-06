@@ -25,12 +25,10 @@ import { DeleteCampaignsDialog } from "#renderer/campaigns/delete-campaigns-dial
 import { KnowledgeDialog } from "#renderer/chats/knowledge-dialog.tsx";
 import { CommandPalette } from "#renderer/command-palette/command-palette.tsx";
 import { PaletteButton } from "#renderer/command-palette/palette-button.tsx";
-import { DocumentDialog } from "#renderer/documents/document-dialog.tsx";
 import { DeleteEntriesDialog } from "#renderer/files/delete-entries-dialog.tsx";
 import { filesIcon } from "#renderer/files/files-icon.ts";
 import { MoveDialog } from "#renderer/files/move-dialog.tsx";
 import { ImagePicker } from "#renderer/images/image-picker.tsx";
-import { ImageViewer } from "#renderer/images/image-viewer.tsx";
 import { NameDialog } from "#renderer/name-dialog.tsx";
 import { useApplyInterfaceSize } from "#renderer/preferences/interface-size.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
@@ -40,6 +38,7 @@ import { useSettingsCommand } from "#renderer/settings/use-settings-command.ts";
 import { useApplyTheme } from "#renderer/theme/theme.ts";
 import { UpdateAnnouncement } from "#renderer/updater/update-announcement.ts";
 import { UpdateButton } from "#renderer/updater/update-button.tsx";
+import { FileViewer } from "#renderer/viewer/file-viewer.tsx";
 
 export function AppShell() {
   useAnnounceReady();
@@ -105,11 +104,10 @@ export function AppShell() {
           </Shell.Panel>
         </Shell.Column>
       </Shell.Root>
+      <FileViewer />
       <CommandPalette />
-      <DocumentDialog />
       <KnowledgeDialog />
       <ImagePicker />
-      <ImageViewer />
       <MoveDialog />
       <DeleteAssistantChatsDialog />
       <DeleteCampaignsDialog />

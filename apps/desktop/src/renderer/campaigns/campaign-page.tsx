@@ -7,6 +7,7 @@ import { callBackend } from "#renderer/backend/client.ts";
 import { CampaignComposer } from "#renderer/campaigns/campaign-composer.tsx";
 import { CampaignDetails } from "#renderer/campaigns/campaign-details.tsx";
 import { useCampaignDisplay } from "#renderer/campaigns/campaign-display.ts";
+import { campaignIcon } from "#renderer/campaigns/campaign-icon.ts";
 import {
   campaignSettingsLabel,
   CampaignSettingsPane,
@@ -61,7 +62,11 @@ function CampaignView({ loadedChat, knowledge, draft, usage, contextTokens, stat
   const chatId = loadedChat.chat.id;
   const { chat, messages, hasOlder } = useStore(liveChat(chatId)) ?? loadedChat;
   const attachment = useMemo(
-    () => ({ target: { _tag: "Campaign", id: chatId } as const, name: chat.title }),
+    () => ({
+      target: { _tag: "Campaign", id: chatId } as const,
+      name: chat.title,
+      icon: campaignIcon,
+    }),
     [chatId, chat.title],
   );
   const modelSelection = useModelSelection("campaign", chat.choice);

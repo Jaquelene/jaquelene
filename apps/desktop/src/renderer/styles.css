@@ -7,6 +7,7 @@
 @import "./scenarios/styles.css";
 @import "./shelf/styles.css";
 @import "./side-panel/styles.css";
+@import "./viewer/styles.css";
 
 #root {
   isolation: isolate;

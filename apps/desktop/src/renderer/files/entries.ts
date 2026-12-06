@@ -1,7 +1,8 @@
 import type { EntrySummary } from "#bridge/entries.ts";
 import { deleteDocuments, documents } from "#renderer/documents/documents.ts";
-import { deleteFiles, fileLink, moveFiles } from "#renderer/files/files.ts";
+import { deleteFiles, moveFiles } from "#renderer/files/files.ts";
 import { deleteFolders, folderLink, folders, moveFolders } from "#renderer/files/folders.ts";
+import { fileLink } from "#renderer/viewer/viewer-history.ts";
 import { forgetVisits } from "#renderer/visits.ts";
 
 export function entryLink({ kind, id }: Pick<EntrySummary, "kind" | "id">) {

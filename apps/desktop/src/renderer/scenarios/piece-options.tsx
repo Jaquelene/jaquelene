@@ -4,7 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { DocumentOptions } from "#renderer/documents/document-options.tsx";
 import { documents } from "#renderer/documents/documents.ts";
-import { fileLink } from "#renderer/files/files.ts";
+import { folderLink } from "#renderer/files/folders.ts";
 import { OptionsMenu } from "#renderer/options-menu.tsx";
 import {
   type ScenarioPiece,
@@ -25,6 +25,11 @@ export function PieceOptions({ piece }: { piece: ScenarioPiece }) {
   const assignedId = scenario[piece.key];
   const chosenIds = scenarioPieces.map(({ key }) => scenario[key]);
 
+  function openInFiles(documentId: string) {
+    const folderId = allDocuments.find(({ id }) => id === documentId)?.folderId ?? null;
+    return { ...folderLink(folderId), search: { file: documentId } };
+  }
+
   function assign(id: string | null) {
     updateScenario(openScenario, { [piece.key]: id });
   }
@@ -41,7 +46,9 @@ export function PieceOptions({ piece }: { piece: ScenarioPiece }) {
         )}
         {assignedId && (
           <>
-            <Menu.Item onClick={() => void navigate(fileLink(assignedId))}>Open in Files</Menu.Item>
+            <Menu.Item onClick={() => void navigate(openInFiles(assignedId))}>
+              Open in Files
+            </Menu.Item>
             <Menu.Item onClick={() => assign(null)}>Remove from scenario</Menu.Item>
           </>
         )}

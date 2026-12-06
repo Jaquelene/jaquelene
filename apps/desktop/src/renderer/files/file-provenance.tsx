@@ -1,8 +1,9 @@
-import { Item } from "@jaquelene/ui/item";
 import { Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import type { ChatKind } from "#bridge/chats.ts";
 import type { Provenance } from "#bridge/files.ts";
 import { assistantChatLink } from "#renderer/assistant/assistant-chats.ts";
+import { callBackend } from "#renderer/backend/client.ts";
 import { campaignLink } from "#renderer/campaigns/campaigns.ts";
 import { ImageTiles } from "#renderer/images/image-tiles.tsx";
 import { useModelName } from "#renderer/providers/providers.ts";
@@ -13,66 +14,48 @@ const chatLinks = {
   campaign: campaignLink,
 } satisfies Record<ChatKind, (chatId: string) => unknown>;
 
-function ChatLink({ chat }: { chat: NonNullable<Provenance["chat"]> }) {
-  return (
-    <Link {...chatLinks[chat.kind](chat.id)} className="truncate text-muted hover:text-foreground">
-      {chat.title}
-    </Link>
-  );
+function useProvenance(fileId: string) {
+  const [loaded, setLoaded] = useState<{ fileId: string; provenance: Provenance | null }>();
+
+  useEffect(() => {
+    let isCurrent = true;
+    callBackend((backend) => backend.GetFileProvenance({ id: fileId })).then(
+      (provenance) => {
+        if (isCurrent) setLoaded({ fileId, provenance });
+      },
+      () => {},
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [fileId]);
+
+  return loaded?.fileId === fileId ? loaded.provenance : null;
 }
 
-export function ProvenanceCard({ provenance }: { provenance: Provenance }) {
-  const { chat } = provenance;
-  const model = useModelName(provenance.provider, provenance.model);
-  if (chat === null && model === null) return null;
+export function ProvenanceCard({ fileId }: { fileId: string }) {
+  const provenance = useProvenance(fileId);
+  const model = useModelName(provenance?.provider ?? null, provenance?.model ?? null);
+  if (!provenance) return null;
+  const { chat, prompt, referenceIds } = provenance;
 
   return (
     <PanelCard>
       <h3 className="text-muted">Generation</h3>
-      <dl className="grid gap-2">
-        {chat && (
-          <PanelRow label="Chat" className="truncate">
-            <ChatLink chat={chat} />
-          </PanelRow>
-        )}
-        {model && <PanelRow label="Model">{model}</PanelRow>}
-      </dl>
-    </PanelCard>
-  );
-}
-
-export function ProvenanceSection({ provenance }: { provenance: Provenance }) {
-  const { chat, prompt, referenceIds } = provenance;
-  const model = useModelName(provenance.provider, provenance.model);
-  const hasRows = chat !== null || model !== null || prompt !== null;
-  if (!hasRows && referenceIds.length === 0) return null;
-
-  return (
-    <Item.Section>
-      <Item.SectionTitle>Generation</Item.SectionTitle>
-      {hasRows && (
-        <Item.Group>
+      {(chat || model) && (
+        <dl className="grid gap-2">
           {chat && (
-            <Item.Root>
-              Chat
-              <ChatLink chat={chat} />
-            </Item.Root>
+            <PanelRow label="Chat" className="truncate">
+              <Link {...chatLinks[chat.kind](chat.id)} className="hover:underline">
+                {chat.title}
+              </Link>
+            </PanelRow>
           )}
-          {model && (
-            <Item.Root>
-              Model
-              <span className="text-muted">{model}</span>
-            </Item.Root>
-          )}
-          {prompt && (
-            <Item.Root className="grid justify-stretch gap-1">
-              Prompt
-              <p className="whitespace-pre-wrap text-muted select-text">{prompt}</p>
-            </Item.Root>
-          )}
-        </Item.Group>
+          {model && <PanelRow label="Model">{model}</PanelRow>}
+        </dl>
       )}
+      {prompt && <p className="whitespace-pre-wrap text-muted select-text">{prompt}</p>}
       <ImageTiles imageIds={referenceIds} label="Reference images" />
-    </Item.Section>
+    </PanelCard>
   );
 }

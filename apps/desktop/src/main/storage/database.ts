@@ -280,6 +280,10 @@ const migrations = Migrator.fromRecord({
     `;
     yield* sql`CREATE INDEX folders_parent_id ON folders (parent_id)`;
   }),
+  "0024_file_attachments": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`DELETE FROM assistant_attachments WHERE json_extract(attachment, '$._tag') = 'Document'`;
+  }),
 });
 
 const layerPragmas = Layer.effectDiscard(

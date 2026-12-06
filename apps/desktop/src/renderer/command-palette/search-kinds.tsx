@@ -12,11 +12,11 @@ import { assistantIcon } from "#renderer/assistant/assistant-icon.ts";
 import { campaignIcon } from "#renderer/campaigns/campaign-icon.ts";
 import { campaignLink } from "#renderer/campaigns/campaigns.ts";
 import { entryIcons } from "#renderer/files/entry-look.tsx";
-import { fileLink } from "#renderer/files/files.ts";
 import { folderLink } from "#renderer/files/folders.ts";
 import { Thumbnail } from "#renderer/images/thumbnail.tsx";
 import { scenarioIcon } from "#renderer/scenarios/scenario-icon.ts";
 import { scenarioLink } from "#renderer/scenarios/scenarios.ts";
+import { fileLink } from "#renderer/viewer/viewer-history.ts";
 
 type Navigate = ReturnType<typeof useNavigate>;
 

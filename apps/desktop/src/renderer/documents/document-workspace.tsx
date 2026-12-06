@@ -4,6 +4,7 @@ import { getDocumentName } from "#bridge/documents.ts";
 import { DocumentDetails } from "#renderer/documents/document-details.tsx";
 import { DocumentEditor } from "#renderer/documents/document-editor.tsx";
 import type { OpenDocument } from "#renderer/documents/documents.ts";
+import { entryIcons } from "#renderer/files/entry-look.tsx";
 import { createPreference } from "#renderer/preferences/preference.ts";
 import { SidePanelLayout } from "#renderer/side-panel/side-panel-layout.tsx";
 import { useStoreSelection } from "#renderer/store.ts";
@@ -21,8 +22,9 @@ export function DocumentWorkspace({ openDocument, autoFocus, scrollId, details }
   const name = useStoreSelection(openDocument, getDocumentName);
   const attachment = useMemo(
     () => ({
-      target: { _tag: "Document", id: openDocument.get().id } as const,
+      target: { _tag: "File", id: openDocument.get().id } as const,
       name,
+      icon: entryIcons.document,
       persist: openDocument.persist,
     }),
     [openDocument, name],
