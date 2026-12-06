@@ -27,7 +27,7 @@ function PieceDocument({ documentId, isNew, onCopy }: PieceDocumentProps) {
         openDocument={openDocument}
         autoFocus={isNew ? "name" : undefined}
         scrollId={pageScrollId}
-        uses={<ScenarioUses documentId={documentId} scenarioId={scenarioId} onCopy={onCopy} />}
+        details={<ScenarioUses documentId={documentId} scenarioId={scenarioId} onCopy={onCopy} />}
       />
     )
   );

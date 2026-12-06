@@ -169,7 +169,8 @@ const layerHandlers = BackendRpcs.toLayer(
       UndoCompaction: ({ chatId, throughId }) => compactor.undo(chatId, throughId),
       WatchDocuments: () => documentStore.changes,
       GetDocument: ({ id }) => documentStore.get(id),
-      CreateDocument: ({ folderId, ...document }) => documentStore.create(document, folderId),
+      CreateDocument: ({ folderId, ...document }) =>
+        documentStore.create(document, { folderId, provenance: null }),
       SaveDocument: (document) => documentStore.save(document),
       Search: ({ query }) => searchIndex.search(query),
       WatchSettings: () => settings.values,

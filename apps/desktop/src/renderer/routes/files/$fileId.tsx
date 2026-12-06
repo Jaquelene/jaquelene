@@ -14,13 +14,17 @@ export const Route = createFileRoute("/files/$fileId")({
   staticData: { title: <FileTitle /> },
   gcTime: 0,
   loader: async ({ params: { fileId } }) => {
+    const loadProvenance = () =>
+      callBackend((backend) => backend.GetFileProvenance({ id: fileId }));
     if ((await documents.load()).some(({ id }) => id === fileId)) {
-      const openDocument = await loadDocument(fileId);
-      if (openDocument) return { kind: "document" as const, openDocument };
+      const [openDocument, provenance] = await Promise.all([
+        loadDocument(fileId),
+        loadProvenance(),
+      ]);
+      if (openDocument) return { kind: "document" as const, openDocument, provenance };
     }
     if ((await imageFiles.load()).some(({ id }) => id === fileId)) {
-      const provenance = await callBackend((backend) => backend.GetFileProvenance({ id: fileId }));
-      return { kind: "image" as const, provenance };
+      return { kind: "image" as const, provenance: await loadProvenance() };
     }
     throw redirect({ to: "/files", replace: true });
   },
@@ -36,8 +40,14 @@ function File() {
     rememberVisit(fileId);
   }, [fileId]);
   if (loaded.kind === "document") {
-    const { openDocument } = loaded;
-    return <DocumentPage key={openDocument.get().id} loadedDocument={openDocument} />;
+    const { openDocument, provenance } = loaded;
+    return (
+      <DocumentPage
+        key={openDocument.get().id}
+        loadedDocument={openDocument}
+        provenance={provenance}
+      />
+    );
   }
   return image && <ImagePage image={image} provenance={loaded.provenance} />;
 }

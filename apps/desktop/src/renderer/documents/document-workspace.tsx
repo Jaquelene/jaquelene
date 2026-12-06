@@ -14,10 +14,10 @@ interface Props {
   openDocument: OpenDocument;
   autoFocus?: "name" | "text" | undefined;
   scrollId?: string;
-  uses?: ReactNode;
+  details?: ReactNode;
 }
 
-export function DocumentWorkspace({ openDocument, autoFocus, scrollId, uses }: Props) {
+export function DocumentWorkspace({ openDocument, autoFocus, scrollId, details }: Props) {
   const name = useStoreSelection(openDocument, getDocumentName);
   const attachment = useMemo(
     () => ({
@@ -35,7 +35,7 @@ export function DocumentWorkspace({ openDocument, autoFocus, scrollId, uses }: P
       contentWidth="w-document-page"
       details={
         <>
-          {uses}
+          {details}
           <DocumentDetails openDocument={openDocument} />
         </>
       }

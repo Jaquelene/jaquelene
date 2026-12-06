@@ -65,7 +65,7 @@ export type FacetKey = typeof FacetKey.Type;
 
 const facetMatchers: Record<FacetKey, (value: string, facts: FileFacts) => boolean> = {
   kind: (value, { file }) => file.kind === value,
-  source: (value, { file }) => file.kind === "image" && file.source === value,
+  source: (value, { file }) => file.source === value,
   usedIn: (value, { usage }) =>
     isPlace(value)
       ? usage[value].length > 0

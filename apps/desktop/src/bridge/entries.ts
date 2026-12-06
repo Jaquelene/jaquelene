@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { getDocumentName } from "#bridge/documents.ts";
-import { fileKinds } from "#bridge/file-kinds.ts";
+import { fileKinds, FileSource } from "#bridge/file-kinds.ts";
 import { Folder, getFolderName } from "#bridge/folders.ts";
 import { getImageName, ImageFile } from "#bridge/images.ts";
 
@@ -12,6 +12,7 @@ const DocumentEntry = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
   folderId: Schema.NullOr(Schema.String),
+  source: FileSource,
   createdAt: Schema.Number,
   excerpt: Schema.String,
 });

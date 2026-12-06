@@ -4,17 +4,12 @@ import { Context, Effect, Layer, Schema, Stream } from "effect";
 import { SqlClient } from "effect/sql";
 import { ImageFile, maxImageBytes, UnsupportedImage } from "#bridge/images.ts";
 import { BlobStore } from "#main/files/blob-store.ts";
-import { Files } from "#main/files/files.ts";
-import { type NewProvenance, saveProvenance } from "#main/files/provenance.ts";
+import { type FilePlacement, Files } from "#main/files/files.ts";
+import { sourceColumn } from "#main/files/provenance.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
 const kind = "image";
-
-interface ImagePlacement {
-  readonly folderId: string | null;
-  readonly provenance: NewProvenance | null;
-}
 
 interface StoredImage {
   mime: string;
@@ -28,7 +23,7 @@ export class ImageStore extends Context.Service<
     readonly add: (
       bytes: Uint8Array,
       name: string,
-      placement: ImagePlacement,
+      placement: FilePlacement,
     ) => Effect.Effect<string, UnsupportedImage>;
     readonly read: (id: string) => Effect.Effect<StoredImage | null>;
     readonly readRendition: (id: string, pixels: number) => Effect.Effect<Buffer | null>;
@@ -45,7 +40,7 @@ export class ImageStore extends Context.Service<
         SELECT
           files.id, files.name, files.folder_id, image_contents.mime, image_contents.width,
           image_contents.height, files.created_at,
-          CASE WHEN file_provenance.file_id IS NULL THEN 'imported' ELSE 'generated' END AS source
+          ${sourceColumn(sql)}
         FROM files
         JOIN image_contents ON image_contents.file_id = files.id
         LEFT JOIN file_provenance ON file_provenance.file_id = files.id
@@ -65,7 +60,7 @@ export class ImageStore extends Context.Service<
           Stream.mapEffect(() => runQuery(findImages)),
           Stream.changes,
         ),
-        add: Effect.fnUntraced(function* (bytes, name, { folderId, provenance }) {
+        add: Effect.fnUntraced(function* (bytes, name, placement) {
           if (bytes.length > maxImageBytes) return yield* new UnsupportedImage();
           const image = yield* Effect.promise(() => normalizeImage(bytes).catch(() => null));
           if (!image) return yield* new UnsupportedImage();
@@ -73,11 +68,8 @@ export class ImageStore extends Context.Service<
           const blobId = yield* blobStore.write(data);
           const id = randomUUID();
           yield* files.create(
-            { id, kind, name, folderId, searchText: "" },
-            Effect.andThen(
-              sql`INSERT INTO image_contents ${sql.insert({ fileId: id, blobId, mime, width, height })}`,
-              provenance ? saveProvenance(sql, id, provenance) : Effect.void,
-            ),
+            { id, kind, name, searchText: "", ...placement },
+            sql`INSERT INTO image_contents ${sql.insert({ fileId: id, blobId, mime, width, height })}`,
           );
           yield* Effect.forkIn(blobStore.prepareRenditions(blobId), scope);
           return id;

@@ -85,7 +85,7 @@ export class Scenarios extends Context.Service<
               const id = randomUUID();
               copies[key] = id;
               folderId ??= yield* folders.ensure(getScenarioTitle({ title }), null);
-              yield* documentStore.create({ ...document, id }, folderId);
+              yield* documentStore.create({ ...document, id }, { folderId, provenance: null });
             }
           }
           const copy: Scenario = { ...source, ...copies, id: randomUUID(), title };

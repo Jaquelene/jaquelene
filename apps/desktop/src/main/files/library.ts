@@ -2,11 +2,11 @@ import { toPlainText } from "@jaquelene/markdown/plain-text";
 import { Effect, Schema, Stream } from "effect";
 import { SqlClient } from "effect/sql";
 import type { ListedFile } from "#bridge/entries.ts";
-import { fileKinds } from "#bridge/file-kinds.ts";
+import { fileKinds, FileSource } from "#bridge/file-kinds.ts";
 import type { Library } from "#bridge/file-query.ts";
-import { ImageSource } from "#bridge/images.ts";
 import { Files } from "#main/files/files.ts";
 import { Folders } from "#main/files/folders.ts";
+import { sourceColumn } from "#main/files/provenance.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
@@ -23,19 +23,11 @@ const LibraryRow = Schema.Struct({
   mime: Schema.NullOr(Schema.String),
   width: Schema.NullOr(Schema.Number),
   height: Schema.NullOr(Schema.Number),
-  source: ImageSource,
+  source: FileSource,
 });
 type LibraryRow = typeof LibraryRow.Type;
 
-function toListedFile({
-  kind,
-  text,
-  mime,
-  width,
-  height,
-  source,
-  ...file
-}: LibraryRow): ListedFile {
+function toListedFile({ kind, text, mime, width, height, ...file }: LibraryRow): ListedFile {
   return kind === "document"
     ? {
         kind,
@@ -44,7 +36,7 @@ function toListedFile({
           .trim()
           .slice(0, excerptLength),
       }
-    : { kind, ...file, source, mime: mime ?? "", width: width ?? 0, height: height ?? 0 };
+    : { kind, ...file, mime: mime ?? "", width: width ?? 0, height: height ?? 0 };
 }
 
 export const makeLibrary = Effect.gen(function* () {
@@ -57,7 +49,7 @@ export const makeLibrary = Effect.gen(function* () {
       files.kind, files.id, files.name, files.folder_id, files.created_at,
       substr(document_contents.text, 1, ${excerptSource}) AS text,
       image_contents.mime, image_contents.width, image_contents.height,
-      CASE WHEN file_provenance.file_id IS NULL THEN 'imported' ELSE 'generated' END AS source
+      ${sourceColumn(sql)}
     FROM files
     LEFT JOIN document_contents ON document_contents.file_id = files.id
     LEFT JOIN image_contents ON image_contents.file_id = files.id

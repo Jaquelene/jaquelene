@@ -3,7 +3,7 @@ import { SqlClient, type SqlError } from "effect/sql";
 import { FileKind } from "#bridge/file-kinds.ts";
 import { FileSummary, type Provenance } from "#bridge/files.ts";
 import { BlobStore } from "#main/files/blob-store.ts";
-import { findProvenance } from "#main/files/provenance.ts";
+import { findProvenance, type NewProvenance, saveProvenance } from "#main/files/provenance.ts";
 import { SearchIndex } from "#main/search/search-index.ts";
 import { makeChangeSignals } from "#main/storage/change-signals.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
@@ -17,9 +17,12 @@ interface FileFields {
   readonly searchText: string;
 }
 
-interface NewFile extends FileFields {
+export interface FilePlacement {
   readonly folderId: string | null;
+  readonly provenance: NewProvenance | null;
 }
+
+interface NewFile extends FileFields, FilePlacement {}
 
 const anyKind = "any";
 
@@ -81,12 +84,17 @@ export class Files extends Context.Service<
           ),
         create: (file, content) => {
           const now = Date.now();
-          const { id, kind, name, folderId } = file;
+          const { id, kind, name, folderId, provenance } = file;
           return write(
             sql`
               INSERT INTO files ${sql.insert({ id, kind, name, folderId, createdAt: now, updatedAt: now })}
               RETURNING kind
-            `.pipe(decodeKinds, Effect.tap(content), Effect.tap(index(file))),
+            `.pipe(
+              decodeKinds,
+              Effect.tap(content),
+              Effect.tap(provenance ? saveProvenance(sql, id, provenance) : Effect.void),
+              Effect.tap(index(file)),
+            ),
           );
         },
         update: (file, content) =>
