@@ -14,8 +14,8 @@ import { Composer } from "#renderer/chats/composer/index.ts";
 import { type Draft, returnToDraft } from "#renderer/chats/drafts.ts";
 import { type StopStatus, useStop } from "#renderer/chats/use-stop.ts";
 import { mentionOpener } from "#renderer/editor/openers.ts";
+import { filePicker } from "#renderer/files/file-picker.tsx";
 import { ImageMentions, removeMention } from "#renderer/files/mention-menu.tsx";
-import { imagePicker } from "#renderer/images/image-picker.tsx";
 import { ImageTiles } from "#renderer/images/image-tiles.tsx";
 import { imageFiles } from "#renderer/images/images.ts";
 import { useImageDrop } from "#renderer/images/use-image-drop.tsx";
@@ -178,7 +178,8 @@ export function AttachImages() {
       label="Attach images"
       className="mr-auto"
       onClick={() =>
-        imagePicker.openWithPayload({
+        filePicker.openWithPayload({
+          kind: "image",
           title: "Attach an image",
           action: "Attach",
           onPick: ({ id }) => attachImages([id]),

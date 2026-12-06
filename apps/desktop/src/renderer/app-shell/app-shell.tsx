@@ -26,9 +26,9 @@ import { KnowledgeDialog } from "#renderer/chats/knowledge-dialog.tsx";
 import { CommandPalette } from "#renderer/command-palette/command-palette.tsx";
 import { PaletteButton } from "#renderer/command-palette/palette-button.tsx";
 import { DeleteEntriesDialog } from "#renderer/files/delete-entries-dialog.tsx";
+import { FilePicker } from "#renderer/files/file-picker.tsx";
 import { filesIcon } from "#renderer/files/files-icon.ts";
 import { MoveDialog } from "#renderer/files/move-dialog.tsx";
-import { ImagePicker } from "#renderer/images/image-picker.tsx";
 import { NameDialog } from "#renderer/name-dialog.tsx";
 import { useApplyInterfaceSize } from "#renderer/preferences/interface-size.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
@@ -107,7 +107,7 @@ export function AppShell() {
       <FileViewer />
       <CommandPalette />
       <KnowledgeDialog />
-      <ImagePicker />
+      <FilePicker />
       <MoveDialog />
       <DeleteAssistantChatsDialog />
       <DeleteCampaignsDialog />
