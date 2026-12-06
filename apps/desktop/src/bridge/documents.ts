@@ -16,7 +16,7 @@ export type Document = typeof Document.Type;
 
 export const ListedDocument = Schema.Struct({
   ...DocumentSummary.fields,
-  folder: Schema.NullOr(Schema.String),
+  folderId: Schema.NullOr(Schema.String),
 });
 export type ListedDocument = typeof ListedDocument.Type;
 
@@ -42,24 +42,11 @@ export function createDocumentLinkReplacer(
     });
 }
 
-const DocumentTargets = { documentIds: Schema.Array(Schema.String) };
-
-export const DocumentUses = Schema.Struct({
-  linkingDocumentCount: Schema.Number,
-  narratedCampaignTitles: Schema.Array(Schema.String),
-  scenarioTitles: Schema.Array(Schema.String),
-});
-export type DocumentUses = typeof DocumentUses.Type;
-
 export class DocumentRpcs extends RpcGroup.make(
   Rpc.make("WatchDocuments", { success: Schema.Array(ListedDocument), stream: true }),
   Rpc.make("GetDocument", { payload: { id: Schema.String }, success: Schema.NullOr(Document) }),
-  Rpc.make("CreateDocument", { payload: Document.fields }),
-  Rpc.make("SaveDocument", { payload: Document.fields }),
-  Rpc.make("RenameDocument", { payload: DocumentSummary.fields }),
-  Rpc.make("GetDocumentUses", { payload: DocumentTargets, success: DocumentUses }),
-  Rpc.make("MoveDocuments", {
-    payload: { ...DocumentTargets, folder: Schema.NullOr(Schema.String) },
+  Rpc.make("CreateDocument", {
+    payload: { ...Document.fields, folderId: Schema.NullOr(Schema.String) },
   }),
-  Rpc.make("DeleteDocuments", { payload: DocumentTargets }),
+  Rpc.make("SaveDocument", { payload: Document.fields }),
 ) {}

@@ -3,8 +3,10 @@ import { useState } from "react";
 import { getScenarioTitle } from "#bridge/scenarios.ts";
 import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
 import { DocumentWorkspace } from "#renderer/documents/document-workspace.tsx";
-import { copyDocument, createDraftDocument, moveDocuments } from "#renderer/documents/documents.ts";
+import { copyDocument, createDraftDocument } from "#renderer/documents/documents.ts";
 import { useLoadedDocument } from "#renderer/documents/use-loaded-document.ts";
+import { moveFiles } from "#renderer/files/files.ts";
+import { ensureFolder } from "#renderer/files/folders.ts";
 import { ScenarioUses } from "#renderer/scenarios/scenario-uses.tsx";
 import { type ScenarioPiece, updateScenario } from "#renderer/scenarios/scenarios.ts";
 import { useOpenScenario } from "#renderer/scenarios/use-open-scenario.ts";
@@ -25,7 +27,7 @@ function PieceDocument({ documentId, isNew, onCopy }: PieceDocumentProps) {
         openDocument={openDocument}
         autoFocus={isNew ? "name" : undefined}
         scrollId={pageScrollId}
-        uses={<ScenarioUses documentId={documentId} scenarioId={scenarioId} onCopy={onCopy} />}
+        details={<ScenarioUses documentId={documentId} scenarioId={scenarioId} onCopy={onCopy} />}
       />
     )
   );
@@ -41,10 +43,18 @@ export function ScenarioPiecePage({ piece }: { piece: ScenarioPiece }) {
     updateScenario(openScenario, { [piece.key]: id });
   }
 
+  function scenarioFolder() {
+    return ensureFolder(getScenarioTitle(openScenario.get()), null);
+  }
+
   if (!documentId) {
     setDraftId(
-      createDraftDocument((id) => {
-        moveDocuments([id], getScenarioTitle(openScenario.get()));
+      createDraftDocument(null, (id) => {
+        scenarioFolder()
+          .then((folderId) => moveFiles([id], folderId))
+          .catch(() =>
+            toasts.add({ title: "Couldn’t file the document in the scenario’s folder" }),
+          );
         assign(id);
         setDraftId(undefined);
       }),
@@ -52,9 +62,9 @@ export function ScenarioPiecePage({ piece }: { piece: ScenarioPiece }) {
   }
 
   function copy(id: string) {
-    copyDocument(id, getScenarioTitle(openScenario.get())).then(assign, () =>
-      toasts.add({ title: "Couldn’t copy the document" }),
-    );
+    scenarioFolder()
+      .then((folderId) => copyDocument(id, folderId))
+      .then(assign, () => toasts.add({ title: "Couldn’t copy the document" }));
   }
 
   return (

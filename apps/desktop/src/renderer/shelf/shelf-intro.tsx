@@ -1,7 +1,7 @@
 import Add01Icon from "@hugeicons-pro/core-stroke-rounded/Add01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
-import { assets, assetUrl } from "#renderer/assets/assets.ts";
+import { imageFiles, imageUrl } from "#renderer/images/images.ts";
 import { useStore } from "#renderer/store.ts";
 
 const columnCount = 6;
@@ -33,12 +33,12 @@ function toColumns(images: readonly string[]) {
 }
 
 function useWallImages() {
-  const library = useStore(assets) ?? [];
+  const library = useStore(imageFiles) ?? [];
   if (bundledImages.length > 0) return bundledImages;
   return library
     .toSorted((a, b) => b.createdAt - a.createdAt)
     .slice(0, columnCount * imagesPerColumn)
-    .map(({ id }) => assetUrl(id, tilePixels));
+    .map(({ id }) => imageUrl(id, tilePixels));
 }
 
 function ImageWall({ images }: { images: readonly string[] }) {

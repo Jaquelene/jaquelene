@@ -4,8 +4,7 @@ import { Rpc, RpcGroup } from "effect/rpc";
 export const DiskTraceKind = Schema.Literals([
   "campaigns",
   "assistant",
-  "documents",
-  "images",
+  "files",
   "caches",
   "other",
 ]);

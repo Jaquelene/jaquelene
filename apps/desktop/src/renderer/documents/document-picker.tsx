@@ -63,7 +63,7 @@ export function DocumentPicker({
         <Item.Control key="empty">
           <Button
             ref={mainControl}
-            onClick={() => void openDocumentDialog(createDraftDocument(onSelect), finalFocus)}
+            onClick={() => void openDocumentDialog(createDraftDocument(null, onSelect), finalFocus)}
           >
             New
           </Button>

@@ -36,13 +36,24 @@ const tableKinds: Record<string, DiskTraceKind | "chats"> = {
   message_search_docsize: "chats",
   message_search_idx: "chats",
   message_knowledge: "chats",
+  harness_sessions: "chats",
   drafts: "campaigns",
   campaigns: "campaigns",
+  campaign_settings: "campaigns",
   scenarios: "campaigns",
-  files: "documents",
-  folders: "documents",
-  document_contents: "documents",
-  image_contents: "images",
+  files: "files",
+  folders: "files",
+  document_contents: "files",
+  image_contents: "files",
+  file_provenance: "files",
+  settings: "other",
+  search_entries: "other",
+  search_index: "other",
+  search_index_config: "other",
+  search_index_content: "other",
+  search_index_data: "other",
+  search_index_docsize: "other",
+  search_index_idx: "other",
   effect_sql_migrations: "other",
 };
 
@@ -73,7 +84,7 @@ interface Source {
 function getKind(place: DiskTracePlace, file: string): DiskTraceKind {
   if (place === "caches") return "caches";
   if (place !== "appData") return "other";
-  if (path.basename(file) === blobDirectory) return "images";
+  if (path.basename(file) === blobDirectory) return "files";
 
   return profileCachePattern.test(path.basename(file)) ? "caches" : "other";
 }

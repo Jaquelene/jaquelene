@@ -1,6 +1,6 @@
 import { placeholderArt } from "@jaquelene/ui/placeholder-art";
 import type { ArtworkOwner, ArtworkSlot } from "#bridge/scenarios.ts";
-import { assetUrl } from "#renderer/assets/assets.ts";
+import { imageUrl } from "#renderer/images/images.ts";
 
 const fallbacks: Record<ArtworkSlot, readonly ArtworkSlot[]> = {
   coverId: ["coverId", "bannerId", "iconId"],
@@ -21,12 +21,12 @@ interface Props {
 
 export function ScenarioArt({ owner, slot, size }: Props) {
   const { className, pixels } = sizes[size];
-  const assetId = fallbacks[slot].map((key) => owner[key]).find(Boolean);
+  const imageId = fallbacks[slot].map((key) => owner[key]).find(Boolean);
 
-  if (assetId) {
+  if (imageId) {
     return (
       <img
-        src={assetUrl(assetId, pixels)}
+        src={imageUrl(imageId, pixels)}
         alt=""
         decoding="async"
         className={`object-cover ${className}`}

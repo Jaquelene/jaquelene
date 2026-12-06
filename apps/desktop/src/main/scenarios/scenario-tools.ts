@@ -39,7 +39,7 @@ const ListScenarios = Tool.make("ListScenarios", {
 
 const ReadScenario = Tool.make("ReadScenario", {
   description:
-    "Read a scenario: its title, description, the documents every campaign played from it starts with (world, the protagonist the user plays, narrator and opening, each null when unset) and the campaigns played from it. ReadDocument reads a piece's text.",
+    "Read a scenario: its title, description, the documents every campaign played from it starts with (world, the protagonist the user plays, narrator and opening, each null when unset) and the campaigns played from it. ReadFile reads a piece's text.",
   parameters: Schema.Struct(toolInputs.ReadScenario),
   success: Schema.Struct({
     id: Schema.String,

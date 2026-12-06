@@ -2,20 +2,23 @@ import ArrowUp02Icon from "@hugeicons-pro/core-stroke-rounded/ArrowUp02Icon";
 import ImageAdd02Icon from "@hugeicons-pro/core-stroke-rounded/ImageAdd02Icon";
 import StopIcon from "@hugeicons-pro/core-stroke-rounded/StopIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
+import type { Trigger } from "@jaquelene/markdown/editor";
 import { enterShortcut, escapeShortcut } from "@jaquelene/ui/keyboard";
 import { toasts } from "@jaquelene/ui/toast";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { createContext, type ReactNode, type Ref, use, useState } from "react";
+import type { NamedFile } from "#bridge/files.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
-import { assets } from "#renderer/assets/assets.ts";
-import { imagePicker } from "#renderer/assets/image-picker.tsx";
-import { ImageTiles } from "#renderer/assets/image-tiles.tsx";
-import { useImageDrop } from "#renderer/assets/use-image-drop.tsx";
 import { useComposer } from "#renderer/chats/composer/context.ts";
 import { Composer } from "#renderer/chats/composer/index.ts";
 import { type Draft, returnToDraft } from "#renderer/chats/drafts.ts";
 import { type StopStatus, useStop } from "#renderer/chats/use-stop.ts";
-import { documentLinkOpener } from "#renderer/editor/openers.ts";
+import { mentionOpener } from "#renderer/editor/openers.ts";
+import { ImageMentions, removeMention } from "#renderer/files/mention-menu.tsx";
+import { imagePicker } from "#renderer/images/image-picker.tsx";
+import { ImageTiles } from "#renderer/images/image-tiles.tsx";
+import { imageFiles } from "#renderer/images/images.ts";
+import { useImageDrop } from "#renderer/images/use-image-drop.tsx";
 import type { ModelSelection } from "#renderer/models/model-choice.ts";
 import { ModelPicker as Picker } from "#renderer/models/model-picker.tsx";
 import { useStore } from "#renderer/store.ts";
@@ -32,8 +35,8 @@ interface MessageComposerContextValue {
   modelSelection: ModelSelection;
   imageIds: readonly string[];
   canAttachImages: boolean;
-  attachImages: (assetIds: readonly string[]) => void;
-  removeImage: (assetId: string) => void;
+  attachImages: (chosenIds: readonly string[]) => void;
+  removeImage: (imageId: string) => void;
   canSend: boolean;
   stop: (() => void) | undefined;
   stopStatus: StopStatus;
@@ -66,10 +69,10 @@ export function Root({ ref, draft, modelSelection, onSend, onStop, children }: R
   const [sendFailed, setSendFailed] = useState(false);
   const message = useStore(draft.text).trim();
   const draftImageIds = useStore(draft.imageIds);
-  const knownImages = useStore(assets);
+  const knownImages = useStore(imageFiles);
   const canAttachImages =
     onSend !== undefined && selected?.model.capabilities.includes("vision") === true;
-  const isKnown = (assetId: string) => knownImages?.some(({ id }) => id === assetId) === true;
+  const isKnown = (imageId: string) => knownImages?.some(({ id }) => id === imageId) === true;
   const imageIds = canAttachImages ? draftImageIds.filter(isKnown) : [];
   const canSend =
     (message !== "" || imageIds.length > 0) &&
@@ -79,21 +82,26 @@ export function Root({ ref, draft, modelSelection, onSend, onStop, children }: R
     !onStop;
   const stopReply = onStop && (() => void stop());
 
-  function addImages(assetIds: readonly string[]) {
+  function addImages(chosenIds: readonly string[]) {
     const kept = draft.imageIds.get().filter(isKnown);
-    draft.imageIds.set([...new Set([...kept, ...assetIds])].slice(0, maxImages));
+    draft.imageIds.set([...new Set([...kept, ...chosenIds])].slice(0, maxImages));
   }
 
-  function attachImages(assetIds: readonly string[]) {
-    const fresh = assetIds.filter((id) => !imageIds.includes(id));
+  function attachImages(chosenIds: readonly string[]) {
+    const fresh = chosenIds.filter((id) => !imageIds.includes(id));
     if (imageIds.length + fresh.length > maxImages) {
       toasts.add({ title: `You can attach up to ${maxImages} images` });
     }
-    addImages(assetIds);
+    addImages(chosenIds);
   }
 
-  function removeImage(assetId: string) {
-    draft.imageIds.set(draft.imageIds.get().filter((id) => id !== assetId));
+  function attachMention(image: NamedFile, trigger: Trigger) {
+    trigger.replace(removeMention);
+    attachImages([image.id]);
+  }
+
+  function removeImage(imageId: string) {
+    draft.imageIds.set(draft.imageIds.get().filter((id) => id !== imageId));
   }
 
   async function send() {
@@ -128,9 +136,16 @@ export function Root({ ref, draft, modelSelection, onSend, onStop, children }: R
         sendFailed,
       }}
     >
-      <Composer.Root ref={ref} draft={draft.text} onSubmit={() => void send()} onEscape={stopReply}>
-        {children}
-      </Composer.Root>
+      <ImageMentions value={canAttachImages ? attachMention : null}>
+        <Composer.Root
+          ref={ref}
+          draft={draft.text}
+          onSubmit={() => void send()}
+          onEscape={stopReply}
+        >
+          {children}
+        </Composer.Root>
+      </ImageMentions>
     </MessageComposerContext>
   );
 }
@@ -180,7 +195,7 @@ export function Editor({ autoFocus }: { autoFocus?: boolean }) {
     <Composer.Editor
       autoFocus={autoFocus}
       label="Message"
-      placeholder={`Write a message, type ${documentLinkOpener} to link a document…`}
+      placeholder={`Write a message, type ${mentionOpener} to mention a file…`}
     />
   );
 }

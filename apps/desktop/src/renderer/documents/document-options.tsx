@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { ListedDocument } from "#bridge/documents.ts";
 import { search } from "#bridge/search.ts";
 import { toDocumentCommand } from "#renderer/documents/document-command.tsx";
+import { useFolderPath } from "#renderer/files/folders.ts";
 
 interface Props {
   documents: readonly ListedDocument[];
@@ -12,8 +13,9 @@ interface Props {
 
 export function DocumentOptions({ documents, usedIds, onSelect }: Props) {
   const [query, setQuery] = useState("");
+  const folderPath = useFolderPath();
   const options = documents.map((document) =>
-    toDocumentCommand(document, () => onSelect(document.id)),
+    toDocumentCommand(document, folderPath(document.folderId), () => onSelect(document.id)),
   );
 
   function findOptions(isUsed: boolean) {

@@ -21,9 +21,6 @@ export class CampaignStore extends Context.Service<
     readonly narrator: (chatId: string) => Effect.Effect<Document | null>;
     readonly narratorChanges: (chatId: string) => Stream.Stream<string | null>;
     readonly setNarrator: (chatId: string, narratorId: string | null) => Effect.Effect<void>;
-    readonly titlesNarratedBy: (
-      documentIds: ReadonlyArray<string>,
-    ) => Effect.Effect<ReadonlyArray<string>>;
     readonly narrating: (
       documentIds: ReadonlyArray<string>,
     ) => Effect.Effect<ReadonlyArray<string>>;
@@ -59,15 +56,6 @@ export class CampaignStore extends Context.Service<
       );
       const findNarratorId = (chatId: string) =>
         sql`SELECT narrator_id FROM campaigns WHERE chat_id = ${chatId}`.pipe(decodeNarratorIds);
-
-      const decodeTitles = decodeRows(Schema.Struct({ title: Schema.String }));
-      const findNarratedTitles = (documentIds: ReadonlyArray<string>) =>
-        sql`
-          SELECT chats.title
-          FROM campaigns JOIN chats ON chats.id = campaigns.chat_id
-          WHERE campaigns.narrator_id IN (SELECT value FROM json_each(${JSON.stringify(documentIds)}))
-          ORDER BY chats.updated_at DESC
-        `.pipe(decodeTitles);
 
       const findNarrating = (documentIds: ReadonlyArray<string>) =>
         sql`
@@ -113,11 +101,6 @@ export class CampaignStore extends Context.Service<
         setNarrator: (chatId, narratorId) =>
           sql`UPDATE campaigns SET narrator_id = ${narratorId} WHERE chat_id = ${chatId}`.pipe(
             Effect.andThen(narrators.announce(chatId)),
-            runQuery,
-          ),
-        titlesNarratedBy: (documentIds) =>
-          findNarratedTitles(documentIds).pipe(
-            Effect.map((rows) => rows.map(({ title }) => title)),
             runQuery,
           ),
         narrating: (documentIds) =>

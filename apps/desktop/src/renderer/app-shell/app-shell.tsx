@@ -16,8 +16,6 @@ import { PageTitle } from "#renderer/app-shell/page-title.tsx";
 import { SectionLink } from "#renderer/app-shell/section-link.tsx";
 import { useAnnounceReady } from "#renderer/app-shell/use-announce-ready.ts";
 import { sidebarShortcut, useSidebar } from "#renderer/app-shell/use-sidebar.ts";
-import { ImagePicker } from "#renderer/assets/image-picker.tsx";
-import { ImageViewer } from "#renderer/assets/image-viewer.tsx";
 import { assistantIcon } from "#renderer/assistant/assistant-icon.ts";
 import { DeleteAssistantChatsDialog } from "#renderer/assistant/delete-assistant-chats-dialog.tsx";
 import { useAppliedChanges } from "#renderer/assistant/use-applied-changes.ts";
@@ -27,11 +25,12 @@ import { DeleteCampaignsDialog } from "#renderer/campaigns/delete-campaigns-dial
 import { KnowledgeDialog } from "#renderer/chats/knowledge-dialog.tsx";
 import { CommandPalette } from "#renderer/command-palette/command-palette.tsx";
 import { PaletteButton } from "#renderer/command-palette/palette-button.tsx";
-import { DeleteDocumentsDialog } from "#renderer/documents/delete-documents-dialog.tsx";
 import { DocumentDialog } from "#renderer/documents/document-dialog.tsx";
-import { documentsIcon } from "#renderer/documents/documents-icon.ts";
-import { DeleteFilesDialog } from "#renderer/files/delete-files-dialog.tsx";
+import { DeleteEntriesDialog } from "#renderer/files/delete-entries-dialog.tsx";
 import { filesIcon } from "#renderer/files/files-icon.ts";
+import { MoveDialog } from "#renderer/files/move-dialog.tsx";
+import { ImagePicker } from "#renderer/images/image-picker.tsx";
+import { ImageViewer } from "#renderer/images/image-viewer.tsx";
 import { NameDialog } from "#renderer/name-dialog.tsx";
 import { useApplyInterfaceSize } from "#renderer/preferences/interface-size.ts";
 import { useApplyPointerCursors } from "#renderer/preferences/pointer-cursors.ts";
@@ -66,7 +65,6 @@ export function AppShell() {
             <Nav.Root aria-label="App" className="flex">
               <SectionLink to="/" section="/_main" label="Campaigns" icon={campaignIcon} />
               <SectionLink to="/scenarios" label="Scenarios" icon={scenarioIcon} />
-              <SectionLink to="/documents" label="Documents" icon={documentsIcon} />
               <SectionLink to="/files" label="Files" icon={filesIcon} />
               <SectionLink to="/assistant" label="Assistant" icon={assistantIcon} />
               <SectionLink
@@ -112,10 +110,10 @@ export function AppShell() {
       <KnowledgeDialog />
       <ImagePicker />
       <ImageViewer />
+      <MoveDialog />
       <DeleteAssistantChatsDialog />
       <DeleteCampaignsDialog />
-      <DeleteDocumentsDialog />
-      <DeleteFilesDialog />
+      <DeleteEntriesDialog />
       <DeleteScenariosDialog />
       <NameDialog />
       <UpdateAnnouncement />

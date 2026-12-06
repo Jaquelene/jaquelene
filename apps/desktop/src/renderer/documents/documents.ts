@@ -1,11 +1,10 @@
 import { toasts } from "@jaquelene/ui/toast";
-import { linkOptions } from "@tanstack/react-router";
 import type { Document } from "#bridge/documents.ts";
 import { type AutosavedStore, createAutosavedStore } from "#renderer/autosave.ts";
 import { callBackend, readBackend } from "#renderer/backend/client.ts";
 import { createLiveValue, loadHoldMs } from "#renderer/backend/live-value.ts";
+import { deleteFiles, renameFile } from "#renderer/files/files.ts";
 import { useStoreSelection } from "#renderer/store.ts";
-import { forgetVisits } from "#renderer/visits.ts";
 
 export interface OpenDocument extends AutosavedStore<Document> {
   readonly persist?: () => Promise<void>;
@@ -25,10 +24,6 @@ function getDocument(id: string) {
 
 function saveDocument(document: Document) {
   return callBackend((backend) => backend.SaveDocument(document));
-}
-
-export function documentLink(documentId: string) {
-  return linkOptions({ to: "/documents/$documentId", params: { documentId } });
 }
 
 interface ShownDocument {
@@ -95,7 +90,7 @@ export function announceDocumentChange(document: Document) {
 }
 
 export async function renameDocument(id: string, name: string) {
-  await callBackend((backend) => backend.RenameDocument({ id, name }));
+  await renameFile(id, name);
   const open = findOpenDocuments().find((openDocument) => openDocument.get().id === id);
   if (open?.saveStatus.get() === "saved") announceDocumentChange({ ...open.get(), name });
 }
@@ -149,18 +144,21 @@ export function loadDocumentSummaries() {
 
 export function createDocument(name: string) {
   const id = crypto.randomUUID();
-  callBackend((backend) => backend.CreateDocument({ id, name, text: "" })).catch(() =>
-    toasts.add({ title: "Couldn’t create the document" }),
+  callBackend((backend) => backend.CreateDocument({ id, name, text: "", folderId: null })).catch(
+    () => toasts.add({ title: "Couldn’t create the document" }),
   );
   return id;
 }
 
-export function createDraftDocument(onCreate?: (documentId: string) => void) {
+export function createDraftDocument(
+  folderId: string | null,
+  onCreate?: (documentId: string) => void,
+) {
   const id = crypto.randomUUID();
   let created: Promise<void> | undefined;
 
   function create(document: Document) {
-    created ??= callBackend((backend) => backend.CreateDocument(document)).then(
+    created ??= callBackend((backend) => backend.CreateDocument({ ...document, folderId })).then(
       () => onCreate?.(id),
       (error: unknown) => {
         created = undefined;
@@ -183,26 +181,15 @@ export function createDraftDocument(onCreate?: (documentId: string) => void) {
   return id;
 }
 
-export async function copyDocument(id: string, folder: string | null) {
+export async function copyDocument(id: string, folderId: string | null) {
   const source = await getDocument(id);
   if (!source) throw new Error(`Document ${id} does not exist`);
   const copyId = crypto.randomUUID();
-  await callBackend((backend) => backend.CreateDocument({ ...source, id: copyId }));
-  if (folder !== null) moveDocuments([copyId], folder);
+  await callBackend((backend) => backend.CreateDocument({ ...source, id: copyId, folderId }));
   return copyId;
 }
 
-export function moveDocuments(documentIds: readonly string[], folder: string | null) {
-  callBackend((backend) => backend.MoveDocuments({ documentIds, folder })).catch(() =>
-    toasts.add({
-      title:
-        documentIds.length === 1 ? "Couldn’t move the document" : "Couldn’t move the documents",
-    }),
-  );
-}
-
-export async function deleteDocuments(documentIds: string[]) {
-  await callBackend((backend) => backend.DeleteDocuments({ documentIds }));
+export async function deleteDocuments(documentIds: readonly string[]) {
+  await deleteFiles(documentIds);
   for (const documentId of documentIds) openDocuments.delete(documentId);
-  forgetVisits(documentIds);
 }

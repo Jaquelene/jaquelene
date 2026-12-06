@@ -7,17 +7,17 @@ import type { MarkdownLink } from "@jaquelene/markdown";
 import { type Embed, embedControls, type EmbedRenderer } from "@jaquelene/markdown/editor";
 import { ContextMenu } from "@jaquelene/ui/context-menu";
 import { Menu } from "@jaquelene/ui/menu";
-import { getImageName, type NamedAsset } from "#bridge/assets.ts";
-import { findFileId, getFileLink } from "#bridge/files.ts";
-import { addImageFiles, assets } from "#renderer/assets/assets.ts";
-import { imagePicker } from "#renderer/assets/image-picker.tsx";
-import { Picture } from "#renderer/assets/picture.tsx";
+import { findFileId, getFileLink, type NamedFile } from "#bridge/files.ts";
+import { getImageName } from "#bridge/images.ts";
+import { imagePicker } from "#renderer/images/image-picker.tsx";
+import { addImageFiles, imageFiles } from "#renderer/images/images.ts";
+import { Picture } from "#renderer/images/picture.tsx";
 import { OptionsMenu } from "#renderer/options-menu.tsx";
 import { useStore } from "#renderer/store.ts";
 
 const controls = { [embedControls]: "" };
 
-export function toImageLink({ id, name }: NamedAsset): MarkdownLink {
+export function toImageLink({ id, name }: NamedFile): MarkdownLink {
   return { url: getFileLink(id), label: getImageName({ name }) };
 }
 
@@ -28,11 +28,11 @@ export const imageEmbeds: EmbedRenderer = {
 };
 
 function ImageEmbed({ embed }: { embed: Embed }) {
-  const images = useStore(assets);
+  const images = useStore(imageFiles);
   if (!images) return null;
-  const assetId = findFileId(embed.link.url);
-  const image = images.find(({ id }) => id === assetId);
-  const items = <ImageActions embed={embed} assetId={image?.id} />;
+  const imageId = findFileId(embed.link.url);
+  const image = images.find(({ id }) => id === imageId);
+  const items = <ImageActions embed={embed} imageId={image?.id} />;
 
   return (
     <ContextMenu.Root>
@@ -59,12 +59,12 @@ function ImageEmbed({ embed }: { embed: Embed }) {
   );
 }
 
-function ImageActions({ embed, assetId }: { embed: Embed; assetId: string | undefined }) {
+function ImageActions({ embed, imageId }: { embed: Embed; imageId: string | undefined }) {
   function replace() {
     imagePicker.openWithPayload({
       title: "Replace image",
       action: "Replace",
-      selectedId: assetId,
+      selectedId: imageId,
       onPick: (image) => embed.replace(toImageLink(image)),
     });
   }

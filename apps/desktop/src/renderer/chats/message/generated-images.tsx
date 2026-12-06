@@ -1,15 +1,15 @@
 import Download04Icon from "@hugeicons-pro/core-stroke-rounded/Download04Icon";
 import { toasts } from "@jaquelene/ui/toast";
 import { type SyntheticEvent, useState } from "react";
-import type { Asset } from "#bridge/assets.ts";
+import type { ImageFile } from "#bridge/images.ts";
 import type { ReplyStep, ToolStep } from "#bridge/steps.ts";
-import { assets, assetUrl } from "#renderer/assets/assets.ts";
-import { BouncingDots, dotTile } from "#renderer/assets/bouncing-dots.tsx";
-import { ImageTiles } from "#renderer/assets/image-tiles.tsx";
-import { imageViewer } from "#renderer/assets/image-viewer.tsx";
-import { pictureSize } from "#renderer/assets/picture.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
 import { ActionButton, CopyButton } from "#renderer/chats/message/action-button.tsx";
+import { BouncingDots, dotTile } from "#renderer/images/bouncing-dots.tsx";
+import { ImageTiles } from "#renderer/images/image-tiles.tsx";
+import { imageViewer } from "#renderer/images/image-viewer.tsx";
+import { imageFiles, imageUrl } from "#renderer/images/images.ts";
+import { pictureSize } from "#renderer/images/picture.tsx";
 import { useStore } from "#renderer/store.ts";
 
 type ImageStep = Extract<ToolStep, { _tag: "GenerateImage" }>;
@@ -31,7 +31,7 @@ function reveal({ currentTarget }: SyntheticEvent<HTMLImageElement>) {
 
 interface ShownImage {
   step: ImageStep;
-  image: Asset | null;
+  image: ImageFile | null;
 }
 
 interface Props {
@@ -40,9 +40,9 @@ interface Props {
 }
 
 export function GeneratedImages({ steps, isStreaming }: Props) {
-  const images = useStore(assets);
+  const images = useStore(imageFiles);
   const shown = steps.filter(isImageStep).flatMap((step): ShownImage[] => {
-    const image = images?.find(({ id }) => id === step.assetId);
+    const image = images?.find(({ id }) => id === step.id);
     if (image) return [{ step, image }];
     return isStreaming && step.status !== "failed" ? [{ step, image: null }] : [];
   });
@@ -79,7 +79,7 @@ function GeneratedImage({ step, image }: ShownImage) {
         )}
         {image && (
           <img
-            src={assetUrl(image.id, size.width)}
+            src={imageUrl(image.id, size.width)}
             alt={step.name}
             decoding="async"
             onLoad={reveal}
@@ -94,9 +94,9 @@ function GeneratedImage({ step, image }: ShownImage) {
   );
 }
 
-function ImageActions({ image }: { image: Asset }) {
+function ImageActions({ image }: { image: ImageFile }) {
   function save() {
-    callBackend((backend) => backend.SaveAsset({ id: image.id, name: image.name })).catch(() =>
+    callBackend((backend) => backend.ExportImage({ id: image.id, name: image.name })).catch(() =>
       toasts.add({ title: "Couldn’t save the image" }),
     );
   }
@@ -105,7 +105,7 @@ function ImageActions({ image }: { image: Asset }) {
     <div role="group" aria-label="Image actions" className="-ml-1 flex gap-1 text-muted">
       <ActionButton label="Save…" icon={Download04Icon} onClick={save} />
       <CopyButton
-        copy={() => callBackend((backend) => backend.CopyAsset({ id: image.id }))}
+        copy={() => callBackend((backend) => backend.CopyImage({ id: image.id }))}
         failure="Couldn’t copy the image"
       />
     </div>

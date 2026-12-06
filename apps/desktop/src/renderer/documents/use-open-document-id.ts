@@ -1,5 +1,6 @@
-import { useParams } from "@tanstack/react-router";
+import { useDocumentSummary } from "#renderer/documents/documents.ts";
+import { useOpenFileId } from "#renderer/files/use-open-file.ts";
 
 export function useOpenDocumentId() {
-  return useParams({ strict: false, select: ({ documentId }) => documentId });
+  return useDocumentSummary(useOpenFileId())?.id;
 }

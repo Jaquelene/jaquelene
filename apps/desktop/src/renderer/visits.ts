@@ -18,7 +18,11 @@ export function forgetVisits(ids: readonly string[]) {
   if (kept.length < visited.length) visits.set(kept);
 }
 
-function sortByVisit<Item extends { id: string }>(
+export function useVisits() {
+  return useStore(visits);
+}
+
+export function sortByVisit<Item extends { id: string }>(
   items: readonly Item[],
   visited: readonly string[],
 ) {

@@ -3,7 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import type { ArtworkSlot } from "#bridge/scenarios.ts";
-import { imagePicker } from "#renderer/assets/image-picker.tsx";
+import { imagePicker } from "#renderer/images/image-picker.tsx";
 import { ScenarioArt } from "#renderer/scenarios/scenario-art.tsx";
 import { updateScenario } from "#renderer/scenarios/scenarios.ts";
 import { useOpenScenario } from "#renderer/scenarios/use-open-scenario.ts";
@@ -19,16 +19,16 @@ interface Props {
 export function EditableArtwork({ slot, label, className, compact = false }: Props) {
   const openScenario = useOpenScenario();
   const scenario = useStore(openScenario);
-  const assetId = scenario[slot];
+  const imageId = scenario[slot];
   const name = label.toLowerCase();
 
   function choose() {
     imagePicker.openWithPayload({
       title: `Choose ${name}`,
       action: `Use as ${name}`,
-      selectedId: assetId ?? undefined,
+      selectedId: imageId ?? undefined,
       onPick: ({ id }) => updateScenario(openScenario, { [slot]: id }),
-      onRemove: assetId ? () => updateScenario(openScenario, { [slot]: null }) : undefined,
+      onRemove: imageId ? () => updateScenario(openScenario, { [slot]: null }) : undefined,
     });
   }
 
