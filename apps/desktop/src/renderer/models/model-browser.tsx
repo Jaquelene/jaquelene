@@ -95,8 +95,8 @@ function optionItem(section: Section, option: ModelOption): OptionItem {
 
 interface BrowseInput {
   providers: readonly Provider[];
-  favorites: readonly ModelOption[];
-  recents: readonly ModelOption[];
+  favorites: readonly ModelChoice[];
+  recents: readonly ModelChoice[];
   expanded: ReadonlySet<ProviderId>;
   effort: ModelChoice["effort"];
 }
@@ -104,8 +104,10 @@ interface BrowseInput {
 function pinnedItems(
   section: "favorites" | "recent",
   label: string,
-  options: readonly ModelOption[],
+  providers: readonly Provider[],
+  choices: readonly ModelChoice[],
 ): Item[] {
+  const options = choices.flatMap((choice) => findOption(providers, choice) ?? []);
   if (options.length === 0) return [];
   return [
     { _tag: "Heading", key: `heading:${section}`, label },
@@ -114,9 +116,12 @@ function pinnedItems(
 }
 
 function browseItems({ providers, favorites, recents, expanded, effort }: BrowseInput): Item[] {
+  const unpinnedRecents = recents.filter(
+    (recent) => !favorites.some((favorite) => isSameModel(favorite, recent)),
+  );
   const items: Item[] = [
-    ...pinnedItems("favorites", "Favorites", favorites),
-    ...pinnedItems("recent", "Recent", recents),
+    ...pinnedItems("favorites", "Favorites", providers, favorites),
+    ...pinnedItems("recent", "Recent", providers, unpinnedRecents),
   ];
   for (const provider of providers) {
     const options = optionsOf(provider, effort);
@@ -202,26 +207,24 @@ export function ModelBrowser({
     [all],
   );
 
-  const shownFavorites = initialFavorites.flatMap((choice) => findOption(providers, choice) ?? []);
-  const shownRecents = initialRecents
-    .filter((recent) => !initialFavorites.some((favorite) => isSameModel(favorite, recent)))
-    .flatMap((choice) => findOption(providers, choice) ?? []);
-
-  const isNarrowed = search.trim() !== "" || countFilters(filters) > 0;
-  const items = isNarrowed
-    ? resultItems(
-        searchOptions(
-          all.filter((option) => matchesFilters(option, filters)),
-          search,
-        ),
-      )
-    : browseItems({
-        providers,
-        favorites: shownFavorites,
-        recents: shownRecents,
-        expanded,
-        effort,
-      });
+  const items = useMemo(
+    () =>
+      search.trim() !== "" || countFilters(filters) > 0
+        ? resultItems(
+            searchOptions(
+              all.filter((option) => matchesFilters(option, filters)),
+              search,
+            ),
+          )
+        : browseItems({
+            providers,
+            favorites: initialFavorites,
+            recents: initialRecents,
+            expanded,
+            effort,
+          }),
+    [all, search, filters, providers, initialFavorites, initialRecents, expanded, effort],
+  );
 
   const [highlightedKey, setHighlightedKey] = useState(
     () =>
