@@ -1,3 +1,4 @@
+import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
@@ -26,7 +27,7 @@ import {
   isSameModel,
   type ModelOption,
 } from "#renderer/models/model-choice.ts";
-import { ModelFilterSidebar } from "#renderer/models/model-filter-sidebar.tsx";
+import { ModelFilterChips, ModelFilterMenu } from "#renderer/models/model-filter-menu.tsx";
 import {
   countFilters,
   matchesFilters,
@@ -235,8 +236,10 @@ export function ModelBrowser({
   }
 
   function handleKeyDown(event: KeyboardEvent) {
-    if (event.nativeEvent.isComposing) return;
-    if (event.key === "Enter" && event.target === searchRef.current) {
+    const { target, currentTarget } = event;
+    if (event.nativeEvent.isComposing || !(target instanceof Element)) return;
+    if (!currentTarget.contains(target) || target.closest("[aria-haspopup]")) return;
+    if (event.key === "Enter" && target === searchRef.current) {
       event.preventDefault();
       if (highlightedOption) onConfirm(highlightedOption.choice);
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -254,7 +257,8 @@ export function ModelBrowser({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col" onKeyDown={handleKeyDown}>
-      <div className="flex h-12 shrink-0 items-center">
+      <div className="flex h-14 shrink-0 items-center gap-3 pr-3 pl-5">
+        <HugeiconsIcon icon={Search01Icon} className="size-4.5 shrink-0 text-muted" />
         <input
           ref={searchRef}
           autoFocus
@@ -265,17 +269,18 @@ export function ModelBrowser({
           aria-expanded
           aria-controls={listId}
           aria-activedescendant={highlightedOption && getOptionId(highlightedIndex)}
-          className="h-full min-w-0 flex-1 appearance-none bg-transparent px-5 outline-none"
-          placeholder="Search all models…"
+          className="h-full min-w-0 flex-1 appearance-none bg-transparent outline-none"
+          placeholder="Search…"
           value={search}
           onChange={(event) => {
             const { value } = event.currentTarget;
             narrow(() => setSearch(value));
           }}
         />
+        <ModelFilterMenu {...filterProps} />
       </div>
+      <ModelFilterChips {...filterProps} />
       <div className="flex min-h-0 flex-1 gap-1.5 px-1.5 pb-1.5">
-        <ModelFilterSidebar {...filterProps} />
         <div className="surface-panel outer-rounded-xl flex min-w-0 flex-1 flex-col overflow-hidden">
           <ScrollArea ref={scroller} tabIndex={-1} className="flex-1">
             {items.length === 0 && <p className="px-3.5 py-3 text-muted">No models match</p>}
