@@ -5,16 +5,14 @@ import { matchesShortcut } from "@jaquelene/ui/keyboard";
 import { Separator } from "@jaquelene/ui/separator";
 import { Theater } from "@jaquelene/ui/theater";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
-import { CatchBoundary } from "@tanstack/react-router";
 import { Schema } from "effect";
-import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { getDocumentName } from "#bridge/documents.ts";
 import { getEntryName } from "#bridge/entries.ts";
-import { LoadError } from "#renderer/app-shell/load-error.tsx";
 import { useAssistantHost } from "#renderer/assistant/assistant-host.ts";
 import { assistantIcon } from "#renderer/assistant/assistant-icon.ts";
-import { AssistantPanel } from "#renderer/assistant/assistant-panel.tsx";
+import { AssistantPane } from "#renderer/assistant/assistant-pane.tsx";
 import type { Attachment } from "#renderer/assistant/attachment.ts";
 import { assistantShortcut } from "#renderer/assistant/use-assistant-shortcut.ts";
 import type { Composer } from "#renderer/chats/composer/index.ts";
@@ -105,34 +103,6 @@ function FileDetails({ viewed }: { viewed: ViewedFile }) {
   );
 }
 
-interface AssistantAsideProps {
-  composer: RefObject<Composer.Handle | null>;
-  attachment: Attachment;
-  autoFocus: boolean;
-}
-
-function AssistantAside({ composer, attachment, autoFocus }: AssistantAsideProps) {
-  const key = attachment.target.id;
-
-  return (
-    <Theater.Aside aria-label="Assistant" className="surface-panel w-96 overflow-hidden rounded-xl">
-      <CatchBoundary
-        getResetKey={() => key}
-        errorComponent={({ error, reset }) => (
-          <LoadError label="Couldn’t open the assistant" error={error} onRetry={reset} />
-        )}
-      >
-        <AssistantPanel
-          key={key}
-          composer={composer}
-          attachment={attachment}
-          autoFocus={autoFocus}
-        />
-      </CatchBoundary>
-    </Theater.Aside>
-  );
-}
-
 interface ViewerProps {
   fileId: string;
   isOpen: boolean;
@@ -163,7 +133,7 @@ function Viewer({ fileId, isOpen, onClose }: ViewerProps) {
     composer.current?.focus();
   }
 
-  useAssistantHost(toggleAssistant);
+  useAssistantHost(toggleAssistant, isOpen);
 
   function handleKeyDown(event: KeyboardEvent) {
     const turnPage = pager && findPageTurn(event, pager);
@@ -226,11 +196,16 @@ function Viewer({ fileId, isOpen, onClose }: ViewerProps) {
           </Theater.Aside>
         )}
         {viewed && aside === "assistant" && (
-          <AssistantAside
-            composer={composer}
-            attachment={attachmentOf(viewed, name)}
-            autoFocus={focusesAssistant}
-          />
+          <Theater.Aside
+            aria-label="Assistant"
+            className="surface-panel w-96 overflow-hidden rounded-xl"
+          >
+            <AssistantPane
+              composer={composer}
+              attachment={attachmentOf(viewed, name)}
+              autoFocus={focusesAssistant}
+            />
+          </Theater.Aside>
         )}
       </Theater.Body>
     </Theater.Root>

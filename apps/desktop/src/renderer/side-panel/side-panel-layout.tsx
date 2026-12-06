@@ -1,7 +1,6 @@
 import PanelRightIcon from "@hugeicons-pro/core-stroke-rounded/PanelRightIcon";
 import SlidersHorizontalIcon from "@hugeicons-pro/core-stroke-rounded/SlidersHorizontalIcon";
 import { ResizeHandle } from "@jaquelene/ui/resize-handle";
-import { CatchBoundary } from "@tanstack/react-router";
 import { Schema } from "effect";
 import {
   type CSSProperties,
@@ -13,11 +12,10 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
-import { LoadError } from "#renderer/app-shell/load-error.tsx";
 import { useAssistantHost } from "#renderer/assistant/assistant-host.ts";
 import { assistantIcon } from "#renderer/assistant/assistant-icon.ts";
-import { AssistantPanel } from "#renderer/assistant/assistant-panel.tsx";
-import { type Attachment, attachmentKey } from "#renderer/assistant/attachment.ts";
+import { AssistantPane } from "#renderer/assistant/assistant-pane.tsx";
+import type { Attachment } from "#renderer/assistant/attachment.ts";
 import { assistantShortcut } from "#renderer/assistant/use-assistant-shortcut.ts";
 import type { Composer } from "#renderer/chats/composer/index.ts";
 import { createPreference, useLocalPreference } from "#renderer/preferences/preference.ts";
@@ -135,7 +133,6 @@ export function SidePanelLayout({
 
   useAssistantHost(toggleAssistant);
 
-  const assistantKey = attachmentKey(attachment.target);
   const paneInset = isPaneOpen ? `var(${paneWidthProperty})` : "0px";
   const style: CSSProperties & Record<`--${string}`, string> = {
     [paneWidthProperty]: `${width}px`,
@@ -196,23 +193,11 @@ export function SidePanelLayout({
               >
                 <div inert={view !== "assistant"} className="flex w-full shrink-0 flex-col">
                   {openedViews.has("assistant") && (
-                    <CatchBoundary
-                      getResetKey={() => assistantKey}
-                      errorComponent={({ error, reset }) => (
-                        <LoadError
-                          label="Couldn’t open the assistant"
-                          error={error}
-                          onRetry={reset}
-                        />
-                      )}
-                    >
-                      <AssistantPanel
-                        key={assistantKey}
-                        composer={composer}
-                        attachment={attachment}
-                        autoFocus={focusesAssistant}
-                      />
-                    </CatchBoundary>
+                    <AssistantPane
+                      composer={composer}
+                      attachment={attachment}
+                      autoFocus={focusesAssistant}
+                    />
                   )}
                 </div>
                 {settings && (
