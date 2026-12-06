@@ -1,7 +1,7 @@
 import { type Shortcut, shortcutLabel } from "@jaquelene/ui/keyboard";
-import type { ModelChoice, Provider } from "#bridge/providers.ts";
+import { isSameModel, type ModelChoice, type Provider } from "#bridge/providers.ts";
 import { useFavoriteModels } from "#renderer/models/favorite-models.ts";
-import { findOption, isSameModel, type ModelSelection } from "#renderer/models/model-choice.ts";
+import { findOption, type ModelSelection } from "#renderer/models/model-choice.ts";
 import { useShortcuts } from "#renderer/use-shortcut.ts";
 
 const shortcutCount = 9;
