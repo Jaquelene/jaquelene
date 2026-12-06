@@ -13,13 +13,7 @@ import { type Brand, Capability, type Provider } from "#bridge/providers.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
 import { menuTick } from "#renderer/menu-tick.tsx";
 import { capabilityLooks } from "#renderer/models/capabilities.ts";
-import {
-  costKinds,
-  costLabels,
-  countFilters,
-  type ModelFilters,
-  noFilters,
-} from "#renderer/models/model-filters.ts";
+import { costKinds, costLabels, type ModelFilters } from "#renderer/models/model-filters.ts";
 import { toggleValue } from "#renderer/toggle-value.ts";
 
 const summaryLimit = 2;
@@ -148,33 +142,26 @@ function summaryOf({ noun, selected }: FilterSection) {
 
 export function ModelFilterMenu(props: Props) {
   return (
-    <>
-      {countFilters(props.filters) > 0 && (
-        <Button variant="ghost" className="shrink-0" onClick={() => props.onChange(noFilters)}>
-          Clear filters
-        </Button>
-      )}
-      <Menu.Root>
-        <Menu.Trigger render={<Button variant="ghost" className="shrink-0" />}>
-          <HugeiconsIcon icon={FilterHorizontalIcon} />
-          Filter
-        </Menu.Trigger>
-        <Menu.Content align="end">
-          {filterSections(props).map((filterSection) => (
-            <Menu.SubmenuRoot key={filterSection.label}>
-              <Menu.SubmenuTrigger>
-                <HugeiconsIcon icon={filterSection.icon} />
-                {filterSection.label}
-                <HugeiconsIcon icon={ArrowRight01Icon} className="ml-auto" />
-              </Menu.SubmenuTrigger>
-              <Menu.Content className="max-h-80 overflow-y-auto">
-                <SectionItems {...filterSection} />
-              </Menu.Content>
-            </Menu.SubmenuRoot>
-          ))}
-        </Menu.Content>
-      </Menu.Root>
-    </>
+    <Menu.Root>
+      <Menu.Trigger render={<Button variant="ghost" className="shrink-0" />}>
+        <HugeiconsIcon icon={FilterHorizontalIcon} />
+        Filter
+      </Menu.Trigger>
+      <Menu.Content align="end">
+        {filterSections(props).map((filterSection) => (
+          <Menu.SubmenuRoot key={filterSection.label}>
+            <Menu.SubmenuTrigger>
+              <HugeiconsIcon icon={filterSection.icon} />
+              {filterSection.label}
+              <HugeiconsIcon icon={ArrowRight01Icon} className="ml-auto" />
+            </Menu.SubmenuTrigger>
+            <Menu.Content className="max-h-80 overflow-y-auto">
+              <SectionItems {...filterSection} />
+            </Menu.Content>
+          </Menu.SubmenuRoot>
+        ))}
+      </Menu.Content>
+    </Menu.Root>
   );
 }
 

@@ -1,7 +1,9 @@
+import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
 import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
+import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { Link } from "@tanstack/react-router";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import {
@@ -248,6 +250,7 @@ export function ModelBrowser({
     }
   }
 
+  const clearLabel = describeClear(search !== "", countFilters(filters) > 0);
   const filterProps = {
     filters,
     providers,
@@ -262,7 +265,7 @@ export function ModelBrowser({
         <input
           ref={searchRef}
           autoFocus
-          type="search"
+          type="text"
           role="combobox"
           aria-label="Search models"
           aria-autocomplete="list"
@@ -278,6 +281,20 @@ export function ModelBrowser({
           }}
         />
         <ModelFilterMenu {...filterProps} />
+        {clearLabel && (
+          <TooltipButton
+            label={clearLabel}
+            onClick={() => {
+              narrow(() => {
+                setSearch("");
+                setFilters(noFilters);
+              });
+              searchRef.current?.focus();
+            }}
+          >
+            <HugeiconsIcon icon={Cancel01Icon} />
+          </TooltipButton>
+        )}
       </div>
       <ModelFilterChips {...filterProps} />
       <div className="flex min-h-0 flex-1 gap-1.5 px-1.5 pb-1.5">
@@ -347,6 +364,12 @@ export function ModelBrowser({
       </div>
     </div>
   );
+}
+
+function describeClear(hasSearch: boolean, hasFilters: boolean) {
+  if (hasSearch && hasFilters) return "Clear search and filters";
+  if (hasSearch) return "Clear search";
+  return hasFilters ? "Clear filters" : undefined;
 }
 
 export function hasAnyModels(providers: readonly Provider[]) {
