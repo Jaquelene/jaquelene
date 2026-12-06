@@ -9,31 +9,15 @@ import { PanelCard, PanelRow } from "#renderer/side-panel/panel-card.tsx";
 import { useStore } from "#renderer/store.ts";
 import { fileLink } from "#renderer/viewer/viewer-history.ts";
 
-const linkClass = "hover:underline";
+const placeLinks = { scenarios: scenarioLink, campaigns: campaignLink, documents: fileLink };
 
 function PlaceLink({ place, use: { id, name } }: { place: FilePlace; use: Use }) {
-  switch (place) {
-    case "scenarios":
-      return (
-        <Link {...scenarioLink(id)} className={linkClass}>
-          {name}
-        </Link>
-      );
-    case "campaigns":
-      return (
-        <Link {...campaignLink(id)} className={linkClass}>
-          {name}
-        </Link>
-      );
-    case "documents":
-      return (
-        <Link {...fileLink(id)} className={linkClass}>
-          {name}
-        </Link>
-      );
-    case "chats":
-      return name;
-  }
+  if (place === "chats") return name;
+  return (
+    <Link {...placeLinks[place](id)} className="hover:underline">
+      {name}
+    </Link>
+  );
 }
 
 export function UsageCard({ fileId }: { fileId: string }) {
