@@ -1,6 +1,7 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
+import { Tooltip } from "@jaquelene/ui/tooltip";
 import { Link } from "@tanstack/react-router";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import {
@@ -382,6 +383,7 @@ export function NoModels({ providers }: { providers: readonly Provider[] }) {
 }
 
 function ModelDetails({ option: { provider, model } }: { option: ModelOption }) {
+  const facts = [describeContext(model), describeCost(model)].filter((fact) => fact !== undefined);
   return (
     <footer className="grid shrink-0 gap-0.5 border-t border-edge px-3.5 py-2.5">
       <p className="flex min-w-0 items-center gap-2">
@@ -390,17 +392,21 @@ function ModelDetails({ option: { provider, model } }: { option: ModelOption }) 
         <span className="shrink-0 text-muted">
           {model.maker.name} via {provider.name}
         </span>
+        <span className="ml-auto flex shrink-0 gap-2.5 pl-2 text-muted">
+          {capabilitiesOf(model).map((capability) => {
+            const { label, icon } = capabilityLooks[capability];
+            return (
+              <Tooltip.Root key={capability}>
+                <Tooltip.Trigger render={<span role="img" aria-label={label} />}>
+                  <HugeiconsIcon icon={icon} className="size-3.5" />
+                </Tooltip.Trigger>
+                <Tooltip.Content>{label}</Tooltip.Content>
+              </Tooltip.Root>
+            );
+          })}
+        </span>
       </p>
-      <p className="flex min-w-0 items-center gap-3 text-muted">
-        {capabilitiesOf(model).map((capability) => (
-          <span key={capability} className="flex shrink-0 items-center gap-1.5">
-            <HugeiconsIcon icon={capabilityLooks[capability].icon} className="size-3.5" />
-            {capabilityLooks[capability].label}
-          </span>
-        ))}
-        <span className="truncate">{describeContext(model)}</span>
-      </p>
-      <p className="truncate text-muted tabular-nums">{describeCost(model)}</p>
+      <p className="truncate text-muted tabular-nums">{facts.join(" · ")}</p>
     </footer>
   );
 }
