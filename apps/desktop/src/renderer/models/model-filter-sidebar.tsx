@@ -1,7 +1,7 @@
 import Building03Icon from "@hugeicons-pro/core-stroke-rounded/Building03Icon";
+import CheckListIcon from "@hugeicons-pro/core-stroke-rounded/CheckListIcon";
 import Coins01Icon from "@hugeicons-pro/core-stroke-rounded/Coins01Icon";
 import Plug01Icon from "@hugeicons-pro/core-stroke-rounded/Plug01Icon";
-import SparklesIcon from "@hugeicons-pro/core-stroke-rounded/SparklesIcon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
@@ -78,7 +78,7 @@ function filterSections({ filters, providers, makers, onChange }: Props) {
     }),
     section({
       label: "Capability",
-      icon: SparklesIcon,
+      icon: CheckListIcon,
       choices: Capability.literals.map((value) => ({ value, ...capabilityLooks[value] })),
       selected: filters.capabilities,
       set: (values) => onChange({ ...filters, capabilities: values }),
@@ -112,14 +112,10 @@ function ChoiceLabel({ label, brand, icon }: Choice<string>) {
 
 export function ModelFilterSidebar(props: Props) {
   return (
-    <ScrollArea
-      aria-label="Filters"
-      className="w-48 shrink-0 border-r border-edge"
-      contentClassName="grid gap-3 p-1.5"
-    >
+    <ScrollArea aria-label="Filters" className="w-48 shrink-0" contentClassName="grid gap-3 py-1.5">
       {filterSections(props).map(({ label, icon, choices, isSelected, toggle }) => (
-        <section key={label} aria-label={label} className="grid">
-          <h3 className="flex h-7 items-center gap-2 px-2 text-xs font-medium text-muted">
+        <section key={label} aria-label={label} className="grid gap-0.5">
+          <h3 className="flex h-8 items-center gap-2 px-2 text-xs font-medium text-muted">
             <HugeiconsIcon icon={icon} className="size-3.5" />
             {label}
           </h3>
@@ -128,7 +124,7 @@ export function ModelFilterSidebar(props: Props) {
               key={choice.value}
               type="button"
               aria-pressed={isSelected(choice.value)}
-              className="interactive-quiet inner-rounded-1.5 flex h-7 min-w-0 items-center gap-2 px-2 text-left aria-pressed:text-foreground"
+              className="interactive-quiet inner-rounded-1.5 flex h-8 min-w-0 items-center gap-2 px-2 text-left aria-pressed:text-foreground"
               onClick={() => toggle(choice.value)}
             >
               <SelectionTick isSelected={isSelected(choice.value)} />

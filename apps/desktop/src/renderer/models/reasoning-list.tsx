@@ -11,11 +11,11 @@ interface Props {
 
 export function ReasoningList({ selected: { model, choice }, onChoose }: Props) {
   return (
-    <section aria-label="Reasoning" className="flex w-36 shrink-0 flex-col border-l border-edge">
-      <h3 className="flex h-10 shrink-0 items-center border-b border-edge px-3.5 text-muted">
+    <section aria-label="Reasoning" className="flex w-36 shrink-0 flex-col pt-1.5">
+      <h3 className="flex h-8 shrink-0 items-center px-2 text-xs font-medium text-muted">
         Reasoning
       </h3>
-      <ScrollArea contentClassName="p-1.5">
+      <ScrollArea contentClassName="grid gap-0.5">
         {[null, ...model.efforts].map((effort) => (
           <button
             key={effort}

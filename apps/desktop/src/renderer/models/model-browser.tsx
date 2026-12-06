@@ -40,6 +40,7 @@ const groupSize = 8;
 const rowHeight = 32;
 const headingHeight = 30;
 const listPadding = 6;
+const rowGap = 2;
 
 type Item =
   | { _tag: "Heading"; key: string; label: string }
@@ -204,6 +205,7 @@ export function ModelBrowser({
     paddingEnd: listPadding,
     scrollPaddingStart: listPadding + headingHeight,
     scrollPaddingEnd: listPadding,
+    gap: rowGap,
     overscan: 8,
     rangeExtractor: (range) => {
       const indexes = new Set([...defaultRangeExtractor(range), Math.max(0, highlightedIndex)]);
@@ -252,7 +254,7 @@ export function ModelBrowser({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col" onKeyDown={handleKeyDown}>
-      <div className="flex h-11 shrink-0 items-center border-b border-edge">
+      <div className="flex h-12 shrink-0 items-center">
         <input
           ref={searchRef}
           autoFocus
@@ -263,7 +265,7 @@ export function ModelBrowser({
           aria-expanded
           aria-controls={listId}
           aria-activedescendant={highlightedOption && getOptionId(highlightedIndex)}
-          className="h-full min-w-0 flex-1 appearance-none bg-transparent px-4 outline-none"
+          className="h-full min-w-0 flex-1 appearance-none bg-transparent px-5 outline-none"
           placeholder="Search all models…"
           value={search}
           onChange={(event) => {
@@ -272,9 +274,9 @@ export function ModelBrowser({
           }}
         />
       </div>
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 gap-1.5 px-1.5 pb-1.5">
         <ModelFilterSidebar {...filterProps} />
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="surface-panel outer-rounded-xl flex min-w-0 flex-1 flex-col overflow-hidden">
           <ScrollArea ref={scroller} tabIndex={-1} className="flex-1">
             {items.length === 0 && <p className="px-3.5 py-3 text-muted">No models match</p>}
             <div
@@ -385,7 +387,7 @@ export function NoModels({ providers }: { providers: readonly Provider[] }) {
 function ModelDetails({ option: { provider, model } }: { option: ModelOption }) {
   const facts = [describeContext(model), describeCost(model)].filter((fact) => fact !== undefined);
   return (
-    <footer className="grid shrink-0 gap-0.5 border-t border-edge px-3.5 py-2.5">
+    <footer className="grid shrink-0 gap-0.5 px-3.5 py-2.5">
       <p className="flex min-w-0 items-center gap-2">
         <BrandLogo brand={model.maker} />
         <span className="truncate font-medium">{model.name}</span>
