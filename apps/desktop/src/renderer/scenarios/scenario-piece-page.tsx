@@ -49,7 +49,7 @@ export function ScenarioPiecePage({ piece }: { piece: ScenarioPiece }) {
 
   if (!documentId) {
     setDraftId(
-      createDraftDocument(null, (id) => {
+      createDraftDocument(null, ({ id }) => {
         scenarioFolder()
           .then((folderId) => moveFiles([id], folderId))
           .catch(() =>
