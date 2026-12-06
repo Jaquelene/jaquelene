@@ -52,7 +52,10 @@ export function DocumentPicker({ label, selected, onSelect }: Props) {
     </Item.Control>
   ) : (
     <Item.Control key="empty">
-      <Button ref={mainControl} onClick={() => openFile(createDraftDocument(null, onSelect))}>
+      <Button
+        ref={mainControl}
+        onClick={() => openFile(createDraftDocument(null, ({ id }) => onSelect(id)))}
+      >
         New
       </Button>
       <Button onClick={choose}>Choose</Button>

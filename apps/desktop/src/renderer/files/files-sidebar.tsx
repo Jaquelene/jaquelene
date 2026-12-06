@@ -1,41 +1,25 @@
-import AiImageIcon from "@hugeicons-pro/core-stroke-rounded/AiImageIcon";
-import FilePlusIcon from "@hugeicons-pro/core-stroke-rounded/FilePlusIcon";
-import FolderAddIcon from "@hugeicons-pro/core-stroke-rounded/FolderAddIcon";
-import FolderOpenIcon from "@hugeicons-pro/core-stroke-rounded/FolderOpenIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Nav } from "@jaquelene/ui/nav";
 import { useReturnShortcut } from "#renderer/app-shell/use-return-shortcut.ts";
-import { useStartImageChat } from "#renderer/assistant/new-chat-draft.ts";
-import { useOpenNewDocument } from "#renderer/documents/use-open-new-document.ts";
-import { useImportFiles } from "#renderer/files/files-view.ts";
+import { pickAddActions, useAddActions } from "#renderer/files/add-actions.tsx";
+import { useRevealFiles } from "#renderer/files/files-view.ts";
 import { useOpenFolderId } from "#renderer/files/folders.ts";
-import { useNewFolder } from "#renderer/files/use-new-folder.ts";
 
 export function FilesSidebar() {
   useReturnShortcut();
-  const openNewDocument = useOpenNewDocument();
-  const newFolder = useNewFolder();
-  const importFiles = useImportFiles(useOpenFolderId());
-  const startImageChat = useStartImageChat();
+  const folderId = useOpenFolderId();
+  const actions = useAddActions({ folderId, onAdded: useRevealFiles(folderId) });
 
   return (
     <Nav.Root aria-label="Files">
-      <Nav.Item render={<button type="button" />} onClick={() => openNewDocument()}>
-        <HugeiconsIcon icon={FilePlusIcon} />
-        New document
-      </Nav.Item>
-      <Nav.Item render={<button type="button" />} onClick={newFolder}>
-        <HugeiconsIcon icon={FolderAddIcon} />
-        New folder…
-      </Nav.Item>
-      <Nav.Item render={<button type="button" />} onClick={importFiles}>
-        <HugeiconsIcon icon={FolderOpenIcon} />
-        Import files…
-      </Nav.Item>
-      <Nav.Item render={<button type="button" />} onClick={() => startImageChat()}>
-        <HugeiconsIcon icon={AiImageIcon} />
-        Generate image…
-      </Nav.Item>
+      {pickAddActions(actions, ["document", "folder", "import", "generate"]).map(
+        ({ id, label, icon, run }) => (
+          <Nav.Item key={id} render={<button type="button" />} onClick={run}>
+            <HugeiconsIcon icon={icon} />
+            {label}
+          </Nav.Item>
+        ),
+      )}
     </Nav.Root>
   );
 }

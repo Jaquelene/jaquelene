@@ -3,13 +3,16 @@ import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { Dialog } from "@jaquelene/ui/dialog";
+import { Kbd } from "@jaquelene/ui/kbd";
 import { type SubmitEvent, useState } from "react";
-import type { Entry, ListedFile } from "#bridge/entries.ts";
+import type { Entry } from "#bridge/entries.ts";
 import type { FileKind } from "#bridge/file-kinds.ts";
 import type { Filter } from "#bridge/file-query.ts";
+import type { NamedFile } from "#bridge/files.ts";
 import { EmptyState } from "#renderer/empty-state.tsx";
+import { pasteShortcut, useAddActions } from "#renderer/files/add-actions.tsx";
+import { AddMenu } from "#renderer/files/add-menu.tsx";
 import { entryIcons, entryLook } from "#renderer/files/entry-look.tsx";
-import { fileAdders } from "#renderer/files/file-adder.ts";
 import { FolderTrail } from "#renderer/files/folder-trail.tsx";
 import { fileSorting } from "#renderer/files/sorting.ts";
 import { useFilePage } from "#renderer/files/use-file-page.ts";
@@ -25,7 +28,7 @@ export interface FilePickRequest {
   selectedId?: string | undefined;
   hiddenIds?: ReadonlySet<string> | undefined;
   usedIds?: ReadonlySet<string> | undefined;
-  onPick: (file: ListedFile) => void;
+  onPick: (file: NamedFile) => void;
   onRemove?: (() => void) | undefined;
 }
 
@@ -35,6 +38,14 @@ const noFilter: Filter = [];
 const noIds: ReadonlySet<string> = new Set();
 
 const kindNouns: Readonly<Record<FileKind, string>> = { document: "documents", image: "images" };
+
+function PasteHint() {
+  return (
+    <p className="inline-flex items-center gap-1.5">
+      Paste <Kbd shortcut={pasteShortcut} /> or drop one here
+    </p>
+  );
+}
 
 export function FilePicker() {
   return (
@@ -60,7 +71,6 @@ function FilePickerForm({
   onPick,
   onRemove,
 }: FilePickRequest) {
-  const adder = fileAdders[kind];
   const noun = kindNouns[kind];
   const selectedFolderId = useListedFile(initialId)?.folderId ?? null;
   const [openedFolderId, setFolderId] = useState<string | null>();
@@ -84,8 +94,16 @@ function FilePickerForm({
     ...entryLook,
     detail: (entry: Entry) => (usedIds.has(entry.id) ? "Used before" : entryLook.detail?.(entry)),
   };
+  const actions = useAddActions({
+    folderId,
+    onAdded: revealAdded,
+    onCreated: onPick,
+    onLeave: () => filePicker.close(),
+    imageIds: selectedId === undefined ? [] : [selectedId],
+  }).filter(({ adds }) => adds === kind);
+  const acceptsFiles = actions.some(({ id }) => id === "paste");
   const { dropProps, overlay } = useImageDrop(revealAdded, {
-    pastesAnywhere: adder?.acceptsFiles,
+    pastesAnywhere: acceptsFiles,
     folderId,
   });
 
@@ -94,7 +112,7 @@ function FilePickerForm({
     return entry?.kind === "folder" ? undefined : entry;
   }
 
-  function pick(file: ListedFile) {
+  function pick(file: NamedFile) {
     onPick(file);
     filePicker.close();
   }
@@ -114,7 +132,7 @@ function FilePickerForm({
     <form
       className="relative flex min-h-0 flex-1 flex-col"
       onSubmit={submit}
-      {...(adder?.acceptsFiles && dropProps)}
+      {...(acceptsFiles && dropProps)}
     >
       <Dialog.Field className="flex shrink-0 items-center gap-3 border-b border-line">
         <HugeiconsIcon icon={Search01Icon} className="size-4.5 shrink-0 text-muted" />
@@ -124,14 +142,7 @@ function FilePickerForm({
           value={text}
           onValueChange={setText}
         />
-        {adder && (
-          <adder.Menu
-            folderId={folderId}
-            selectedId={selectedId}
-            onAdded={revealAdded}
-            onLeave={() => filePicker.close()}
-          />
-        )}
+        <AddMenu actions={actions} />
       </Dialog.Field>
       <div className="flex h-10 shrink-0 items-center border-b border-line px-3">
         <FolderTrail
@@ -155,7 +166,11 @@ function FilePickerForm({
       ) : (
         page &&
         (text.trim() === "" ? (
-          <EmptyState icon={entryIcons[kind]} title={`No ${noun} here`} hint={adder?.hint} />
+          <EmptyState
+            icon={entryIcons[kind]}
+            title={`No ${noun} here`}
+            hint={acceptsFiles && <PasteHint />}
+          />
         ) : (
           <EmptyState icon={Search01Icon} title={`No ${noun} match`} hint="Try another search." />
         ))

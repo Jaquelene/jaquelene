@@ -1,5 +1,6 @@
 import { toasts } from "@jaquelene/ui/toast";
 import type { Document } from "#bridge/documents.ts";
+import type { NamedFile } from "#bridge/files.ts";
 import { type AutosavedStore, createAutosavedStore } from "#renderer/autosave.ts";
 import { callBackend, readBackend } from "#renderer/backend/client.ts";
 import { createLiveValue, loadHoldMs } from "#renderer/backend/live-value.ts";
@@ -152,14 +153,14 @@ export function createDocument(name: string) {
 
 export function createDraftDocument(
   folderId: string | null,
-  onCreate?: (documentId: string) => void,
+  onCreate?: (document: NamedFile) => void,
 ) {
   const id = crypto.randomUUID();
   let created: Promise<void> | undefined;
 
   function create(document: Document) {
     created ??= callBackend((backend) => backend.CreateDocument({ ...document, folderId })).then(
-      () => onCreate?.(id),
+      () => onCreate?.({ id, name: document.name }),
       (error: unknown) => {
         created = undefined;
         throw error;

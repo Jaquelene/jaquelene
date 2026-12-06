@@ -1,20 +1,14 @@
-import AiImageIcon from "@hugeicons-pro/core-stroke-rounded/AiImageIcon";
-import FilePlusIcon from "@hugeicons-pro/core-stroke-rounded/FilePlusIcon";
 import FilterHorizontalIcon from "@hugeicons-pro/core-stroke-rounded/FilterHorizontalIcon";
-import FolderOpenIcon from "@hugeicons-pro/core-stroke-rounded/FolderOpenIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
-import { useStartImageChat } from "#renderer/assistant/new-chat-draft.ts";
-import { useOpenNewDocument } from "#renderer/documents/use-open-new-document.ts";
 import { EmptyState } from "#renderer/empty-state.tsx";
+import { pickAddActions, useAddActions } from "#renderer/files/add-actions.tsx";
 import { entryIcons } from "#renderer/files/entry-look.tsx";
 import { filesIcon } from "#renderer/files/files-icon.ts";
-import { useImportFiles } from "#renderer/files/files-view.ts";
+import { useRevealFiles } from "#renderer/files/files-view.ts";
 
 export function NoFiles({ folderId }: { folderId: string | null }) {
-  const openNewDocument = useOpenNewDocument();
-  const importFiles = useImportFiles(folderId);
-  const startImageChat = useStartImageChat();
+  const actions = useAddActions({ folderId, onAdded: useRevealFiles(folderId) });
   const isRoot = folderId === null;
 
   return (
@@ -24,20 +18,15 @@ export function NoFiles({ folderId }: { folderId: string | null }) {
       hint="Write a document, import or generate images, or drop images anywhere on this page."
     >
       <div className="flex gap-2">
-        <Button onClick={() => openNewDocument()}>
-          <HugeiconsIcon icon={FilePlusIcon} />
-          New document
-        </Button>
-        <Button onClick={importFiles}>
-          <HugeiconsIcon icon={FolderOpenIcon} />
-          Import files…
-        </Button>
-        {isRoot && (
-          <Button onClick={() => startImageChat()}>
-            <HugeiconsIcon icon={AiImageIcon} />
-            Generate image…
+        {pickAddActions(
+          actions,
+          isRoot ? ["document", "import", "generate"] : ["document", "import"],
+        ).map(({ id, label, icon, run }) => (
+          <Button key={id} onClick={run}>
+            <HugeiconsIcon icon={icon} />
+            {label}
           </Button>
-        )}
+        ))}
       </div>
     </EmptyState>
   );

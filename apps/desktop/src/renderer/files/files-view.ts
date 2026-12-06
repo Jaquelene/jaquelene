@@ -2,7 +2,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { Schema } from "effect";
 import type { Filter } from "#bridge/file-query.ts";
 import { folderLink } from "#renderer/files/folders.ts";
-import { importImages } from "#renderer/images/images.ts";
 import type { Reveal } from "#renderer/items/tile-grid.tsx";
 import { createPreference } from "#renderer/preferences/preference.ts";
 import { createStore } from "#renderer/store.ts";
@@ -29,9 +28,4 @@ export function useRevealFiles(folderId: string | null) {
     fileReveal.set({ itemId: last.id });
     void navigate({ ...folderLink(folderId), replace: true });
   };
-}
-
-export function useImportFiles(folderId: string | null) {
-  const revealFiles = useRevealFiles(folderId);
-  return () => void importImages(folderId).then(revealFiles);
 }
