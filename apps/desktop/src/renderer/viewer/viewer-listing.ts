@@ -19,7 +19,7 @@ const shownListing = createStore<ViewerListing | null>(null);
 const noFilter: Filter = [];
 const noEntries: readonly Entry[] = [];
 
-export function useListedFiles(entries: readonly Entry[] = noEntries) {
+export function useWithoutFolders(entries: readonly Entry[] = noEntries) {
   return useMemo(
     () => entries.flatMap((entry) => (entry.kind === "folder" ? [] : [entry])),
     [entries],
@@ -64,7 +64,7 @@ function useFolderListing(fileId: string, isNeeded: boolean) {
   });
   const listing = useStableListing({
     name: useFolderName(folderId ?? null),
-    files: useListedFiles(page?.entries),
+    files: useWithoutFolders(page?.entries),
     total: page?.fileTotal ?? 0,
     loadMore,
   });

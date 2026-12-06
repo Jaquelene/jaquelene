@@ -5,6 +5,8 @@ import { callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 import { useStore } from "#renderer/store.ts";
 
+export const rootFolderName = "Files";
+
 export const folders = createLiveValue((backend) => backend.WatchFolders());
 
 export function folderLink(folderId: string | null) {
@@ -24,7 +26,7 @@ export function useFolderTrail(folderId: string | null) {
 
 export function useFolderName(folderId: string | null) {
   const folder = useFolderTrail(folderId).at(-1);
-  return folder ? getFolderName(folder) : "Files";
+  return folder ? getFolderName(folder) : rootFolderName;
 }
 
 export function useFolderPath() {

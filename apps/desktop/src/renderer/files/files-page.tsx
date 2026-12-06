@@ -38,7 +38,7 @@ import { findTileButton, TileGrid } from "#renderer/items/tile-grid.tsx";
 import { useListFocus } from "#renderer/items/use-list-focus.ts";
 import { useStore } from "#renderer/store.ts";
 import { formatCount } from "#renderer/usage/format-usage.ts";
-import { useListedFiles, useOfferListing } from "#renderer/viewer/viewer-listing.ts";
+import { useOfferListing, useWithoutFolders } from "#renderer/viewer/viewer-listing.ts";
 import { rememberVisit } from "#renderer/visits.ts";
 
 const noEntries: readonly Entry[] = [];
@@ -77,7 +77,7 @@ export function FilesPage({ folderId }: { folderId: string | null }) {
   const total = page?.total ?? 0;
   useOfferListing({
     name: useFolderName(folderId),
-    files: useListedFiles(page?.entries),
+    files: useWithoutFolders(page?.entries),
     total: page?.fileTotal ?? 0,
     loadMore,
   });
