@@ -1,8 +1,10 @@
 import { linkOptions, useParams } from "@tanstack/react-router";
-import { createFolderPaths, folderTrail } from "#bridge/folders.ts";
+import { createFolderPaths, folderTrail, getFolderName } from "#bridge/folders.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
 import { useStore } from "#renderer/store.ts";
+
+export const rootFolderName = "Files";
 
 export const folders = createLiveValue((backend) => backend.WatchFolders());
 
@@ -19,6 +21,11 @@ export function useOpenFolderId() {
 export function useFolderTrail(folderId: string | null) {
   const list = useStore(folders);
   return folderTrail(list ?? [], folderId);
+}
+
+export function useFolderName(folderId: string | null) {
+  const folder = useFolderTrail(folderId).at(-1);
+  return folder ? getFolderName(folder) : rootFolderName;
 }
 
 export function useFolderPath() {

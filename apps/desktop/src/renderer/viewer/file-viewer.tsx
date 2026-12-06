@@ -42,6 +42,7 @@ import {
 import { Unavailable } from "#renderer/viewer/unavailable.tsx";
 import { useViewedFile, type ViewedFile } from "#renderer/viewer/use-viewed-file.ts";
 import { useCloseFile, useShowFile, useViewedFileId } from "#renderer/viewer/viewer-history.ts";
+import { useViewerListing } from "#renderer/viewer/viewer-listing.ts";
 import { rememberVisit } from "#renderer/visits.ts";
 
 const asides = ["details", "assistant"] as const;
@@ -110,7 +111,7 @@ function FileDetails({ viewed }: { viewed: ViewedFile }) {
 function Viewer({ fileId, onClose }: { fileId: string; onClose: () => void }) {
   const viewed = useViewedFile(fileId);
   const showFile = useShowFile();
-  const pager = usePager(fileId, showFile);
+  const pager = usePager(useViewerListing(fileId), fileId, showFile);
   const listed = useListedFile(viewed?.id);
   const name = nameOf(viewed, listed);
   const attachment = viewed && attachmentOf(viewed, name);

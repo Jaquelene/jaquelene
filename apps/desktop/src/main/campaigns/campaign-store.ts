@@ -10,6 +10,8 @@ import { runQuery } from "#main/storage/run-query.ts";
 const TitledItem = Schema.Struct({ id: Schema.String, title: Schema.String });
 type TitledItem = typeof TitledItem.Type;
 
+const anyCampaign = "any";
+
 export class CampaignStore extends Context.Service<
   CampaignStore,
   {
@@ -20,6 +22,7 @@ export class CampaignStore extends Context.Service<
     ) => Effect.Effect<void, SqlError.SqlError>;
     readonly narrator: (chatId: string) => Effect.Effect<Document | null>;
     readonly narratorChanges: (chatId: string) => Stream.Stream<string | null>;
+    readonly allNarratorChanges: Stream.Stream<number>;
     readonly setNarrator: (chatId: string, narratorId: string | null) => Effect.Effect<void>;
     readonly narrating: (
       documentIds: ReadonlyArray<string>,
@@ -98,9 +101,11 @@ export class CampaignStore extends Context.Service<
             Stream.map(([row]) => row?.narratorId ?? null),
             Stream.changes,
           ),
+        allNarratorChanges: narrators.changes(anyCampaign),
         setNarrator: (chatId, narratorId) =>
           sql`UPDATE campaigns SET narrator_id = ${narratorId} WHERE chat_id = ${chatId}`.pipe(
             Effect.andThen(narrators.announce(chatId)),
+            Effect.andThen(narrators.announce(anyCampaign)),
             runQuery,
           ),
         narrating: (documentIds) =>

@@ -1,5 +1,5 @@
 import { Effect, Option, Stream } from "effect";
-import type { EntrySummary } from "#bridge/entries.ts";
+import type { Entry, EntrySummary } from "#bridge/entries.ts";
 import {
   type FilePage,
   type FileQuery,
@@ -9,23 +9,22 @@ import {
 } from "#bridge/file-query.ts";
 import type { UsageByFile } from "#bridge/files.ts";
 
-export function createFileQueries<E, R>(
+const noUsage: UsageByFile = {};
+
+export function createFileQueries(
   library: Stream.Stream<Library>,
-  findUsage: Effect.Effect<UsageByFile, E, R>,
+  usage: Stream.Stream<UsageByFile>,
 ) {
-  function match(shown: Library, query: FileQuery) {
-    const usageFor = needsUsage(query) ? findUsage : Effect.succeed({});
-    return Effect.map(usageFor, (usage) => queryEntries(shown, usage, query));
+  function match(query: FileQuery): Stream.Stream<readonly Entry[]> {
+    const usageFor = needsUsage(query) ? usage : Stream.succeed(noUsage);
+    return Stream.zipLatest(library, usageFor).pipe(
+      Stream.map(([shown, used]) => queryEntries(shown, used, query)),
+    );
   }
 
   return {
-    watch: (
-      query: FileQuery,
-      limit: number,
-      reveal: string | null,
-    ): Stream.Stream<FilePage, E, R> =>
-      library.pipe(
-        Stream.mapEffect((shown) => match(shown, query)),
+    watch: (query: FileQuery, limit: number, reveal: string | null): Stream.Stream<FilePage> =>
+      match(query).pipe(
         Stream.map((matched) => {
           const revealAt = matched.findIndex(({ id }) => id === reveal);
           return {
@@ -35,17 +34,13 @@ export function createFileQueries<E, R>(
           };
         }),
       ),
-    resolve: (query: FileQuery, except: readonly string[]): Effect.Effect<EntrySummary[], E, R> => {
+    resolve: (query: FileQuery, except: readonly string[]): Effect.Effect<EntrySummary[]> => {
       const excluded = new Set(except);
-      return Stream.runHead(library).pipe(
-        Effect.flatMap((shown) =>
-          match(
-            Option.getOrElse(shown, () => ({ folders: [], files: [] })),
-            query,
-          ),
-        ),
+      return Stream.runHead(match(query)).pipe(
         Effect.map((matched) =>
-          matched.flatMap(({ kind, id, name }) => (excluded.has(id) ? [] : [{ kind, id, name }])),
+          Option.getOrElse(matched, () => []).flatMap(({ kind, id, name }) =>
+            excluded.has(id) ? [] : [{ kind, id, name }],
+          ),
         ),
       );
     },

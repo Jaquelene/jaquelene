@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { getFolderName } from "#bridge/folders.ts";
 import { filesIcon } from "#renderer/files/files-icon.ts";
-import { folderLink, useFolderTrail } from "#renderer/files/folders.ts";
+import { folderLink, rootFolderName, useFolderTrail } from "#renderer/files/folders.ts";
 
 interface Props {
   folderId: string | null;
@@ -22,7 +22,7 @@ export function FolderTrail({ folderId, children }: Props) {
         aria-current={!children && trail.length === 0 ? "page" : undefined}
       >
         <HugeiconsIcon icon={filesIcon} className="size-4 shrink-0" />
-        Files
+        {rootFolderName}
       </Breadcrumbs.Item>
       {trail.map((folder, index) => (
         <Breadcrumbs.Item
