@@ -3,6 +3,7 @@ import { toasts } from "@jaquelene/ui/toast";
 import { useNavigate } from "@tanstack/react-router";
 import { type KeyboardEvent, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import type { Entry, EntrySummary } from "#bridge/entries.ts";
+import { getFolderName } from "#bridge/folders.ts";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
 import { useEscape } from "#renderer/escape.ts";
@@ -24,6 +25,7 @@ import {
 } from "#renderer/files/files-view.ts";
 import { AddFilter } from "#renderer/files/filters/add-filter.tsx";
 import { FilterBar } from "#renderer/files/filters/filter-bar.tsx";
+import { useFolderTrail } from "#renderer/files/folders.ts";
 import { LayoutToggle } from "#renderer/files/layout-toggle.tsx";
 import { SortMenu } from "#renderer/files/sort-menu.tsx";
 import { fileSorting } from "#renderer/files/sorting.ts";
@@ -73,12 +75,18 @@ export function FilesPage({ folderId }: { folderId: string | null }) {
     reveal: reveal?.itemId,
   });
   const shown = page?.entries ?? noEntries;
-  const fileIds = useMemo(
-    () => shown.flatMap(({ kind, id }) => (kind === "folder" ? [] : [id])),
+  const files = useMemo(
+    () => shown.flatMap((entry) => (entry.kind === "folder" ? [] : [entry])),
     [shown],
   );
-  useOfferListing(fileIds, loadMore);
+  const folder = useFolderTrail(folderId).at(-1);
   const total = page?.total ?? 0;
+  useOfferListing({
+    name: folder ? getFolderName(folder) : "Files",
+    files,
+    total: page?.fileTotal ?? 0,
+    loadMore,
+  });
   const isEmpty = total === 0 && page !== undefined && filter.length === 0;
   const [selection] = useState(createFileSelection);
   const selectionState = useStore(selection);

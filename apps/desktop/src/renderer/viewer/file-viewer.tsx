@@ -31,6 +31,7 @@ import { PanelCardSurface } from "#renderer/side-panel/panel-card.tsx";
 import { SidePanelToggle } from "#renderer/side-panel/side-panel-toggle.tsx";
 import { FileCards } from "#renderer/viewer/file-cards.tsx";
 import { ImageDetails, ImageView, usePreloadImage } from "#renderer/viewer/image-view.tsx";
+import { ListingNavigation } from "#renderer/viewer/listing-navigation.tsx";
 import {
   nextShortcut,
   Pager,
@@ -108,7 +109,8 @@ function FileDetails({ viewed }: { viewed: ViewedFile }) {
 
 function Viewer({ fileId, onClose }: { fileId: string; onClose: () => void }) {
   const viewed = useViewedFile(fileId);
-  const pager = usePager(fileId, useShowFile());
+  const showFile = useShowFile();
+  const pager = usePager(fileId, showFile);
   const listed = useListedFile(viewed?.id);
   const name = nameOf(viewed, listed);
   const attachment = useMemo(() => viewed && attachmentOf(viewed, name), [viewed, name]);
@@ -155,7 +157,7 @@ function Viewer({ fileId, onClose }: { fileId: string; onClose: () => void }) {
           <span className="truncate">{name}</span>
         </Theater.Title>
         <Theater.End>
-          {pager && (
+          {pager && aside !== "details" && (
             <>
               <Pager onPrevious={pager.onPrevious} onNext={pager.onNext} />
               <Separator />
@@ -198,10 +200,19 @@ function Viewer({ fileId, onClose }: { fileId: string; onClose: () => void }) {
             viewed && <FileContent key={viewed.id} viewed={viewed} />
           )}
         </Theater.Stage>
-        {viewed && aside === "details" && (
+        {(pager || viewed) && aside === "details" && (
           <Theater.Aside aria-label="Details" className="w-side-panel overflow-y-auto">
             <PanelCardSurface value="panel">
-              <FileDetails key={viewed.id} viewed={viewed} />
+              {pager && (
+                <ListingNavigation
+                  listing={pager.listing}
+                  index={pager.index}
+                  onPrevious={pager.onPrevious}
+                  onNext={pager.onNext}
+                  onShow={showFile}
+                />
+              )}
+              {viewed && <FileDetails key={viewed.id} viewed={viewed} />}
             </PanelCardSurface>
           </Theater.Aside>
         )}

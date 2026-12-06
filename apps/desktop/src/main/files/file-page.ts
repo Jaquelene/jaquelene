@@ -31,6 +31,7 @@ export function createFileQueries<E, R>(
           return {
             entries: matched.slice(0, Math.max(limit, revealAt + 1)),
             total: matched.length,
+            fileTotal: matched.filter(({ kind }) => kind !== "folder").length,
           };
         }),
       ),

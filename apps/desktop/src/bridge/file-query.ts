@@ -128,7 +128,11 @@ export const FileQuery = Schema.Struct({
 });
 export type FileQuery = typeof FileQuery.Type;
 
-export const FilePage = Schema.Struct({ entries: Schema.Array(Entry), total: Schema.Number });
+export const FilePage = Schema.Struct({
+  entries: Schema.Array(Entry),
+  total: Schema.Number,
+  fileTotal: Schema.Number,
+});
 export type FilePage = typeof FilePage.Type;
 
 export interface Library {
