@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   byChatKind,
   canUse,
@@ -47,10 +47,7 @@ export function keepCapable(
 export function useAllowedProviders(kind: ChatKind) {
   const all = useStore(providers);
   const turnedOff = useSetting(turnedOffProviders[kind]).value;
-  return useMemo(
-    () => (all ?? []).filter(({ id }) => canUse(kind, id, turnedOff)),
-    [all, kind, turnedOff],
-  );
+  return (all ?? []).filter(({ id }) => canUse(kind, id, turnedOff));
 }
 
 export function createOption(
@@ -80,7 +77,7 @@ export type ModelSelection = ReturnType<typeof useModelSelection>;
 
 export function useModelSelection(kind: ChatKind, chatChoice: ModelChoice | null = null) {
   const allowed = useAllowedProviders(kind);
-  const list = useMemo(() => keepCapable(allowed, modelRules[kind].need), [allowed, kind]);
+  const list = keepCapable(allowed, modelRules[kind].need);
   const [last, setLast] = usePreference(lastChoices[kind]);
   const [picked, setPicked] = useState<ModelChoice>();
   const wanted = picked ?? chatChoice ?? last;

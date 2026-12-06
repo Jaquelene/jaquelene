@@ -3,7 +3,7 @@ import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { Dialog } from "@jaquelene/ui/dialog";
-import { type SubmitEvent, useMemo, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import type { Entry, ListedFile } from "#bridge/entries.ts";
 import type { FileKind } from "#bridge/file-kinds.ts";
 import type { Filter } from "#bridge/file-query.ts";
@@ -79,17 +79,11 @@ function FilePickerForm({
     sorting: useStore(fileSorting),
     reveal: reveal?.itemId ?? initialId,
   });
-  const shown = useMemo(
-    () => (page?.entries ?? []).filter(({ id }) => !hiddenIds.has(id)),
-    [page, hiddenIds],
-  );
-  const look = useMemo(
-    () => ({
-      ...entryLook,
-      detail: (entry: Entry) => (usedIds.has(entry.id) ? "Used before" : entryLook.detail?.(entry)),
-    }),
-    [usedIds],
-  );
+  const shown = (page?.entries ?? []).filter(({ id }) => !hiddenIds.has(id));
+  const look = {
+    ...entryLook,
+    detail: (entry: Entry) => (usedIds.has(entry.id) ? "Used before" : entryLook.detail?.(entry)),
+  };
   const { dropProps, overlay } = useImageDrop(revealAdded, {
     pastesAnywhere: adder?.acceptsFiles,
     folderId,

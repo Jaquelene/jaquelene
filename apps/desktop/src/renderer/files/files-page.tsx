@@ -114,8 +114,9 @@ export function FilesPage({ folderId }: { folderId: string | null }) {
     return callBackend((backend) => backend.ResolveEntries({ query, except: [...ids] }));
   }
 
-  function runOnSelection(command: ItemCommand<EntrySummary>, focusId = selected[0]?.id) {
-    const finalFocus = focusId === undefined ? undefined : finalFocusOn(focusId);
+  function runOnSelection(command: ItemCommand<EntrySummary>, focusId?: string) {
+    const targetId = focusId ?? selected[0]?.id;
+    const finalFocus = targetId === undefined ? undefined : finalFocusOn(targetId);
     resolveSelected()
       .then((entries) => {
         if (entries.length > 0) command.run(entries, finalFocus);

@@ -7,7 +7,7 @@ import { Separator } from "@jaquelene/ui/separator";
 import { Theater } from "@jaquelene/ui/theater";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { Schema } from "effect";
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { getDocumentName } from "#bridge/documents.ts";
 import { getEntryName } from "#bridge/entries.ts";
@@ -114,7 +114,7 @@ function Viewer({ fileId, onClose }: { fileId: string; onClose: () => void }) {
   const pager = usePager(useViewerListing(fileId), fileId, showFile);
   const listed = useListedFile(viewed?.id);
   const name = nameOf(viewed, listed);
-  const attachment = useMemo(() => viewed && attachmentOf(viewed, name), [viewed, name]);
+  const attachment = viewed && attachmentOf(viewed, name);
   const [aside, setAside] = usePreference(asidePreference);
   const [focusesAssistant, setFocusesAssistant] = useState(false);
   const composer = useRef<Composer.Handle>(null);
