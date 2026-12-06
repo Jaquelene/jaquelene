@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { type ReactNode, useMemo } from "react";
+import type { ReactNode } from "react";
 import { getDocumentName } from "#bridge/documents.ts";
 import { DocumentDetails } from "#renderer/documents/document-details.tsx";
 import { DocumentEditor } from "#renderer/documents/document-editor.tsx";
@@ -20,15 +20,12 @@ interface Props {
 
 export function DocumentWorkspace({ openDocument, autoFocus, scrollId, details }: Props) {
   const name = useStoreSelection(openDocument, getDocumentName);
-  const attachment = useMemo(
-    () => ({
-      target: { _tag: "File", id: openDocument.get().id } as const,
-      name,
-      icon: entryIcons.document,
-      persist: openDocument.persist,
-    }),
-    [openDocument, name],
-  );
+  const attachment = {
+    target: { _tag: "File", id: openDocument.get().id } as const,
+    name,
+    icon: entryIcons.document,
+    persist: openDocument.persist,
+  };
 
   return (
     <SidePanelLayout

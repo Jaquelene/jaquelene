@@ -1,5 +1,4 @@
 import { linkOptions, useParams } from "@tanstack/react-router";
-import { useMemo } from "react";
 import { createFolderPaths, folderTrail, getFolderName } from "#bridge/folders.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { createLiveValue } from "#renderer/backend/live-value.ts";
@@ -21,7 +20,7 @@ export function useOpenFolderId() {
 
 export function useFolderTrail(folderId: string | null) {
   const list = useStore(folders);
-  return useMemo(() => folderTrail(list ?? [], folderId), [list, folderId]);
+  return folderTrail(list ?? [], folderId);
 }
 
 export function useFolderName(folderId: string | null) {
@@ -31,7 +30,7 @@ export function useFolderName(folderId: string | null) {
 
 export function useFolderPath() {
   const list = useStore(folders);
-  return useMemo(() => createFolderPaths(list ?? []), [list]);
+  return createFolderPaths(list ?? []);
 }
 
 export function createFolder(name: string, parentId: string | null) {

@@ -33,10 +33,7 @@ function useStableListing({ name, files, total, loadMore }: ViewerListing) {
     latestLoadMore.current = loadMore;
   });
 
-  return useMemo(
-    () => ({ name, files, total, loadMore: () => latestLoadMore.current() }),
-    [name, files, total],
-  );
+  return { name, files, total, loadMore: () => latestLoadMore.current() };
 }
 
 function usePublish(store: Store<ViewerListing | null>, listing: ViewerListing | null) {

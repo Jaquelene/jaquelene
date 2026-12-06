@@ -3,7 +3,7 @@ import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Ico
 import { HugeiconsIcon } from "@hugeicons/react";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { useNavigate } from "@tanstack/react-router";
-import { memo, type Ref, useState } from "react";
+import { type Ref, useState } from "react";
 import type { Chat } from "#bridge/chats.ts";
 import { assistantChatLink } from "#renderer/assistant/assistant-chats.ts";
 import {
@@ -21,11 +21,7 @@ interface Props {
   autoFocus: boolean;
 }
 
-export const AssistantPanel = memo(function AssistantPanel({
-  composer,
-  attachment,
-  autoFocus,
-}: Props) {
+export function AssistantPanel({ composer, attachment, autoFocus }: Props) {
   const navigate = useNavigate();
   const [watchedThreads] = useState(() =>
     createLiveValue((backend) => backend.WatchAssistantThreads({ attachment: attachment.target })),
@@ -69,4 +65,4 @@ export const AssistantPanel = memo(function AssistantPanel({
       )}
     </>
   );
-});
+}

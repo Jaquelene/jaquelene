@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 export class StoreFailure extends Error {
   readonly retry: () => void;
@@ -62,19 +62,16 @@ export function useStoreSelection<Value, Selected>(
 
 export function useSettledStore<Value>(store: ReadableStore<Value>, delayMs: number) {
   useFailure(store);
-  const subscribe = useCallback(
-    (listener: () => void) => {
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const unsubscribe = store.subscribe(() => {
-        clearTimeout(timer);
-        timer = setTimeout(listener, delayMs);
-      });
-      return () => {
-        clearTimeout(timer);
-        unsubscribe();
-      };
-    },
-    [store, delayMs],
-  );
+  function subscribe(listener: () => void) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const unsubscribe = store.subscribe(() => {
+      clearTimeout(timer);
+      timer = setTimeout(listener, delayMs);
+    });
+    return () => {
+      clearTimeout(timer);
+      unsubscribe();
+    };
+  }
   return useSyncExternalStore(subscribe, store.get);
 }
