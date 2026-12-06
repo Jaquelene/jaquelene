@@ -30,13 +30,15 @@ interface Available {
   makers: readonly Brand[];
 }
 
-export function keepAvailable(filters: ModelFilters, available: Available): ModelFilters {
-  const isAvailable = (brands: readonly Brand[]) => (id: string) =>
-    brands.some((brand) => brand.id === id);
+function keepListed(ids: readonly string[], brands: readonly Brand[]) {
+  return ids.filter((id) => brands.some((brand) => brand.id === id));
+}
+
+export function keepAvailable(filters: ModelFilters, { providers, makers }: Available) {
   return {
     ...filters,
-    providers: filters.providers.filter(isAvailable(available.providers)),
-    makers: filters.makers.filter(isAvailable(available.makers)),
+    providers: keepListed(filters.providers, providers),
+    makers: keepListed(filters.makers, makers),
   };
 }
 
