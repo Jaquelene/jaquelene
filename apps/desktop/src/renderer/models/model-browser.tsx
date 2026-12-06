@@ -26,6 +26,7 @@ import {
   type ProviderId,
 } from "#bridge/providers.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
+import { arrowStep, wrapIndex } from "#renderer/list-step.ts";
 import { capabilitiesOf, capabilityLooks } from "#renderer/models/capabilities.ts";
 import { useFavoriteModels } from "#renderer/models/favorite-models.ts";
 import { useFavoriteShortcutLabels } from "#renderer/models/favorite-shortcuts.ts";
@@ -270,8 +271,7 @@ export function ModelBrowser({
     const optionIndexes = items.flatMap((item, index) => (isOption(item) ? [index] : []));
     if (optionIndexes.length === 0) return;
     const position = optionIndexes.indexOf(highlightedIndex);
-    const next =
-      optionIndexes[(position + direction + optionIndexes.length) % optionIndexes.length] ?? 0;
+    const next = optionIndexes[wrapIndex(position + direction, optionIndexes.length)] ?? 0;
     setHighlightedKey(items[next]?.key);
     virtualizer.scrollToIndex(next);
     searchRef.current?.focus();
@@ -285,9 +285,11 @@ export function ModelBrowser({
     if (event.key === "Enter" && target === searchRef.current) {
       event.preventDefault();
       if (highlightedOption) onConfirm(highlightedOption.choice);
-    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    } else {
+      const direction = arrowStep(event.key);
+      if (direction === undefined) return;
       event.preventDefault();
-      step(event.key === "ArrowDown" ? 1 : -1);
+      step(direction);
     }
   }
 

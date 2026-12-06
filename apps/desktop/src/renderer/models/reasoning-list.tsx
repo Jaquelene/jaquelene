@@ -1,12 +1,10 @@
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { type KeyboardEvent, useId } from "react";
 import type { Effort, ModelChoice } from "#bridge/providers.ts";
+import { arrowStep, wrapIndex } from "#renderer/list-step.ts";
 import { effortLabels } from "#renderer/models/format-model.ts";
 import type { ModelOption } from "#renderer/models/model-choice.ts";
 import { SelectionTick } from "#renderer/models/selection-tick.tsx";
-
-const defaultKey = "default";
-const steps: Partial<Record<string, 1 | -1>> = { ArrowDown: 1, ArrowUp: -1 };
 
 interface Props {
   selected: ModelOption;
@@ -18,15 +16,12 @@ export function ReasoningList({ selected: { model, choice }, onChoose }: Props) 
   const efforts: readonly (Effort | null)[] = [null, ...model.efforts];
 
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
-    const step = steps[event.key];
+    const step = arrowStep(event.key);
     if (step === undefined) return;
     event.preventDefault();
-    const index = efforts.indexOf(choice.effort);
-    const effort = efforts[(index + step + efforts.length) % efforts.length] ?? null;
-    onChoose({ ...choice, effort });
-    event.currentTarget
-      .querySelector<HTMLElement>(`[data-effort="${effort ?? defaultKey}"]`)
-      ?.focus();
+    const next = wrapIndex(efforts.indexOf(choice.effort) + step, efforts.length);
+    onChoose({ ...choice, effort: efforts[next] ?? null });
+    event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[next]?.focus();
   }
 
   return (
@@ -48,7 +43,6 @@ export function ReasoningList({ selected: { model, choice }, onChoose }: Props) 
             key={effort}
             type="button"
             role="radio"
-            data-effort={effort ?? defaultKey}
             aria-checked={choice.effort === effort}
             tabIndex={choice.effort === effort ? 0 : -1}
             className="interactive-quiet inner-rounded-1.5 flex h-8 w-full items-center gap-2 px-2 text-left -outline-offset-2 aria-checked:text-foreground"
