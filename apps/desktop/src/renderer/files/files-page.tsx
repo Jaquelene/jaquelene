@@ -1,9 +1,8 @@
 import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { toasts } from "@jaquelene/ui/toast";
 import { useNavigate } from "@tanstack/react-router";
-import { type KeyboardEvent, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { type KeyboardEvent, useEffect, useLayoutEffect, useState } from "react";
 import type { Entry, EntrySummary } from "#bridge/entries.ts";
-import { getFolderName } from "#bridge/folders.ts";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
 import { callBackend } from "#renderer/backend/client.ts";
 import { useEscape } from "#renderer/escape.ts";
@@ -25,7 +24,7 @@ import {
 } from "#renderer/files/files-view.ts";
 import { AddFilter } from "#renderer/files/filters/add-filter.tsx";
 import { FilterBar } from "#renderer/files/filters/filter-bar.tsx";
-import { useFolderTrail } from "#renderer/files/folders.ts";
+import { useFolderName } from "#renderer/files/folders.ts";
 import { LayoutToggle } from "#renderer/files/layout-toggle.tsx";
 import { SortMenu } from "#renderer/files/sort-menu.tsx";
 import { fileSorting } from "#renderer/files/sorting.ts";
@@ -39,7 +38,7 @@ import { findTileButton, TileGrid } from "#renderer/items/tile-grid.tsx";
 import { useListFocus } from "#renderer/items/use-list-focus.ts";
 import { useStore } from "#renderer/store.ts";
 import { formatCount } from "#renderer/usage/format-usage.ts";
-import { useOfferListing } from "#renderer/viewer/viewer-listing.ts";
+import { useListedFiles, useOfferListing } from "#renderer/viewer/viewer-listing.ts";
 import { rememberVisit } from "#renderer/visits.ts";
 
 const noEntries: readonly Entry[] = [];
@@ -75,15 +74,10 @@ export function FilesPage({ folderId }: { folderId: string | null }) {
     reveal: reveal?.itemId,
   });
   const shown = page?.entries ?? noEntries;
-  const files = useMemo(
-    () => shown.flatMap((entry) => (entry.kind === "folder" ? [] : [entry])),
-    [shown],
-  );
-  const folder = useFolderTrail(folderId).at(-1);
   const total = page?.total ?? 0;
   useOfferListing({
-    name: folder ? getFolderName(folder) : "Files",
-    files,
+    name: useFolderName(folderId),
+    files: useListedFiles(page?.entries),
     total: page?.fileTotal ?? 0,
     loadMore,
   });

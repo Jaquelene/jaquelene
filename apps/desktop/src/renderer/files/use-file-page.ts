@@ -21,7 +21,8 @@ export function useFilePage({
   filter,
   sorting,
   reveal,
-}: Request & { reveal: string | undefined }) {
+  isActive = true,
+}: Request & { reveal: string | undefined; isActive?: boolean }) {
   const [today] = useState(startOfToday);
   const [paging, setPaging] = useState({ folderId, filter, sorting, limit: pageSize });
   const limit = isSameQuery(paging) ? paging.limit : pageSize;
@@ -35,20 +36,19 @@ export function useFilePage({
     return other.folderId === folderId && other.filter === filter && other.sorting === sorting;
   }
 
-  useEffect(
-    () =>
-      watchBackend(
-        (backend) =>
-          backend.WatchFilePage({
-            query: { folderId, filter, sorting, today },
-            limit,
-            reveal: reveal ?? null,
-          }),
-        (page) => setResult({ folderId, filter, sorting, limit, page }),
-        () => setFailure(new StoreFailure(() => setFailure(undefined))),
-      ),
-    [folderId, filter, sorting, today, limit, reveal],
-  );
+  useEffect(() => {
+    if (!isActive) return;
+    return watchBackend(
+      (backend) =>
+        backend.WatchFilePage({
+          query: { folderId, filter, sorting, today },
+          limit,
+          reveal: reveal ?? null,
+        }),
+      (page) => setResult({ folderId, filter, sorting, limit, page }),
+      () => setFailure(new StoreFailure(() => setFailure(undefined))),
+    );
+  }, [folderId, filter, sorting, today, limit, reveal, isActive]);
 
   if (failure) throw failure;
 
