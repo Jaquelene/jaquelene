@@ -33,3 +33,25 @@
   --color-app-accent: var(--theme-accent);
   --color-app-on-accent: var(--theme-on-accent);
 }
+
+@property --reveal {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+@keyframes reveal {
+  from {
+    --reveal: 0;
+  }
+}
+
+@utility reveal {
+  animation: reveal linear both;
+  animation-timeline: view();
+  animation-range: entry 25% cover 50%;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}

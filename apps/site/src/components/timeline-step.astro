@@ -1,0 +1,38 @@
+---
+interface Props {
+  number: number;
+  title: string;
+  glow: string;
+}
+
+const { number, title, glow } = Astro.props;
+---
+
+<li class="group relative grid items-center gap-10 py-14 pl-16 reveal lg:grid-cols-2 lg:gap-36 lg:py-20 lg:pl-0">
+  <span
+    class="absolute top-14 left-5 grid size-11 -translate-x-1/2 place-items-center rounded-full bg-page font-medium text-heading ring-1 ring-white/20 lg:top-1/2 lg:left-1/2 lg:-translate-y-1/2"
+  >
+    <span
+      aria-hidden="true"
+      class="absolute inset-0 rounded-full bg-white/10 opacity-(--reveal) shadow-[0_0_40px] shadow-white/30 ring-1 ring-heading"
+    ></span>
+    <span class="relative">{number}</span>
+  </span>
+  <div class="flex flex-col gap-3 lg:text-right lg:group-even:order-last lg:group-even:text-left">
+    <h3 class="text-3xl font-semibold tracking-tight text-heading">{title}</h3>
+    <p class="text-lg/relaxed">
+      <slot name="text" />
+    </p>
+  </div>
+  <div
+    aria-hidden="true"
+    class="relative isolate grid h-72 translate-y-[calc((1-var(--reveal))*2rem)] place-items-center overflow-hidden rounded-[1.75rem] bg-white/3 ring-1 ring-white/8"
+  >
+    <div
+      class="absolute inset-0 -z-10 bg-cover bg-center opacity-[calc(0.15+var(--reveal)*0.4)] blur-[70px]"
+      style={`background-image: ${glow}`}
+    />
+
+    <slot />
+  </div>
+</li>
