@@ -1,6 +1,7 @@
 import type { Trigger, TriggerKey } from "@jaquelene/markdown/editor";
 import { OptionMenu } from "@jaquelene/ui/option-menu";
 import { type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useState } from "react";
+import { wrapIndex } from "#renderer/list-step.ts";
 
 export interface Choice {
   id: string;
@@ -39,7 +40,7 @@ export function TriggerMenu({ trigger, groups }: Props) {
       if (!isRepeat) highlighted.choose();
     } else {
       const step = key === "ArrowDown" ? 1 : -1;
-      setHighlight({ query, index: (index + step + choices.length) % choices.length });
+      setHighlight({ query, index: wrapIndex(index + step, choices.length) });
     }
     return true;
   });
