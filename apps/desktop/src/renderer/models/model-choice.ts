@@ -77,9 +77,9 @@ export type ModelSelection = ReturnType<typeof useModelSelection>;
 
 export function useModelSelection(kind: ChatKind, chatChoice: ModelChoice | null = null) {
   const allowed = useAllowedProviders(kind);
-  const list = keepCapable(allowed, modelRules[kind].need);
   const [last, setLast] = usePreference(lastChoices[kind]);
   const [picked, setPicked] = useState<ModelChoice>();
+  const list = keepCapable(allowed, modelRules[kind].need);
   const wanted = picked ?? chatChoice ?? last;
 
   return {

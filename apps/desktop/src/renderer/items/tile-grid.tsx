@@ -3,7 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { ContextMenu } from "@jaquelene/ui/context-menu";
 import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
-import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
+import { defaultRangeExtractor } from "@tanstack/react-virtual";
 import {
   type FocusEvent,
   type KeyboardEvent,
@@ -20,6 +20,7 @@ import { findItemId } from "#renderer/items/selectable-row.tsx";
 import type { SelectOptions } from "#renderer/items/selection.ts";
 import { type Box, findNeighbor, justify, stack } from "#renderer/items/tile-layout.ts";
 import { useElementWidth } from "#renderer/use-element-width.ts";
+import { useVirtualList } from "#renderer/use-virtual-list.ts";
 
 const captionHeight = 28;
 const rowHeight = 40;
@@ -68,6 +69,7 @@ export interface TileLook<Item> {
 interface PendingTile {
   itemId: string;
   focus: boolean;
+  select: boolean;
   block: ScrollLogicalPosition;
 }
 
@@ -119,10 +121,23 @@ export function TileGrid<Item extends { id: string }>({
         : stack(items.length, { width, rowHeight }),
     [isGrid, items, look, width, rowGap, tileSize],
   );
-  const revealed = useRef<Reveal>(undefined);
-  const hasScrolledToSelection = useRef(false);
+  const [revealed, setRevealed] = useState<Reveal>();
+  const [hasScrolledToSelection, setHasScrolledToSelection] = useState(false);
   const [pending, setPending] = useState<PendingTile>();
   const [focusedId, setFocusedId] = useState<string>();
+
+  if (reveal && reveal !== revealed && items.some(({ id }) => id === reveal.itemId)) {
+    setRevealed(reveal);
+    setPending({ itemId: reveal.itemId, focus: true, select: true, block: "nearest" });
+  }
+
+  if (!hasScrolledToSelection && width > 0) {
+    setHasScrolledToSelection(true);
+    const [selectedId] = selectedIds;
+    if (selectedId !== undefined) {
+      setPending({ itemId: selectedId, focus: false, select: false, block: "center" });
+    }
+  }
 
   function rowOf(itemId: string | undefined) {
     const index = items.findIndex(({ id }) => id === itemId);
@@ -130,7 +145,7 @@ export function TileGrid<Item extends { id: string }>({
   }
 
   const pinnedRows = [rowOf(pending?.itemId), rowOf(focusedId)].filter((row) => row >= 0);
-  const virtualizer = useVirtualizer({
+  const { virtualItems, lastVisibleIndex, measure } = useVirtualList({
     count: rows.length,
     getScrollElement: () => scroller.current,
     estimateSize: (index) => (rows[index]?.height ?? 0) + rowGap,
@@ -139,15 +154,14 @@ export function TileGrid<Item extends { id: string }>({
     rangeExtractor: (range) =>
       [...new Set([...defaultRangeExtractor(range), ...pinnedRows])].sort((a, b) => a - b),
   });
-  const lastVisibleRow = virtualizer.range?.endIndex ?? -1;
 
   useLayoutEffect(() => {
-    virtualizer.measure();
-  }, [virtualizer, rows]);
+    measure();
+  }, [measure, rows]);
 
   useEffect(() => {
-    if (rows.length > 0 && lastVisibleRow >= rows.length - endThresholdRows) onEndReached?.();
-  }, [lastVisibleRow, rows.length, onEndReached]);
+    if (rows.length > 0 && lastVisibleIndex >= rows.length - endThresholdRows) onEndReached?.();
+  }, [lastVisibleIndex, rows.length, onEndReached]);
 
   useLayoutEffect(() => {
     if (!pending || !container.current) return;
@@ -155,23 +169,9 @@ export function TileGrid<Item extends { id: string }>({
     if (!button) return;
     button.scrollIntoView({ block: pending.block });
     if (pending.focus) button.focus({ preventScroll: true });
+    if (pending.select) onSelect(pending.itemId, only);
     setPending(undefined);
-  }, [pending, rows]);
-
-  useLayoutEffect(() => {
-    if (!reveal || reveal === revealed.current) return;
-    if (!items.some(({ id }) => id === reveal.itemId)) return;
-    revealed.current = reveal;
-    setPending({ itemId: reveal.itemId, focus: true, block: "nearest" });
-    onSelect(reveal.itemId, only);
-  }, [reveal, items, onSelect]);
-
-  useLayoutEffect(() => {
-    if (hasScrolledToSelection.current || width === 0) return;
-    hasScrolledToSelection.current = true;
-    const [selectedId] = selectedIds;
-    if (selectedId !== undefined) setPending({ itemId: selectedId, focus: false, block: "center" });
-  }, [width, selectedIds]);
+  }, [pending, rows, onSelect]);
 
   function setScroller(element: HTMLDivElement | null) {
     scroller.current = element;
@@ -192,7 +192,7 @@ export function TileGrid<Item extends { id: string }>({
     const target = neighbor === undefined ? undefined : items[neighbor];
     if (!target) return;
     event.preventDefault();
-    setPending({ itemId: target.id, focus: true, block: "nearest" });
+    setPending({ itemId: target.id, focus: true, select: false, block: "nearest" });
     onSelect(target.id, { extend: event.shiftKey, toggle: false });
   }
 
@@ -207,7 +207,7 @@ export function TileGrid<Item extends { id: string }>({
     setFocusedId(findItemId(event.target));
   }
 
-  const visibleIndexes = virtualizer.getVirtualItems().flatMap(({ index }) => {
+  const visibleIndexes = virtualItems.flatMap(({ index }) => {
     const row = rows[index];
     return row
       ? Array.from({ length: row.end - row.start }, (_, offset) => row.start + offset)

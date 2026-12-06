@@ -5,7 +5,7 @@ import { Button } from "@jaquelene/ui/button";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { Link } from "@tanstack/react-router";
-import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
+import { defaultRangeExtractor } from "@tanstack/react-virtual";
 import {
   type KeyboardEvent,
   type ReactNode,
@@ -45,6 +45,7 @@ import {
 import { ModelRow } from "#renderer/models/model-row.tsx";
 import { getRecentModels } from "#renderer/models/recent-models.ts";
 import { providerSettingsPath } from "#renderer/providers/providers.ts";
+import { useVirtualList } from "#renderer/use-virtual-list.ts";
 
 const groupSize = 8;
 const rowHeight = 32;
@@ -245,7 +246,7 @@ export function ModelBrowser({
   const [initialIndex] = useState(highlightedIndex);
   const getOptionId = (index: number) => `${listId}-${index}`;
 
-  const virtualizer = useVirtualizer({
+  const { virtualItems, totalSize, scrollToIndex, scrollToOffset } = useVirtualList({
     count: items.length,
     getScrollElement: () => scroller.current,
     estimateSize: (index) => (items[index]?._tag === "Heading" ? headingHeight : rowHeight),
@@ -263,13 +264,13 @@ export function ModelBrowser({
   });
 
   useEffect(() => {
-    if (initialIndex >= 0) virtualizer.scrollToIndex(initialIndex, { align: "center" });
-  }, [virtualizer, initialIndex]);
+    if (initialIndex >= 0) scrollToIndex(initialIndex, { align: "center" });
+  }, [scrollToIndex, initialIndex]);
 
   function narrow(change: () => void) {
     change();
     setHighlightedKey(undefined);
-    virtualizer.scrollToOffset(0);
+    scrollToOffset(0);
   }
 
   function step(direction: 1 | -1) {
@@ -278,7 +279,7 @@ export function ModelBrowser({
     const position = optionIndexes.indexOf(highlightedIndex);
     const next = optionIndexes[wrapIndex(position + direction, optionIndexes.length)] ?? 0;
     setHighlightedKey(items[next]?.key);
-    virtualizer.scrollToIndex(next);
+    scrollToIndex(next);
     searchRef.current?.focus();
   }
 
@@ -354,10 +355,10 @@ export function ModelBrowser({
               role="listbox"
               aria-label="Models"
               className="relative"
-              style={{ height: items.length === 0 ? 0 : virtualizer.getTotalSize() }}
+              style={{ height: items.length === 0 ? 0 : totalSize }}
               onMouseDown={(event) => event.preventDefault()}
             >
-              {virtualizer.getVirtualItems().map(({ index, key, start, size }) => {
+              {virtualItems.map(({ index, key, start, size }) => {
                 const item = items[index];
                 if (!item) return null;
                 return (
