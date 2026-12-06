@@ -1,5 +1,6 @@
-import { Effect, Schema } from "effect";
+import { Effect, Schema, Stream } from "effect";
 import { SqlClient } from "effect/sql";
+import { ChatKind } from "#bridge/chats.ts";
 import { getDocumentName } from "#bridge/documents.ts";
 import {
   fileLinkPrefix,
@@ -10,6 +11,10 @@ import {
   type Use,
 } from "#bridge/files.ts";
 import { getScenarioTitle } from "#bridge/scenarios.ts";
+import { CampaignStore } from "#main/campaigns/campaign-store.ts";
+import { Chats } from "#main/chats/chats.ts";
+import { Files } from "#main/files/files.ts";
+import { ScenarioStore } from "#main/scenarios/scenario-store.ts";
 import { decodeRows } from "#main/storage/decode-rows.ts";
 import { runQuery } from "#main/storage/run-query.ts";
 
@@ -33,7 +38,7 @@ interface Appearance extends Use {
 
 type Usage = { -readonly [Key in keyof FileUsage]: Array<FileUsage[Key][number]> };
 
-export const findFileUsage = Effect.gen(function* () {
+const findFileUsage = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const campaignOf = sql`CASE WHEN chats.kind = ${campaignKind} THEN chats.id END`;
   const [scenarios, campaigns, documents, snapshots, attached, generated] = yield* runQuery(
@@ -124,4 +129,19 @@ export const findFileUsage = Effect.gen(function* () {
   }
   for (const { fileId, campaignId } of generated) tie(fileId, campaignId);
   return usage;
+});
+
+export const makeFileUsage = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const files = yield* Files;
+  const scenarioStore = yield* ScenarioStore;
+  const chats = yield* Chats;
+  const campaignStore = yield* CampaignStore;
+  const find = Effect.provideService(findFileUsage, SqlClient.SqlClient, sql);
+  return Stream.zipLatestAll(
+    files.changes(),
+    scenarioStore.changes,
+    campaignStore.allNarratorChanges,
+    ...ChatKind.literals.map(chats.changes),
+  ).pipe(Stream.mapEffect(() => find));
 });

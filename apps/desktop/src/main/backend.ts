@@ -3,7 +3,6 @@ import { layerServerProtocol, type ServerPort } from "@jaquelene/port-rpc/server
 import { Cause, Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { RpcServer } from "effect/rpc";
-import { SqlClient } from "effect/sql";
 import { ipcMain, type IpcMainEvent } from "electron";
 import { connectChannel } from "#bridge/channel.ts";
 import { LogCrashes, loggedCrashName } from "#bridge/log.ts";
@@ -30,7 +29,7 @@ import { diskTraces, showDiskTrace } from "#main/disk/disk-traces.ts";
 import { BlobStore } from "#main/files/blob-store.ts";
 import { DocumentStore } from "#main/files/document-store.ts";
 import { createFileQueries } from "#main/files/file-page.ts";
-import { findFileUsage } from "#main/files/file-usage.ts";
+import { makeFileUsage } from "#main/files/file-usage.ts";
 import { Files } from "#main/files/files.ts";
 import { Folders } from "#main/files/folders.ts";
 import { ImageStore } from "#main/files/image-store.ts";
@@ -76,10 +75,9 @@ const layerHandlers = BackendRpcs.toLayer(
     const approvals = yield* Approvals;
     const files = yield* Files;
     const imageStore = yield* ImageStore;
-    const sql = yield* SqlClient.SqlClient;
-    const findUsage = Effect.provideService(findFileUsage, SqlClient.SqlClient, sql);
+    const fileUsage = yield* makeFileUsage;
     const folders = yield* Folders;
-    const fileQueries = createFileQueries(yield* makeLibrary, findUsage);
+    const fileQueries = createFileQueries(yield* makeLibrary, fileUsage);
     const campaigns = yield* Campaigns;
     const campaignStore = yield* CampaignStore;
     const changelog = yield* Changelog;
@@ -127,7 +125,7 @@ const layerHandlers = BackendRpcs.toLayer(
       MoveFolders: ({ folderIds, parentId }) => folders.move(folderIds, parentId),
       DeleteFolders: ({ folderIds }) => folders.delete(folderIds),
       DeleteFiles: ({ fileIds }) => files.delete(fileIds),
-      GetFileUsage: () => findUsage,
+      WatchFileUsage: () => fileUsage,
       GetFileProvenance: ({ id }) => files.provenance(id),
       WatchCampaignScenarios: () => campaigns.scenarioIds,
       WatchCampaignNarrator: ({ chatId }) => campaignStore.narratorChanges(chatId),

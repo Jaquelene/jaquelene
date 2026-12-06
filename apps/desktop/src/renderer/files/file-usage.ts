@@ -1,5 +1,5 @@
 import { type FilePlace, type FileUsage, usageOf } from "#bridge/files.ts";
-import { callBackend } from "#renderer/backend/client.ts";
+import { fileUsage } from "#renderer/files/files.ts";
 import { quoteNames } from "#renderer/items/delete-prompt.ts";
 import type { ListItem } from "#renderer/items/list-item.ts";
 
@@ -22,7 +22,7 @@ function describePlaces(usages: readonly FileUsage[], except: ReadonlySet<string
 }
 
 export async function describeFileUsage(items: readonly ListItem[]) {
-  const usage = await callBackend((backend) => backend.GetFileUsage());
+  const usage = await fileUsage.load();
   const ids = new Set(items.map(({ id }) => id));
   return describePlaces(
     items.map(({ id }) => usageOf(usage, id)),
