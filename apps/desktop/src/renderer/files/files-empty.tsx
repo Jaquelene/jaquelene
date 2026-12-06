@@ -24,7 +24,7 @@ export function NoFiles({ folderId }: { folderId: string | null }) {
       hint="Write a document, import or generate images, or drop images anywhere on this page."
     >
       <div className="flex gap-2">
-        <Button onClick={() => void openNewDocument()}>
+        <Button onClick={() => openNewDocument()}>
           <HugeiconsIcon icon={FilePlusIcon} />
           New document
         </Button>

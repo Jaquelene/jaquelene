@@ -30,7 +30,7 @@ import { createPreference, usePreference } from "#renderer/preferences/preferenc
 import { PanelCardSurface } from "#renderer/side-panel/panel-card.tsx";
 import { SidePanelToggle } from "#renderer/side-panel/side-panel-toggle.tsx";
 import { FileCards } from "#renderer/viewer/file-cards.tsx";
-import { ImageDetails, ImageView } from "#renderer/viewer/image-view.tsx";
+import { ImageDetails, ImageView, usePreloadImage } from "#renderer/viewer/image-view.tsx";
 import {
   nextShortcut,
   Pager,
@@ -117,6 +117,8 @@ function Viewer({ fileId, onClose }: { fileId: string; onClose: () => void }) {
   const composer = useRef<Composer.Handle>(null);
 
   useEffect(() => rememberVisit(fileId), [fileId]);
+  usePreloadImage(pager?.previousId);
+  usePreloadImage(pager?.nextId);
 
   function toggleDetails() {
     setAside(aside === "details" ? null : "details");
@@ -155,7 +157,7 @@ function Viewer({ fileId, onClose }: { fileId: string; onClose: () => void }) {
         <Theater.End>
           {pager && (
             <>
-              <Pager {...pager} />
+              <Pager onPrevious={pager.onPrevious} onNext={pager.onNext} />
               <Separator />
             </>
           )}

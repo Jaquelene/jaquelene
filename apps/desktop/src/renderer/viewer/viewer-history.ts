@@ -50,6 +50,11 @@ export function useViewedFileId() {
   return useSearch({ from: rootRouteId, select: ({ file }) => file });
 }
 
+export function useOpenFile() {
+  const navigate = useNavigate();
+  return (fileId: string) => void navigate(fileLink(fileId));
+}
+
 export function useShowFile() {
   const navigate = useNavigate();
   return (fileId: string) => void navigate({ ...fileLink(fileId), replace: true });

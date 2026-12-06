@@ -20,7 +20,7 @@ export function FilesSidebar() {
 
   return (
     <Nav.Root aria-label="Files">
-      <Nav.Item render={<button type="button" />} onClick={() => void openNewDocument()}>
+      <Nav.Item render={<button type="button" />} onClick={() => openNewDocument()}>
         <HugeiconsIcon icon={FilePlusIcon} />
         New document
       </Nav.Item>

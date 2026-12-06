@@ -2,20 +2,20 @@ import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { MarkdownLink } from "@jaquelene/markdown";
 import { Chip } from "@jaquelene/ui/chip";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { getDocumentName } from "#bridge/documents.ts";
 import { findFileId } from "#bridge/files.ts";
 import { documents, useDocumentSummary } from "#renderer/documents/documents.ts";
-import { fileLink } from "#renderer/viewer/viewer-history.ts";
+import { fileLink, useOpenFile } from "#renderer/viewer/viewer-history.ts";
 
 const documentIcon = <HugeiconsIcon icon={FileTextIcon} />;
 
 export function useFollowDocumentLink() {
-  const navigate = useNavigate();
+  const openFile = useOpenFile();
 
   return ({ url }: MarkdownLink) => {
     const id = findFileId(url);
-    if (id && documents.get()?.some((summary) => summary.id === id)) void navigate(fileLink(id));
+    if (id && documents.get()?.some((summary) => summary.id === id)) openFile(id);
   };
 }
 
