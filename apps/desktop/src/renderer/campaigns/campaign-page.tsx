@@ -1,6 +1,6 @@
 import { toasts } from "@jaquelene/ui/toast";
 import { Schema } from "effect";
-import { Activity, useEffect, useMemo, useRef, useState } from "react";
+import { Activity, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { callBackend } from "#renderer/backend/client.ts";
@@ -61,14 +61,11 @@ export function CampaignPage(props: Props) {
 function CampaignView({ loadedChat, knowledge, draft, usage, contextTokens, statistics }: Props) {
   const chatId = loadedChat.chat.id;
   const { chat, messages, hasOlder } = useStore(liveChat(chatId)) ?? loadedChat;
-  const attachment = useMemo(
-    () => ({
-      target: { _tag: "Campaign", id: chatId } as const,
-      name: chat.title,
-      icon: campaignIcon,
-    }),
-    [chatId, chat.title],
-  );
+  const attachment = {
+    target: { _tag: "Campaign", id: chatId } as const,
+    name: chat.title,
+    icon: campaignIcon,
+  };
   const modelSelection = useModelSelection("campaign", chat.choice);
   const display = useCampaignDisplay();
   const composer = useRef<Composer.Handle>(null);

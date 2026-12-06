@@ -1,7 +1,7 @@
 import { isCommandKey } from "@jaquelene/ui/keyboard";
 import { toasts } from "@jaquelene/ui/toast";
 import { useNavigate } from "@tanstack/react-router";
-import { type KeyboardEvent, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { type KeyboardEvent, useEffect, useLayoutEffect, useState } from "react";
 import type { Entry, EntrySummary } from "#bridge/entries.ts";
 import { getFolderName } from "#bridge/folders.ts";
 import { HeaderActions } from "#renderer/app-shell/header-actions.tsx";
@@ -75,10 +75,7 @@ export function FilesPage({ folderId }: { folderId: string | null }) {
     reveal: reveal?.itemId,
   });
   const shown = page?.entries ?? noEntries;
-  const files = useMemo(
-    () => shown.flatMap((entry) => (entry.kind === "folder" ? [] : [entry])),
-    [shown],
-  );
+  const files = shown.flatMap((entry) => (entry.kind === "folder" ? [] : [entry]));
   const folder = useFolderTrail(folderId).at(-1);
   const total = page?.total ?? 0;
   useOfferListing({
@@ -120,8 +117,9 @@ export function FilesPage({ folderId }: { folderId: string | null }) {
     return callBackend((backend) => backend.ResolveEntries({ query, except: [...ids] }));
   }
 
-  function runOnSelection(command: ItemCommand<EntrySummary>, focusId = selected[0]?.id) {
-    const finalFocus = focusId === undefined ? undefined : finalFocusOn(focusId);
+  function runOnSelection(command: ItemCommand<EntrySummary>, focusId?: string) {
+    const focused = focusId ?? selected[0]?.id;
+    const finalFocus = focused === undefined ? undefined : finalFocusOn(focused);
     resolveSelected()
       .then((entries) => {
         if (entries.length > 0) command.run(entries, finalFocus);

@@ -12,7 +12,7 @@ import { Dialog } from "@jaquelene/ui/dialog";
 import { Kbd } from "@jaquelene/ui/kbd";
 import type { Shortcut } from "@jaquelene/ui/keyboard";
 import { Menu } from "@jaquelene/ui/menu";
-import { type SubmitEvent, useMemo, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { type NamedFile } from "#bridge/files.ts";
 import { searchImages } from "#bridge/images.ts";
 import { useStartImageChat } from "#renderer/assistant/new-chat-draft.ts";
@@ -90,10 +90,7 @@ function ImagePickerForm({ action, selectedId: initialId, onPick, onRemove }: Im
   const [selectedId, setSelectedId] = useState(initialId);
   const startImageChat = useStartImageChat();
   const { reveal, revealAdded } = useRevealAdded(() => setQuery(""));
-  const shown = useMemo(
-    () => searchImages(stored ?? [], query).map((image) => ({ kind: "image" as const, ...image })),
-    [stored, query],
-  );
+  const shown = searchImages(images, query).map((image) => ({ kind: "image" as const, ...image }));
 
   function pick(imageId: string) {
     const picked = images.find(({ id }) => id === imageId);
