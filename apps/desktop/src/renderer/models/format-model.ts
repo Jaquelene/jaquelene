@@ -1,4 +1,4 @@
-import { Capability, type Effort, type Model } from "#bridge/providers.ts";
+import type { Effort, Model } from "#bridge/providers.ts";
 import { formatTokens } from "#renderer/format-tokens.ts";
 
 export const effortLabels: Record<Effort, string> = {
@@ -17,17 +17,8 @@ const priceFormat = new Intl.NumberFormat("en", {
   trailingZeroDisplay: "stripIfInteger",
 });
 
-export const capabilityLabels: Record<Capability, string> = {
-  vision: "Vision",
-  reasoning: "Reasoning",
-  tools: "Tools",
-  imageGeneration: "Image generation",
-};
-
-export function describeCapabilities({ capabilities, contextLength }: Model) {
-  const shown = Capability.literals.filter((capability) => capabilities.includes(capability));
-  const context = contextLength === null ? [] : [`${formatTokens(contextLength)} context`];
-  return [...shown.map((capability) => capabilityLabels[capability]), ...context].join(" · ");
+export function describeContext({ contextLength }: Model) {
+  return contextLength === null ? undefined : `${formatTokens(contextLength)} context`;
 }
 
 export function describeCost({ pricing }: Model) {

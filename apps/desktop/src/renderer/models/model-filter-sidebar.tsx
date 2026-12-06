@@ -1,13 +1,13 @@
-import AiBrain03Icon from "@hugeicons-pro/core-stroke-rounded/AiBrain03Icon";
 import Building03Icon from "@hugeicons-pro/core-stroke-rounded/Building03Icon";
 import Coins01Icon from "@hugeicons-pro/core-stroke-rounded/Coins01Icon";
 import Plug01Icon from "@hugeicons-pro/core-stroke-rounded/Plug01Icon";
+import SparklesIcon from "@hugeicons-pro/core-stroke-rounded/SparklesIcon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { type Brand, Capability, type Provider } from "#bridge/providers.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
-import { capabilityLabels } from "#renderer/models/format-model.ts";
+import { capabilityLooks } from "#renderer/models/capabilities.ts";
 import {
   costKinds,
   costLabels,
@@ -22,6 +22,7 @@ interface Choice<Value extends string> {
   value: Value;
   label: string;
   brand?: Brand;
+  icon?: IconSvgElement;
 }
 
 interface FilterSection {
@@ -77,8 +78,8 @@ function filterSections({ filters, providers, makers, onChange }: Props) {
     }),
     section({
       label: "Capability",
-      icon: AiBrain03Icon,
-      choices: Capability.literals.map((value) => ({ value, label: capabilityLabels[value] })),
+      icon: SparklesIcon,
+      choices: Capability.literals.map((value) => ({ value, ...capabilityLooks[value] })),
       selected: filters.capabilities,
       set: (values) => onChange({ ...filters, capabilities: values }),
     }),
@@ -99,10 +100,11 @@ function filterSections({ filters, providers, makers, onChange }: Props) {
   ];
 }
 
-function ChoiceLabel({ label, brand }: Choice<string>) {
+function ChoiceLabel({ label, brand, icon }: Choice<string>) {
   return (
     <>
       {brand && <BrandLogo brand={brand} />}
+      {icon && <HugeiconsIcon icon={icon} className="size-3.5 shrink-0" />}
       <span className="truncate">{label}</span>
     </>
   );

@@ -1,3 +1,4 @@
+import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { Link } from "@tanstack/react-router";
@@ -14,9 +15,10 @@ import {
 } from "react";
 import type { Brand, ModelChoice, ModelsState, Provider } from "#bridge/providers.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
+import { capabilitiesOf, capabilityLooks } from "#renderer/models/capabilities.ts";
 import { useFavoriteModels } from "#renderer/models/favorite-models.ts";
 import { useFavoriteShortcutLabels } from "#renderer/models/favorite-shortcuts.ts";
-import { describeCapabilities, describeCost } from "#renderer/models/format-model.ts";
+import { describeContext, describeCost } from "#renderer/models/format-model.ts";
 import {
   createOption,
   findOption,
@@ -389,7 +391,15 @@ function ModelDetails({ option: { provider, model } }: { option: ModelOption }) 
           {model.maker.name} via {provider.name}
         </span>
       </p>
-      <p className="truncate text-muted">{describeCapabilities(model)}</p>
+      <p className="flex min-w-0 items-center gap-3 text-muted">
+        {capabilitiesOf(model).map((capability) => (
+          <span key={capability} className="flex shrink-0 items-center gap-1.5">
+            <HugeiconsIcon icon={capabilityLooks[capability].icon} className="size-3.5" />
+            {capabilityLooks[capability].label}
+          </span>
+        ))}
+        <span className="truncate">{describeContext(model)}</span>
+      </p>
       <p className="truncate text-muted tabular-nums">{describeCost(model)}</p>
     </footer>
   );
