@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { getImageName } from "#bridge/images.ts";
 import { labelFormat, labelSource } from "#renderer/files/filters/facets.ts";
 import { formatDate } from "#renderer/format-time.ts";
@@ -6,8 +7,16 @@ import { PanelCard, PanelRow } from "#renderer/side-panel/panel-card.tsx";
 import { useStoreSelection } from "#renderer/store.ts";
 import { Unavailable } from "#renderer/viewer/unavailable.tsx";
 
-function useImage(imageId: string) {
+function useImage(imageId: string | undefined) {
   return useStoreSelection(imageFiles, (list) => list?.find(({ id }) => id === imageId));
+}
+
+export function usePreloadImage(fileId: string | undefined) {
+  const image = useImage(fileId);
+
+  useEffect(() => {
+    if (image) new Image().src = imageUrl(image.id, image.width);
+  }, [image]);
 }
 
 export function ImageView({ imageId }: { imageId: string }) {
