@@ -4,13 +4,12 @@ import { Button } from "@jaquelene/ui/button";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { Item } from "@jaquelene/ui/item";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
-import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { type DocumentSummary, getDocumentName, type ListedDocument } from "#bridge/documents.ts";
 import { DocumentOptions } from "#renderer/documents/document-options.tsx";
 import { createDraftDocument } from "#renderer/documents/documents.ts";
-import { fileLink } from "#renderer/viewer/viewer-history.ts";
+import { useOpenFile } from "#renderer/viewer/viewer-history.ts";
 
 interface Props {
   label: string;
@@ -30,7 +29,7 @@ export function DocumentPicker({
   const [isChoosing, setIsChoosing] = useState(false);
   const mainControl = useRef<HTMLButtonElement>(null);
   const chooseButton = useRef<HTMLButtonElement>(null);
-  const navigate = useNavigate();
+  const openFile = useOpenFile();
   const selectedName = selected && getDocumentName(selected);
 
   function choose(documentId: string) {
@@ -52,7 +51,7 @@ export function DocumentPicker({
             variant="ghost"
             className="max-w-60 min-w-0"
             aria-label={`Edit ${selectedName}`}
-            onClick={() => void navigate(fileLink(selected.id))}
+            onClick={() => openFile(selected.id)}
           >
             <span className="truncate">{selectedName}</span>
           </Button>
@@ -62,10 +61,7 @@ export function DocumentPicker({
         </Item.Control>
       ) : (
         <Item.Control key="empty">
-          <Button
-            ref={mainControl}
-            onClick={() => void navigate(fileLink(createDraftDocument(null, onSelect)))}
-          >
+          <Button ref={mainControl} onClick={() => openFile(createDraftDocument(null, onSelect))}>
             New
           </Button>
           {documents.length > 0 && (

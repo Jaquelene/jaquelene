@@ -98,7 +98,7 @@ export function useCommandGroups(mode: CommandPaletteMode, query: string): Comma
       id: "new-document",
       label: "New document",
       icon: <HugeiconsIcon icon={FilePlusIcon} />,
-      run: () => void openNewDocument(),
+      run: () => openNewDocument(),
     },
     {
       id: "new-assistant-chat",

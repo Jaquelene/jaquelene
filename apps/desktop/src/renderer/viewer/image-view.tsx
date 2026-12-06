@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { getImageName } from "#bridge/images.ts";
+import { getImageName, type ImageFile } from "#bridge/images.ts";
 import { labelFormat, labelSource } from "#renderer/files/filters/facets.ts";
 import { formatDate } from "#renderer/format-time.ts";
 import { imageFiles, imageUrl } from "#renderer/images/images.ts";
@@ -11,11 +11,15 @@ function useImage(imageId: string | undefined) {
   return useStoreSelection(imageFiles, (list) => list?.find(({ id }) => id === imageId));
 }
 
+function fullSizeUrl(image: ImageFile) {
+  return imageUrl(image.id, image.width);
+}
+
 export function usePreloadImage(fileId: string | undefined) {
   const image = useImage(fileId);
 
   useEffect(() => {
-    if (image) new Image().src = imageUrl(image.id, image.width);
+    if (image) new Image().src = fullSizeUrl(image);
   }, [image]);
 }
 
@@ -26,7 +30,7 @@ export function ImageView({ imageId }: { imageId: string }) {
   return (
     <div className="flex h-full items-center justify-center p-6">
       <img
-        src={imageUrl(image.id, image.width)}
+        src={fullSizeUrl(image)}
         alt={getImageName(image)}
         decoding="async"
         className="max-h-full max-w-full object-contain"

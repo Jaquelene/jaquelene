@@ -8,7 +8,6 @@ import type { MarkdownLink } from "@jaquelene/markdown";
 import { type Embed, embedControls, type EmbedRenderer } from "@jaquelene/markdown/editor";
 import { ContextMenu } from "@jaquelene/ui/context-menu";
 import { Menu } from "@jaquelene/ui/menu";
-import { useNavigate } from "@tanstack/react-router";
 import { findFileId, getFileLink, type NamedFile } from "#bridge/files.ts";
 import { getImageName } from "#bridge/images.ts";
 import { imagePicker } from "#renderer/images/image-picker.tsx";
@@ -16,7 +15,7 @@ import { addImageFiles, imageFiles } from "#renderer/images/images.ts";
 import { Picture } from "#renderer/images/picture.tsx";
 import { OptionsMenu } from "#renderer/options-menu.tsx";
 import { useStore } from "#renderer/store.ts";
-import { fileLink } from "#renderer/viewer/viewer-history.ts";
+import { useOpenFile } from "#renderer/viewer/viewer-history.ts";
 
 const controls = { [embedControls]: "" };
 
@@ -31,7 +30,7 @@ export const imageEmbeds: EmbedRenderer = {
 };
 
 function ImageEmbed({ embed }: { embed: Embed }) {
-  const navigate = useNavigate();
+  const openFile = useOpenFile();
   const images = useStore(imageFiles);
   if (!images) return null;
   const imageId = findFileId(embed.link.url);
@@ -42,7 +41,7 @@ function ImageEmbed({ embed }: { embed: Embed }) {
     <ContextMenu.Root>
       <ContextMenu.Trigger className="relative w-fit max-w-full overflow-hidden rounded-md">
         {image ? (
-          <div onDoubleClick={() => void navigate(fileLink(image.id))}>
+          <div onDoubleClick={() => openFile(image.id)}>
             <Picture image={image} label={embed.link.label} />
           </div>
         ) : (
@@ -66,7 +65,7 @@ function ImageEmbed({ embed }: { embed: Embed }) {
 }
 
 function ImageActions({ embed, imageId }: { embed: Embed; imageId: string | undefined }) {
-  const navigate = useNavigate();
+  const openFile = useOpenFile();
   function replace() {
     imagePicker.openWithPayload({
       title: "Replace image",
@@ -79,7 +78,7 @@ function ImageActions({ embed, imageId }: { embed: Embed; imageId: string | unde
   return (
     <>
       {imageId !== undefined && (
-        <Menu.Item onClick={() => void navigate(fileLink(imageId))}>
+        <Menu.Item onClick={() => openFile(imageId)}>
           <HugeiconsIcon icon={ViewIcon} />
           Open
         </Menu.Item>
