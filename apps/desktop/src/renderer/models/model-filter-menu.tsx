@@ -9,6 +9,7 @@ import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { FilterChip } from "@jaquelene/ui/filter-chip";
 import { Menu } from "@jaquelene/ui/menu";
+import type { RefObject } from "react";
 import { type Brand, Capability, type Provider } from "#bridge/providers.ts";
 import { BrandLogo } from "#renderer/brands/brand-logo.tsx";
 import { menuTick } from "#renderer/menu-tick.tsx";
@@ -70,6 +71,7 @@ function section<Value extends string>({
 
 interface Props {
   filters: ModelFilters;
+  returnFocus: RefObject<HTMLElement | null>;
   providers: readonly Provider[];
   makers: readonly Brand[];
   onChange: (filters: ModelFilters) => void;
@@ -147,7 +149,7 @@ export function ModelFilterMenu(props: Props) {
         <HugeiconsIcon icon={FilterHorizontalIcon} />
         Filter
       </Menu.Trigger>
-      <Menu.Content align="end">
+      <Menu.Content align="end" finalFocus={props.returnFocus}>
         {filterSections(props).map((filterSection) => (
           <Menu.SubmenuRoot key={filterSection.label}>
             <Menu.SubmenuTrigger>
@@ -178,14 +180,17 @@ export function ModelFilterChips(props: Props) {
           </FilterChip.Label>
           <Menu.Root>
             <Menu.Trigger render={<FilterChip.Button />}>{summaryOf(filterSection)}</Menu.Trigger>
-            <Menu.Content className="max-h-80 overflow-y-auto">
+            <Menu.Content className="max-h-80 overflow-y-auto" finalFocus={props.returnFocus}>
               <SectionItems {...filterSection} />
             </Menu.Content>
           </Menu.Root>
           <FilterChip.Remove
             label={filterSection.label}
             icon={<HugeiconsIcon icon={Cancel01Icon} />}
-            onRemove={filterSection.clear}
+            onRemove={() => {
+              filterSection.clear();
+              props.returnFocus.current?.focus();
+            }}
           />
         </FilterChip.Root>
       ))}

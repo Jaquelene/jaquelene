@@ -1,4 +1,4 @@
-import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
+import CancelCircleIcon from "@hugeicons-pro/core-stroke-rounded/CancelCircleIcon";
 import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
@@ -240,7 +240,8 @@ export function ModelBrowser({
   function handleKeyDown(event: KeyboardEvent) {
     const { target, currentTarget } = event;
     if (event.nativeEvent.isComposing || !(target instanceof Element)) return;
-    if (!currentTarget.contains(target) || target.closest("[aria-haspopup]")) return;
+    const isInList = target === searchRef.current || target.closest('[role="listbox"]') !== null;
+    if (!currentTarget.contains(target) || !isInList) return;
     if (event.key === "Enter" && target === searchRef.current) {
       event.preventDefault();
       if (highlightedOption) onConfirm(highlightedOption.choice);
@@ -255,6 +256,7 @@ export function ModelBrowser({
     filters,
     providers,
     makers,
+    returnFocus: searchRef,
     onChange: (next: typeof filters) => narrow(() => setFilters(next)),
   };
 
@@ -280,7 +282,6 @@ export function ModelBrowser({
             narrow(() => setSearch(value));
           }}
         />
-        <ModelFilterMenu {...filterProps} />
         {clearLabel && (
           <TooltipButton
             label={clearLabel}
@@ -292,9 +293,10 @@ export function ModelBrowser({
               searchRef.current?.focus();
             }}
           >
-            <HugeiconsIcon icon={Cancel01Icon} />
+            <HugeiconsIcon icon={CancelCircleIcon} />
           </TooltipButton>
         )}
+        <ModelFilterMenu {...filterProps} />
       </div>
       <ModelFilterChips {...filterProps} />
       <div className="flex min-h-0 flex-1 gap-1.5 px-1.5 pb-1.5">
