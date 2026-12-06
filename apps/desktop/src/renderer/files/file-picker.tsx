@@ -62,8 +62,9 @@ function FilePickerForm({
 }: FilePickRequest) {
   const adder = fileAdders[kind];
   const noun = kindNouns[kind];
-  const initialFolderId = useListedFile(initialId)?.folderId ?? null;
-  const [folderId, setFolderId] = useState(initialFolderId);
+  const selectedFolderId = useListedFile(initialId)?.folderId ?? null;
+  const [openedFolderId, setFolderId] = useState<string | null>();
+  const folderId = openedFolderId === undefined ? selectedFolderId : openedFolderId;
   const [text, setText] = useState("");
   const [selectedId, setSelectedId] = useState(initialId);
   const [initialReveal] = useState(() =>
@@ -90,7 +91,7 @@ function FilePickerForm({
     [usedIds],
   );
   const { dropProps, overlay } = useImageDrop(revealAdded, {
-    pastesAnywhere: adder?.acceptsDrops,
+    pastesAnywhere: adder?.acceptsFiles,
     folderId,
   });
 
@@ -119,7 +120,7 @@ function FilePickerForm({
     <form
       className="relative flex min-h-0 flex-1 flex-col"
       onSubmit={submit}
-      {...(adder?.acceptsDrops && dropProps)}
+      {...(adder?.acceptsFiles && dropProps)}
     >
       <Dialog.Field className="flex shrink-0 items-center gap-3 border-b border-line">
         <HugeiconsIcon icon={Search01Icon} className="size-4.5 shrink-0 text-muted" />

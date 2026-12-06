@@ -13,7 +13,7 @@ export interface FileAdderProps {
 interface FileAdder {
   Menu: ComponentType<FileAdderProps>;
   hint: ReactNode;
-  acceptsDrops: boolean;
+  acceptsFiles: boolean;
 }
 
 export const fileAdders: Partial<Record<FileKind, FileAdder>> = { image: imageAdder };

@@ -56,5 +56,5 @@ export const imageAdder = {
       Paste <Kbd shortcut={pasteShortcut} /> or drop one here
     </p>
   ),
-  acceptsDrops: true,
+  acceptsFiles: true,
 };
