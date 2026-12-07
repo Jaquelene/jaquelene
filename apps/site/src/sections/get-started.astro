@@ -1,0 +1,98 @@
+---
+import ClaudeCode from "@lobehub/icons-static-svg/icons/claudecode-color.svg";
+import Codex from "@lobehub/icons-static-svg/icons/codex-color.svg";
+import OpenRouter from "@lobehub/icons-static-svg/icons/openrouter.svg";
+import TimelineStep from "#components/timeline-step.astro";
+import { campaigns } from "#content/frame.ts";
+
+const providers = [
+  { name: "OpenRouter", Logo: OpenRouter },
+  { name: "Claude Code", Logo: ClaudeCode, connects: true },
+  { name: "Codex", Logo: Codex },
+];
+
+const fan = [
+  "translate-x-[calc(var(--reveal)*-4.5rem)] rotate-[calc(var(--reveal)*-12deg)]",
+  "translate-x-[calc(var(--reveal)*4.5rem)] rotate-[calc(var(--reveal)*12deg)]",
+  "z-10 -translate-y-[calc(var(--reveal)*0.5rem)]",
+];
+---
+
+<section class="mx-auto max-w-6xl px-4 py-32 sm:px-8">
+  <h2 class="text-center text-title font-semibold text-balance text-heading">Start playing in minutes.</h2>
+  <ol
+    class="relative mt-16 before:absolute before:inset-y-0 before:left-5 before:w-px before:bg-linear-to-b before:from-transparent before:via-rose/30 before:to-transparent md:mt-24 lg:before:left-1/2"
+  >
+    <TimelineStep number={1} title="Download">
+      <div class="flex flex-col items-center gap-7">
+        <img
+          src="/icon.svg"
+          alt=""
+          width="96"
+          height="96"
+          class="translate-y-[calc(var(--reveal)*-0.375rem)] drop-shadow-[0_20px_30px_rgb(0_0_0/0.45)]"
+        />
+        <div class="h-1.5 w-40 overflow-hidden rounded-full bg-white/10">
+          <div class="h-full origin-left scale-x-(--reveal) rounded-full bg-heading"></div>
+        </div>
+      </div>
+      <Fragment slot="text">Get Jaquelene for your computer.<br />Free and open source.</Fragment>
+    </TimelineStep>
+    <TimelineStep number={2} title="Connect your AI">
+      <div
+        class="theme-jaquelene-midnight flex w-64 flex-col rounded-2xl bg-app-raised p-1.5 text-sm text-app-foreground shadow-2xl shadow-black/40 ring-1 ring-white/10"
+      >
+        {
+          providers.map(({ name, Logo, connects }) => (
+            <div class="flex items-center gap-3 rounded-xl px-3 py-2.5">
+              <Logo class="size-5" />
+              <span class="flex-1">{name}</span>
+              <span class="relative flex h-5 w-9 overflow-hidden rounded-full bg-app-fill p-0.5">
+                {connects && <span class="absolute inset-0 bg-linear-to-r from-rose to-iris opacity-(--reveal)" />}
+                <span
+                  class:list={[
+                    "relative size-4 rounded-full bg-white shadow",
+                    { "translate-x-[calc(var(--reveal)*1rem)]": connects },
+                  ]}
+                />
+              </span>
+            </div>
+          ))
+        }
+      </div>
+      <Fragment slot="text">Use the AI plan you already have, or an OpenRouter key.</Fragment>
+    </TimelineStep>
+    <TimelineStep number={3} title="Start playing">
+      <div class="relative h-44 w-32">
+        {
+          campaigns.slice(1).map(({ title, cover }, index) => (
+            <div
+              class:list={[
+                "absolute inset-0 flex items-end overflow-hidden rounded-xl bg-cover bg-center p-3 shadow-xl shadow-black/40 ring-1 ring-white/15",
+                fan[index],
+              ]}
+              style={`background-image: ${cover}`}
+            >
+              {index === fan.length - 1 && <span class="text-xs font-medium text-white drop-shadow">{title}</span>}
+            </div>
+          ))
+        }
+      </div>
+      <Fragment slot="text">Create a campaign and the narrator takes it from there.</Fragment>
+    </TimelineStep>
+  </ol>
+</section>
+
+<script>
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        target.closest(".reveal")?.toggleAttribute("data-shown", true);
+        observer.unobserve(target);
+      }
+    },
+    { threshold: 0.9 },
+  );
+  for (const scene of document.querySelectorAll("[data-scene]")) observer.observe(scene);
+</script>
