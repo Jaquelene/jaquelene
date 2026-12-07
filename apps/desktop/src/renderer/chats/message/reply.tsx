@@ -1,4 +1,5 @@
-import { Markdown } from "@jaquelene/markdown";
+import { Markdown, type MarkdownLink } from "@jaquelene/markdown";
+import { useMemo } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
 import { isStepRunning, isThought, type ReplyStep } from "#bridge/steps.ts";
 import { useChatDisplay } from "#renderer/chats/chat-display.tsx";
@@ -63,7 +64,10 @@ interface ReplyTextProps {
 
 function ReplyText({ text, steps, isStreaming, isUnfinished, className }: ReplyTextProps) {
   const revealed = useRevealedText(text);
-  const newImageIds = isStreaming ? findMadeImageIds(steps) : [];
+  const renderImage = useMemo(() => {
+    const newImageIds = isStreaming ? findMadeImageIds(steps) : [];
+    return (link: MarkdownLink) => renderChatImage(link, newImageIds);
+  }, [isStreaming, steps]);
   return (
     <>
       {revealed && (
@@ -72,7 +76,7 @@ function ReplyText({ text, steps, isStreaming, isUnfinished, className }: ReplyT
           text={revealed}
           isUnfinished={isUnfinished || revealed !== text}
           renderLink={renderDocumentLink}
-          renderImage={(link) => renderChatImage(link, newImageIds)}
+          renderImage={renderImage}
           renderCodeAction={renderCopyCodeButton}
         />
       )}
