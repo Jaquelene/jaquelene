@@ -51,19 +51,17 @@
   initial-value: 1;
 }
 
-@keyframes reveal {
-  from {
-    --reveal: 0;
-  }
-}
-
 @utility reveal {
-  animation: reveal linear both;
-  animation-timeline: view();
-  animation-range: entry 25% cover 50%;
+  transition: --reveal 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+
+  @media (scripting: enabled) {
+    &:not([data-shown]) {
+      --reveal: 0;
+    }
+  }
 
   @media (prefers-reduced-motion: reduce) {
-    animation: none;
+    transition: none;
   }
 }
 
