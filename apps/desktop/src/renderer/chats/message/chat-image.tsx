@@ -26,9 +26,13 @@ export function renderChatImage(link: MarkdownLink) {
 }
 
 function ChatImage({ id, label }: { id: string; label: string }) {
-  const image = useStoreSelection(imageFiles, (list) => list?.find((known) => known.id === id));
+  const image = useStoreSelection(
+    imageFiles,
+    (list) => list && (list.find((known) => known.id === id) ?? null),
+  );
   const openFile = useOpenFile();
-  if (!image) return label;
+  if (image === undefined) return null;
+  if (image === null) return label;
   const size = pictureSize(image);
 
   return (
