@@ -1,15 +1,15 @@
 import type { SyntaxNode, Tree } from "@lezer/common";
 import { isHeading, type Parse } from "./syntax.ts";
 
-const label = String.raw`!?\[([^[\]\n]*(?:\[[^[\]\n]*\][^[\]\n]*)*)`;
-const unfinishedLink = new RegExp(String.raw`${label}\]\([^()\s]*$`);
-const unfinishedLabel = new RegExp(String.raw`${label}\]?$`);
-const literalNodes = new Set(["Escape", "InlineCode", "FencedCode"]);
+const linkLabel = String.raw`!?\[([^[\]\n]*(?:\[[^[\]\n]*\][^[\]\n]*)*)`;
+const unfinishedLink = new RegExp(String.raw`${linkLabel}\]\([^()\s]*$`);
+const unfinishedLabel = new RegExp(String.raw`${linkLabel}\]?$`);
 const unfinishedMark = /(?<![*_`\\])[*_`\\]+$/;
 const marks = /\*+|_+|`+/g;
 const canPrecedeOpening = /[\s\p{Ps}\p{Pi}"'–—….,!?:*_]/u;
 
 const containers = new Set(["Document", "Blockquote", "BulletList", "OrderedList", "ListItem"]);
+const literalNodes = new Set(["Escape", "InlineCode", "FencedCode"]);
 
 function findLastBlock(tree: Tree) {
   let block = tree.topNode;
