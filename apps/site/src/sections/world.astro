@@ -1,0 +1,286 @@
+---
+import { character, type Kind, pieces } from "#content/world.ts";
+
+const icons: Record<Kind, string> = {
+  you: "M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z",
+  person: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
+  place: "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+  faction: "M5 21V4M5 4h12l-2.5 4.5L17 13H5",
+  secret: "M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l9 6 9-6",
+  lore: "M12 6a2 2 0 0 0-2-2H4v14h6a2 2 0 0 1 2 2M12 6a2 2 0 0 1 2-2h6v14h-6a2 2 0 0 0-2 2M12 6v14",
+};
+---
+
+<section class="world">
+  <div class="stage">
+    <h2 class="headline text-display font-semibold text-balance text-heading">
+      Not a character.<br /><em class="line not-italic accent-text">A whole world.</em>
+    </h2>
+    <div aria-hidden="true" class="horizon">
+      <div class="companion flex w-64 items-center gap-3 rounded-[1.375rem] bg-page/50 p-4 glass">
+        <span class="size-11 shrink-0 rounded-full bg-[radial-gradient(circle_at_35%_30%,#f6c9c2,#b0688a_60%,#5a2d5e)]"
+        ></span>
+        <span class="flex flex-col">
+          <b class="font-semibold text-heading">{character.name}</b>
+          <small class="text-sm">{character.role}</small>
+        </span>
+        <span class="ml-auto rounded-full bg-heading px-3.5 py-2 text-sm font-semibold text-page">Chat</span>
+      </div>
+      <span class="source"></span>
+    </div>
+    <ul class="sea">
+      {
+        pieces.map(({ kind, name, note, x, y, z }, index) => (
+          <li
+            class="piece"
+            style={`--x: ${x}vw; --y: ${y}rem; --z: ${z}px; animation-range: contain ${20 + index * 8}% contain ${42 + index * 8}%`}
+          >
+            <div class="card flex items-center gap-4 rounded-2xl bg-page/60 p-4 glass">
+              <span
+                class:list={[
+                  "grid size-11 shrink-0 place-items-center rounded-xl",
+                  kind === "you" ? "bg-rose/15 text-rose" : "bg-peach/12 text-peach",
+                ]}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  class="size-5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d={icons[kind]} />
+                </svg>
+              </span>
+              <span class="flex min-w-0 flex-col">
+                <span
+                  class:list={[
+                    "text-[0.6875rem] tracking-[0.2em] uppercase",
+                    kind === "you" ? "text-rose" : "text-peach",
+                  ]}
+                >
+                  {kind}
+                </span>
+                <b class="truncate text-lg font-semibold tracking-tight text-heading">{name}</b>
+                <small class="truncate text-sm">{note}</small>
+              </span>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="coda max-w-[48ch] text-lead text-balance">
+      Places, people, factions, secrets and history. Build them yourself, or let the narrator reveal them as you play.
+    </p>
+    <div aria-hidden="true" class="grain"></div>
+  </div>
+</section>
+
+<style>
+  .stage {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4rem;
+    padding: 8rem 1rem;
+    text-align: center;
+    --horizon: 50%;
+    background:
+      radial-gradient(55% 8% at 50% var(--horizon), rgb(255 170 150 / 0.5), transparent 70%),
+      radial-gradient(90% 30% at 50% var(--horizon), rgb(214 96 128 / 0.4), transparent 70%),
+      radial-gradient(1.5px 1.5px at 20px 30px, white, transparent) 0 0 / 340px 340px repeat-x,
+      radial-gradient(1px 1px at 150px 80px, rgb(255 255 255 / 0.6), transparent) 0 0 / 340px 340px repeat-x,
+      radial-gradient(1.5px 1.5px at 90px 170px, rgb(255 255 255 / 0.8), transparent) 0 0 / 340px 340px repeat-x,
+      radial-gradient(1px 1px at 300px 120px, rgb(255 255 255 / 0.7), transparent) 0 0 / 340px 340px repeat-x,
+      linear-gradient(
+        in oklch,
+        var(--color-page),
+        #1a1433 calc(var(--horizon) * 0.3),
+        #261f55 calc(var(--horizon) * 0.55),
+        #553f80 calc(var(--horizon) * 0.8),
+        #a0598a calc(var(--horizon) * 0.9),
+        #e08a8c calc(var(--horizon) * 0.975),
+        #f6b597 var(--horizon),
+        #2a0d22 calc(var(--horizon) + 0.2%),
+        var(--color-page)
+      );
+  }
+
+  .horizon {
+    display: none;
+  }
+
+  .sea {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+    max-width: 64rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .piece {
+    width: 17.5rem;
+    text-align: left;
+  }
+
+  .card {
+    position: relative;
+  }
+
+  .card::after {
+    content: "";
+    position: absolute;
+    inset: auto 12% -1.5rem;
+    height: 1.25rem;
+    background: radial-gradient(closest-side, rgb(246 181 151 / 0.3), transparent);
+  }
+
+  .grain {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    background: url("/grain.svg") 0 0 / 220px;
+    mix-blend-mode: overlay;
+    opacity: 0.4;
+    mask-image: linear-gradient(transparent, black 15%, black 85%, transparent);
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) and (min-width: 48rem) {
+      .world {
+        height: 360vh;
+        view-timeline: --world block;
+      }
+
+      .stage {
+        position: sticky;
+        top: 0;
+        display: block;
+        height: 100svh;
+        padding: 0;
+        --horizon: 56%;
+        --cam: 22svh;
+      }
+
+      .headline {
+        position: absolute;
+        inset: 13svh 1rem auto;
+      }
+
+      .line {
+        display: inline-block;
+        animation: arrive linear both;
+        animation-timeline: --world;
+        animation-range: contain 16% contain 26%;
+      }
+
+      .horizon {
+        display: block;
+        position: absolute;
+        inset: var(--horizon) 0 auto;
+      }
+
+      .companion {
+        position: absolute;
+        left: 50%;
+        bottom: 1.5rem;
+        translate: -50% 0;
+        text-align: left;
+        transform-origin: 50% calc(100% + 1.5rem);
+        animation: collapse linear both;
+        animation-timeline: --world;
+        animation-range: contain 4% contain 14%;
+      }
+
+      .source {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        width: 0.875rem;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        translate: -50% -50%;
+        background: var(--color-peach);
+        box-shadow:
+          0 0 24px 8px rgb(246 181 151 / 0.8),
+          0 0 120px 40px rgb(246 181 151 / 0.3);
+        animation: flare linear both;
+        animation-timeline: --world;
+        animation-range: contain 10% contain 18%;
+      }
+
+      .sea {
+        position: absolute;
+        inset: var(--horizon) 0 0;
+        display: block;
+        max-width: none;
+        perspective: 700px;
+        perspective-origin: 50% 0;
+      }
+
+      .piece {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        margin-left: -8.75rem;
+        animation: approach linear both;
+        animation-timeline: --world;
+      }
+
+      .coda {
+        position: absolute;
+        inset: auto 0 5svh;
+        margin: 0 auto;
+        animation: arrive linear both;
+        animation-timeline: --world;
+        animation-range: contain 84% contain 94%;
+      }
+    }
+  }
+
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      filter: blur(12px);
+      transform: translateY(0.5rem);
+    }
+  }
+
+  @keyframes collapse {
+    to {
+      opacity: 0;
+      transform: scale(0.02);
+    }
+  }
+
+  @keyframes flare {
+    from {
+      opacity: 0;
+      transform: scale(0);
+    }
+  }
+
+  @keyframes approach {
+    from {
+      opacity: 0;
+      transform: translate3d(0, calc(var(--cam) - var(--y) - 100%), -3000px);
+    }
+    25% {
+      opacity: 1;
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(var(--x), calc(var(--cam) - var(--y) - 100%), var(--z));
+    }
+  }
+</style>
