@@ -5,7 +5,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { IconButton } from "@jaquelene/ui/icon-button";
 import { Menu } from "@jaquelene/ui/menu";
-import { useState } from "react";
 import { type FacetKey, facetKeys } from "#bridge/file-query.ts";
 import { search } from "#bridge/search.ts";
 import { ChoiceLabel } from "#renderer/files/filters/choice-label.tsx";
@@ -90,40 +89,33 @@ function FilterOptions({ query, onAdd }: Pick<AddProps, "onAdd"> & { query: stri
 }
 
 export function AddFilter({ filter, onChange, compact }: FilterEditor & { compact: boolean }) {
-  const [query, setQuery] = useState("");
-
   function add(facetKey: FacetKey, value: string) {
     onChange([...filter, newRule(facetKey, value)]);
   }
 
   return (
-    <Menu.FilterProvider value={query} onValueChange={setQuery} filter={null} autoHighlight>
-      <Menu.Root>
-        <Menu.Trigger
-          render={
-            compact ? (
-              <IconButton aria-label="Add filter" />
-            ) : (
-              <Button variant="ghost" className="shrink-0" />
-            )
-          }
-        >
-          {compact ? (
-            <HugeiconsIcon icon={Add01Icon} />
+    <Menu.Root search={{ placeholder: "Filter by…" }}>
+      <Menu.Trigger
+        render={
+          compact ? (
+            <IconButton aria-label="Add filter" />
           ) : (
-            <>
-              <HugeiconsIcon icon={FilterHorizontalIcon} />
-              Filter
-            </>
-          )}
-        </Menu.Trigger>
-        <Menu.Content align={compact ? "start" : "end"} className="w-64">
-          <Menu.Input aria-label="Filter by" placeholder="Filter by…" />
-          <Menu.List>
-            <FilterOptions query={query.trim()} onAdd={add} />
-          </Menu.List>
-        </Menu.Content>
-      </Menu.Root>
-    </Menu.FilterProvider>
+            <Button variant="ghost" className="shrink-0" />
+          )
+        }
+      >
+        {compact ? (
+          <HugeiconsIcon icon={Add01Icon} />
+        ) : (
+          <>
+            <HugeiconsIcon icon={FilterHorizontalIcon} />
+            Filter
+          </>
+        )}
+      </Menu.Trigger>
+      <Menu.Content align={compact ? "start" : "end"} className="w-64">
+        {(query) => <FilterOptions query={query.trim()} onAdd={add} />}
+      </Menu.Content>
+    </Menu.Root>
   );
 }
