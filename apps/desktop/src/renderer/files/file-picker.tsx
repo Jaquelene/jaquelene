@@ -81,11 +81,11 @@ function FilePickerForm({
   onRemove,
 }: FilePickRequest) {
   const noun = kindNouns[kind];
-  const selectedFolderId = useListedFile(initialId)?.folderId;
+  const selectedFile = useListedFile(initialId);
   const lastFolderId = useFolderTrail(useStore(lastFolders)[kind]).at(-1)?.id ?? null;
+  const startFolderId = selectedFile ? selectedFile.folderId : lastFolderId;
   const [openedFolderId, setFolderId] = useState<string | null>();
-  const folderId =
-    openedFolderId === undefined ? (selectedFolderId ?? lastFolderId) : openedFolderId;
+  const folderId = openedFolderId === undefined ? startFolderId : openedFolderId;
   const [text, setText] = useState("");
   const [selectedId, setSelectedId] = useState(initialId);
   const [initialReveal] = useState(() =>
