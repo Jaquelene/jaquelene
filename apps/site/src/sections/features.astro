@@ -13,37 +13,34 @@ import OpenAI from "@lobehub/icons-static-svg/icons/openai.svg";
 import OpenRouter from "@lobehub/icons-static-svg/icons/openrouter.svg";
 import Qwen from "@lobehub/icons-static-svg/icons/qwen-color.svg";
 import Glm from "@lobehub/icons-static-svg/icons/zhipu-color.svg";
-import FeatureTile from "#components/feature-tile.astro";
 import { placeholderArt } from "@jaquelene/ui/placeholder-art";
-import { campaigns } from "#content/frame.ts";
+import FeatureTile from "#components/feature-tile.astro";
 
-const CARD =
-  "-mx-3 flex h-48 w-36 flex-col justify-end rounded-2xl bg-cover bg-center p-4 text-sm font-medium text-white shadow-2xl shadow-black/50 ring-1 ring-white/15 transition-transform duration-500 motion-reduce:transition-none";
 const PANEL = "w-full rounded-2xl bg-app-canvas text-app-foreground shadow-2xl shadow-black/30 ring-1 ring-app-line";
+const CARD =
+  "-mx-3 flex h-48 w-36 flex-col rounded-2xl p-4 text-sm shadow-2xl shadow-black/50 ring-1 ring-white/15 transition-transform duration-500 motion-reduce:transition-none";
+const MUTED = "font-mono text-app-muted";
 
 const orbit = [ClaudeCode, Gemini, DeepSeek, Meta, Mistral, Codex, Qwen, Grok, Kimi, Glm, Claude, OpenAI, Hermes];
 
-const settings = [
-  { name: "Compact long chats", changed: false },
-  { name: "Recall compacted messages", changed: false },
-  { name: "Narrator reads linked documents", changed: false },
-  { name: "Image generation", changed: true },
+const files = [
+  { folder: "Worlds", notes: ["Varo", "The Ember Guild"] },
+  { folder: "Characters", notes: ["Ryn", "Sable"] },
+  { folder: "Instructions", notes: ["Narrator"] },
 ];
 
+const compacted = [34, 48, 30, 52, 40, 26, 44, 38, 50, 32, 46, 28, 42, 36, 30, 48, 34, 40];
+const kept = [72, 90, 64, 84, 100, 70, 88, 76];
+const recalled = 7;
+
 const memories = [
-  ["💰", "You haggled Ryn up to double."],
-  ["🔥", "You burned the Duke’s letter."],
-  ["☔️", "You hate the rain.", "added by you"],
+  { text: "Kael owes Ryn 200 crowns.", by: "automatic" },
+  { text: "The Duke’s letter was burned.", by: "automatic" },
+  { text: "Kael can’t swim.", by: "added by you" },
 ];
 
 const week = [40, 62, 35, 80, 55, 92, 70];
 
-const chapters = Array.from({ length: 40 }, (_, index) => 20 + (index * 560) / 39);
-const [recalled, current] = [chapters[2] ?? 0, chapters[39] ?? 0];
-const thread = `M ${recalled} 120 C ${recalled} 10, ${current} 10, ${current} 120`;
-
-const portrait = placeholderArt("The Duke's spymaster");
-const hideout = placeholderArt("Sable of Varo");
 const themes = [
   { name: "Daylight", theme: "theme-jaquelene-daylight", split: "[&>span:last-child]:left-10" },
   {
@@ -52,13 +49,6 @@ const themes = [
     split:
       "[clip-path:polygon(60%_0,100%_0,100%_100%,40%_100%)] group-hover:[clip-path:polygon(35%_0,100%_0,100%_100%,15%_100%)] [&>span:last-child]:right-10",
   },
-];
-const shade = "linear-gradient(to top, rgb(0 0 0 / 0.55), transparent 55%)";
-
-const notes = [
-  { title: "The Ember Guild", text: "Couriers, spies and a debt nobody can pay.", tilt: "-translate-y-24 rotate-3 scale-90 group-hover:-translate-y-28 group-hover:rotate-6" },
-  { title: "Ryn", text: "Guildmaster. Never pours a free drink.", tilt: "-translate-y-12 -rotate-2 scale-95 group-hover:-translate-y-14 group-hover:-rotate-4" },
-  { title: "Varo", text: "A free city of rain, guilds and debts.", cover: campaigns[0]?.cover, tilt: "group-hover:translate-y-2" },
 ];
 ---
 
@@ -74,36 +64,41 @@ const notes = [
   <ul
     class="theme-jaquelene-midnight mx-auto mt-16 grid max-w-[100rem] gap-3.5 md:mt-24 md:grid-cols-2 lg:grid-cols-6 xl:gap-5"
   >
-    <FeatureTile title="An assistant that builds with you" wide class="md:col-span-2 lg:col-span-4">
+    <FeatureTile title="A built-in assistant" wide class="md:col-span-2 lg:col-span-4">
       <div class="flex flex-col items-center gap-10">
         <span class="flex items-center gap-2 rounded-full bg-white/8 px-4 py-2 text-sm text-heading ring-1 ring-white/10">
           <svg viewBox="0 0 16 16" class="size-4 text-rose" fill="currentColor">
             <path d="M8 1.5c.4 3.4 1.6 4.6 5 5-3.4.4-4.6 1.6-5 5-.4-3.4-1.6-4.6-5-5 3.4-.4 4.6-1.6 5-5z"></path>
           </svg>
-          Give Kael a rival
+          Set up a noir mystery in 1920s Chicago
         </span>
         <div class="flex items-end">
           <span
-            class:list={[CARD, "-rotate-6 translate-y-3 group-hover:-translate-x-2 group-hover:-rotate-9"]}
-            style={`background-image: ${shade}, ${portrait}`}>Sable</span
+            class:list={[
+              CARD,
+              "translate-y-3 -rotate-6 justify-end bg-cover bg-center font-medium text-white group-hover:-translate-x-2 group-hover:-rotate-9",
+            ]}
+            style={`background-image: linear-gradient(to top, rgb(0 0 0 / 0.55), transparent 55%), ${placeholderArt("Sable of Varo")}`}
+            >Cover</span
           >
-          <span class:list={[CARD, "z-10 -translate-y-2 bg-app-canvas text-app-foreground group-hover:-translate-y-4"]}>
-            <span class="mb-auto text-base font-semibold"><span class="font-mono text-app-muted"># </span>Sable</span>
-            <span class="flex flex-col gap-2">
-              <span class="h-1.5 w-full rounded-full bg-app-fill"></span>
-              <span class="h-1.5 w-4/5 rounded-full bg-app-fill"></span>
-              <span class="h-1.5 w-11/12 rounded-full bg-app-fill"></span>
-              <span class="h-1.5 w-3/5 rounded-full bg-app-fill"></span>
-            </span>
+          <span class:list={[CARD, "z-10 -translate-y-2 gap-3 bg-app-canvas text-app-foreground group-hover:-translate-y-4"]}>
+            <b class="text-base font-semibold"><span class={MUTED}># </span>Chicago, 1926</b>
+            <span>Rain, jazz and a city that owes everyone.</span>
           </span>
           <span
-            class:list={[CARD, "items-end rotate-6 translate-y-3 text-right group-hover:translate-x-2 group-hover:rotate-9"]}
-            style={`background-image: ${shade}, ${hideout}`}>Her hideout</span
+            class:list={[
+              CARD,
+              "translate-y-3 rotate-6 gap-3 bg-app-raised pl-7 text-app-foreground group-hover:translate-x-2 group-hover:rotate-9",
+            ]}
           >
+            <b class="text-base font-semibold"><span class={MUTED}># </span>Narrator</b>
+            <span>Hard-boiled, first person, short sentences.</span>
+          </span>
         </div>
       </div>
       <Fragment slot="text">
-        Ask it to write characters, sketch places or paint pictures, with your Claude or ChatGPT plan.
+        It knows Jaquelene inside out. Ask it to set up campaigns, write characters and instructions, or paint covers,
+        with your Claude or ChatGPT plan.
       </Fragment>
     </FeatureTile>
 
@@ -131,129 +126,83 @@ const notes = [
       <Fragment slot="text">Hundreds of models through OpenRouter, or the Claude or ChatGPT plan you already have.</Fragment>
     </FeatureTile>
 
-    <FeatureTile title="Write worlds like notes" class="lg:col-span-2 lg:row-span-2">
-      <div class="grid h-96 w-full max-w-80 content-center items-start justify-items-center pt-24">
-        {
-          notes.map(({ title, text, cover, tilt }) => (
-            <div
-              class:list={[
-                PANEL,
-                "relative col-start-1 row-start-1 p-5 text-sm/relaxed transition-transform duration-500 ease-out motion-reduce:transition-none",
-                tilt,
-              ]}
-            >
-              <p class="text-lg font-semibold">
-                <span class="font-mono text-app-muted"># </span>
-                {title}
-              </p>
-              <p class="mt-1">{text}</p>
-              {cover && <span class="mt-4 block h-28 rounded-lg bg-cover bg-center" style={`background-image: ${cover}`} />}
-            </div>
-          ))
-        }
+    <FeatureTile title="A beautiful editor for worlds" wide class="md:col-span-2 lg:col-span-4">
+      <div class:list={[PANEL, "grid max-w-3xl overflow-hidden sm:grid-cols-[12rem_1fr]"]}>
+        <div class="hidden flex-col gap-3 border-r border-app-line bg-app-sunken p-4 text-sm sm:flex">
+          {
+            files.map(({ folder, notes }) => (
+              <div class="flex flex-col gap-0.5">
+                <p class="px-2 pb-1 text-xs text-app-muted">{folder}</p>
+                {notes.map((note) => (
+                  <p class:list={["rounded-lg px-2 py-1.5", { "bg-app-selected": note === "Varo" }]}>{note}</p>
+                ))}
+              </div>
+            ))
+          }
+        </div>
+        <div class="flex flex-col gap-3 p-7 text-[0.95rem]/relaxed">
+          <p class="text-2xl font-semibold"><span class={MUTED}># </span>Varo</p>
+          <p>A free city of <b class="font-semibold">rain, guilds and debts</b>, ruled by the Duke.</p>
+          <p class="mt-1 text-lg font-semibold"><span class={MUTED}>## </span>Districts</p>
+          <p><span class={MUTED}>- </span>The Drowned Quarter</p>
+          <p><span class={MUTED}>- </span>Guild Row</p>
+        </div>
       </div>
-      <Fragment slot="text">Plain text and pictures. The narrator reads all of it.</Fragment>
+      <Fragment slot="text">
+        Folders of notes for worlds, characters and instructions. Use Markdown if you know it, or just write.
+      </Fragment>
     </FeatureTile>
 
-    <FeatureTile title="It never loses the plot" wide class="md:col-span-2 lg:col-span-4">
-      <svg viewBox="0 0 600 160" class="w-full max-w-2xl overflow-visible">
-        <defs>
-          <linearGradient id="thread">
-            <stop offset="0" style="stop-color: var(--color-rose)"></stop>
-            <stop offset="1" style="stop-color: var(--color-iris)"></stop>
-          </linearGradient>
-        </defs>
-        <path d={thread} fill="none" stroke="url(#thread)" stroke-width="10" opacity="0.15"></path>
-        <path d={thread} fill="none" stroke="url(#thread)" stroke-width="2" stroke-linecap="round"></path>
+    <FeatureTile title="Built-in memory" class="lg:col-span-2">
+      <ul class="w-full max-w-sm divide-y divide-white/8">
         {
-          chapters.map((x) => {
-            const marked = x === recalled || x === current;
-            return <circle cx={x} cy="120" r={marked ? 6 : 2.5} class={marked ? "fill-rose" : "fill-white/20"} />;
-          })
-        }
-        <circle r="4" class="fill-heading motion-reduce:hidden">
-          <animateMotion dur="3.5s" repeatCount="indefinite" path={thread} calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines="0.65 0 0.35 1"></animateMotion>
-        </circle>
-        <text x={recalled} y="152" text-anchor="middle" class="fill-default text-[13px]">Chapter 3</text>
-        <text x={current} y="152" text-anchor="middle" class="fill-default text-[13px]">Chapter 40</text>
-      </svg>
-      <Fragment slot="text">Play for weeks. Old details come back right when they matter.</Fragment>
-    </FeatureTile>
-
-    <FeatureTile title="The story remembers you" class="lg:col-span-2">
-      <div class:list={[PANEL, "flex flex-col gap-2 p-3"]}>
-        <p class="px-2 pt-1 pb-1 text-xs text-app-muted">Memories</p>
-        {
-          memories.map(([emoji, text, by], index) => (
-            <p
-              class:list={[
-                "flex items-baseline gap-3 rounded-xl bg-app-fill px-3.5 py-3 transition-transform duration-500",
-                index % 2 ? "group-hover:rotate-[0.8deg]" : "group-hover:-rotate-[0.8deg]",
-              ]}
-            >
-              <span>{emoji}</span>
+          memories.map(({ text, by }) => (
+            <li class="flex items-baseline gap-4 py-3.5 text-heading">
               {text}
-              {by && <span class="ml-auto text-xs whitespace-nowrap text-rose">{by}</span>}
-            </p>
-          ))
-        }
-      </div>
-      <Fragment slot="text">Moments worth keeping are saved for you, or by you.</Fragment>
-    </FeatureTile>
-
-    <FeatureTile title="Great defaults, endless options" class="lg:col-span-2">
-      <div class:list={[PANEL, "divide-y divide-app-line px-2"]}>
-        {
-          settings.map(({ name, changed }) => (
-            <p class="flex items-center gap-3 px-2.5 py-3.5">
-              {name}
-              <span
-                class:list={[
-                  "ml-auto rounded-md px-1.5 py-0.5 text-[0.65rem] tracking-widest uppercase",
-                  changed ? "bg-rose text-page" : "bg-app-fill text-app-muted",
-                ]}
-              >
-                {changed ? "changed" : "default"}
+              <span class:list={["ml-auto text-xs whitespace-nowrap", by === "automatic" ? "text-default/60" : "text-rose"]}>
+                {by}
               </span>
-            </p>
+            </li>
           ))
         }
-      </div>
-      <Fragment slot="text">Works the moment you open it. Change anything you like.</Fragment>
+      </ul>
+      <Fragment slot="text">Memories are kept automatically, and you can add or edit them any time.</Fragment>
     </FeatureTile>
 
-    <FeatureTile title="Nothing hidden" wide class="md:col-span-2 lg:col-span-4">
-      <div class:list={[PANEL, "grid grid-cols-2 divide-x divide-app-line"]}>
-        <div class="p-6">
-          <p class="text-sm text-app-muted">AI this month</p>
-          <p class="mt-1 text-3xl font-semibold tracking-tight">
-            $1.84 <span class="text-sm font-normal text-app-muted">412k words</span>
-          </p>
-          <div class="mt-5 flex h-20 items-end gap-2">
+    <FeatureTile title="Compaction and recall" wide class="md:col-span-2 lg:col-span-4">
+      <div class="flex w-full max-w-2xl items-end gap-3">
+        <div class="flex flex-[1.4] flex-col gap-3">
+          <div class="flex h-28 items-end gap-1 rounded-xl bg-white/4 p-2.5 ring-1 ring-white/8">
             {
-              week.map((height) => (
+              compacted.map((height, index) => (
                 <span
-                  class="flex-1 origin-bottom rounded-t bg-linear-to-t from-iris/50 to-rose transition-transform duration-500 group-hover:scale-y-110"
+                  class:list={[
+                    "relative flex-1 origin-bottom rounded-sm transition-transform duration-500",
+                    index === recalled ? "bg-rose" : "bg-white/15 group-hover:scale-y-75",
+                  ]}
                   style={`height: ${height}%`}
-                />
+                >
+                  {index === recalled && (
+                    <span class="absolute bottom-full left-1/2 mb-2 -translate-x-1/2 rounded-full bg-rose px-2 py-0.5 text-[0.65rem] whitespace-nowrap text-page">
+                      Recalled
+                    </span>
+                  )}
+                </span>
               ))
             }
           </div>
+          <p class="text-center text-xs tracking-[0.2em] text-default/60 uppercase">Summarised</p>
         </div>
-        <div class="p-6">
-          <p class="text-sm text-app-muted">On this Mac</p>
-          <p class="mt-1 text-3xl font-semibold tracking-tight">
-            364 MB <span class="text-sm font-normal text-app-muted">12 stories</span>
-          </p>
-          <div class="mt-8 flex h-3 gap-0.5 overflow-hidden rounded-full bg-app-fill">
-            <span class="w-[14%] bg-rose"></span><span class="w-[62%] bg-iris"></span>
+        <div class="flex flex-1 flex-col gap-3">
+          <div class="flex h-28 items-end gap-1.5 p-2.5">
+            {kept.map((height) => <span class="flex-1 rounded-sm bg-heading/70" style={`height: ${height}%`} />)}
           </div>
-          <p class="mt-3 flex justify-between text-sm">
-            <span class="text-rose">Stories 48 MB</span><span class="text-iris">Pictures 312 MB</span>
-          </p>
+          <p class="text-center text-xs tracking-[0.2em] text-default/60 uppercase">Word for word</p>
         </div>
       </div>
-      <Fragment slot="text">AI spend and disk space in plain sight. All of it on your computer.</Fragment>
+      <Fragment slot="text">
+        Long chats are compacted into summaries on their own, and recall brings old details back when they matter.
+      </Fragment>
     </FeatureTile>
 
     <FeatureTile title="Updates in one click" class="lg:col-span-2">
@@ -269,6 +218,40 @@ const notes = [
         >
       </div>
       <Fragment slot="text">Update whenever it suits you.</Fragment>
+    </FeatureTile>
+
+    <FeatureTile title="Nothing hidden" wide class="md:col-span-2 lg:col-span-6">
+      <div class="grid w-full max-w-4xl gap-12 sm:grid-cols-2">
+        <div>
+          <p class="text-sm text-default/70">AI this month</p>
+          <p class="mt-1 text-4xl font-semibold tracking-tight text-heading">
+            $1.84 <span class="text-base font-normal text-default/70">412k words</span>
+          </p>
+          <div class="mt-6 flex h-24 items-end gap-2">
+            {
+              week.map((height) => (
+                <span
+                  class="flex-1 origin-bottom rounded-t bg-linear-to-t from-iris/50 to-rose transition-transform duration-500 group-hover:scale-y-110"
+                  style={`height: ${height}%`}
+                />
+              ))
+            }
+          </div>
+        </div>
+        <div>
+          <p class="text-sm text-default/70">On this Mac</p>
+          <p class="mt-1 text-4xl font-semibold tracking-tight text-heading">
+            364 MB <span class="text-base font-normal text-default/70">12 stories</span>
+          </p>
+          <div class="mt-10 flex h-3 gap-0.5 overflow-hidden rounded-full bg-white/8">
+            <span class="w-[14%] bg-rose"></span><span class="w-[62%] bg-iris"></span>
+          </div>
+          <p class="mt-3 flex justify-between text-sm">
+            <span class="text-rose">Stories 48 MB</span><span class="text-iris">Pictures 312 MB</span>
+          </p>
+        </div>
+      </div>
+      <Fragment slot="text">AI spend and disk space in plain sight. All of it on your computer.</Fragment>
     </FeatureTile>
 
     <FeatureTile title="Made for reading" wide class="md:col-span-2 lg:col-span-6">
