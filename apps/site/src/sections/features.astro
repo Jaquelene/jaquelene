@@ -330,12 +330,12 @@ const week = [40, 62, 35, 80, 55, 92, 70];
     <FeatureTile title="Made to be beautiful" class="md:col-span-2 lg:col-span-4">
       <div class="relative -mb-7 h-96 w-full self-end [perspective:1400px] lg:-mb-9">
         <div
-          class="absolute top-[64%] left-[62%] h-58 w-90 scale-125 animate-sway [transform-style:preserve-3d] motion-reduce:animate-none"
+          class="absolute top-[92%] left-[64%] h-58 w-90 scale-[1.3] animate-sway 2xl:top-[90%] 2xl:left-[70%] 2xl:scale-[1.8] [transform-style:preserve-3d] motion-reduce:animate-none"
         >
           {
             [0, 1, 2, 3].map((layer) => (
               <div
-                class="absolute inset-0 rounded-2xl bg-rose/[0.04] ring-1 ring-rose/20 transition-transform duration-700 ease-out [transform:translateZ(calc(var(--depth)*var(--spread)))] [--spread:3.5rem] group-hover:[--spread:5rem] motion-reduce:transition-none"
+                class="absolute inset-0 rounded-2xl bg-rose/[0.04] ring-1 ring-rose/20 transition-transform duration-700 ease-out [transform:translateZ(calc(var(--depth)*var(--spread)))] [--spread:2.25rem] group-hover:[--spread:3.25rem] motion-reduce:transition-none"
                 style={`--depth: ${layer}`}
               >
                 {layer === 0 && (
