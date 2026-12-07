@@ -1,6 +1,7 @@
 import type { Tree } from "@lezer/common";
 import { isHeading, type Parse } from "./syntax.ts";
 
+const unfinishedImage = /!\[[^[\]\n]*(?:\](?:\([^()\s]*)?)?$/;
 const unfinishedLink = /!?\[([^[\]\n]*(?:\[[^[\]\n]*\][^[\]\n]*)*)\]\([^()\s]*$/;
 const unfinishedMark = /(?<![*_`\\])[*_`\\]+$/;
 const marks = /\*+|_+|`+/g;
@@ -34,7 +35,12 @@ function findOpenMarks(text: string, tree: Tree) {
 }
 
 export function completeFormatting(text: string, parse: Parse) {
-  const shown = text.replace(unfinishedLink, "$1").trimEnd().replace(unfinishedMark, "").trimEnd();
+  const shown = text
+    .replace(unfinishedImage, "")
+    .replace(unfinishedLink, "$1")
+    .trimEnd()
+    .replace(unfinishedMark, "")
+    .trimEnd();
   const openMarks = findOpenMarks(shown, parse(shown));
   if (openMarks.length === 0) return shown;
 
