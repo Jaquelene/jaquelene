@@ -86,6 +86,7 @@ export function Sidebar({
       {children}
       <ResizeHandle
         label="Resize sidebar"
+        controls={sidebarId}
         edge="right"
         target={rootRef}
         property={sidebarWidthProperty}
