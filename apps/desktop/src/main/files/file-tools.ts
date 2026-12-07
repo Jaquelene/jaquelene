@@ -40,14 +40,14 @@ function showContents(contents: FileContents) {
 
 const SearchFiles = Tool.make("SearchFiles", {
   description:
-    "Search the user's files, documents and images, by name and, for documents, by text, best matches first. Returns each match's id, kind, name and, when a document's text matched, a snippet around it. An empty query lists the newest files.",
+    "Search the user's documents and images by name, and documents by text, best matches first. Text matches include a snippet. An empty query lists the newest files.",
   parameters: Schema.Struct(toolInputs.SearchFiles),
   success: Schema.Array(FileMatch),
 }).annotate(Tool.Readonly, true);
 
 const ReadFile = Tool.make("ReadFile", {
   description:
-    "Read one of the user's files by its id. A document returns its Markdown text, where links to other files look like [Name](file:id) and images look like ![Name](file:id); keep them in place. Very long text is cut, marked by isCut. An image is shown to you.",
+    "Read a file by id. A document returns Markdown, linking files as [Name](file:id) and images as ![Name](file:id); keep these in place. Long text is cut, marked by isCut. An image is shown to you.",
   parameters: Schema.Struct(toolInputs.ReadFile),
   success: FileContents,
   toModelOutput: showContents,
