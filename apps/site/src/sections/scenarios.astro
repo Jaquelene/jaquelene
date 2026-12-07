@@ -1,5 +1,6 @@
 ---
-import { pieces, scenarios } from "#content/scenarios.ts";
+import ScenarioTile from "#components/scenario-tile.astro";
+import { campaign, mystery, oneOnOne } from "#content/scenarios.ts";
 ---
 
 <section class="mx-auto max-w-6xl px-4 py-32 sm:px-8">
@@ -7,32 +8,14 @@ import { pieces, scenarios } from "#content/scenarios.ts";
     <h2 class="text-title font-semibold text-balance text-heading">
       Not a character. <em class="not-italic accent-text">A whole story.</em>
     </h2>
-    <p class="text-lead text-balance">
-      Other apps give you a character to chat with. Jaquelene gives you a scenario: a world, who you play in it, a
-      narrator and an opening.
-    </p>
+    <p class="text-lead text-balance">Chat with one character, or step into a world full of them.</p>
   </div>
-  <ul class="mt-16 grid gap-6 md:mt-24 md:grid-cols-3">
-    {
-      scenarios.map(({ scale, title, cover, pieces: told }) => (
-        <li class="flex flex-col overflow-hidden rounded-[1.75rem] glass">
-          <div class="aspect-video bg-cover bg-center" style={`background-image: ${cover}`} />
-          <div class="flex flex-col gap-6 p-6">
-            <div>
-              <p class="text-sm text-rose">{scale}</p>
-              <h3 class="mt-1 text-2xl font-semibold tracking-tight text-heading">{title}</h3>
-            </div>
-            <dl class="flex flex-col gap-4 text-[15px]/relaxed">
-              {pieces.map(([key, label]) => (
-                <div>
-                  <dt class="text-xs font-medium text-default/60">{label}</dt>
-                  <dd class="text-heading">{told[key]}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </li>
-      ))
-    }
+  <ul class="mt-16 grid gap-4 md:mt-24 lg:grid-cols-5 lg:grid-rows-[17rem_23rem]">
+    <ScenarioTile scenario={oneOnOne} class="min-h-60 lg:col-span-2" />
+    <ScenarioTile scenario={mystery} class="min-h-80 lg:col-span-2" />
+    <ScenarioTile
+      scenario={campaign}
+      class="min-h-[30rem] lg:col-span-3 lg:col-start-3 lg:row-span-2 lg:row-start-1"
+    />
   </ul>
 </section>
