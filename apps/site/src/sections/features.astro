@@ -64,7 +64,7 @@ const week = [40, 62, 35, 80, 55, 92, 70];
       No plugins to hunt down, no setup to fight with. Open it and start playing.
     </p>
   </div>
-  <ul class="theme-jaquelene-midnight mt-16 grid gap-3.5 md:mt-24 xl:gap-5 md:grid-cols-2 lg:grid-cols-6">
+  <ul class="theme-jaquelene-midnight mx-auto mt-16 grid max-w-[100rem] gap-3.5 md:mt-24 xl:gap-5 md:grid-cols-2 lg:grid-cols-6">
     <FeatureTile title="Use the AI you already have" class="lg:col-span-4">
       <div class="flex w-full flex-col gap-2.5 mask-x-from-85%">
         {
@@ -75,7 +75,7 @@ const week = [40, 62, 35, 80, 55, 92, 70];
                 { "[animation-direction:reverse] [animation-duration:46s]": index === 1 },
               ]}
             >
-              {[...row, ...row].map(({ name, Logo, plan }) => (
+              {[...row, ...row, ...row, ...row].map(({ name, Logo, plan }) => (
                 <span
                   class:list={[
                     "flex items-center gap-2 rounded-full px-4 py-2.5 text-sm whitespace-nowrap text-heading ring-1 ring-app-line",
@@ -119,7 +119,7 @@ const week = [40, 62, 35, 80, 55, 92, 70];
     </FeatureTile>
 
     <FeatureTile title="It never loses the plot" class="md:col-span-2 lg:col-span-4">
-      <div class:list={[PANEL, "px-6 py-5 text-[0.95rem]/relaxed"]}>
+      <div class:list={[PANEL, "max-w-2xl px-6 py-5 text-[0.95rem]/relaxed"]}>
         <p class="flex justify-between pb-2.5 text-xs tracking-[0.14em] text-app-muted uppercase">
           <span>Chapter 40</span><span>The Ember Guild</span>
         </p>
@@ -136,7 +136,7 @@ const week = [40, 62, 35, 80, 55, 92, 70];
     </FeatureTile>
 
     <FeatureTile title="The story remembers you" class="lg:col-span-2">
-      <div class:list={[PANEL, "flex flex-col gap-1.5 p-3"]}>
+      <div class:list={[PANEL, "flex max-w-sm flex-col gap-1.5 p-3"]}>
         <p class="px-2 pt-1 pb-1.5 text-xs text-app-muted">Memories</p>
         {
           memories.map(([emoji, text, by], index) => (
@@ -157,7 +157,7 @@ const week = [40, 62, 35, 80, 55, 92, 70];
     </FeatureTile>
 
     <FeatureTile title="Great defaults, endless options" class="lg:col-span-2">
-      <div class:list={[PANEL, "divide-y divide-app-line px-2 text-sm"]}>
+      <div class:list={[PANEL, "max-w-sm divide-y divide-app-line px-2 text-sm"]}>
         {
           settings.map(({ name, changed }) => (
             <p class="flex items-center gap-3 px-2 py-3">
@@ -178,7 +178,7 @@ const week = [40, 62, 35, 80, 55, 92, 70];
     </FeatureTile>
 
     <FeatureTile title="Nothing hidden" class="lg:col-span-3">
-      <div class:list={[PANEL, "grid grid-cols-2 divide-x divide-app-line"]}>
+      <div class:list={[PANEL, "grid max-w-xl grid-cols-2 divide-x divide-app-line"]}>
         <div class="p-5">
           <p class="text-xs text-app-muted">AI this month</p>
           <p class="mt-1 text-2xl font-semibold tracking-tight">
@@ -229,7 +229,7 @@ const week = [40, 62, 35, 80, 55, 92, 70];
     </FeatureTile>
 
     <FeatureTile title="Made for reading" class="md:col-span-2 lg:col-span-6">
-      <div class:list={[PANEL, "px-8 py-7 text-lg/relaxed sm:px-12"]}>
+      <div class:list={[PANEL, "max-w-3xl px-8 py-7 text-lg/relaxed sm:px-12"]}>
         <p class="float-right mb-3 ml-6 rounded-2xl bg-app-bubble px-4 py-2 text-[0.95rem]">
           I hold the letter to the candle.
         </p>
