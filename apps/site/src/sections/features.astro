@@ -308,23 +308,19 @@ const week = [40, 62, 35, 80, 55, 92, 70];
       <Fragment slot="text">A new version is one click away, whenever it suits you.</Fragment>
     </FeatureTile>
 
-    <FeatureTile title="Crafted with care" wide class="md:col-span-2 lg:col-span-4">
-      <div class:list={[PANEL, CORNER, "max-w-2xl overflow-hidden"]}>
-        <div
-          class="h-36 bg-cover bg-center mask-b-from-30%"
-          style={`background-image: ${placeholderArt("The Ember Guild")}`}
+    <FeatureTile title="Made to be beautiful" class="isolate min-h-96 md:col-span-2 lg:col-span-4">
+      <div class="absolute inset-0 -z-10 dusk [--horizon:72%]">
+        <div class="absolute inset-0 grain opacity-40 mix-blend-overlay"></div>
+        <span
+          class="absolute top-(--horizon) left-1/2 h-10 w-72 -translate-x-1/2 bg-[radial-gradient(closest-side,rgb(255_190_160/0.35),transparent)]"
+        ></span>
+        <span
+          class="absolute bottom-[calc(100%-var(--horizon))] left-1/2 h-20 w-36 -translate-x-1/2 overflow-hidden transition-[height] duration-700 ease-out group-hover:h-26 motion-reduce:transition-none"
         >
-        </div>
-        <div class="-mt-10 flex flex-col gap-5 px-10 pb-10">
-          <p class="text-xs tracking-[0.25em] text-app-muted uppercase">The Ember Guild · Chapter 12</p>
-          <p class="text-xl/relaxed text-balance">
-            At low tide the chapel rises out of the sea. Weed hangs from the bell tower, and the doors stand open.
-          </p>
-          <p class="max-w-[80%] self-end rounded-2xl bg-app-bubble px-4 py-2">I wade toward the doors.</p>
-          <p class="text-xl/relaxed text-balance">Somewhere above you, the bell rings once.</p>
-        </div>
+          <img src="/icon.svg" alt="" width="128" height="128" class="absolute top-0 left-1/2 -translate-x-1/2" />
+        </span>
       </div>
-      <Fragment slot="text">Every screen is made to be calm and beautiful, so nothing stands between you and the story.</Fragment>
+      <Fragment slot="text">Beauty isn’t an extra here. Every screen is made with care, down to the last pixel.</Fragment>
     </FeatureTile>
   </ul>
 </section>
