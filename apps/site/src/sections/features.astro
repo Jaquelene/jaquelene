@@ -38,13 +38,6 @@ const memories = [
   { text: "Kael can’t swim.", yours: true },
 ];
 
-const pleats = [6, 7, 8, 10, 12, 15, 19, 24].reduce<{ x: number; width: number }[]>(
-  (all, width) => [...all, { x: (all.at(-1)?.x ?? 0) + (all.at(-1)?.width ?? 0), width }],
-  [],
-);
-const folded = (pleats.at(-1)?.x ?? 0) + (pleats.at(-1)?.width ?? 0);
-const edge = (index: number) => (index % 2 ? 12 : 0);
-const page = 112;
 
 const lines = [
   [18, 30, 12, 26, 20, 34, 16, 24],
@@ -52,6 +45,7 @@ const lines = [
   [20, 28, 16, 34, 24, 14, 26, 18],
   [30, 18, 24, 12, 28, 22, 32, 16, 20],
 ];
+const funnel = [...lines, ...lines].map((row, index, all) => ({ row, scale: 0.3 + (0.7 * index) / (all.length - 1) }));
 
 const week = [40, 62, 35, 80, 55, 92, 70];
 
@@ -169,37 +163,27 @@ const windows = [
     </FeatureTile>
 
     <FeatureTile title="Automatic compaction" class="lg:col-span-2">
-      <svg viewBox={`0 0 ${folded + page * 2} 160`} class="w-full max-w-sm overflow-visible">
-        <g
-          class="origin-right transition-transform duration-700 ease-in-out [transform-box:fill-box] group-hover:scale-x-50 motion-reduce:transition-none"
+      <div class:list={[BLEED_DOWN, "flex w-full flex-col items-center"]}>
+        <span
+          class="relative z-10 h-2 w-20 rounded-full bg-rose shadow-[0_0_24px] shadow-rose/70 transition-shadow duration-700 group-hover:shadow-[0_0_40px]"
+        ></span>
+        <div
+          class="flex origin-top flex-col items-center pb-6 transition-transform duration-700 ease-in-out group-hover:scale-y-50 motion-reduce:transition-none"
         >
           {
-            pleats.map(({ x, width }, index) => (
-              <polygon
-                points={`${x},${edge(index)} ${x + width},${edge(index + 1)} ${x + width},${160 - edge(index + 1)} ${x},${160 - edge(index)}`}
-                class={index % 2 ? "fill-rose/15" : "fill-rose/40"}
-              />
+            funnel.map(({ row, scale }) => (
+              <span class="flex" style={`gap: ${6 * scale}px; margin-top: ${2 + 8 * scale}px`}>
+                {row.map((width) => (
+                  <span
+                    class="h-1.5 rounded-full"
+                    style={`width: ${width * scale}px; background: color-mix(in oklab, var(--color-rose) ${Math.round((1 - scale) * 110)}%, rgb(255 255 255 / 0.15))`}
+                  />
+                ))}
+              </span>
             ))
           }
-        </g>
-        {
-          [0, 1].map((sheet) => (
-            <g>
-              <rect x={folded + sheet * page} y="0" width={page} height="160" class={sheet ? "fill-white/10" : "fill-white/6"} />
-              {[28, 48, 68, 88, 108, 128].map((y, line) => (
-                <rect
-                  x={folded + sheet * page + 14}
-                  y={y}
-                  width={page - 28 - ((line * 13 + sheet * 7) % 30)}
-                  height="5"
-                  rx="2.5"
-                  class="fill-white/15"
-                />
-              ))}
-            </g>
-          ))
-        }
-      </svg>
+        </div>
+      </div>
       <Fragment slot="text">Long chats are squeezed into summaries on their own, so stories can run for weeks.</Fragment>
     </FeatureTile>
 
