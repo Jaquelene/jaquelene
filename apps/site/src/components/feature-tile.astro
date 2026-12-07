@@ -10,7 +10,7 @@ const { title, wide = false, class: className } = Astro.props;
 
 <li
   class:list={[
-    "group flex flex-col overflow-hidden rounded-[1.75rem] bg-linear-160 from-white/6 to-white/1 shadow-[inset_0_1px_0_rgb(255_255_255/0.1),inset_0_0_0_1px_rgb(255_255_255/0.06)]",
+    "group relative flex flex-col overflow-hidden rounded-[1.75rem] bg-linear-160 from-white/6 to-white/1 after:pointer-events-none after:absolute after:inset-0 after:z-20 after:rounded-[inherit] after:shadow-[inset_0_1px_0_rgb(255_255_255/0.1),inset_0_0_0_1px_rgb(255_255_255/0.06)]",
     { "2xl:flex-row": wide },
     className,
   ]}
