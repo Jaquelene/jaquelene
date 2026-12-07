@@ -18,8 +18,10 @@ import FeatureTile from "#components/feature-tile.astro";
 
 const PANEL = "w-full rounded-2xl bg-app-canvas text-app-foreground shadow-2xl shadow-black/30 ring-1 ring-app-line";
 const CARD =
-  "-mx-3 flex h-48 w-36 flex-col rounded-2xl p-4 text-sm shadow-2xl shadow-black/50 ring-1 ring-white/15 transition-transform duration-500 motion-reduce:transition-none";
+  "-mx-3 flex h-52 w-36 flex-col rounded-2xl p-4 text-sm shadow-2xl shadow-black/50 ring-1 ring-white/15 transition-transform duration-500 motion-reduce:transition-none";
 const MUTED = "font-mono text-app-muted";
+const BLEED_DOWN = "-mb-7 self-end lg:-mb-9";
+const WINDOW = "absolute flex h-80 w-[min(30rem,85%)] flex-col rounded-t-2xl bg-app-canvas text-app-foreground shadow-2xl shadow-black/50 ring-1 ring-app-line transition-transform duration-500 motion-reduce:transition-none";
 
 const orbit = [ClaudeCode, Gemini, DeepSeek, Meta, Mistral, Codex, Qwen, Grok, Kimi, Glm, Claude, OpenAI, Hermes];
 
@@ -29,26 +31,21 @@ const files = [
   { folder: "Instructions", notes: ["Narrator"] },
 ];
 
-const compacted = [34, 48, 30, 52, 40, 26, 44, 38, 50, 32, 46, 28, 42, 36, 30, 48, 34, 40];
-const kept = [72, 90, 64, 84, 100, 70, 88, 76];
-const recalled = 7;
-
 const memories = [
   { text: "Kael owes Ryn 200 crowns.", by: "automatic" },
   { text: "The Duke’s letter was burned.", by: "automatic" },
   { text: "Kael can’t swim.", by: "added by you" },
 ];
 
+const summarised = [22, 30, 18, 34, 26, 20, 28, 24, 32, 20, 26, 18];
+const kept = [62, 84, 56, 76, 100, 66, 80];
+const layers = ["Chapters 31–36", "Chapters 21–30", "Chapters 11–20", "Chapters 1–10"];
+
 const week = [40, 62, 35, 80, 55, 92, 70];
 
-const themes = [
-  { name: "Daylight", theme: "theme-jaquelene-daylight", split: "[&>span:last-child]:left-10" },
-  {
-    name: "Midnight",
-    theme: "theme-jaquelene-midnight",
-    split:
-      "[clip-path:polygon(60%_0,100%_0,100%_100%,40%_100%)] group-hover:[clip-path:polygon(35%_0,100%_0,100%_100%,15%_100%)] [&>span:last-child]:right-10",
-  },
+const windows = [
+  { theme: "theme-jaquelene-daylight", place: "top-0 right-0 group-hover:-translate-y-3" },
+  { theme: "theme-jaquelene-midnight", place: "top-14 left-0 z-10 group-hover:translate-y-1" },
 ];
 ---
 
@@ -65,30 +62,30 @@ const themes = [
     class="theme-jaquelene-midnight mx-auto mt-16 grid max-w-[100rem] gap-3.5 md:mt-24 md:grid-cols-2 lg:grid-cols-6 xl:gap-5"
   >
     <FeatureTile title="A built-in assistant" wide class="md:col-span-2 lg:col-span-4">
-      <div class="flex flex-col items-center gap-10">
+      <div class:list={[BLEED_DOWN, "flex flex-col items-center gap-8"]}>
         <span class="flex items-center gap-2 rounded-full bg-white/8 px-4 py-2 text-sm text-heading ring-1 ring-white/10">
           <svg viewBox="0 0 16 16" class="size-4 text-rose" fill="currentColor">
             <path d="M8 1.5c.4 3.4 1.6 4.6 5 5-3.4.4-4.6 1.6-5 5-.4-3.4-1.6-4.6-5-5 3.4-.4 4.6-1.6 5-5z"></path>
           </svg>
           Set up a noir mystery in 1920s Chicago
         </span>
-        <div class="flex items-end">
+        <div class="flex h-44 items-start overflow-hidden px-6 pt-4">
           <span
             class:list={[
               CARD,
-              "translate-y-3 -rotate-6 justify-end bg-cover bg-center font-medium text-white group-hover:-translate-x-2 group-hover:-rotate-9",
+              "translate-y-4 -rotate-6 justify-end bg-cover bg-center font-medium text-white group-hover:translate-y-2 group-hover:-rotate-9",
             ]}
             style={`background-image: linear-gradient(to top, rgb(0 0 0 / 0.55), transparent 55%), ${placeholderArt("Sable of Varo")}`}
             >Cover</span
           >
-          <span class:list={[CARD, "z-10 -translate-y-2 gap-3 bg-app-canvas text-app-foreground group-hover:-translate-y-4"]}>
+          <span class:list={[CARD, "z-10 gap-3 bg-app-canvas text-app-foreground group-hover:-translate-y-2"]}>
             <b class="text-base font-semibold"><span class={MUTED}># </span>Chicago, 1926</b>
             <span>Rain, jazz and a city that owes everyone.</span>
           </span>
           <span
             class:list={[
               CARD,
-              "translate-y-3 rotate-6 gap-3 bg-app-raised pl-7 text-app-foreground group-hover:translate-x-2 group-hover:rotate-9",
+              "translate-y-4 rotate-6 gap-3 bg-app-raised pl-7 text-app-foreground group-hover:translate-y-2 group-hover:rotate-9",
             ]}
           >
             <b class="text-base font-semibold"><span class={MUTED}># </span>Narrator</b>
@@ -127,8 +124,14 @@ const themes = [
     </FeatureTile>
 
     <FeatureTile title="A beautiful editor for worlds" wide class="md:col-span-2 lg:col-span-4">
-      <div class:list={[PANEL, "grid max-w-3xl overflow-hidden sm:grid-cols-[12rem_1fr]"]}>
-        <div class="hidden flex-col gap-3 border-r border-app-line bg-app-sunken p-4 text-sm sm:flex">
+      <div
+        class:list={[
+          PANEL,
+          BLEED_DOWN,
+          "-mr-7 grid max-w-3xl overflow-hidden rounded-r-none rounded-b-none sm:grid-cols-[12rem_1fr] lg:-mr-9",
+        ]}
+      >
+        <div class="hidden flex-col gap-3 border-r border-app-line bg-app-sunken p-4 pb-8 text-sm sm:flex">
           {
             files.map(({ folder, notes }) => (
               <div class="flex flex-col gap-0.5">
@@ -169,40 +172,53 @@ const themes = [
       <Fragment slot="text">Memories are kept automatically, and you can add or edit them any time.</Fragment>
     </FeatureTile>
 
-    <FeatureTile title="Compaction and recall" wide class="md:col-span-2 lg:col-span-4">
-      <div class="flex w-full max-w-2xl items-end gap-3">
-        <div class="flex flex-[1.4] flex-col gap-3">
-          <div class="flex h-28 items-end gap-1 rounded-xl bg-white/4 p-2.5 ring-1 ring-white/8">
-            {
-              compacted.map((height, index) => (
-                <span
-                  class:list={[
-                    "relative flex-1 origin-bottom rounded-sm transition-transform duration-500",
-                    index === recalled ? "bg-rose" : "bg-white/15 group-hover:scale-y-75",
-                  ]}
-                  style={`height: ${height}%`}
-                >
-                  {index === recalled && (
-                    <span class="absolute bottom-full left-1/2 mb-2 -translate-x-1/2 rounded-full bg-rose px-2 py-0.5 text-[0.65rem] whitespace-nowrap text-page">
-                      Recalled
-                    </span>
-                  )}
-                </span>
-              ))
-            }
-          </div>
-          <p class="text-center text-xs tracking-[0.2em] text-default/60 uppercase">Summarised</p>
-        </div>
-        <div class="flex flex-1 flex-col gap-3">
-          <div class="flex h-28 items-end gap-1.5 p-2.5">
-            {kept.map((height) => <span class="flex-1 rounded-sm bg-heading/70" style={`height: ${height}%`} />)}
-          </div>
-          <p class="text-center text-xs tracking-[0.2em] text-default/60 uppercase">Word for word</p>
-        </div>
+    <FeatureTile title="Compaction" class="lg:col-span-3">
+      <div class:list={[BLEED_DOWN, "grid w-full max-w-lg grid-cols-[1.3fr_1fr] gap-6"]}>
+        {
+          [
+            { label: "Summarised", bars: summarised, tone: "bg-white/15" },
+            { label: "Word for word", bars: kept, tone: "bg-heading/75" },
+          ].map(({ label, bars, tone }) => (
+            <div class="flex flex-col gap-4">
+              <p class="text-center text-xs tracking-[0.2em] text-default/60 uppercase">{label}</p>
+              <div class="flex h-36 items-end gap-1.5">
+                {bars.map((height) => (
+                  <span
+                    class:list={[
+                      "flex-1 origin-bottom rounded-t-md transition-transform duration-500 motion-reduce:transition-none",
+                      tone,
+                      { "group-hover:scale-y-50": tone === "bg-white/15" },
+                    ]}
+                    style={`height: ${height}%`}
+                  />
+                ))}
+              </div>
+            </div>
+          ))
+        }
       </div>
-      <Fragment slot="text">
-        Long chats are compacted into summaries on their own, and recall brings old details back when they matter.
-      </Fragment>
+      <Fragment slot="text">Long chats are summed up on their own, while the latest messages stay word for word.</Fragment>
+    </FeatureTile>
+
+    <FeatureTile title="Recall" class="lg:col-span-3">
+      <div class:list={[BLEED_DOWN, "flex w-full max-w-md flex-col items-center"]}>
+        <span
+          class="mb-5 rounded-full bg-rose px-4 py-1.5 text-sm text-page shadow-[0_0_40px] shadow-rose/40 transition-transform duration-500 group-hover:-translate-y-2 motion-reduce:transition-none"
+          >The silver ring, chapter 3</span
+        >
+        {
+          layers.map((label, index) => (
+            <span
+              class="-mb-px flex w-full items-center justify-between rounded-t-xl border-x border-t border-white/8 px-5 py-3 text-xs tracking-[0.2em] text-default/50 uppercase"
+              style={`background: rgb(255 255 255 / ${0.03 + index * 0.025}); width: ${88 + index * 4}%`}
+            >
+              {label}
+              {index === layers.length - 1 && <span class="size-2 rounded-full bg-rose" />}
+            </span>
+          ))
+        }
+      </div>
+      <Fragment slot="text">Old details come back from the summaries right when the story needs them.</Fragment>
     </FeatureTile>
 
     <FeatureTile title="Updates in one click" class="lg:col-span-2">
@@ -220,59 +236,65 @@ const themes = [
       <Fragment slot="text">Update whenever it suits you.</Fragment>
     </FeatureTile>
 
-    <FeatureTile title="Nothing hidden" wide class="md:col-span-2 lg:col-span-6">
-      <div class="grid w-full max-w-4xl gap-12 sm:grid-cols-2">
-        <div>
-          <p class="text-sm text-default/70">AI this month</p>
-          <p class="mt-1 text-4xl font-semibold tracking-tight text-heading">
-            $1.84 <span class="text-base font-normal text-default/70">412k words</span>
-          </p>
-          <div class="mt-6 flex h-24 items-end gap-2">
+    <FeatureTile title="Nothing hidden" wide class="md:col-span-2 lg:col-span-4">
+      <div class="-mb-7 grid w-full gap-10 self-stretch sm:grid-cols-2 lg:-mb-9">
+        <div class="flex flex-col gap-6">
+          <div>
+            <p class="text-sm text-default/70">AI this month</p>
+            <p class="mt-1 text-4xl font-semibold tracking-tight text-heading">
+              $1.84 <span class="text-base font-normal text-default/70">412k words</span>
+            </p>
+          </div>
+          <div class="mt-auto flex h-28 items-end gap-2">
             {
               week.map((height) => (
                 <span
-                  class="flex-1 origin-bottom rounded-t bg-linear-to-t from-iris/50 to-rose transition-transform duration-500 group-hover:scale-y-110"
+                  class="flex-1 origin-bottom rounded-t-md bg-linear-to-t from-iris/40 to-rose transition-transform duration-500 group-hover:scale-y-110 motion-reduce:transition-none"
                   style={`height: ${height}%`}
                 />
               ))
             }
           </div>
         </div>
-        <div>
-          <p class="text-sm text-default/70">On this Mac</p>
-          <p class="mt-1 text-4xl font-semibold tracking-tight text-heading">
-            364 MB <span class="text-base font-normal text-default/70">12 stories</span>
-          </p>
-          <div class="mt-10 flex h-3 gap-0.5 overflow-hidden rounded-full bg-white/8">
-            <span class="w-[14%] bg-rose"></span><span class="w-[62%] bg-iris"></span>
+        <div class="-mr-7 flex flex-col gap-6 pb-9 lg:-mr-9">
+          <div>
+            <p class="text-sm text-default/70">On this Mac</p>
+            <p class="mt-1 text-4xl font-semibold tracking-tight text-heading">
+              364 MB <span class="text-base font-normal text-default/70">12 stories</span>
+            </p>
           </div>
-          <p class="mt-3 flex justify-between text-sm">
-            <span class="text-rose">Stories 48 MB</span><span class="text-iris">Pictures 312 MB</span>
-          </p>
+          <div class="mt-auto">
+            <div class="flex h-3 gap-0.5 overflow-hidden rounded-l-full bg-white/8">
+              <span class="w-[14%] bg-rose"></span><span class="w-[62%] bg-iris"></span>
+            </div>
+            <p class="mt-3 flex gap-6 text-sm">
+              <span class="text-rose">Stories 48 MB</span><span class="text-iris">Pictures 312 MB</span>
+            </p>
+          </div>
         </div>
       </div>
       <Fragment slot="text">AI spend and disk space in plain sight. All of it on your computer.</Fragment>
     </FeatureTile>
 
     <FeatureTile title="Made for reading" wide class="md:col-span-2 lg:col-span-6">
-      <div class="relative h-64 w-full max-w-3xl overflow-hidden rounded-2xl shadow-2xl shadow-black/40 ring-1 ring-white/10">
+      <div class:list={[BLEED_DOWN, "relative h-72 w-full max-w-3xl"]}>
         {
-          themes.map(({ name, theme, split }) => (
-            <div
-              class:list={[
-                theme,
-                split,
-                "absolute inset-0 flex flex-col justify-center gap-6 bg-app-canvas px-10 text-app-foreground transition-[clip-path] duration-700 ease-out motion-reduce:transition-none sm:px-14",
-              ]}
-            >
-              <span class="self-end rounded-2xl bg-app-bubble px-4 py-2">I hold the letter to the candle.</span>
-              <span class="text-2xl/snug text-balance sm:text-3xl/snug">Somewhere above you, the bell rings once.</span>
-              <span class="absolute bottom-5 text-xs tracking-[0.2em] text-app-muted uppercase">{name}</span>
+          windows.map(({ theme, place }) => (
+            <div class:list={[WINDOW, theme, place]}>
+              <span class="flex gap-1.5 border-b border-app-line px-4 py-3">
+                <span class="size-2.5 rounded-full bg-app-edge" />
+                <span class="size-2.5 rounded-full bg-app-edge" />
+                <span class="size-2.5 rounded-full bg-app-edge" />
+              </span>
+              <span class="flex flex-col gap-4 px-8 pt-6 pb-12 text-lg/relaxed">
+                <span class="self-end rounded-2xl bg-app-bubble px-4 py-1.5 text-base">I hold the letter to the candle.</span>
+                <span>Somewhere above you, the bell rings once.</span>
+              </span>
             </div>
           ))
         }
       </div>
-      <Fragment slot="text">Calm, beautiful and all about the story, by day or by night.</Fragment>
+      <Fragment slot="text">Calm, beautiful and all about the story, in daylight or at midnight.</Fragment>
     </FeatureTile>
   </ul>
 </section>
