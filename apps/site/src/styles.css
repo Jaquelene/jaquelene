@@ -22,8 +22,7 @@
   --spacing-frame: max(32rem, min(47vw, 72svh));
 
   --animate-appear: appear 400ms ease-out both;
-  --animate-bob: bob 6s ease-in-out infinite;
-  --animate-sway: sway 10s ease-in-out infinite alternate;
+  --animate-trace: trace 14s ease-in-out infinite backwards;
   --animate-crawl: crawl 28s linear infinite;
   --animate-cue: cue 9s ease-in-out infinite;
   --animate-marquee: marquee 44s linear infinite;
@@ -35,18 +34,19 @@
     }
   }
 
-  @keyframes bob {
-    50% {
-      translate: 0 0 0.75rem;
+  @keyframes trace {
+    0% {
+      stroke-dashoffset: 1;
+      opacity: 1;
     }
-  }
-
-  @keyframes sway {
-    from {
-      transform: translate(-50%, -50%) rotateX(56deg) rotateZ(-38deg);
+    35%,
+    85% {
+      stroke-dashoffset: 0;
+      opacity: 1;
     }
-    to {
-      transform: translate(-50%, -50%) rotateX(56deg) rotateZ(-30deg);
+    100% {
+      stroke-dashoffset: 0;
+      opacity: 0;
     }
   }
 

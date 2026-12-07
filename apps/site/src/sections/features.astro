@@ -13,7 +13,18 @@ import { placeholderArt } from "@jaquelene/ui/placeholder-art";
 import FeatureTile from "#components/feature-tile.astro";
 
 const PANEL = "w-full rounded-2xl bg-app-canvas text-app-foreground shadow-2xl shadow-black/30 ring-1 ring-app-line";
-const GLOW = "absolute border border-rose/80 bg-rose/10 shadow-[0_0_24px] shadow-rose/25";
+const TILE =
+  "M285.4 100H738.6A185.4 185.4 0 0 1 924 285.4V738.6A185.4 185.4 0 0 1 738.6 924H285.4A185.4 185.4 0 0 1 100 738.6V285.4A185.4 185.4 0 0 1 285.4 100Z";
+const guides = [
+  TILE,
+  "M512 -300V1324",
+  "M-300 512H1324",
+  "M100 100L924 924",
+  "M924 100L100 924",
+  ...[412, 255, 157, 97].map((r) => `M${512 - r} 512a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0`),
+  "M100 285.4a185.4 185.4 0 1 0 370.8 0a185.4 185.4 0 1 0 -370.8 0",
+  "M553.2 738.6a185.4 185.4 0 1 0 370.8 0a185.4 185.4 0 1 0 -370.8 0",
+];
 const MUTED = "font-mono text-app-muted";
 const SPARKLE = "M8 1.5c.4 3.4 1.6 4.6 5 5-3.4.4-4.6 1.6-5 5-.4-3.4-1.6-4.6-5-5 3.4-.4 4.6-1.6 5-5z";
 const PENCIL = "M11.3 1.8a1.6 1.6 0 0 1 2.3 0l.6.6a1.6 1.6 0 0 1 0 2.3L5.6 13.3 2 14l.7-3.6z";
@@ -327,56 +338,29 @@ const week = [40, 62, 35, 80, 55, 92, 70];
       <Fragment slot="text">A new version is one click away, whenever it suits you.</Fragment>
     </FeatureTile>
 
-    <FeatureTile title="Made to be beautiful" class="md:col-span-2 lg:col-span-4">
-      <div class="relative -mb-7 h-96 w-full self-end [perspective:1400px] lg:-mb-9">
-        <div
-          class="absolute top-[92%] left-[64%] h-58 w-90 scale-[1.3] animate-sway [transform-style:preserve-3d] motion-reduce:animate-none 2xl:top-[90%] 2xl:left-[70%] 2xl:scale-[1.8]"
-        >
-          <div
-            class="absolute inset-0 rounded-2xl bg-[radial-gradient(rgb(255_255_255/0.1)_1px,transparent_1px)] bg-size-[18px_18px] ring-1 ring-rose/25"
-          >
-            {[0, 1, 2].map((line) => (
-              <span
-                class="absolute left-31 h-1 rounded-full bg-white/12"
-                style={`top: ${7.75 + line * 0.9}rem; width: ${[11, 9, 12][line]}rem`}
-              />
-            ))}
-          </div>
+    <FeatureTile title="Made to be beautiful" class="min-h-96 md:col-span-2 lg:col-span-4">
+      <div class="absolute -right-10 -bottom-24 size-[22rem] sm:right-[4%] 2xl:-bottom-28 2xl:size-[30rem] 2xl:right-[6%]">
+        <img
+          src="/icon.svg"
+          alt=""
+          width="480"
+          height="480"
+          class="size-full drop-shadow-[0_30px_80px_rgb(192_86_127/0.35)]"
+        />
+        <svg viewBox="0 0 1024 1024" class="absolute inset-0 size-full overflow-visible" fill="none">
           {
-            [
-              {
-                depth: 1,
-                shape: "top-3 bottom-3 left-3 w-24 rounded-xl p-2.5",
-                inner: [0, 1, 2, 3].map((item) => (
-                  <span class:list={["mb-2 block h-3 rounded-md", item ? "bg-rose/15" : "bg-rose/40"]} />
-                )),
-              },
-              {
-                depth: 2,
-                shape: "top-4 left-31 h-20 w-32 rounded-xl bg-cover bg-center",
-                art: placeholderArt("The Ember Guild"),
-              },
-              { depth: 2, shape: "top-6 right-4 h-8 w-20 rounded-full" },
-              {
-                depth: 3,
-                shape: "right-4 bottom-4 left-31 flex h-11 items-center justify-end rounded-2xl pr-2",
-                inner: [<span class="size-7 rounded-full bg-rose/70" />],
-              },
-            ].map(({ depth, shape, inner, art }, index) => (
-              <div
-                class="absolute inset-0 transition-transform duration-700 ease-out [transform-style:preserve-3d] [transform:translateZ(calc(var(--depth)*var(--spread)))] [--spread:2.5rem] group-hover:[--spread:3.5rem] motion-reduce:transition-none"
-                style={`--depth: ${depth}`}
-              >
-                <div
-                  class:list={[GLOW, shape, "animate-bob motion-reduce:animate-none"]}
-                  style={`animation-delay: -${index * 1.7}s${art ? `; background-image: ${art}` : ""}`}
-                >
-                  {inner}
-                </div>
-              </div>
+            guides.map((d, index) => (
+              <path
+                d={d}
+                pathLength="1"
+                stroke-dasharray="1"
+                vector-effect="non-scaling-stroke"
+                class="animate-trace stroke-rose/55 transition-colors duration-500 group-hover:stroke-rose motion-reduce:animate-none"
+                style={`animation-delay: ${index * 0.35}s`}
+              />
             ))
           }
-        </div>
+        </svg>
       </div>
       <Fragment slot="text">We’re committed to aesthetics, pixel by pixel.</Fragment>
     </FeatureTile>
