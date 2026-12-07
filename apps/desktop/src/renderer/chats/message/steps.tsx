@@ -194,7 +194,9 @@ function lookOf(step: ActionStep, names: Names): Look {
       };
     }
     case "GenerateImage": {
-      const name = quote(step.name);
+      const name = step.aspectRatio
+        ? `${quote(step.name)} (${step.aspectRatio})`
+        : quote(step.name);
       return {
         icon: AiImageIcon,
         doing: `Making ${name}`,

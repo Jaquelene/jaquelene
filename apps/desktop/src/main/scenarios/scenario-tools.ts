@@ -2,10 +2,18 @@ import { randomUUID } from "node:crypto";
 import { Effect, Schema, Struct } from "effect";
 import { Tool, Toolkit } from "effect/ai";
 import { getDocumentName } from "#bridge/documents.ts";
-import { getScenarioTitle, type Scenario, type ScenarioPieceKey } from "#bridge/scenarios.ts";
+import { getEntryName } from "#bridge/entries.ts";
+import {
+  artworkSlots,
+  artworkSpecs,
+  getScenarioTitle,
+  type Scenario,
+  type ScenarioPieceKey,
+} from "#bridge/scenarios.ts";
 import { toolInputs } from "#bridge/steps.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { DocumentStore } from "#main/files/document-store.ts";
+import { Files } from "#main/files/files.ts";
 import { ScenarioStore } from "#main/scenarios/scenario-store.ts";
 import { Approvals, ChangeOutcome, settleOutcome } from "#main/tools/approvals.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
@@ -60,7 +68,7 @@ const CreateScenario = Tool.make("CreateScenario", {
 });
 
 const EditScenario = Tool.make("EditScenario", {
-  description: `Propose changes to a scenario. Pass only the fields to change; null clears a piece. Changes reach campaigns started afterwards, not ones already played.`,
+  description: `Propose changes to a scenario. Pass only the fields to change; null clears a piece or artwork. coverId, bannerId and iconId take image ids. Changes reach campaigns started afterwards, not ones already played.`,
   parameters: Schema.Struct(toolInputs.EditScenario),
   success: Schema.Struct({ outcome: ChangeOutcome }),
   failure: Schema.String,
@@ -79,6 +87,7 @@ export const makeScenarioToolHandlers = Effect.gen(function* () {
   const scenarioStore = yield* ScenarioStore;
   const documentStore = yield* DocumentStore;
   const campaignStore = yield* CampaignStore;
+  const files = yield* Files;
   const approvals = yield* Approvals;
 
   const findPiece = (id: string | null): Effect.Effect<PieceDocument, string> =>
@@ -98,14 +107,33 @@ export const makeScenarioToolHandlers = Effect.gen(function* () {
       openingId: findPiece(scenario.openingId),
     });
 
+  const findArtwork = (id: string | null): Effect.Effect<string | null, string> =>
+    id === null
+      ? Effect.succeed(null)
+      : Effect.flatMap(files.find(id), (file) =>
+          file?.kind === "image"
+            ? Effect.succeed(getEntryName(file))
+            : Effect.fail(`No image has the id ${id}.`),
+        );
+
+  const findArtworks = (scenario: Scenario) =>
+    Effect.all({
+      coverId: findArtwork(scenario.coverId),
+      bannerId: findArtwork(scenario.bannerId),
+      iconId: findArtwork(scenario.iconId),
+    });
+
   const describe = (scenario: Scenario) =>
-    Effect.map(findPieces(scenario), (found) =>
-      [
+    Effect.gen(function* () {
+      const found = yield* findPieces(scenario);
+      const artworks = yield* findArtworks(scenario);
+      return [
         `Title: ${getScenarioTitle(scenario)}`,
         `Description: ${scenario.description.trim() || "None"}`,
         ...pieces.map((piece) => `${pieceLabels[piece]}: ${found[piece]?.name ?? "None"}`),
-      ].join("\n"),
-    );
+        ...artworkSlots.map((slot) => `${artworkSpecs[slot].label}: ${artworks[slot] ?? "None"}`),
+      ].join("\n");
+    });
 
   const saveLatest = (id: string, changes: Partial<Scenario>) =>
     Effect.gen(function* () {
@@ -113,6 +141,7 @@ export const makeScenarioToolHandlers = Effect.gen(function* () {
       if (!latest) return yield* Effect.fail("The scenario was deleted.");
       const edited = { ...latest, ...changes };
       yield* findPieces(edited);
+      yield* findArtworks(edited);
       yield* scenarioStore.save(edited);
       return [];
     });

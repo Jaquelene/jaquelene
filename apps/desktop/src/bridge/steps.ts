@@ -1,14 +1,16 @@
 import { Schema } from "effect";
 import { FileKind } from "#bridge/file-kinds.ts";
+import { AspectRatio } from "#bridge/images.ts";
 import { ScenarioDescriptionText, ScenarioTitleText } from "#bridge/scenario-fields.ts";
 
-const pieceChoice = Schema.optionalKey(Schema.NullOr(Schema.String));
+const idChoice = Schema.optionalKey(Schema.NullOr(Schema.String));
 const scenarioPieceChoices = {
-  worldId: pieceChoice,
-  protagonistId: pieceChoice,
-  narratorId: pieceChoice,
-  openingId: pieceChoice,
+  worldId: idChoice,
+  protagonistId: idChoice,
+  narratorId: idChoice,
+  openingId: idChoice,
 };
+const scenarioArtworkChoices = { coverId: idChoice, bannerId: idChoice, iconId: idChoice };
 
 export const toolInputs = {
   SearchFiles: { query: Schema.String },
@@ -33,11 +35,13 @@ export const toolInputs = {
     title: Schema.optionalKey(ScenarioTitleText),
     description: Schema.optionalKey(ScenarioDescriptionText),
     ...scenarioPieceChoices,
+    ...scenarioArtworkChoices,
   },
   GenerateImage: {
     name: Schema.String,
     prompt: Schema.String,
     references: Schema.optionalKey(Schema.Array(Schema.String)),
+    aspectRatio: Schema.optionalKey(AspectRatio),
   },
 } satisfies Record<string, Schema.Struct.Fields>;
 
@@ -77,6 +81,7 @@ export const ToolStep = Schema.Union([
   Schema.TaggedStruct("EditScenario", { id: Schema.String, ...progress }),
   Schema.TaggedStruct("GenerateImage", {
     name: Schema.String,
+    aspectRatio: toolInputs.GenerateImage.aspectRatio,
     id: Schema.optionalKey(Schema.String),
     ...progress,
   }),

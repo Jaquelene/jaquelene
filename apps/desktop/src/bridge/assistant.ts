@@ -1,10 +1,12 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { ChangeError, Chat, NewMessage } from "#bridge/chats.ts";
+import { ArtworkSlot } from "#bridge/scenarios.ts";
 
 export const AssistantAttachment = Schema.Union([
   Schema.TaggedStruct("File", { id: Schema.String }),
   Schema.TaggedStruct("Campaign", { id: Schema.String }),
+  Schema.TaggedStruct("ScenarioArtwork", { scenarioId: Schema.String, slot: ArtworkSlot }),
 ]);
 export type AssistantAttachment = typeof AssistantAttachment.Type;
 

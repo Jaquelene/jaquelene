@@ -44,7 +44,8 @@ interface Props {
   composer?: Ref<Composer.Handle>;
   chatId: string | null;
   conversation: OpenChat | undefined;
-  attachment?: Attachment;
+  attachment?: Attachment | undefined;
+  onRemoveAttachment?: () => void;
   autoFocus?: boolean;
   onStart: (chatId: string) => void;
 }
@@ -54,6 +55,7 @@ export function AssistantConversation({
   chatId,
   conversation,
   attachment,
+  onRemoveAttachment,
   autoFocus,
   onStart,
 }: Props) {
@@ -75,6 +77,7 @@ export function AssistantConversation({
                 chatId={chatId}
                 isReplying={isReplying}
                 attachment={attachment}
+                onRemoveAttachment={onRemoveAttachment}
                 autoFocus={autoFocus}
                 onStart={onStart}
               />
@@ -96,7 +99,7 @@ export function AssistantConversation({
 
 interface ComposerProps extends Pick<
   Props,
-  "composer" | "chatId" | "attachment" | "autoFocus" | "onStart"
+  "composer" | "chatId" | "attachment" | "onRemoveAttachment" | "autoFocus" | "onStart"
 > {
   isReplying: boolean;
 }
@@ -106,6 +109,7 @@ function AssistantComposer({
   chatId,
   isReplying,
   attachment,
+  onRemoveAttachment,
   autoFocus,
   onStart,
 }: ComposerProps) {
@@ -141,7 +145,9 @@ function AssistantComposer({
       </Composer.Tray>
       <Composer.Shell
         contentKey={attachment ? attachmentKey(attachment.target) : null}
-        header={attachment && <AttachmentChip attachment={attachment} />}
+        header={
+          attachment && <AttachmentChip attachment={attachment} onRemove={onRemoveAttachment} />
+        }
       >
         <MessageComposer.Form>
           <MessageComposer.Images />

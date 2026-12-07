@@ -47,7 +47,7 @@ const MadeImage = Schema.Struct({
 
 const GenerateImage = Tool.make("GenerateImage", {
   description:
-    "Make one image from a detailed description and save it to the user's files as name. To edit or draw on images, pass their ids as references. You see it; the user sees it only where you embed it. Returns its id.",
+    "Make one image from a detailed description and save it to the user's files as name. To edit or draw on images, pass their ids as references. Pass aspectRatio when it needs a shape. You see it; the user sees it only where you embed it. Returns its id.",
   parameters: Schema.Struct(toolInputs.GenerateImage),
   success: MadeImage,
   toModelOutput: ({ id, image }) => modelParts({ id }, image),
@@ -65,7 +65,7 @@ export const makeImageToolHandlers = Effect.gen(function* () {
   const settings = yield* Settings;
 
   return ImageToolkit.of({
-    GenerateImage: ({ name, prompt, references = [] }) =>
+    GenerateImage: ({ name, prompt, references = [], aspectRatio }) =>
       Effect.gen(function* () {
         const { chatId } = yield* ToolCaller;
         const head = yield* chatStore.findHead(chatId);
@@ -77,6 +77,7 @@ export const makeImageToolHandlers = Effect.gen(function* () {
             name,
             prompt,
             references,
+            aspectRatio,
             origin: { chatId, messageId: head.lastMessageId },
           })
           .pipe(Effect.mapError(describeFailure));
