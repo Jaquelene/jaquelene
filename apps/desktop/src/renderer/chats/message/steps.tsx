@@ -11,7 +11,7 @@ import Search01Icon from "@hugeicons-pro/core-stroke-rounded/Search01Icon";
 import ViewIcon from "@hugeicons-pro/core-stroke-rounded/ViewIcon";
 import Wrench01Icon from "@hugeicons-pro/core-stroke-rounded/Wrench01Icon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
-import { Markdown } from "@jaquelene/markdown";
+import { Markdown, usePlainText } from "@jaquelene/markdown";
 import { Collapsible } from "@jaquelene/ui/collapsible";
 import { createContext, type ReactNode, use, useEffect, useState } from "react";
 import { getDocumentName } from "#bridge/documents.ts";
@@ -292,9 +292,11 @@ function lineCountsOf(steps: readonly ToolStep[]) {
 }
 
 function previewOf(text: string, from: "start" | "end") {
-  const lines = text.split("\n").map((line) => line.replace(/[#*_`>]/g, "").trim());
-  const meaningful = lines.filter((line) => line !== "");
-  return (from === "start" ? meaningful[0] : meaningful.at(-1)) ?? "";
+  const lines = text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+  return (from === "start" ? lines[0] : lines.at(-1)) ?? "";
 }
 
 const InToggle = createContext(false);
@@ -365,6 +367,8 @@ interface ThoughtProps {
 }
 
 function ThoughtSummary({ step, isThinking }: ThoughtProps) {
+  const plainText = usePlainText(step.text, isThinking);
+
   return (
     <StepLine icon={Brain03Icon}>
       {isThinking ? (
@@ -373,7 +377,7 @@ function ThoughtSummary({ step, isThinking }: ThoughtProps) {
         <span className="shrink-0 opacity-70">Thought</span>
       )}
       <span className="truncate group-data-panel-open/collapsible:hidden">
-        {previewOf(step.text, isThinking ? "end" : "start")}
+        {previewOf(plainText, isThinking ? "end" : "start")}
       </span>
       <StepTime step={step} isRunning={isThinking} />
     </StepLine>
@@ -384,7 +388,7 @@ function ThoughtLine({ id, step, isThinking }: ThoughtProps & { id: string }) {
   return (
     <StepToggle id={id} line={<ThoughtSummary step={step} isThinking={isThinking} />}>
       <div className="mt-1 ml-step-indent chat-text select-text">
-        <Markdown text={step.text} renderLink={renderDocumentLink} />
+        <Markdown text={step.text} isUnfinished={isThinking} renderLink={renderDocumentLink} />
       </div>
     </StepToggle>
   );
