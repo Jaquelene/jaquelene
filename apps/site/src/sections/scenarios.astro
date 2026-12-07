@@ -1,21 +1,14 @@
----
-import ScenarioTile from "#components/scenario-tile.astro";
-import { campaign, mystery, oneOnOne } from "#content/scenarios.ts";
----
-
-<section class="mx-auto max-w-6xl px-4 py-32 sm:px-8">
-  <div class="mx-auto flex max-w-3xl flex-col items-center gap-6 text-center">
-    <h2 class="text-title font-semibold text-balance text-heading">
-      Not a character. <em class="not-italic accent-text">A whole story.</em>
+<section class="relative isolate overflow-hidden dusk">
+  <div aria-hidden="true" class="absolute inset-0 -z-10 stars"></div>
+  <div
+    class="mx-auto flex min-h-[54rem] max-w-4xl flex-col items-center gap-7 px-4 pt-[clamp(10rem,19vw,16rem)] text-center"
+  >
+    <h2 class="text-display font-semibold text-balance text-heading">
+      Not a character.<br /><span class="text-peach">A whole world.</span>
     </h2>
-    <p class="text-lead text-balance">Chat with one character, or step into a world full of them.</p>
+    <p class="max-w-[36ch] text-lead text-balance">
+      Other apps give you someone to talk to. Jaquelene gives you a story to live in.
+    </p>
   </div>
-  <ul class="mt-16 grid gap-4 md:mt-24 lg:grid-cols-5 lg:grid-rows-[17rem_23rem]">
-    <ScenarioTile scenario={oneOnOne} class="min-h-60 lg:col-span-2" />
-    <ScenarioTile scenario={mystery} class="min-h-80 lg:col-span-2" />
-    <ScenarioTile
-      scenario={campaign}
-      class="min-h-[30rem] lg:col-span-3 lg:col-start-3 lg:row-span-2 lg:row-start-1"
-    />
-  </ul>
+  <div aria-hidden="true" class="pointer-events-none absolute inset-0 grain"></div>
 </section>

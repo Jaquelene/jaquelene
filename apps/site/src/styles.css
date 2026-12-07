@@ -9,6 +9,7 @@
   --color-default: oklch(0.82 0.04 5);
   --color-rose: oklch(0.82 0.1 5);
   --color-iris: oklch(0.68 0.18 305);
+  --color-peach: oklch(0.87 0.07 35);
 
   --text-display: clamp(2.75rem, 5.6vw, 5.25rem);
   --text-display--line-height: 1.02;
@@ -89,4 +90,41 @@
     radial-gradient(70% 50% at 50% 0%, oklch(0.42 0.13 350 / 0.55), transparent),
     radial-gradient(45% 35% at 12% 65%, oklch(0.4 0.15 300 / 0.35), transparent),
     radial-gradient(45% 35% at 90% 55%, oklch(0.5 0.13 20 / 0.25), transparent);
+}
+
+@utility dusk {
+  background:
+    radial-gradient(55% 8% at 50% 66%, rgb(255 170 150 / 0.5), transparent 70%),
+    radial-gradient(90% 30% at 50% 66%, rgb(214 96 128 / 0.4), transparent 70%),
+    linear-gradient(var(--color-page), transparent 10%),
+    linear-gradient(
+      #07050d,
+      #110e26 20%,
+      #261f55 38%,
+      #553f80 52%,
+      #a0598a 60%,
+      #e08a8c 65%,
+      #f6b597 66%,
+      #2a0d22 66.2%,
+      #160813 82%,
+      var(--color-page)
+    );
+}
+
+@utility stars {
+  background-image:
+    radial-gradient(1.5px 1.5px at 20px 30px, white, transparent),
+    radial-gradient(1px 1px at 150px 80px, rgb(255 255 255 / 0.6), transparent),
+    radial-gradient(1.5px 1.5px at 90px 170px, rgb(255 255 255 / 0.8), transparent),
+    radial-gradient(1px 1px at 210px 200px, rgb(255 255 255 / 0.5), transparent),
+    radial-gradient(1px 1px at 300px 120px, rgb(255 255 255 / 0.7), transparent),
+    radial-gradient(1px 1px at 60px 310px, rgb(255 255 255 / 0.4), transparent);
+  background-size: 340px 340px;
+  mask-image: linear-gradient(transparent, black 15%, black 35%, transparent 62%);
+}
+
+@utility grain {
+  background: url("/grain.svg") 0 0 / 220px;
+  mix-blend-mode: overlay;
+  opacity: 0.45;
 }
