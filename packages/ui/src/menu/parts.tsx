@@ -2,19 +2,34 @@ import { Menu } from "@base-ui/react/menu";
 import { cn } from "cn";
 import type { ComponentProps, ReactNode } from "react";
 import type { WithClassName } from "#ui/class-name.ts";
+import { Body, type BodyChildren, Filter, type Search } from "#ui/menu/filter.tsx";
 import { menuSurface, popupItem, positionerProps } from "#ui/popup.ts";
 
-export const Root = Menu.Root;
+export function Root<Payload>({
+  search,
+  onOpenChange,
+  ...props
+}: Menu.Root.Props<Payload> & { search?: Search }) {
+  return (
+    <Filter search={search} onOpenChange={onOpenChange}>
+      {(resetOnOpen) => <Menu.Root<Payload> {...props} onOpenChange={resetOnOpen} />}
+    </Filter>
+  );
+}
+
 export const Trigger = Menu.Trigger;
 export const createHandle = Menu.createHandle;
 
-type ContentProps = WithClassName<Menu.Popup.Props> & Pick<Menu.Positioner.Props, "side" | "align">;
+type ContentProps = Omit<WithClassName<Menu.Popup.Props>, "children"> &
+  Pick<Menu.Positioner.Props, "side" | "align"> & { children: BodyChildren };
 
-export function Content({ side, align = "start", className, ...props }: ContentProps) {
+export function Content({ side, align = "start", className, children, ...props }: ContentProps) {
   return (
     <Menu.Portal>
       <Menu.Positioner {...positionerProps} side={side} align={align} sideOffset={4}>
-        <Menu.Popup {...props} className={cn(menuSurface, className)} />
+        <Menu.Popup {...props} className={cn(menuSurface, className)}>
+          <Body>{children}</Body>
+        </Menu.Popup>
       </Menu.Positioner>
     </Menu.Portal>
   );
@@ -64,21 +79,7 @@ export function RadioItem({
   );
 }
 
-export const FilterProvider = Menu.FilterProvider;
-export const List = Menu.List;
 export const Group = Menu.Group;
-
-export function Input({ className, ...props }: WithClassName<Menu.Input.Props>) {
-  return (
-    <Menu.Input
-      {...props}
-      className={cn(
-        "-mx-1 -mt-1 mb-1 block h-9 w-[calc(100%+0.5rem)] min-w-0 border-b border-line bg-transparent px-3.5 outline-none placeholder:text-subtle",
-        className,
-      )}
-    />
-  );
-}
 
 export function GroupLabel({ className, ...props }: WithClassName<Menu.GroupLabel.Props>) {
   return (
@@ -94,10 +95,25 @@ export function Empty({ className, ...props }: ComponentProps<"div">) {
 }
 
 export function Separator({ className, ...props }: WithClassName<Menu.Separator.Props>) {
-  return <Menu.Separator {...props} className={cn("-mx-1 my-1 border-t border-line", className)} />;
+  return (
+    <Menu.Separator
+      {...props}
+      className={cn("-mx-1 my-1 border-t border-line group-data-filtering/list:hidden", className)}
+    />
+  );
 }
 
-export const SubmenuRoot = Menu.SubmenuRoot;
+export function SubmenuRoot({
+  search,
+  onOpenChange,
+  ...props
+}: Menu.SubmenuRoot.Props & { search?: Search }) {
+  return (
+    <Filter search={search} onOpenChange={onOpenChange}>
+      {(resetOnOpen) => <Menu.SubmenuRoot {...props} onOpenChange={resetOnOpen} />}
+    </Filter>
+  );
+}
 
 export function SubmenuTrigger({ className, ...props }: WithClassName<Menu.SubmenuTrigger.Props>) {
   return (
