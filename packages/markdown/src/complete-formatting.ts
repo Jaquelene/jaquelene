@@ -58,7 +58,17 @@ function removeUnfinishedLabel(text: string, parse: Parse) {
   return text.slice(0, match.index) + match[1];
 }
 
-export function completeFormatting(text: string, parse: Parse) {
+function completeFormatting(text: string, parse: Parse) {
   const shown = text.replace(unfinishedLink, "$1").trimEnd().replace(unfinishedMark, "").trimEnd();
   return removeUnfinishedLabel(closeMarks(shown, parse), parse);
+}
+
+export interface ParsedMarkdown {
+  text: string;
+  tree: Tree;
+}
+
+export function parseMarkdown(text: string, isUnfinished: boolean, parse: Parse): ParsedMarkdown {
+  const shown = isUnfinished ? completeFormatting(text, parse) : text;
+  return { text: shown, tree: parse(shown) };
 }
