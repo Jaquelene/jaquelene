@@ -27,6 +27,11 @@ const guides = [
   circle(724, 456, 28),
   circle(268, 440, 20),
 ];
+const labels = [
+  { text: "200", x: 100, y: -12, anchor: "middle", guide: 1 },
+  { text: "48", x: -12, y: 29, anchor: "end", guide: 5 },
+  { text: "φ", x: 502, y: -12, anchor: "start", guide: 4 },
+];
 const narration = [
   [120, 440],
   [140, 400],
@@ -379,9 +384,19 @@ const week = [40, 62, 35, 80, 55, 92, 70];
           ))
         }
         <g class="fill-rose font-mono text-[15px]">
-          <text x="100" y="-12" text-anchor="middle">200</text>
-          <text x="-12" y="29" text-anchor="end">48</text>
-          <text x="502" y="-12">φ</text>
+          {
+            labels.map(({ text, x, y, anchor, guide }) => (
+              <text
+                x={x}
+                y={y}
+                text-anchor={anchor}
+                class="animate-label motion-reduce:animate-none"
+                style={`animation-delay: ${guide * 0.3}s`}
+              >
+                {text}
+              </text>
+            ))
+          }
         </g>
       </svg>
       <Fragment slot="text">We’re committed to aesthetics, pixel by pixel.</Fragment>
