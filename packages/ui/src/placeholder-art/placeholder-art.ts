@@ -76,7 +76,7 @@ function placeholderGradient(seed: string) {
 }
 
 const bitmaps = new Map<string, string>();
-const rendering = new Set<string>();
+const pending = new Set<string>();
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
@@ -87,22 +87,22 @@ function subscribe(listener: () => void) {
 }
 
 async function rasterize(seed: string) {
-  const image = new Image(width, height);
+  const image = new Image();
   image.src = svgUrl(seed);
   await image.decode();
   const canvas = new OffscreenCanvas(width, height);
-  canvas.getContext("2d")!.drawImage(image, 0, 0, width, height);
+  canvas.getContext("2d")!.drawImage(image, 0, 0);
   const blob = await canvas.convertToBlob();
   return `url("${URL.createObjectURL(blob)}")`;
 }
 
-function render(seed: string) {
-  if (bitmaps.has(seed) || rendering.has(seed)) return;
-  rendering.add(seed);
+function requestBitmap(seed: string) {
+  if (bitmaps.has(seed) || pending.has(seed)) return;
+  pending.add(seed);
   void rasterize(seed)
     .catch(() => placeholderArt(seed))
     .then((url) => {
-      rendering.delete(seed);
+      pending.delete(seed);
       bitmaps.set(seed, url);
       for (const listener of listeners) listener();
     });
@@ -110,6 +110,6 @@ function render(seed: string) {
 
 export function usePlaceholderArt(seed: string) {
   const bitmap = useSyncExternalStore(subscribe, () => bitmaps.get(seed));
-  useEffect(() => render(seed), [seed]);
+  useEffect(() => requestBitmap(seed), [seed]);
   return bitmap ?? placeholderGradient(seed);
 }
