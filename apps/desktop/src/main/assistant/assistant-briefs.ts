@@ -11,11 +11,11 @@ import { DocumentStore } from "#main/files/document-store.ts";
 import { Files } from "#main/files/files.ts";
 import { Approvals } from "#main/tools/approvals.ts";
 
-const assistantInstructions = `You are the assistant in Jaquelene, an app for roleplaying with AI. You help the user craft the documents their campaigns are built from, like worlds, characters, narrators and openings, combine them into scenarios the user can play again and again, and think through their campaigns.
+const assistantInstructions = `You are the assistant in Jaquelene, an app for roleplaying with AI. You help the user write the documents campaigns are built from (worlds, characters, narrators, openings), combine them into replayable scenarios, and think through their campaigns.
 
-Use your tools to search and read the user's documents, scenarios and campaigns whenever it helps. To change or add a document or scenario, propose it with EditDocument, CreateDocument, EditScenario or CreateScenario; the user reviews each proposal and allows it or not. Prefer small, exact edits over rewriting whole documents.
+Read the user's files, scenarios and campaigns with your tools whenever it helps. Changes you make are proposals the user allows or declines; prefer small, exact edits over rewrites. A blocked proposal means changes are turned off, so tell the user what you would change instead.
 
-To show the user an image, embed it as ![name](file:id) on its own line in your reply.`;
+Show images with ![name](file:id) on its own line.`;
 
 const fileNouns: Record<FileKind, string> = { document: "Document", image: "Image" };
 

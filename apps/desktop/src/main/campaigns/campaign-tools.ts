@@ -12,14 +12,14 @@ import { ChatStore } from "#main/chats/chat-store.ts";
 const notFound = "No campaign has this id.";
 
 const ListCampaigns = Tool.make("ListCampaigns", {
-  description: "List the user's campaigns with their ids and titles, most recently played first.",
+  description: "List the user's campaigns, most recently played first.",
   parameters: Tool.EmptyParams,
   success: Schema.Array(Schema.Struct({ id: Schema.String, title: Schema.String })),
 }).annotate(Tool.Readonly, true);
 
 const ReadCampaign = Tool.make("ReadCampaign", {
   description:
-    "Read a campaign's setup: its title, the scenario it was started from, its narrator, the protagonist the user plays, its knowledge and how many messages its transcript has. The narrator is a document telling how the story is told, shared by every campaign that uses it; knowledge is documents as they were when attached to a message, with that message's index, or null while it waits for the next message. Long texts are cut, marked by isCut; ReadFile reads a document's current version.",
+    "Read a campaign's setup and message count. The narrator is a document, shared by the campaigns using it, on how the story is told. Knowledge is documents as they were when attached to a message, with its index, or null until the next message. Long texts are cut, marked by isCut; ReadFile reads a document's current version.",
   parameters: Schema.Struct(toolInputs.ReadCampaign),
   success: CampaignOverview,
   failure: Schema.String,
@@ -28,7 +28,7 @@ const ReadCampaign = Tool.make("ReadCampaign", {
 
 const ReadCampaignMessages = Tool.make("ReadCampaignMessages", {
   description:
-    "Read a campaign's transcript, newest messages first in pages that fit a size limit. Leave out before to read the latest page. To read further back, pass the index of the earliest message you have as before. hasEarlier tells whether older messages exist.",
+    "Read a campaign's transcript in pages, newest first. Leave out before for the latest page; to go further back, pass the earliest index you have. hasEarlier tells whether older messages exist.",
   parameters: Schema.Struct(toolInputs.ReadCampaignMessages),
   success: TranscriptPage,
   failure: Schema.String,

@@ -7,12 +7,7 @@ import { toolInputs } from "#bridge/steps.ts";
 import { CampaignStore } from "#main/campaigns/campaign-store.ts";
 import { DocumentStore } from "#main/files/document-store.ts";
 import { ScenarioStore } from "#main/scenarios/scenario-store.ts";
-import {
-  Approvals,
-  ChangeOutcome,
-  changeOutcomeHelp,
-  settleOutcome,
-} from "#main/tools/approvals.ts";
+import { Approvals, ChangeOutcome, settleOutcome } from "#main/tools/approvals.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
 
 const notFound = "No scenario has this id.";
@@ -29,8 +24,7 @@ const PieceDocument = Schema.NullOr(Schema.Struct({ id: Schema.String, name: Sch
 type PieceDocument = typeof PieceDocument.Type;
 
 const ListScenarios = Tool.make("ListScenarios", {
-  description:
-    "List the user's scenarios with their ids, titles and descriptions, most recently edited first.",
+  description: "List the user's scenarios, most recently edited first.",
   parameters: Tool.EmptyParams,
   success: Schema.Array(
     Schema.Struct({ id: Schema.String, title: Schema.String, description: Schema.String }),
@@ -39,7 +33,7 @@ const ListScenarios = Tool.make("ListScenarios", {
 
 const ReadScenario = Tool.make("ReadScenario", {
   description:
-    "Read a scenario: its title, description, the documents every campaign played from it starts with (world, the protagonist the user plays, narrator and opening, each null when unset) and the campaigns played from it. ReadFile reads a piece's text.",
+    "Read a scenario: the documents its campaigns start with (world, the protagonist the user plays, narrator, opening; null when unset) and the campaigns played from it. ReadFile reads a piece's text.",
   parameters: Schema.Struct(toolInputs.ReadScenario),
   success: Schema.Struct({
     id: Schema.String,
@@ -56,7 +50,8 @@ const ReadScenario = Tool.make("ReadScenario", {
 }).annotate(Tool.Readonly, true);
 
 const CreateScenario = Tool.make("CreateScenario", {
-  description: `Propose a new scenario: a reusable setup the user plays as campaigns. Its pieces are document ids: worldId, protagonistId for the protagonist the user plays, narratorId for how the story is told and openingId for the first message; leave one out for none. ${changeOutcomeHelp} id is the new scenario's id when it was applied.`,
+  description:
+    "Propose a new scenario, a reusable setup the user plays as campaigns. Its pieces are document ids: worldId, protagonistId (who the user plays), narratorId (how the story is told) and openingId (the first message); leave one out for none.",
   parameters: Schema.Struct(toolInputs.CreateScenario),
   success: Schema.Struct({ outcome: ChangeOutcome, id: Schema.NullOr(Schema.String) }),
   failure: Schema.String,
@@ -65,7 +60,7 @@ const CreateScenario = Tool.make("CreateScenario", {
 });
 
 const EditScenario = Tool.make("EditScenario", {
-  description: `Propose changes to a scenario. Pass only the fields to change; null clears a piece. Changes reach campaigns started afterwards, not ones already played. ${changeOutcomeHelp}`,
+  description: `Propose changes to a scenario. Pass only the fields to change; null clears a piece. Changes reach campaigns started afterwards, not ones already played.`,
   parameters: Schema.Struct(toolInputs.EditScenario),
   success: Schema.Struct({ outcome: ChangeOutcome }),
   failure: Schema.String,
