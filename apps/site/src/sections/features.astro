@@ -13,7 +13,7 @@ import { placeholderArt } from "@jaquelene/ui/placeholder-art";
 import FeatureTile from "#components/feature-tile.astro";
 
 const PANEL = "w-full rounded-2xl bg-app-canvas text-app-foreground shadow-2xl shadow-black/30 ring-1 ring-app-line";
-const circle = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0`;
+const circle = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0z`;
 const guides = [
   "M0 -36V900",
   "M200 -36V900",
@@ -370,8 +370,9 @@ const week = [40, 62, 35, 80, 55, 92, 70];
             <path
               d={d}
               pathLength="1"
-              stroke-dasharray="1.05"
-              vector-effect="non-scaling-stroke"
+              stroke-dasharray="1.1 2"
+              stroke-width="1.2"
+              stroke-linecap="round"
               class="animate-trace fill-none stroke-rose/50 transition-colors duration-500 group-hover:stroke-rose motion-reduce:animate-none"
               style={`animation-delay: ${index * 0.3}s`}
             />
