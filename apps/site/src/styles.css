@@ -24,7 +24,6 @@
 
   --animate-appear: appear 400ms ease-out both;
   --animate-marquee: marquee 44s linear infinite;
-  --animate-hop: hop 900ms cubic-bezier(0.3, 0, 0.3, 1);
 
   @keyframes appear {
     from {
@@ -36,18 +35,6 @@
   @keyframes marquee {
     to {
       transform: translateX(-50%);
-    }
-  }
-
-  @keyframes hop {
-    30% {
-      transform: translateY(-18px);
-    }
-    55% {
-      transform: none;
-    }
-    75% {
-      transform: translateY(-7px);
     }
   }
 }
