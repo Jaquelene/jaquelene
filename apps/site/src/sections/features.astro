@@ -17,6 +17,8 @@ import FeatureTile from "#components/feature-tile.astro";
 import { placeholderArt } from "@jaquelene/ui/placeholder-art";
 import { campaigns } from "#content/frame.ts";
 
+const CARD =
+  "-mx-3 flex h-48 w-36 flex-col justify-end rounded-2xl bg-cover bg-center p-4 text-sm font-medium text-white shadow-2xl shadow-black/50 ring-1 ring-white/15 transition-transform duration-500 motion-reduce:transition-none";
 const PANEL = "w-full rounded-2xl bg-app-canvas text-app-foreground shadow-2xl shadow-black/30 ring-1 ring-app-line";
 
 const orbit = [ClaudeCode, Gemini, DeepSeek, Meta, Mistral, Codex, Qwen, Grok, Kimi, Glm, Claude, OpenAI, Hermes];
@@ -35,6 +37,14 @@ const memories = [
 ];
 
 const week = [40, 62, 35, 80, 55, 92, 70];
+
+const chapters = Array.from({ length: 40 }, (_, index) => 20 + (index * 560) / 39);
+const [recalled, current] = [chapters[2] ?? 0, chapters[39] ?? 0];
+const thread = `M ${recalled} 120 C ${recalled} 10, ${current} 10, ${current} 120`;
+
+const portrait = placeholderArt("The Duke's spymaster");
+const hideout = placeholderArt("Sable of Varo");
+const shade = "linear-gradient(to top, rgb(0 0 0 / 0.55), transparent 55%)";
 
 const notes = [
   { title: "The Ember Guild", text: "Couriers, spies and a debt nobody can pay.", tilt: "-translate-y-24 rotate-3 scale-90 group-hover:-translate-y-28 group-hover:rotate-6" },
@@ -56,20 +66,31 @@ const notes = [
     class="theme-jaquelene-midnight mx-auto mt-16 grid max-w-[100rem] gap-3.5 md:mt-24 md:grid-cols-2 lg:grid-cols-6 xl:gap-5"
   >
     <FeatureTile title="An assistant that builds with you" wide class="md:col-span-2 lg:col-span-4">
-      <div class="w-full max-w-xl">
-        <p class="text-2xl/snug font-medium text-balance text-heading lg:text-3xl/snug">
-          “Give Kael a rival, and paint her portrait.”
-        </p>
-        <div class="mt-8 flex items-center gap-5">
+      <div class="flex flex-col items-center gap-10">
+        <span class="flex items-center gap-2 rounded-full bg-white/8 px-4 py-2 text-sm text-heading ring-1 ring-white/10">
+          <svg viewBox="0 0 16 16" class="size-4 text-rose" fill="currentColor">
+            <path d="M8 1.5c.4 3.4 1.6 4.6 5 5-3.4.4-4.6 1.6-5 5-.4-3.4-1.6-4.6-5-5 3.4-.4 4.6-1.6 5-5z"></path>
+          </svg>
+          Give Kael a rival
+        </span>
+        <div class="flex items-end">
           <span
-            class="size-24 shrink-0 rounded-2xl bg-cover bg-center shadow-2xl shadow-black/40 ring-1 ring-white/10 transition-transform duration-500 group-hover:scale-105 group-hover:-rotate-2"
-            style={`background-image: ${placeholderArt("The Duke's spymaster")}`}
-          ></span>
-          <span class="flex flex-col gap-1">
-            <b class="text-xl font-semibold text-heading">Sable</b>
-            <span>The Duke’s spymaster. The last to see your brother.</span>
-            <span class="text-sm text-rose">Added to The Ember Guild</span>
+            class:list={[CARD, "-rotate-6 translate-y-3 group-hover:-translate-x-2 group-hover:-rotate-9"]}
+            style={`background-image: ${shade}, ${portrait}`}>Sable</span
+          >
+          <span class:list={[CARD, "z-10 -translate-y-2 bg-app-canvas text-app-foreground group-hover:-translate-y-4"]}>
+            <span class="mb-auto text-base font-semibold"><span class="font-mono text-app-muted"># </span>Sable</span>
+            <span class="flex flex-col gap-2">
+              <span class="h-1.5 w-full rounded-full bg-app-fill"></span>
+              <span class="h-1.5 w-4/5 rounded-full bg-app-fill"></span>
+              <span class="h-1.5 w-11/12 rounded-full bg-app-fill"></span>
+              <span class="h-1.5 w-3/5 rounded-full bg-app-fill"></span>
+            </span>
           </span>
+          <span
+            class:list={[CARD, "items-end rotate-6 translate-y-3 text-right group-hover:translate-x-2 group-hover:rotate-9"]}
+            style={`background-image: ${shade}, ${hideout}`}>Her hideout</span
+          >
         </div>
       </div>
       <Fragment slot="text">
@@ -126,19 +147,27 @@ const notes = [
     </FeatureTile>
 
     <FeatureTile title="It never loses the plot" wide class="md:col-span-2 lg:col-span-4">
-      <div class="flex w-full max-w-2xl flex-col gap-5">
-        <p class="text-sm/relaxed text-default/45 blur-[0.5px]">
-          <span class="mr-2 text-xs tracking-[0.2em] uppercase">Chapter 3</span>
-          At the bottom of the drowned chapel, your hand closes around a <span class="text-rose/70">silver ring</span>.
-        </p>
-        <p class="border-l border-dashed border-rose/40 py-3 pl-4 text-xs tracking-[0.2em] text-default/60 uppercase">
-          37 chapters later
-        </p>
-        <p class="text-2xl/snug text-balance text-heading">
-          <span class="mr-2 align-middle text-xs tracking-[0.2em] text-default/60 uppercase">Chapter 40</span>
-          Ryn goes very still when she sees <span class="text-rose">the ring</span>. “Where did you get that?”
-        </p>
-      </div>
+      <svg viewBox="0 0 600 160" class="w-full max-w-2xl overflow-visible">
+        <defs>
+          <linearGradient id="thread">
+            <stop offset="0" style="stop-color: var(--color-rose)"></stop>
+            <stop offset="1" style="stop-color: var(--color-iris)"></stop>
+          </linearGradient>
+        </defs>
+        <path d={thread} fill="none" stroke="url(#thread)" stroke-width="10" opacity="0.15"></path>
+        <path d={thread} fill="none" stroke="url(#thread)" stroke-width="2" stroke-linecap="round"></path>
+        {
+          chapters.map((x) => {
+            const marked = x === recalled || x === current;
+            return <circle cx={x} cy="120" r={marked ? 6 : 2.5} class={marked ? "fill-rose" : "fill-white/20"} />;
+          })
+        }
+        <circle r="4" class="fill-heading motion-reduce:hidden">
+          <animateMotion dur="3.5s" repeatCount="indefinite" path={thread} calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines="0.65 0 0.35 1"></animateMotion>
+        </circle>
+        <text x={recalled} y="152" text-anchor="middle" class="fill-default text-[13px]">Chapter 3</text>
+        <text x={current} y="152" text-anchor="middle" class="fill-default text-[13px]">Chapter 40</text>
+      </svg>
       <Fragment slot="text">Play for weeks. Old details come back right when they matter.</Fragment>
     </FeatureTile>
 
