@@ -32,6 +32,8 @@ const files = [
 ];
 
 const memories = [
+  { text: "Sable was seen at the docks.", yours: false },
+  { text: "The bell rings at low tide.", yours: false },
   { text: "Ryn trusts you, for now.", yours: false },
   { text: "The Duke’s letter was burned.", yours: false },
   { text: "Kael owes Ryn 200 crowns.", yours: false },
@@ -39,13 +41,13 @@ const memories = [
 ];
 
 
+const chatLines = [80, 64, 92, 56, 76, 88, 60, 84, 70, 52];
 const lines = [
   [18, 30, 12, 26, 20, 34, 16, 24],
   [26, 14, 32, 22, 18, 28, 12, 30, 20],
   [20, 28, 16, 34, 24, 14, 26, 18],
   [30, 18, 24, 12, 28, 22, 32, 16, 20],
 ];
-const funnel = [...lines, ...lines].map((row, index, all) => ({ row, scale: 0.3 + (0.7 * index) / (all.length - 1) }));
 
 const week = [40, 62, 35, 80, 55, 92, 70];
 
@@ -92,7 +94,7 @@ const windows = [
     </FeatureTile>
 
     <FeatureTile title="A built-in assistant" class="lg:col-span-2 lg:row-span-2">
-      <div class:list={[PANEL, "flex max-w-sm flex-col gap-3 p-4 text-sm/relaxed"]}>
+      <div class:list={[PANEL, BLEED_DOWN, "flex max-w-sm flex-col gap-3 rounded-b-none p-4 pb-10 text-sm/relaxed"]}>
         <p class="max-w-[85%] self-end rounded-2xl bg-app-bubble px-3.5 py-2">
           Set up a noir mystery in 1920s Chicago, with a cover.
         </p>
@@ -114,8 +116,8 @@ const windows = [
     </FeatureTile>
 
     <FeatureTile title="A beautiful editor for worlds" wide class="md:col-span-2 lg:col-span-4">
-      <div class:list={[PANEL, "grid max-w-3xl overflow-hidden sm:grid-cols-[12rem_1fr]"]}>
-        <div class="hidden flex-col gap-3 border-r border-app-line bg-app-sunken p-4 text-sm sm:flex">
+      <div class:list={[PANEL, BLEED_DOWN, "grid max-w-3xl overflow-hidden rounded-b-none sm:grid-cols-[12rem_1fr]"]}>
+        <div class="hidden flex-col gap-3 border-r border-app-line bg-app-sunken p-4 pb-10 text-sm sm:flex">
           {
             files.map(({ folder, notes }) => (
               <div class="flex flex-col gap-0.5">
@@ -141,12 +143,12 @@ const windows = [
     </FeatureTile>
 
     <FeatureTile title="Built-in memory" class="lg:col-span-2 lg:row-span-2">
-      <div class:list={[PANEL, "max-w-sm overflow-hidden"]}>
+      <div class:list={[PANEL, BLEED_DOWN, "max-w-sm overflow-hidden rounded-b-none"]}>
         <div class="flex items-center justify-between border-b border-app-line px-4 py-3">
           <span class="font-medium">Memories</span>
           <span class="rounded-full bg-rose px-3 py-1 text-xs font-medium text-page">+ Add</span>
         </div>
-        <ul class="flex flex-col gap-1 p-2">
+        <ul class="flex flex-col gap-1 p-2 pb-10">
           {
             memories.map(({ text, yours }) => (
               <li class:list={["flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm", { "bg-rose/10": yours }]}>
@@ -163,25 +165,24 @@ const windows = [
     </FeatureTile>
 
     <FeatureTile title="Automatic compaction" class="lg:col-span-2">
-      <div class:list={[BLEED_DOWN, "flex w-full flex-col items-center"]}>
-        <span
-          class="relative z-10 h-2 w-20 rounded-full bg-rose shadow-[0_0_24px] shadow-rose/70 transition-shadow duration-700 group-hover:shadow-[0_0_40px]"
-        ></span>
-        <div
-          class="flex origin-top flex-col items-center pb-6 transition-transform duration-700 ease-in-out group-hover:scale-y-50 motion-reduce:transition-none"
-        >
-          {
-            funnel.map(({ row, scale }) => (
-              <span class="flex" style={`gap: ${6 * scale}px; margin-top: ${2 + 8 * scale}px`}>
-                {row.map((width) => (
-                  <span
-                    class="h-1.5 rounded-full"
-                    style={`width: ${width * scale}px; background: color-mix(in oklab, var(--color-rose) ${Math.round((1 - scale) * 110)}%, rgb(255 255 255 / 0.15))`}
-                  />
-                ))}
-              </span>
-            ))
-          }
+      <div class:list={[BLEED_DOWN, "flex items-end gap-6"]}>
+        <div class="flex flex-col items-center gap-3">
+          <span class="text-xs tracking-[0.2em] text-default/60 uppercase">Chat</span>
+          <span class="flex h-48 w-24 flex-col gap-2.5 rounded-t-2xl bg-white/6 p-4 ring-1 ring-white/10">
+            {chatLines.map((width) => <span class="h-1.5 rounded-full bg-white/15" style={`width: ${width}%`} />)}
+          </span>
+        </div>
+        <svg viewBox="0 0 24 24" class="mb-14 size-6 text-default/50" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+        <div class="flex flex-col items-center gap-3">
+          <span class="text-xs tracking-[0.2em] text-rose uppercase">Summary</span>
+          <span
+            class="flex h-16 w-24 flex-col gap-2.5 rounded-t-2xl bg-rose/15 p-4 shadow-[0_0_40px] shadow-rose/25 ring-1 ring-rose/40"
+          >
+            <span class="h-1.5 w-4/5 rounded-full bg-rose/60"></span>
+            <span class="h-1.5 w-3/5 rounded-full bg-rose/60"></span>
+          </span>
         </div>
       </div>
       <Fragment slot="text">Long chats are squeezed into summaries on their own, so stories can run for weeks.</Fragment>
@@ -221,7 +222,7 @@ const windows = [
     <FeatureTile title="AI usage at a glance" class="lg:col-span-2">
       <div class="-mb-7 flex w-full flex-col gap-6 self-stretch lg:-mb-9">
         <p class="text-4xl font-semibold tracking-tight text-heading">
-          412k <span class="text-base font-normal text-default/70">words this month</span>
+          1.2M <span class="text-base font-normal text-default/70">tokens this month</span>
         </p>
         <div class="mt-auto flex h-28 items-end gap-2">
           {
@@ -244,7 +245,7 @@ const windows = [
         </p>
         <div class="mt-auto">
           <div class="flex h-3 gap-0.5 overflow-hidden rounded-l-full bg-white/8">
-            <span class="w-[14%] origin-left bg-rose transition-transform duration-500 group-hover:scale-x-110"></span>
+            <span class="w-[14%] bg-rose"></span>
             <span class="w-[62%] bg-iris"></span>
           </div>
           <p class="mt-3 flex gap-6 text-sm">
