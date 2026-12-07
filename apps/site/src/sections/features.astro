@@ -13,33 +13,13 @@ import OpenAI from "@lobehub/icons-static-svg/icons/openai.svg";
 import OpenRouter from "@lobehub/icons-static-svg/icons/openrouter.svg";
 import Qwen from "@lobehub/icons-static-svg/icons/qwen-color.svg";
 import Glm from "@lobehub/icons-static-svg/icons/zhipu-color.svg";
-import GitHub from "@lobehub/icons-static-svg/icons/github.svg";
 import FeatureTile from "#components/feature-tile.astro";
+import { placeholderArt } from "@jaquelene/ui/placeholder-art";
 import { campaigns } from "#content/frame.ts";
-import { REPOSITORY_URL } from "#content/site.ts";
 
 const PANEL = "w-full rounded-2xl bg-app-canvas text-app-foreground shadow-2xl shadow-black/30 ring-1 ring-app-line";
 
-const models = [
-  [
-    { name: "Claude plan", Logo: ClaudeCode, plan: true },
-    { name: "ChatGPT plan", Logo: Codex, plan: true },
-    { name: "Gemini", Logo: Gemini },
-    { name: "DeepSeek", Logo: DeepSeek },
-    { name: "Llama", Logo: Meta },
-    { name: "Mistral", Logo: Mistral },
-    { name: "Qwen", Logo: Qwen },
-  ],
-  [
-    { name: "Grok", Logo: Grok },
-    { name: "Kimi", Logo: Kimi },
-    { name: "GLM", Logo: Glm },
-    { name: "Claude", Logo: Claude },
-    { name: "GPT", Logo: OpenAI },
-    { name: "Hermes", Logo: Hermes },
-    { name: "and hundreds more", Logo: OpenRouter },
-  ],
-];
+const orbit = [ClaudeCode, Gemini, DeepSeek, Meta, Mistral, Codex, Qwen, Grok, Kimi, Glm, Claude, OpenAI, Hermes];
 
 const settings = [
   { name: "Compact long chats", changed: false },
@@ -69,52 +49,56 @@ const notes = [
       Everything’s <em class="not-italic accent-text">in the box.</em>
     </h2>
     <p class="max-w-[34ch] text-lead text-balance">
-      No plugins to hunt down, no setup to fight with. Open it and start playing.
+      Free and open source, forever. No plugins to hunt down, no setup to fight with.
     </p>
   </div>
   <ul
     class="theme-jaquelene-midnight mx-auto mt-16 grid max-w-[100rem] gap-3.5 md:mt-24 md:grid-cols-2 lg:grid-cols-6 xl:gap-5"
   >
-    <FeatureTile title="Use the AI you already have" class="md:col-span-2 lg:col-span-4">
-      <div class="flex w-full flex-col gap-3 py-1 mask-x-from-85%">
-        {
-          models.map((row, index) => (
-            <div
-              class:list={[
-                "flex w-max animate-marquee gap-3 motion-reduce:animate-none",
-                { "[animation-direction:reverse] [animation-duration:46s]": index === 1 },
-              ]}
-            >
-              {[...row, ...row, ...row, ...row].map(({ name, Logo, plan }) => (
-                <span
-                  class:list={[
-                    "flex items-center gap-2.5 rounded-full px-5 py-3 whitespace-nowrap text-heading ring-1 ring-app-line",
-                    plan ? "bg-linear-to-r from-rose/20 to-iris/20" : "bg-app-raised",
-                  ]}
-                >
-                  <Logo class="size-5" />
-                  {name}
-                </span>
-              ))}
-            </div>
-          ))
-        }
+    <FeatureTile title="An assistant that builds with you" wide class="md:col-span-2 lg:col-span-4">
+      <div class="w-full max-w-xl">
+        <p class="text-2xl/snug font-medium text-balance text-heading lg:text-3xl/snug">
+          “Give Kael a rival, and paint her portrait.”
+        </p>
+        <div class="mt-8 flex items-center gap-5">
+          <span
+            class="size-24 shrink-0 rounded-2xl bg-cover bg-center shadow-2xl shadow-black/40 ring-1 ring-white/10 transition-transform duration-500 group-hover:scale-105 group-hover:-rotate-2"
+            style={`background-image: ${placeholderArt("The Duke's spymaster")}`}
+          ></span>
+          <span class="flex flex-col gap-1">
+            <b class="text-xl font-semibold text-heading">Sable</b>
+            <span>The Duke’s spymaster. The last to see your brother.</span>
+            <span class="text-sm text-rose">Added to The Ember Guild</span>
+          </span>
+        </div>
       </div>
-      <Fragment slot="text">Your Claude or ChatGPT plan, or hundreds of models on OpenRouter.</Fragment>
+      <Fragment slot="text">
+        Ask it to write characters, sketch places or paint pictures, with your Claude or ChatGPT plan.
+      </Fragment>
     </FeatureTile>
 
-    <FeatureTile title="Free and open source" class="lg:col-span-2">
-      <p class="flex items-baseline gap-3 text-heading">
-        <span class="text-8xl font-semibold tracking-tight">$0</span>
-        <span class="text-xl text-default">forever</span>
-      </p>
-      <Fragment slot="text">
-        No subscription, no catch. Every line is on <a
-          href={REPOSITORY_URL}
-          class="inline-flex items-baseline gap-1 text-heading underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-heading"
-          ><GitHub class="size-4 translate-y-0.5" />GitHub</a
-        >.
-      </Fragment>
+    <FeatureTile title="Any AI you like" class="lg:col-span-2">
+      <div class="relative grid size-64 place-items-center">
+        <div class="absolute inset-0 animate-spin [animation-duration:80s] motion-reduce:animate-none">
+          {
+            orbit.map((Logo, index) => (
+              <span
+                class="absolute top-1/2 left-1/2 -mt-4 -ml-4"
+                style={`transform: rotate(${(index * 360) / orbit.length}deg) translateY(-7.5rem)`}
+              >
+                <span class="grid size-8 animate-spin place-items-center [animation-direction:reverse] [animation-duration:80s] motion-reduce:animate-none">
+                  <Logo class="size-6 opacity-70 grayscale transition duration-500 group-hover:opacity-100 group-hover:grayscale-0" />
+                </span>
+              </span>
+            ))
+          }
+        </div>
+        <span class="flex flex-col items-center gap-3 text-heading">
+          <OpenRouter class="size-14" />
+          <span class="text-sm">OpenRouter</span>
+        </span>
+      </div>
+      <Fragment slot="text">Hundreds of models through OpenRouter, or the Claude or ChatGPT plan you already have.</Fragment>
     </FeatureTile>
 
     <FeatureTile title="Write worlds like notes" class="lg:col-span-2 lg:row-span-2">
@@ -142,16 +126,18 @@ const notes = [
     </FeatureTile>
 
     <FeatureTile title="It never loses the plot" wide class="md:col-span-2 lg:col-span-4">
-      <div class:list={[PANEL, "px-7 py-6 text-lg/relaxed"]}>
-        <p class="flex justify-between pb-3 text-xs tracking-[0.14em] text-app-muted uppercase">
-          <span>Chapter 40</span><span>The Ember Guild</span>
+      <div class="flex w-full max-w-2xl flex-col gap-5">
+        <p class="text-sm/relaxed text-default/45 blur-[0.5px]">
+          <span class="mr-2 text-xs tracking-[0.2em] uppercase">Chapter 3</span>
+          At the bottom of the drowned chapel, your hand closes around a <span class="text-rose/70">silver ring</span>.
         </p>
-        You turn the ring over in your fingers.{" "}
-        <span class="underline decoration-rose decoration-2 underline-offset-4"
-          >Your brother’s ring, from the drowned chapel</span
-        >
-        <span class="mx-1 rounded-full bg-heading px-2 py-0.5 align-[3px] text-xs text-page">chapter 3</span>
-        the night all of this began.
+        <p class="border-l border-dashed border-rose/40 py-3 pl-4 text-xs tracking-[0.2em] text-default/60 uppercase">
+          37 chapters later
+        </p>
+        <p class="text-2xl/snug text-balance text-heading">
+          <span class="mr-2 align-middle text-xs tracking-[0.2em] text-default/60 uppercase">Chapter 40</span>
+          Ryn goes very still when she sees <span class="text-rose">the ring</span>. “Where did you get that?”
+        </p>
       </div>
       <Fragment slot="text">Play for weeks. Old details come back right when they matter.</Fragment>
     </FeatureTile>

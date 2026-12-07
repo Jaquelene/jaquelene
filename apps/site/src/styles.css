@@ -22,18 +22,11 @@
   --spacing-frame: max(32rem, min(47vw, 72svh));
 
   --animate-appear: appear 400ms ease-out both;
-  --animate-marquee: marquee 40s linear infinite;
 
   @keyframes appear {
     from {
       opacity: 0;
       filter: blur(3px);
-    }
-  }
-
-  @keyframes marquee {
-    to {
-      transform: translateX(-50%);
     }
   }
 }
