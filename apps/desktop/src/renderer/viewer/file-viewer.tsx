@@ -29,6 +29,7 @@ import { OptionsMenu } from "#renderer/options-menu.tsx";
 import { createPreference, usePreference } from "#renderer/preferences/preference.ts";
 import { PanelCardSurface } from "#renderer/side-panel/panel-card.tsx";
 import { SidePanelToggle } from "#renderer/side-panel/side-panel-toggle.tsx";
+import { useElementWidth } from "#renderer/use-element-width.ts";
 import { FileCards } from "#renderer/viewer/file-cards.tsx";
 import { ImageDetails, ImageView, usePreloadImage } from "#renderer/viewer/image-view.tsx";
 import { ListingNavigation } from "#renderer/viewer/listing-navigation.tsx";
@@ -41,7 +42,7 @@ import {
 } from "#renderer/viewer/pager.tsx";
 import { Unavailable } from "#renderer/viewer/unavailable.tsx";
 import { useViewedFile, type ViewedFile } from "#renderer/viewer/use-viewed-file.ts";
-import { ViewerAside, ViewerBody } from "#renderer/viewer/viewer-aside.tsx";
+import { ViewerAside } from "#renderer/viewer/viewer-aside.tsx";
 import { useCloseFile, useShowFile, useViewedFileId } from "#renderer/viewer/viewer-history.ts";
 import { useViewerListing } from "#renderer/viewer/viewer-listing.ts";
 import { rememberVisit } from "#renderer/visits.ts";
@@ -55,13 +56,14 @@ const asidePreference = createPreference(
 );
 
 const arrowKeyOwners =
-  "input, textarea, select, [contenteditable], [role=menu], [role=listbox], [role=radiogroup], [role=tablist], [role=slider], [role=separator]";
+  "input, textarea, select, [contenteditable], [role=menu], [role=listbox], [role=radiogroup], [role=tablist], [role=slider]";
 
 function ownsArrowKeys(target: EventTarget) {
   return target instanceof Element && target.closest(arrowKeyOwners) !== null;
 }
 
 function findPageTurn(event: KeyboardEvent, { onPrevious, onNext }: PagerActions) {
+  if (event.defaultPrevented) return undefined;
   const isOwn = event.target instanceof Node && event.currentTarget.contains(event.target);
   if (!isOwn || event.altKey || event.shiftKey || ownsArrowKeys(event.target)) return undefined;
   if (matchesShortcut(event.nativeEvent, previousShortcut)) return onPrevious;
@@ -119,6 +121,7 @@ function Viewer({ fileId, onClose }: { fileId: string; onClose: () => void }) {
   const [aside, setAside] = usePreference(asidePreference);
   const [focusesAssistant, setFocusesAssistant] = useState(false);
   const composer = useRef<Composer.Handle>(null);
+  const { ref: bodyRef, width: availableWidth } = useElementWidth<HTMLDivElement>();
 
   useEffect(() => rememberVisit(fileId), [fileId]);
   usePreloadImage(pager?.previousId);
@@ -194,44 +197,40 @@ function Viewer({ fileId, onClose }: { fileId: string; onClose: () => void }) {
           </TooltipButton>
         </Theater.End>
       </Theater.Header>
-      <ViewerBody>
-        {(availableWidth) => (
-          <>
-            <Theater.Stage>
-              {viewed === null ? (
-                <Unavailable />
-              ) : (
-                viewed && <FileContent key={viewed.id} viewed={viewed} />
-              )}
-            </Theater.Stage>
-            {(pager || viewed) && aside === "details" && (
-              <ViewerAside pane="details" availableWidth={availableWidth}>
-                <PanelCardSurface value="panel">
-                  {pager && (
-                    <ListingNavigation
-                      listing={pager.listing}
-                      index={pager.index}
-                      onPrevious={pager.onPrevious}
-                      onNext={pager.onNext}
-                      onShow={showFile}
-                    />
-                  )}
-                  {viewed && <FileDetails key={viewed.id} viewed={viewed} />}
-                </PanelCardSurface>
-              </ViewerAside>
-            )}
-            {attachment && aside === "assistant" && (
-              <ViewerAside pane="assistant" availableWidth={availableWidth}>
-                <AssistantPane
-                  composer={composer}
-                  attachment={attachment}
-                  autoFocus={focusesAssistant}
+      <Theater.Body ref={bodyRef}>
+        <Theater.Stage>
+          {viewed === null ? (
+            <Unavailable />
+          ) : (
+            viewed && <FileContent key={viewed.id} viewed={viewed} />
+          )}
+        </Theater.Stage>
+        {(pager || viewed) && aside === "details" && (
+          <ViewerAside pane="details" availableWidth={availableWidth}>
+            <PanelCardSurface value="panel">
+              {pager && (
+                <ListingNavigation
+                  listing={pager.listing}
+                  index={pager.index}
+                  onPrevious={pager.onPrevious}
+                  onNext={pager.onNext}
+                  onShow={showFile}
                 />
-              </ViewerAside>
-            )}
-          </>
+              )}
+              {viewed && <FileDetails key={viewed.id} viewed={viewed} />}
+            </PanelCardSurface>
+          </ViewerAside>
         )}
-      </ViewerBody>
+        {attachment && aside === "assistant" && (
+          <ViewerAside pane="assistant" availableWidth={availableWidth}>
+            <AssistantPane
+              composer={composer}
+              attachment={attachment}
+              autoFocus={focusesAssistant}
+            />
+          </ViewerAside>
+        )}
+      </Theater.Body>
     </Theater.Root>
   );
 }

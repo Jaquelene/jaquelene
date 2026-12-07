@@ -5,6 +5,7 @@ const keyboardStep = 16;
 
 interface Props {
   label: string;
+  controls: string;
   edge: "left" | "right";
   target: RefObject<HTMLElement | null>;
   property: string;
@@ -17,6 +18,7 @@ interface Props {
 
 export function ResizeHandle({
   label,
+  controls,
   edge,
   target,
   property,
@@ -46,17 +48,20 @@ export function ResizeHandle({
     target.current?.style.setProperty(property, `${next}px`);
   }
 
-  function endDrag() {
-    target.current?.removeAttribute("data-resizing");
-    if (dragged.current !== null) onChange(dragged.current);
+  function finishDrag(commit: boolean) {
+    const next = commit && dragged.current !== null ? clamp(dragged.current) : value;
     dragged.current = null;
+    target.current?.removeAttribute("data-resizing");
+    target.current?.style.setProperty(property, `${next}px`);
+    if (next !== value) onChange(next);
   }
 
   function resizeWithKeyboard(event: KeyboardEvent<HTMLDivElement>) {
     const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
     if (!step) return;
     event.preventDefault();
-    onChange(clamp(value + step * direction * keyboardStep));
+    const next = clamp(value + step * direction * keyboardStep);
+    if (next !== value) onChange(next);
   }
 
   return (
@@ -64,13 +69,15 @@ export function ResizeHandle({
       role="separator"
       tabIndex={0}
       aria-label={label}
+      aria-controls={controls}
       aria-orientation="vertical"
       aria-valuemin={min}
       aria-valuemax={max}
       aria-valuenow={value}
       onPointerDown={startDrag}
       onPointerMove={drag}
-      onLostPointerCapture={endDrag}
+      onPointerCancel={() => finishDrag(false)}
+      onLostPointerCapture={() => finishDrag(true)}
       onDoubleClick={() => onChange(defaultValue)}
       onKeyDown={resizeWithKeyboard}
       className={cn(

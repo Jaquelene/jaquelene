@@ -106,7 +106,7 @@ export function TileGrid<Item extends { id: string }>({
 }: Props<Item>) {
   const scroller = useRef<HTMLDivElement>(null);
   const container = useRef<HTMLDivElement>(null);
-  const width = useElementWidth(container);
+  const { ref: measureContainer, width } = useElementWidth(container);
   const isGrid = layout === "grid";
   const rowGap = isGrid ? tileGap + captionHeight : 0;
   const { boxes, rows, height } = useMemo(
@@ -225,7 +225,7 @@ export function TileGrid<Item extends { id: string }>({
       onFocus={handleFocus}
     >
       <div
-        ref={container}
+        ref={measureContainer}
         className="relative"
         style={{ height: height + (isGrid ? captionHeight : 0) }}
       >
