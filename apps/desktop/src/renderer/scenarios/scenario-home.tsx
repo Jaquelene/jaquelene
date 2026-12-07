@@ -1,57 +1,33 @@
 import ArrowRight01Icon from "@hugeicons-pro/core-stroke-rounded/ArrowRight01Icon";
-import Link01Icon from "@hugeicons-pro/core-stroke-rounded/Link01Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Item } from "@jaquelene/ui/item";
 import { ScrollArea } from "@jaquelene/ui/scroll-area";
 import { Link } from "@tanstack/react-router";
-import { createDocumentLinkReplacer, getDocumentName } from "#bridge/documents.ts";
+import { getDocumentName } from "#bridge/documents.ts";
 import { scenarioDescriptionMaxLength, scenarioTitleMaxLength } from "#bridge/scenario-fields.ts";
 import { pageScrollId } from "#renderer/app-shell/page-scroll.ts";
-import { documents, type OpenDocument } from "#renderer/documents/documents.ts";
-import { useLoadedDocument } from "#renderer/documents/use-loaded-document.ts";
+import { useDocumentSummary } from "#renderer/documents/documents.ts";
 import { EditableArtwork } from "#renderer/scenarios/editable-artwork.tsx";
 import { PlayButton } from "#renderer/scenarios/play-button.tsx";
 import {
-  isSharedPiece,
   type ScenarioPiece,
   scenarioPieceLink,
   scenarioPieces,
-  scenarios,
   updateScenario,
 } from "#renderer/scenarios/scenarios.ts";
 import { useOpenScenario } from "#renderer/scenarios/use-open-scenario.ts";
 import { ScenarioTileCaption } from "#renderer/shelf/scenario-tile.tsx";
 import { useStore } from "#renderer/store.ts";
 
-function PieceSummary({ openDocument }: { openDocument: OpenDocument }) {
-  const { name, text } = useStore(openDocument);
-  const replaceLinks = createDocumentLinkReplacer(useStore(documents) ?? []);
-  const excerpt = replaceLinks(text)
-    .replace(/[#*_>`~]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  return (
-    <span className="truncate text-muted">
-      <span className="text-foreground">{getDocumentName({ name })}</span>
-      {excerpt && ` · ${excerpt}`}
-    </span>
-  );
-}
-
-function WrittenPiece({ documentId }: { documentId: string }) {
-  const openDocument = useLoadedDocument(documentId);
-  return openDocument && <PieceSummary openDocument={openDocument} />;
-}
-
 interface PieceRowProps {
   scenarioId: string;
   piece: ScenarioPiece;
   documentId: string | null;
-  isShared: boolean;
 }
 
-function PieceRow({ scenarioId, piece, documentId, isShared }: PieceRowProps) {
+function PieceRow({ scenarioId, piece, documentId }: PieceRowProps) {
+  const summary = useDocumentSummary(documentId ?? undefined);
+
   return (
     <Item.Root
       render={<Link {...scenarioPieceLink(scenarioId, piece)} />}
@@ -61,21 +37,12 @@ function PieceRow({ scenarioId, piece, documentId, isShared }: PieceRowProps) {
         <HugeiconsIcon icon={piece.icon} className="mt-px size-4.5 shrink-0 text-muted" />
         <Item.Content>
           <span>{piece.label}</span>
-          {documentId ? (
-            <WrittenPiece documentId={documentId} />
-          ) : (
-            <span className="truncate text-muted">{piece.description}</span>
-          )}
+          <span className="truncate text-muted">{piece.description}</span>
         </Item.Content>
       </span>
-      <Item.Control className="text-muted [&_svg]:size-4">
-        {isShared && (
-          <>
-            <HugeiconsIcon icon={Link01Icon} />
-            <span className="sr-only">Shared</span>
-          </>
-        )}
-        <HugeiconsIcon icon={ArrowRight01Icon} />
+      <Item.Control className="max-w-2/5 shrink text-muted [&_svg]:size-4">
+        {summary && <span className="min-w-0 truncate">{getDocumentName(summary)}</span>}
+        <HugeiconsIcon icon={ArrowRight01Icon} className="shrink-0" />
       </Item.Control>
     </Item.Root>
   );
@@ -112,7 +79,6 @@ function ShelfPreview() {
 export function ScenarioHome() {
   const openScenario = useOpenScenario();
   const scenario = useStore(openScenario);
-  const saved = useStore(scenarios) ?? [];
 
   return (
     <ScrollArea
@@ -161,7 +127,6 @@ export function ScenarioHome() {
                 scenarioId={scenario.id}
                 piece={piece}
                 documentId={scenario[piece.key]}
-                isShared={isSharedPiece(saved, scenario, piece)}
               />
             ))}
           </Item.Group>
