@@ -1,13 +1,7 @@
-import Cancel01Icon from "@hugeicons-pro/core-stroke-rounded/Cancel01Icon";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { Item } from "@jaquelene/ui/item";
-import { TooltipButton } from "@jaquelene/ui/tooltip-button";
-import { useRef } from "react";
-import { flushSync } from "react-dom";
 import { type DocumentSummary, getDocumentName } from "#bridge/documents.ts";
 import { filePicker } from "#renderer/files/file-picker.tsx";
-import { useOpenFile } from "#renderer/viewer/viewer-history.ts";
 
 interface Props {
   label: string;
@@ -16,43 +10,37 @@ interface Props {
 }
 
 export function DocumentPicker({ label, selected, onSelect }: Props) {
-  const mainControl = useRef<HTMLButtonElement>(null);
-  const openFile = useOpenFile();
-  const selectedName = selected && getDocumentName(selected);
+  const noun = label.toLowerCase();
 
   function choose() {
     filePicker.openWithPayload({
       kind: "document",
-      title: `Choose the ${label.toLowerCase()}`,
+      title: `Choose the ${noun}`,
       action: "Choose",
+      selectedId: selected?.id,
       onPick: ({ id }) => onSelect(id),
+      onRemove: selected && (() => onSelect(null)),
     });
   }
 
-  function clear() {
-    flushSync(() => onSelect(null));
-    mainControl.current?.focus();
+  if (!selected) {
+    return (
+      <Item.Control>
+        <Button onClick={choose}>Choose…</Button>
+      </Item.Control>
+    );
   }
 
-  return selected ? (
-    <Item.Control key="selected" className="min-w-0 shrink">
+  const selectedName = getDocumentName(selected);
+  return (
+    <Item.Control className="min-w-0 shrink">
       <Button
-        ref={mainControl}
         variant="ghost"
         className="max-w-60 min-w-0"
-        aria-label={`Edit ${selectedName}`}
-        onClick={() => openFile(selected.id)}
+        aria-label={`${selectedName}, change the ${noun}`}
+        onClick={choose}
       >
         <span className="truncate">{selectedName}</span>
-      </Button>
-      <TooltipButton label="Clear" onClick={clear}>
-        <HugeiconsIcon icon={Cancel01Icon} />
-      </TooltipButton>
-    </Item.Control>
-  ) : (
-    <Item.Control key="empty">
-      <Button ref={mainControl} onClick={choose}>
-        Choose…
       </Button>
     </Item.Control>
   );
