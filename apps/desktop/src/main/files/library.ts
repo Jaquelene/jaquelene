@@ -20,6 +20,7 @@ const LibraryRow = Schema.Struct({
   folderId: Schema.NullOr(Schema.String),
   createdAt: Schema.Number,
   text: Schema.NullOr(Schema.String),
+  textLength: Schema.NullOr(Schema.Number),
   mime: Schema.NullOr(Schema.String),
   width: Schema.NullOr(Schema.Number),
   height: Schema.NullOr(Schema.Number),
@@ -27,15 +28,23 @@ const LibraryRow = Schema.Struct({
 });
 type LibraryRow = typeof LibraryRow.Type;
 
-function toListedFile({ kind, text, mime, width, height, ...file }: LibraryRow): ListedFile {
+function toExcerpt(text: string | null, textLength: number | null) {
+  return toPlainText(text ?? "", { isUnfinished: (textLength ?? 0) > excerptSource })
+    .trim()
+    .slice(0, excerptLength);
+}
+
+function toListedFile({
+  kind,
+  text,
+  textLength,
+  mime,
+  width,
+  height,
+  ...file
+}: LibraryRow): ListedFile {
   return kind === "document"
-    ? {
-        kind,
-        ...file,
-        excerpt: toPlainText(text ?? "")
-          .trim()
-          .slice(0, excerptLength),
-      }
+    ? { kind, ...file, excerpt: toExcerpt(text, textLength) }
     : { kind, ...file, mime: mime ?? "", width: width ?? 0, height: height ?? 0 };
 }
 
@@ -48,6 +57,7 @@ export const makeLibrary = Effect.gen(function* () {
     SELECT
       files.kind, files.id, files.name, files.folder_id, files.created_at,
       substr(document_contents.text, 1, ${excerptSource}) AS text,
+      length(document_contents.text) AS text_length,
       image_contents.mime, image_contents.width, image_contents.height,
       ${sourceColumn(sql)}
     FROM files

@@ -1,13 +1,15 @@
-import type { Tree } from "@lezer/common";
+import type { SyntaxNode, Tree } from "@lezer/common";
 import { isHeading, type Parse } from "./syntax.ts";
 
-const unfinishedImage = /!\[[^[\]\n]*(?:\](?:\([^()\s]*)?)?$/;
-const unfinishedLink = /!?\[([^[\]\n]*(?:\[[^[\]\n]*\][^[\]\n]*)*)\]\([^()\s]*$/;
+const linkLabel = String.raw`(!?)\[([^[\]\n]*(?:\[[^[\]\n]*\][^[\]\n]*)*)`;
+const unfinishedLink = new RegExp(String.raw`${linkLabel}\]\([^()\s]*$`);
+const unfinishedLabel = new RegExp(String.raw`${linkLabel}\]?$`);
 const unfinishedMark = /(?<![*_`\\])[*_`\\]+$/;
 const marks = /\*+|_+|`+/g;
 const canPrecedeOpening = /[\s\p{Ps}\p{Pi}"'–—….,!?:*_]/u;
 
 const containers = new Set(["Document", "Blockquote", "BulletList", "OrderedList", "ListItem"]);
+const literalNodes = new Set(["Escape", "InlineCode", "FencedCode"]);
 
 function findLastBlock(tree: Tree) {
   let block = tree.topNode;
@@ -34,17 +36,47 @@ function findOpenMarks(text: string, tree: Tree) {
   return openMarks;
 }
 
-export function completeFormatting(text: string, parse: Parse) {
+function isLiteral(tree: Tree, at: number) {
+  for (let node: SyntaxNode | null = tree.resolveInner(at, 1); node; node = node.parent) {
+    if (literalNodes.has(node.name)) return true;
+  }
+  return false;
+}
+
+function closeMarks(text: string, parse: Parse) {
+  const openMarks = findOpenMarks(text, parse(text));
+  if (openMarks.length === 0) return text;
+
+  const completed = text + openMarks.reverse().join("");
+  const isFormatted = findLastBlock(parse(completed)).lastChild?.to === completed.length;
+  return isFormatted ? completed : text;
+}
+
+function showLabel(_: string, image: string, label: string) {
+  return image ? "" : label;
+}
+
+function removeUnfinishedLabel(text: string, parse: Parse) {
+  const match = unfinishedLabel.exec(text);
+  if (!match || isLiteral(parse(text), match.index)) return text;
+  return text.replace(unfinishedLabel, showLabel);
+}
+
+function completeFormatting(text: string, parse: Parse) {
   const shown = text
-    .replace(unfinishedImage, "")
-    .replace(unfinishedLink, "$1")
+    .replace(unfinishedLink, showLabel)
     .trimEnd()
     .replace(unfinishedMark, "")
     .trimEnd();
-  const openMarks = findOpenMarks(shown, parse(shown));
-  if (openMarks.length === 0) return shown;
+  return removeUnfinishedLabel(closeMarks(shown, parse), parse);
+}
 
-  const completed = shown + openMarks.reverse().join("");
-  const isFormatted = findLastBlock(parse(completed)).lastChild?.to === completed.length;
-  return isFormatted ? completed : shown;
+export interface ParsedMarkdown {
+  text: string;
+  tree: Tree;
+}
+
+export function parseMarkdown(text: string, isUnfinished: boolean, parse: Parse): ParsedMarkdown {
+  const shown = isUnfinished ? completeFormatting(text, parse) : text;
+  return { text: shown, tree: parse(shown) };
 }

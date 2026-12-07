@@ -1,5 +1,6 @@
-import type { SyntaxNodeRef, Tree } from "@lezer/common";
-import { markdownParser } from "./syntax.ts";
+import type { SyntaxNodeRef } from "@lezer/common";
+import { type ParsedMarkdown, parseMarkdown } from "./complete-formatting.ts";
+import { createParser } from "./syntax.ts";
 
 const marks = new Set([
   "CodeInfo",
@@ -30,7 +31,7 @@ function cutOf(ref: SyntaxNodeRef): Cut | undefined {
   return marks.has(ref.name) || isLinkTarget ? { to: ref.to, text: "" } : undefined;
 }
 
-export function readPlainText(tree: Tree, markdown: string) {
+export function readPlainText({ text: markdown, tree }: ParsedMarkdown) {
   const parts: string[] = [];
   let at = 0;
   tree.iterate({
@@ -46,6 +47,6 @@ export function readPlainText(tree: Tree, markdown: string) {
   return parts.join("");
 }
 
-export function toPlainText(markdown: string) {
-  return readPlainText(markdownParser.parse(markdown), markdown);
+export function toPlainText(markdown: string, { isUnfinished = false } = {}) {
+  return readPlainText(parseMarkdown(markdown, isUnfinished, createParser()));
 }
