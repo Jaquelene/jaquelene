@@ -22,12 +22,26 @@
   --spacing-frame: max(32rem, min(47vw, 72svh));
 
   --animate-appear: appear 400ms ease-out both;
+  --animate-crawl: crawl 28s linear infinite;
+  --animate-breathe: breathe 4s ease-in-out infinite alternate;
   --animate-marquee: marquee 44s linear infinite;
 
   @keyframes appear {
     from {
       opacity: 0;
       filter: blur(3px);
+    }
+  }
+
+  @keyframes crawl {
+    to {
+      transform: translateY(-50%);
+    }
+  }
+
+  @keyframes breathe {
+    from {
+      opacity: 0.55;
     }
   }
 

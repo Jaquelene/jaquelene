@@ -59,6 +59,7 @@ const memories = [
 ];
 
 
+const crawl = [92, 70, 84, 58, 96, 76, 64, 88, 72, 54, 90, 68, 80, 60];
 const lines = [
   [18, 30, 12, 26, 20, 34, 16, 24],
   [26, 14, 32, 22, 18, 28, 12, 30, 20],
@@ -198,24 +199,19 @@ const week = [40, 62, 35, 80, 55, 92, 70];
     </FeatureTile>
 
     <FeatureTile title="Automatic compaction" class="lg:col-span-2">
-      <div
-        class:list={[
-          PANEL,
-          CORNER,
-          "flex max-w-sm flex-col justify-end gap-3 overflow-hidden p-4 text-sm/relaxed",
-        ]}
-      >
-        <div class="rounded-xl bg-rose/10 p-3.5 shadow-[0_0_40px] shadow-rose/15 ring-1 ring-rose/40">
-          <p class="flex items-center gap-2 text-xs text-rose">
-            <svg viewBox="0 0 16 16" class="size-3.5" fill="currentColor"><path d={SPARKLE} /></svg>
-            Summary of chapters 1–12
-          </p>
-          <p class="mt-1.5 text-app-foreground/80">
-            Kael took Ryn’s job, found a silver ring in the drowned chapel and made an enemy of the Duke.
-          </p>
+      <div class:list={[BLEED_DOWN, "relative h-60 w-full max-w-sm [perspective:22rem]"]}>
+        <span
+          class="absolute inset-x-12 top-3 z-10 h-1 animate-breathe rounded-full bg-rose shadow-[0_0_30px_4px] shadow-rose/60 motion-reduce:animate-none"
+        ></span>
+        <div class="absolute inset-x-0 bottom-0 h-[34rem] origin-bottom overflow-hidden [transform:rotateX(52deg)] mask-t-from-40%">
+          <div class="flex animate-crawl flex-col items-center gap-3 motion-reduce:animate-none">
+            {
+              [...crawl, ...crawl].map((width) => (
+                <span class="h-2 shrink-0 rounded-full bg-white/20" style={`width: ${width}%`} />
+              ))
+            }
+          </div>
         </div>
-        <p class="max-w-[85%] self-end rounded-2xl bg-app-bubble px-3.5 py-2">I hold the letter to the candle.</p>
-        <p>Heat draws a map out between the words, ending in a serpent.</p>
       </div>
       <Fragment slot="text">Long chats are squeezed into summaries on their own, so stories can run for weeks.</Fragment>
     </FeatureTile>
