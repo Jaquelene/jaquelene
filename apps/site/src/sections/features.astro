@@ -20,6 +20,7 @@ const PANEL = "w-full rounded-2xl bg-app-canvas text-app-foreground shadow-2xl s
 const MUTED = "font-mono text-app-muted";
 const SPARKLE = "M8 1.5c.4 3.4 1.6 4.6 5 5-3.4.4-4.6 1.6-5 5-.4-3.4-1.6-4.6-5-5 3.4-.4 4.6-1.6 5-5z";
 const PENCIL = "M11.3 1.8a1.6 1.6 0 0 1 2.3 0l.6.6a1.6 1.6 0 0 1 0 2.3L5.6 13.3 2 14l.7-3.6z";
+const CORNER = "-mr-7 -mb-7 ml-auto self-end rounded-none rounded-tl-2xl lg:-mr-9 lg:-mb-9";
 const BLEED_DOWN = "-mb-7 self-end lg:-mb-9";
 const WINDOW = "absolute flex h-80 w-[min(30rem,85%)] flex-col rounded-t-2xl bg-app-canvas text-app-foreground shadow-2xl shadow-black/50 ring-1 ring-app-line transition-transform duration-500 motion-reduce:transition-none";
 
@@ -97,7 +98,8 @@ const windows = [
       <div
         class:list={[
           PANEL,
-          "-mb-7 flex max-w-sm flex-col justify-end gap-3 self-stretch overflow-hidden rounded-b-none p-4 pb-10 text-sm/relaxed lg:-mb-9",
+          CORNER,
+          "flex max-w-sm flex-col justify-end gap-3 self-stretch overflow-hidden p-4 pb-10 text-sm/relaxed",
         ]}
       >
         <div class="flex flex-col gap-3 mask-t-from-50%">
@@ -125,7 +127,7 @@ const windows = [
     </FeatureTile>
 
     <FeatureTile title="A beautiful editor for worlds" wide class="md:col-span-2 lg:col-span-4">
-      <div class:list={[PANEL, BLEED_DOWN, "grid max-w-3xl overflow-hidden rounded-b-none sm:grid-cols-[12rem_1fr]"]}>
+      <div class:list={[PANEL, CORNER, "grid max-w-3xl overflow-hidden sm:grid-cols-[12rem_1fr]"]}>
         <div class="hidden flex-col gap-3 border-r border-app-line bg-app-sunken p-4 pb-10 text-sm sm:flex">
           {
             files.map(({ folder, notes }) => (
@@ -152,7 +154,7 @@ const windows = [
     </FeatureTile>
 
     <FeatureTile title="Built-in memory" class="lg:col-span-2 lg:row-span-2">
-      <div class:list={[PANEL, BLEED_DOWN, "max-w-sm overflow-hidden rounded-b-none"]}>
+      <div class:list={[PANEL, CORNER, "max-w-sm overflow-hidden"]}>
         <div class="flex items-center justify-between border-b border-app-line px-4 py-3">
           <span class="font-medium">Memories</span>
           <span class="rounded-full bg-rose px-3 py-1 text-xs font-medium text-page">+ Add</span>
