@@ -37,7 +37,7 @@
 
   @keyframes crawl {
     to {
-      transform: translateY(-50%);
+      transform: translateY(-33.333%);
     }
   }
 
