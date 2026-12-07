@@ -13,7 +13,7 @@ import { placeholderArt } from "@jaquelene/ui/placeholder-art";
 import FeatureTile from "#components/feature-tile.astro";
 
 const PANEL = "w-full rounded-2xl bg-app-canvas text-app-foreground shadow-2xl shadow-black/30 ring-1 ring-app-line";
-const GLOW = "border border-rose/70 bg-rose/5 shadow-[0_0_18px] shadow-rose/40";
+const GLOW = "absolute border border-rose/80 bg-rose/10 shadow-[0_0_24px] shadow-rose/25";
 const MUTED = "font-mono text-app-muted";
 const SPARKLE = "M8 1.5c.4 3.4 1.6 4.6 5 5-3.4.4-4.6 1.6-5 5-.4-3.4-1.6-4.6-5-5 3.4-.4 4.6-1.6 5-5z";
 const PENCIL = "M11.3 1.8a1.6 1.6 0 0 1 2.3 0l.6.6a1.6 1.6 0 0 1 0 2.3L5.6 13.3 2 14l.7-3.6z";
@@ -330,38 +330,22 @@ const week = [40, 62, 35, 80, 55, 92, 70];
     <FeatureTile title="Made to be beautiful" class="md:col-span-2 lg:col-span-4">
       <div class="relative -mb-7 h-96 w-full self-end [perspective:1400px] lg:-mb-9">
         <div
-          class="absolute top-[92%] left-[64%] h-58 w-90 scale-[1.3] animate-sway 2xl:top-[90%] 2xl:left-[70%] 2xl:scale-[1.8] [transform-style:preserve-3d] motion-reduce:animate-none"
+          class="absolute top-[92%] left-[64%] h-58 w-90 scale-[1.3] animate-sway [transform-style:preserve-3d] motion-reduce:animate-none 2xl:top-[90%] 2xl:left-[70%] 2xl:scale-[1.8]"
         >
+          <div
+            class="absolute inset-0 rounded-2xl bg-[radial-gradient(rgb(255_255_255/0.1)_1px,transparent_1px)] bg-size-[18px_18px] ring-1 ring-rose/25"
+          ></div>
           {
-            [0, 1, 2, 3].map((layer) => (
+            [
+              { depth: 1, shape: "top-3 bottom-3 left-3 w-24 rounded-xl" },
+              { depth: 2, shape: "top-6 right-4 h-8 w-36 rounded-full" },
+              { depth: 3, shape: "right-4 bottom-4 left-31 h-11 rounded-2xl" },
+            ].map(({ depth, shape }) => (
               <div
-                class="absolute inset-0 rounded-2xl bg-rose/[0.04] ring-1 ring-rose/20 transition-transform duration-700 ease-out [transform:translateZ(calc(var(--depth)*var(--spread)))] [--spread:2.25rem] group-hover:[--spread:3.25rem] motion-reduce:transition-none"
-                style={`--depth: ${layer}`}
+                class="absolute inset-0 transition-transform duration-700 ease-out [transform:translateZ(calc(var(--depth)*var(--spread)))] [--spread:2.5rem] group-hover:[--spread:3.5rem] motion-reduce:transition-none"
+                style={`--depth: ${depth}`}
               >
-                {layer === 0 && (
-                  <div class="size-full rounded-2xl bg-rose/5 bg-[radial-gradient(rgb(255_255_255/0.14)_1px,transparent_1px)] bg-size-[18px_18px] ring-1 ring-rose/40" />
-                )}
-                {layer === 1 && (
-                  <>
-                    <div class={`${GLOW} absolute inset-x-0 top-0 h-10 rounded-t-2xl`} />
-                    <div class={`${GLOW} absolute top-12 bottom-2 left-2 w-24 rounded-xl`} />
-                    {[0, 1, 2].map((item) => (
-                      <div class={`${GLOW} absolute left-5 h-5 w-18 rounded-md`} style={`top: ${4.25 + item * 1.75}rem`} />
-                    ))}
-                  </>
-                )}
-                {layer === 2 && (
-                  <>
-                    <div class={`${GLOW} absolute top-14 right-4 h-7 w-36 rounded-full`} />
-                    {[0, 1, 2].map((line) => (
-                      <div
-                        class={`${GLOW} absolute left-32 h-px`}
-                        style={`top: ${6.5 + line * 1.1}rem; width: ${[11, 9, 12][line]}rem`}
-                      />
-                    ))}
-                  </>
-                )}
-                {layer === 3 && <div class={`${GLOW} absolute right-4 bottom-4 left-30 h-10 rounded-2xl`} />}
+                <div class:list={[GLOW, shape]} />
               </div>
             ))
           }
