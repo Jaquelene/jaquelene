@@ -1,13 +1,12 @@
 import { randomUUID } from "node:crypto";
+import { toPlainText } from "@jaquelene/markdown/plain-text";
 import { Context, Effect, Layer, Stream } from "effect";
 import type { AssistantAttachment } from "#bridge/assistant.ts";
 import type { Chat, ChatBusy, ChatNotFound } from "#bridge/chats.ts";
-import { createDocumentLinkReplacer } from "#bridge/documents.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
 import { AssistantStore } from "#main/assistant/assistant-store.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { Chats } from "#main/chats/chats.ts";
-import { DocumentStore } from "#main/files/document-store.ts";
 
 interface AssistantPrompt {
   readonly text: string;
@@ -32,14 +31,12 @@ export class Assistant extends Context.Service<
       const assistantStore = yield* AssistantStore;
       const chats = yield* Chats;
       const chatStore = yield* ChatStore;
-      const documentStore = yield* DocumentStore;
 
       const start = Effect.fnUntraced(function* (
         text: string,
         attachment: AssistantAttachment | null,
       ) {
-        const replaceLinks = createDocumentLinkReplacer(yield* documentStore.list);
-        const title = replaceLinks(text.trim().split("\n", 1)[0] ?? "") || imageChatTitle;
+        const title = toPlainText(text).trim().split("\n", 1)[0] || imageChatTitle;
         const chat: Chat = {
           id: randomUUID(),
           kind: "assistant",
