@@ -1,6 +1,7 @@
 ---
 import { Image } from "astro:assets";
 import horizon from "#assets/horizon.png";
+import { places } from "#content/horizon.ts";
 ---
 
 <section class="pt-32">
@@ -8,15 +9,63 @@ import horizon from "#assets/horizon.png";
     <h2 class="text-display font-semibold text-balance text-heading">
       Not a character.<br /><span class="text-peach">A whole world.</span>
     </h2>
-    <p class="max-w-[36ch] text-lead text-balance">
-      Other apps give you someone to talk to. Jaquelene gives you a story to live in.
-    </p>
+    <p class="max-w-[36ch] text-lead text-balance">Every light on the horizon is a story. Pick one.</p>
   </div>
-  <Image
-    src={horizon}
-    alt="A dusk horizon with a drowned chapel, a night train on a viaduct, a diner, a lighthouse and a castle."
-    widths={[800, 1600, horizon.width]}
-    sizes="100vw"
-    class="-mt-[12vw] aspect-4/3 w-full object-cover mask-t-from-55% mask-b-from-80% md:aspect-3/1"
-  />
+  <div data-horizon={JSON.stringify(places)} class="group/horizon relative -mt-[6vw]">
+    <div class="overflow-hidden mask-t-from-55% mask-b-from-85%">
+      <div
+        data-world
+        class="relative aspect-3/1 w-full transition-transform duration-1400 ease-[cubic-bezier(0.65,0,0.35,1)] transform-[scale(var(--zoom,1))_translate(var(--dx,0%),var(--dy,0%))] motion-reduce:transition-none"
+      >
+        <Image
+          src={horizon}
+          alt="A dusk horizon with a drowned chapel, a night train on a viaduct, a diner, a lighthouse and a castle."
+          widths={[800, 1600, horizon.width]}
+          sizes="100vw"
+          class="size-full object-cover"
+        />
+        {
+          places.map(({ title, x, y }) => (
+            <button
+              type="button"
+              data-place
+              aria-label={title}
+              style={`left: ${x}%; top: ${y}%`}
+              class="group absolute grid size-10 -translate-1/2 place-items-center rounded-full transition-opacity duration-500 group-data-zoomed/horizon:pointer-events-none group-data-zoomed/horizon:opacity-0 focus-visible:outline-2 focus-visible:outline-peach"
+            >
+              <span class="absolute size-3 animate-ping rounded-full bg-peach/60 motion-reduce:animate-none" />
+              <span class="size-2 rounded-full bg-peach shadow-[0_0_16px] shadow-peach transition-transform group-hover:scale-150" />
+              <span class="pointer-events-none absolute bottom-full mb-1 rounded-full px-3 py-1 text-sm whitespace-nowrap text-heading opacity-0 glass transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                {title}
+              </span>
+            </button>
+          ))
+        }
+      </div>
+    </div>
+    <div
+      data-card
+      hidden
+      aria-live="polite"
+      class="absolute top-[12%] left-1/2 flex w-[min(36rem,90%)] -translate-x-1/2 animate-appear flex-col items-center gap-3 text-center"
+    >
+      <p data-genre class="text-sm tracking-[0.2em] text-peach uppercase"></p>
+      <h3 data-title class="text-title font-semibold text-balance text-heading"></h3>
+      <p data-line class="text-lead text-balance"></p>
+      <button
+        type="button"
+        data-back
+        class="mt-3 rounded-full px-4 py-2 text-sm text-heading glass transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-peach"
+      >
+        Back to the horizon
+      </button>
+    </div>
+  </div>
 </section>
+
+<script>
+  import { explore } from "#horizon/explore.ts";
+
+  const root = document.querySelector<HTMLElement>("[data-horizon]");
+  if (root) explore(root);
+</script>
