@@ -13,6 +13,7 @@ import { placeholderArt } from "@jaquelene/ui/placeholder-art";
 import FeatureTile from "#components/feature-tile.astro";
 
 const PANEL = "w-full rounded-2xl bg-app-canvas text-app-foreground shadow-2xl shadow-black/30 ring-1 ring-app-line";
+const GLOW = "border border-rose/70 bg-rose/5 shadow-[0_0_18px] shadow-rose/40";
 const MUTED = "font-mono text-app-muted";
 const SPARKLE = "M8 1.5c.4 3.4 1.6 4.6 5 5-3.4.4-4.6 1.6-5 5-.4-3.4-1.6-4.6-5-5 3.4-.4 4.6-1.6 5-5z";
 const PENCIL = "M11.3 1.8a1.6 1.6 0 0 1 2.3 0l.6.6a1.6 1.6 0 0 1 0 2.3L5.6 13.3 2 14l.7-3.6z";
@@ -327,54 +328,46 @@ const week = [40, 62, 35, 80, 55, 92, 70];
     </FeatureTile>
 
     <FeatureTile title="Made to be beautiful" class="md:col-span-2 lg:col-span-4">
-      <svg
-        viewBox="0 0 640 330"
-        class="-mr-7 -mb-7 ml-auto w-[92%] max-w-3xl self-end overflow-visible lg:-mr-9 lg:-mb-9"
-        fill="none"
-      >
-        <g class="stroke-white/8" stroke-dasharray="2 4">
-          {Array.from({ length: 16 }, (_, index) => <line x1={40 + index * 40} y1="0" x2={40 + index * 40} y2="330" />)}
-          {[66, 150, 234].map((y) => <line x1="0" y1={y} x2="640" y2={y} />)}
-        </g>
-        <g class="stroke-rose/70" stroke-width="1">
-          <path d="M40 330 V56 A16 16 0 0 1 56 40 H640" />
-          <line x1="40" y1="76" x2="640" y2="76" />
-          <line x1="190" y1="76" x2="190" y2="330" />
-          {[56, 72, 88].map((x) => <circle cx={x} cy="58" r="4.5" />)}
-          {[96, 124, 152].map((y, index) => (
-            <rect x="54" y={y} width="122" height="20" rx="6" class:list={{ "fill-rose/15": index === 0 }} />
-          ))}
-          <rect x="420" y="98" width="190" height="30" rx="14" />
-          {[150, 166, 182].map((y, index) => <line x1="226" y1={y} x2={[560, 520, 590][index]} y2={y} stroke-linecap="round" />)}
-          <rect x="226" y="262" width="384" height="46" rx="16" />
-        </g>
-        <g class="stroke-rose/35" stroke-dasharray="3 3">
-          <circle cx="56" cy="56" r="16" />
-          <line x1="56" y1="56" x2="44.7" y2="44.7" />
-        </g>
-        <g class="stroke-rose/60">
-          <path d="M40 22 V30 M190 22 V30 M40 26 H190" />
-          <path d="M22 40 H30 M22 76 H30 M26 40 V76" />
-          <path d="M420 84 V92 M610 84 V92 M420 88 H610" />
-          <path d="M404 98 H412 M404 128 H412 M408 98 V128" />
-        </g>
-        <g class="fill-rose font-mono text-[10px]">
-          <text x="115" y="18" text-anchor="middle">240</text>
-          <text x="14" y="61" text-anchor="middle">48</text>
-          <text x="515" y="84" text-anchor="middle">304</text>
-          <text x="398" y="117" text-anchor="end">30</text>
-          <text x="34" y="36" text-anchor="end">r 16</text>
-        </g>
-        <line
-          x1="300"
-          y1="0"
-          x2="300"
-          y2="330"
-          class="animate-scan stroke-rose/50 motion-reduce:animate-none"
-          stroke-dasharray="1 0"
-        ></line>
-      </svg>
-      <Fragment slot="text">Beauty isn’t an extra here. Every screen is drawn with care, down to the last pixel.</Fragment>
+      <div class="relative -mb-7 h-96 w-full self-end [perspective:1400px] lg:-mb-9">
+        <div
+          class="absolute top-[64%] left-[62%] h-58 w-90 scale-125 animate-sway [transform-style:preserve-3d] motion-reduce:animate-none"
+        >
+          {
+            [0, 1, 2, 3].map((layer) => (
+              <div
+                class="absolute inset-0 rounded-2xl bg-rose/[0.04] ring-1 ring-rose/20 transition-transform duration-700 ease-out [transform:translateZ(calc(var(--depth)*var(--spread)))] [--spread:3.5rem] group-hover:[--spread:5rem] motion-reduce:transition-none"
+                style={`--depth: ${layer}`}
+              >
+                {layer === 0 && (
+                  <div class="size-full rounded-2xl bg-rose/5 bg-[radial-gradient(rgb(255_255_255/0.14)_1px,transparent_1px)] bg-size-[18px_18px] ring-1 ring-rose/40" />
+                )}
+                {layer === 1 && (
+                  <>
+                    <div class={`${GLOW} absolute inset-x-0 top-0 h-10 rounded-t-2xl`} />
+                    <div class={`${GLOW} absolute top-12 bottom-2 left-2 w-24 rounded-xl`} />
+                    {[0, 1, 2].map((item) => (
+                      <div class={`${GLOW} absolute left-5 h-5 w-18 rounded-md`} style={`top: ${4.25 + item * 1.75}rem`} />
+                    ))}
+                  </>
+                )}
+                {layer === 2 && (
+                  <>
+                    <div class={`${GLOW} absolute top-14 right-4 h-7 w-36 rounded-full`} />
+                    {[0, 1, 2].map((line) => (
+                      <div
+                        class={`${GLOW} absolute left-32 h-px`}
+                        style={`top: ${6.5 + line * 1.1}rem; width: ${[11, 9, 12][line]}rem`}
+                      />
+                    ))}
+                  </>
+                )}
+                {layer === 3 && <div class={`${GLOW} absolute right-4 bottom-4 left-30 h-10 rounded-2xl`} />}
+              </div>
+            ))
+          }
+        </div>
+      </div>
+      <Fragment slot="text">We’re committed to aesthetics, pixel by pixel.</Fragment>
     </FeatureTile>
   </ul>
 </section>

@@ -22,7 +22,7 @@
   --spacing-frame: max(32rem, min(47vw, 72svh));
 
   --animate-appear: appear 400ms ease-out both;
-  --animate-scan: scan 9s ease-in-out infinite alternate;
+  --animate-sway: sway 10s ease-in-out infinite alternate;
   --animate-crawl: crawl 28s linear infinite;
   --animate-cue: cue 9s ease-in-out infinite;
   --animate-marquee: marquee 44s linear infinite;
@@ -34,12 +34,12 @@
     }
   }
 
-  @keyframes scan {
+  @keyframes sway {
     from {
-      transform: translateX(-180px);
+      transform: translate(-50%, -50%) rotateX(56deg) rotateZ(-38deg);
     }
     to {
-      transform: translateX(260px);
+      transform: translate(-50%, -50%) rotateX(56deg) rotateZ(-30deg);
     }
   }
 
