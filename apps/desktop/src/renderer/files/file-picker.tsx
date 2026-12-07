@@ -4,9 +4,10 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { Dialog } from "@jaquelene/ui/dialog";
 import { Kbd } from "@jaquelene/ui/kbd";
+import { Schema } from "effect";
 import { type SubmitEvent, useState } from "react";
 import type { Entry } from "#bridge/entries.ts";
-import type { FileKind } from "#bridge/file-kinds.ts";
+import { FileKind } from "#bridge/file-kinds.ts";
 import type { Filter } from "#bridge/file-query.ts";
 import type { NamedFile } from "#bridge/files.ts";
 import { EmptyState } from "#renderer/empty-state.tsx";
@@ -14,11 +15,13 @@ import { pasteShortcut, useAddActions } from "#renderer/files/add-actions.tsx";
 import { AddMenu } from "#renderer/files/add-menu.tsx";
 import { entryIcons, entryLook } from "#renderer/files/entry-look.tsx";
 import { FolderTrail } from "#renderer/files/folder-trail.tsx";
+import { useFolderTrail } from "#renderer/files/folders.ts";
 import { fileSorting } from "#renderer/files/sorting.ts";
 import { useFilePage } from "#renderer/files/use-file-page.ts";
 import { useListedFile } from "#renderer/files/use-listed-file.ts";
 import { useImageDrop } from "#renderer/images/use-image-drop.tsx";
 import { TileGrid, useRevealAdded } from "#renderer/items/tile-grid.tsx";
+import { createPreference } from "#renderer/preferences/preference.ts";
 import { useStore } from "#renderer/store.ts";
 
 export interface FilePickRequest {
@@ -36,6 +39,12 @@ export const filePicker = Dialog.createHandle<FilePickRequest>();
 
 const noFilter: Filter = [];
 const noIds: ReadonlySet<string> = new Set();
+
+const lastFolders = createPreference(
+  "filePicker.lastFolders",
+  Schema.Record(FileKind, Schema.NullOr(Schema.String)),
+  { document: null, image: null },
+);
 
 const kindNouns: Readonly<Record<FileKind, string>> = { document: "documents", image: "images" };
 
@@ -72,9 +81,11 @@ function FilePickerForm({
   onRemove,
 }: FilePickRequest) {
   const noun = kindNouns[kind];
-  const selectedFolderId = useListedFile(initialId)?.folderId ?? null;
+  const selectedFile = useListedFile(initialId);
+  const lastFolderId = useFolderTrail(useStore(lastFolders)[kind]).at(-1)?.id ?? null;
+  const startFolderId = selectedFile ? selectedFile.folderId : lastFolderId;
   const [openedFolderId, setFolderId] = useState<string | null>();
-  const folderId = openedFolderId === undefined ? selectedFolderId : openedFolderId;
+  const folderId = openedFolderId === undefined ? startFolderId : openedFolderId;
   const [text, setText] = useState("");
   const [selectedId, setSelectedId] = useState(initialId);
   const [initialReveal] = useState(() =>
@@ -120,6 +131,7 @@ function FilePickerForm({
   function openFolder(id: string | null) {
     setText("");
     setFolderId(id);
+    lastFolders.set({ ...lastFolders.get(), [kind]: id });
   }
 
   function submit(event: SubmitEvent) {
