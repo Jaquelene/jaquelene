@@ -1,6 +1,6 @@
 import type { SyntaxNode } from "@lezer/common";
 import { createElement, type ReactNode } from "react";
-import { CustomImage, CustomLink } from "./custom-link.tsx";
+import { CustomLink } from "./custom-link.tsx";
 import { getAddress, getHref, getLinkParts, readLink } from "./syntax.ts";
 
 const formats: Partial<Record<string, "em" | "strong" | "del">> = {
@@ -54,11 +54,10 @@ function renderNode(node: SyntaxNode, text: string, insideLink: boolean): ReactN
       const link = insideLink ? undefined : readLink(node, (from, to) => text.slice(from, to));
       const content = renderLink(node, text, insideLink);
       if (!link) return content;
-      const Custom = node.name === "Image" ? CustomImage : CustomLink;
       return (
-        <Custom key={node.from} link={link}>
+        <CustomLink key={node.from} link={link} isImage={node.name === "Image"}>
           {content}
-        </Custom>
+        </CustomLink>
       );
     }
     case "LiteralBrackets":

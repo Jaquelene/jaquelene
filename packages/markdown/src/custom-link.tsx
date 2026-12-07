@@ -9,13 +9,10 @@ export const RenderImageContext = createContext<RenderLink | undefined>(undefine
 
 interface Props {
   link: MarkdownLink;
+  isImage: boolean;
   children: ReactNode;
 }
 
-export function CustomLink({ link, children }: Props) {
-  return use(RenderLinkContext)?.(link) || children;
-}
-
-export function CustomImage({ link, children }: Props) {
-  return use(RenderImageContext)?.(link) || children;
+export function CustomLink({ link, isImage, children }: Props) {
+  return use(isImage ? RenderImageContext : RenderLinkContext)?.(link) || children;
 }

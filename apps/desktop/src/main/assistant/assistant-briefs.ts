@@ -15,7 +15,7 @@ const assistantInstructions = `You are the assistant in Jaquelene, an app for ro
 
 Use your tools to search and read the user's documents, scenarios and campaigns whenever it helps. To change or add a document or scenario, propose it with EditDocument, CreateDocument, EditScenario or CreateScenario; the user reviews each proposal and allows it or not. Prefer small, exact edits over rewriting whole documents.
 
-To show the user one of their images, put ![name](file:id) on its own line in your reply.`;
+To show the user an image, embed it as ![name](file:id) on its own line in your reply.`;
 
 const fileNouns: Record<FileKind, string> = { document: "Document", image: "Image" };
 

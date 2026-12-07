@@ -3,7 +3,7 @@ import type { MarkdownLink } from "@jaquelene/markdown";
 import { toasts } from "@jaquelene/ui/toast";
 import type { SyntheticEvent } from "react";
 import { findFileId } from "#bridge/files.ts";
-import type { ImageFile } from "#bridge/images.ts";
+import { getImageName, type ImageFile } from "#bridge/images.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { ActionButton, CopyButton } from "#renderer/chats/message/action-button.tsx";
 import { imageFiles, imageUrl } from "#renderer/images/images.ts";
@@ -35,7 +35,7 @@ function ChatImage({ id, label }: { id: string; label: string }) {
     <span className="my-1 flex max-w-full flex-col gap-1">
       <button
         type="button"
-        aria-label={`Open “${label || image.name}”`}
+        aria-label={`Open “${label || getImageName(image)}”`}
         onClick={() => openFile(image.id)}
         className="group/frame relative max-w-full cursor-zoom-in overflow-hidden rounded-md"
         style={size}
