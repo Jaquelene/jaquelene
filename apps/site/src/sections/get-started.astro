@@ -94,11 +94,11 @@ const covers = campaigns.slice(1).map(({ title, cover }, index) => ({
     (entries) => {
       for (const { isIntersecting, target } of entries) {
         if (!isIntersecting) continue;
-        target.toggleAttribute("data-shown", true);
+        target.closest(".reveal")?.toggleAttribute("data-shown", true);
         observer.unobserve(target);
       }
     },
-    { rootMargin: "0px 0px -25% 0px" },
+    { threshold: 0.9 },
   );
-  for (const step of document.querySelectorAll(".reveal")) observer.observe(step);
+  for (const scene of document.querySelectorAll("[data-scene]")) observer.observe(scene);
 </script>
