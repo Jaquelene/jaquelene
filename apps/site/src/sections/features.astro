@@ -94,7 +94,16 @@ const windows = [
     </FeatureTile>
 
     <FeatureTile title="A built-in assistant" class="lg:col-span-2 lg:row-span-2">
-      <div class:list={[PANEL, BLEED_DOWN, "flex max-w-sm flex-col gap-3 rounded-b-none p-4 pb-10 text-sm/relaxed"]}>
+      <div
+        class:list={[
+          PANEL,
+          "-mb-7 flex max-w-sm flex-col justify-end gap-3 self-stretch overflow-hidden rounded-b-none p-4 pb-10 text-sm/relaxed lg:-mb-9",
+        ]}
+      >
+        <div class="flex flex-col gap-3 mask-t-from-50%">
+          <p class="max-w-[85%] self-end rounded-2xl bg-app-bubble px-3.5 py-2">Give Kael a rival.</p>
+          <p class="pr-6">Meet Sable, the Duke’s spymaster. She’s in your characters folder now.</p>
+        </div>
         <p class="max-w-[85%] self-end rounded-2xl bg-app-bubble px-3.5 py-2">
           Set up a noir mystery in 1920s Chicago, with a cover.
         </p>
