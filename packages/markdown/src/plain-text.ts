@@ -1,6 +1,6 @@
 import type { SyntaxNodeRef } from "@lezer/common";
 import { type ParsedMarkdown, parseMarkdown } from "./complete-formatting.ts";
-import { markdownParser, type Parse } from "./syntax.ts";
+import { createParser } from "./syntax.ts";
 
 const marks = new Set([
   "CodeInfo",
@@ -47,8 +47,6 @@ export function readPlainText({ text: markdown, tree }: ParsedMarkdown) {
   return parts.join("");
 }
 
-const parse: Parse = (text) => markdownParser.parse(text);
-
 export function toPlainText(markdown: string, { isUnfinished = false } = {}) {
-  return readPlainText(parseMarkdown(markdown, isUnfinished, parse));
+  return readPlainText(parseMarkdown(markdown, isUnfinished, createParser()));
 }
