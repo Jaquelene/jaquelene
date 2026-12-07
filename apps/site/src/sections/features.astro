@@ -29,11 +29,8 @@ const files = [
   { folder: "Instructions", notes: ["Narrator"] },
 ];
 
-const memories = [
-  { text: "Kael owes Ryn 200 crowns.", by: "automatic" },
-  { text: "The Duke’s letter was burned.", by: "automatic" },
-  { text: "Kael can’t swim.", by: "added by you" },
-];
+const memories = ["Ryn trusts you, for now.", "The Duke’s letter was burned.", "Kael owes Ryn 200 crowns."];
+const added = "Kael can’t swim";
 
 const messages = [62, 84, 56, 76, 100, 66, 80, 58, 90];
 const layers = ["Chapters 31–36", "Chapters 21–30", "Chapters 11–20", "Chapters 1–10"];
@@ -130,19 +127,22 @@ const windows = [
     </FeatureTile>
 
     <FeatureTile title="Built-in memory" class="lg:col-span-2">
-      <div class="w-full max-w-sm overflow-hidden rounded-2xl p-3 ring-1 ring-white/10 dusk [--horizon:88%]">
-        <ul class="flex flex-col gap-2">
-          {
-            memories.map(({ text, by }) => (
-              <li class="flex items-baseline gap-4 rounded-xl bg-page/55 px-4 py-3 text-sm text-heading ring-1 ring-white/8">
-                {text}
-                <span class:list={["ml-auto text-xs whitespace-nowrap", by === "automatic" ? "text-default/60" : "text-rose"]}>
-                  {by}
-                </span>
-              </li>
-            ))
-          }
-        </ul>
+      <div class:list={[BLEED_DOWN, "flex w-full max-w-sm flex-col items-center"]}>
+        <span
+          class="mb-5 rounded-full bg-rose px-4 py-1.5 text-sm text-page shadow-[0_0_40px] shadow-rose/40 transition-transform duration-500 group-hover:translate-y-2 motion-reduce:transition-none"
+          >+ {added}</span
+        >
+        {
+          memories.map((memory, index) => (
+            <span
+              class="-mb-px flex items-center justify-between gap-4 rounded-t-xl border-x border-t border-white/8 px-5 py-3 text-sm text-heading/80"
+              style={`background: rgb(255 255 255 / ${0.03 + index * 0.03}); width: ${86 + index * 7}%`}
+            >
+              {memory}
+              <span class="text-xs text-default/50">auto</span>
+            </span>
+          ))
+        }
       </div>
       <Fragment slot="text">Memories are kept automatically, and you can add or edit them any time.</Fragment>
     </FeatureTile>
