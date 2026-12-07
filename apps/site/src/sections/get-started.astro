@@ -16,12 +16,6 @@ const fan = [
   "translate-x-[calc(var(--reveal)*4.5rem)] rotate-[calc(var(--reveal)*12deg)]",
   "z-10 -translate-y-[calc(var(--reveal)*0.5rem)]",
 ];
-const covers = campaigns.slice(1).map(({ title, cover }, index) => ({
-  title,
-  cover,
-  fan: fan[index],
-  front: index === fan.length - 1,
-}));
 ---
 
 <section class="mx-auto max-w-6xl px-4 py-32 sm:px-8">
@@ -71,15 +65,15 @@ const covers = campaigns.slice(1).map(({ title, cover }, index) => ({
     <TimelineStep number={3} title="Start playing">
       <div class="relative h-44 w-32">
         {
-          covers.map(({ title, cover, fan, front }) => (
+          campaigns.slice(1).map(({ title, cover }, index) => (
             <div
               class:list={[
                 "absolute inset-0 flex items-end overflow-hidden rounded-xl bg-cover bg-center p-3 shadow-xl shadow-black/40 ring-1 ring-white/15",
-                fan,
+                fan[index],
               ]}
               style={`background-image: ${cover}`}
             >
-              {front && <span class="text-xs font-medium text-white drop-shadow">{title}</span>}
+              {index === fan.length - 1 && <span class="text-xs font-medium text-white drop-shadow">{title}</span>}
             </div>
           ))
         }

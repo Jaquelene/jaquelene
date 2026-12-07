@@ -9,10 +9,10 @@ const { number, title } = Astro.props;
 
 <li class="group relative grid items-center gap-10 py-14 pl-16 reveal lg:grid-cols-2 lg:gap-36 lg:py-20 lg:pl-0">
   <span
+    aria-hidden="true"
     class="absolute top-14 left-5 grid size-11 -translate-x-1/2 place-items-center rounded-full bg-page font-medium text-heading glass lg:top-1/2 lg:left-1/2 lg:-translate-y-1/2"
   >
     <span
-      aria-hidden="true"
       class="absolute inset-0 rounded-full opacity-(--reveal) shadow-[0_0_40px] shadow-rose/50 ring-1 ring-rose"
     ></span>
     <span class="relative">{number}</span>

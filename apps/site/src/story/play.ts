@@ -28,6 +28,7 @@ export function play(frame: HTMLElement) {
 
   const narrate = async (text: string) => {
     if (still) return say("narrator", text);
+    log.ariaBusy = "true";
     const thinking = part("thinking");
     log.append(thinking);
     await wait(THINK_MS);
@@ -39,6 +40,7 @@ export function play(frame: HTMLElement) {
       line.append(span);
       await wait(WORD_MS);
     }
+    log.ariaBusy = "false";
   };
 
   const offer = (options: Choice[]) => {
