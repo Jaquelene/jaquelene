@@ -2,7 +2,7 @@ import { toasts } from "@jaquelene/ui/toast";
 import { getDocumentName } from "#bridge/documents.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import type { LiveValue } from "#renderer/backend/live-value.ts";
-import { DocumentPicker } from "#renderer/documents/document-picker.tsx";
+import { DocumentField } from "#renderer/documents/document-field.tsx";
 import { documents } from "#renderer/documents/documents.ts";
 import { useStore } from "#renderer/store.ts";
 
@@ -33,7 +33,7 @@ export function CampaignNarratorDetails({ campaignId, narratorId }: Props) {
   return (
     <div className="flex items-center justify-between gap-2">
       <span className="text-muted">Changes apply from the next message</span>
-      <DocumentPicker label="Narrator" selected={narrator} onSelect={select} />
+      <DocumentField label="Narrator" selected={narrator} onSelect={select} />
     </div>
   );
 }

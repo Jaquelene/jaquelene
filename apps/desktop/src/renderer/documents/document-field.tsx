@@ -9,7 +9,7 @@ interface Props {
   onSelect: (documentId: string | null) => void;
 }
 
-export function DocumentPicker({ label, selected, onSelect }: Props) {
+export function DocumentField({ label, selected, onSelect }: Props) {
   const noun = label.toLowerCase();
 
   function choose() {
