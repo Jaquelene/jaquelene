@@ -20,11 +20,33 @@
   --text-lead--line-height: 1.4;
 
   --animate-appear: appear 400ms ease-out both;
+  --animate-glint: glint 4s ease-in-out infinite alternate;
+  --animate-meteor: meteor 13s ease-in 4s infinite;
 
   @keyframes appear {
     from {
       opacity: 0;
       filter: blur(3px);
+    }
+  }
+
+  @keyframes glint {
+    from {
+      opacity: 0.5;
+    }
+  }
+
+  @keyframes meteor {
+    from {
+      opacity: 0;
+    }
+    1% {
+      opacity: 1;
+    }
+    6%,
+    to {
+      opacity: 0;
+      transform: translateX(-28rem);
     }
   }
 }

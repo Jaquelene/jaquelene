@@ -3,10 +3,21 @@ import AppFrame from "#components/app-frame.astro";
 import { DOWNLOAD_URL } from "#content/site.ts";
 ---
 
-<section
-  class="relative isolate overflow-hidden pt-[clamp(6.5rem,11vw,8.5rem)] pb-24 dusk [--horizon:calc(100%-6rem-0.3*max(32rem,min(47vw,72svh)))]"
->
-  <div aria-hidden="true" class="absolute inset-0 -z-10 grain mask-y-from-85%"></div>
+<section class="relative isolate overflow-x-clip pt-[clamp(6.5rem,11vw,8.5rem)] pb-48">
+  <div
+    aria-hidden="true"
+    class="absolute inset-0 -z-10 dusk [--horizon:calc(100%-12rem-0.3*max(32rem,min(47vw,72svh)))] [mask-image:linear-gradient(to_top,transparent,black_16rem)]"
+  >
+    <div class="absolute inset-0 grain"></div>
+    <div
+      class="absolute top-(--horizon) left-1/2 h-[calc(100%-var(--horizon))] w-[min(56rem,80%)] -translate-x-1/2 animate-glint bg-[repeating-linear-gradient(to_bottom,rgb(255_200_175/0.45)_0_2px,transparent_2px_11px),repeating-linear-gradient(to_bottom,transparent_0_5px,rgb(255_200_175/0.3)_5px_6px,transparent_6px_17px)] [mask-image:radial-gradient(farthest-side_at_50%_0,black,transparent)] motion-reduce:animate-none"
+    >
+    </div>
+    <div
+      class="absolute top-[14%] left-[72%] h-px w-40 -rotate-[24deg] animate-meteor bg-linear-to-r from-white to-transparent opacity-0 motion-reduce:hidden"
+    >
+    </div>
+  </div>
   <div class="mx-auto flex max-w-4xl flex-col items-center gap-7 px-4 text-center">
     <h1 class="text-display font-semibold text-balance text-heading">
       Roleplay with AI,{" "}
