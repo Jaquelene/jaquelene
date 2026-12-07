@@ -32,7 +32,8 @@ const files = [
 const memories = ["Ryn trusts you, for now.", "The Duke’s letter was burned.", "Kael owes Ryn 200 crowns."];
 const added = "Kael can’t swim";
 
-const messages = [62, 84, 56, 76, 100, 66, 80, 58, 90];
+const folding = [3, 5, 8, 12];
+const recent = ["I wade toward the chapel doors.", "The water is colder than it looks.", "I keep the letter dry."];
 const layers = ["Chapters 31–36", "Chapters 21–30", "Chapters 11–20", "Chapters 1–10"];
 
 const week = [40, 62, 35, 80, 55, 92, 70];
@@ -148,15 +149,29 @@ const windows = [
     </FeatureTile>
 
     <FeatureTile title="Automatic compaction" class="lg:col-span-3">
-      <div class:list={[BLEED_DOWN, "flex h-40 w-full max-w-lg items-end gap-1.5"]}>
+      <div class:list={[BLEED_DOWN, "flex w-full max-w-md flex-col items-center"]}>
         <span
-          class="flex h-1/2 flex-[3] origin-bottom-left flex-col justify-center gap-2 rounded-t-xl bg-rose/15 px-4 ring-1 ring-rose/30 transition-transform duration-500 group-hover:scale-x-90 motion-reduce:transition-none"
+          class="mb-4 rounded-full bg-rose px-4 py-1.5 text-sm text-page shadow-[0_0_40px] shadow-rose/40 transition-transform duration-500 group-hover:-translate-y-1 motion-reduce:transition-none"
+          >Summary of chapters 1–12</span
         >
-          <span class="text-xs tracking-[0.2em] text-rose uppercase">Summary</span>
-          <span class="h-1.5 w-4/5 rounded-full bg-rose/30"></span>
-          <span class="h-1.5 w-3/5 rounded-full bg-rose/30"></span>
-        </span>
-        {messages.map((height) => <span class="flex-1 rounded-t-md bg-white/20" style={`height: ${height}%`} />)}
+        {
+          folding.map((height, index) => (
+            <span
+              class="mb-1 origin-bottom rounded-md bg-white/10 transition-transform duration-500 group-hover:scale-y-50 motion-reduce:transition-none"
+              style={`height: ${height}px; width: ${62 + index * 6}%`}
+            />
+          ))
+        }
+        {
+          recent.map((message, index) => (
+            <span
+              class="-mb-px truncate rounded-t-xl border-x border-t border-white/8 px-5 py-3 text-sm text-heading/80"
+              style={`background: rgb(255 255 255 / ${0.04 + index * 0.03}); width: ${86 + index * 7}%`}
+            >
+              {message}
+            </span>
+          ))
+        }
       </div>
       <Fragment slot="text">Long chats are summed up on their own, so stories can run for weeks.</Fragment>
     </FeatureTile>
