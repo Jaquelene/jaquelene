@@ -20,33 +20,11 @@
   --text-lead--line-height: 1.4;
 
   --animate-appear: appear 400ms ease-out both;
-  --animate-glint: glint 4s ease-in-out infinite alternate;
-  --animate-meteor: meteor 13s ease-in 4s infinite;
 
   @keyframes appear {
     from {
       opacity: 0;
       filter: blur(3px);
-    }
-  }
-
-  @keyframes glint {
-    from {
-      opacity: 0.5;
-    }
-  }
-
-  @keyframes meteor {
-    from {
-      opacity: 0;
-    }
-    1% {
-      opacity: 1;
-    }
-    6%,
-    to {
-      opacity: 0;
-      transform: translateX(-28rem);
     }
   }
 }
@@ -112,13 +90,6 @@
     radial-gradient(60% 40% at 50% var(--horizon), rgb(246 181 151 / 0.3), transparent 70%),
     radial-gradient(55% 8% at 50% var(--horizon), rgb(255 170 150 / 0.5), transparent 70%),
     radial-gradient(90% 30% at 50% var(--horizon), rgb(214 96 128 / 0.4), transparent 70%),
-    radial-gradient(1.5px 1.5px at 20px 30px, white, transparent) 0 0 / 340px 340px repeat-x,
-    radial-gradient(1px 1px at 150px 80px, rgb(255 255 255 / 0.6), transparent) 0 0 / 340px 340px
-      repeat-x,
-    radial-gradient(1.5px 1.5px at 90px 170px, rgb(255 255 255 / 0.8), transparent) 0 0 / 340px
-      340px repeat-x,
-    radial-gradient(1px 1px at 300px 120px, rgb(255 255 255 / 0.7), transparent) 0 0 / 340px 340px
-      repeat-x,
     linear-gradient(
       in oklch,
       var(--color-page),
