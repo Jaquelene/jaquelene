@@ -52,19 +52,20 @@ function closeMarks(text: string, parse: Parse) {
   return isFormatted ? completed : text;
 }
 
-function showLabel(_: string, image: string, label: string) {
+function showLabel(image: string | undefined, label = "") {
   return image ? "" : label;
 }
 
 function removeUnfinishedLabel(text: string, parse: Parse) {
   const match = unfinishedLabel.exec(text);
   if (!match || isLiteral(parse(text), match.index)) return text;
-  return text.replace(unfinishedLabel, showLabel);
+  const [, image, label] = match;
+  return text.slice(0, match.index) + showLabel(image, label);
 }
 
 function completeFormatting(text: string, parse: Parse) {
   const shown = text
-    .replace(unfinishedLink, showLabel)
+    .replace(unfinishedLink, (_, image, label) => showLabel(image, label))
     .trimEnd()
     .replace(unfinishedMark, "")
     .trimEnd();
