@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.10.0](https://github.com/Jaquelene/jaquelene/compare/v0.9.0...v0.10.0) (2026-12-07)
+
+
+### Features
+
+* **chats:** make sans the default chat font and list it first ([#400](https://github.com/Jaquelene/jaquelene/issues/400)) ([ab64cfc](https://github.com/Jaquelene/jaquelene/commit/ab64cfce53e20ed58919a68d5a26b3e738341f6c))
+* **chats:** show embedded images in replies instead of a generated-image block ([#404](https://github.com/Jaquelene/jaquelene/issues/404)) ([e8e294e](https://github.com/Jaquelene/jaquelene/commit/e8e294ec9e6b20c4d69de7ac079bd6bd19fd82d0))
+* **images:** generate scenario artwork from its slot with the right shape ([#411](https://github.com/Jaquelene/jaquelene/issues/411)) ([8c6a0c8](https://github.com/Jaquelene/jaquelene/commit/8c6a0c89751c862f21f2c9523e902a6818691e72))
+* **scenarios:** show the piece's document name beside its chevron instead of a body excerpt ([#402](https://github.com/Jaquelene/jaquelene/issues/402)) ([30c67a4](https://github.com/Jaquelene/jaquelene/commit/30c67a4127968fcd3469ace99790c95d6f3bd764))
+* **site:** set the hero on a dusk horizon and add a whole world statement ([#392](https://github.com/Jaquelene/jaquelene/issues/392)) ([aebe9da](https://github.com/Jaquelene/jaquelene/commit/aebe9daca16f7400bae58b912e59146af679c6fb))
+* **ui:** let every menu filter its items as you type ([#399](https://github.com/Jaquelene/jaquelene/issues/399)) ([2679563](https://github.com/Jaquelene/jaquelene/commit/2679563c3e3ef2bc537d5b054f47add7a6df7f8a))
+* **viewer:** make file viewer side panes resizable ([#395](https://github.com/Jaquelene/jaquelene/issues/395)) ([8eb231f](https://github.com/Jaquelene/jaquelene/commit/8eb231f317abf152fc6af0701d3207e1acdcb87c))
+
+
+### Bug Fixes
+
+* **assistant:** condense model instructions and tool descriptions ([#409](https://github.com/Jaquelene/jaquelene/issues/409)) ([257d151](https://github.com/Jaquelene/jaquelene/commit/257d1516dc1873318b6d20ac765addc06f42c4ce))
+* **assistant:** title new chats from the plain text of their first message ([#408](https://github.com/Jaquelene/jaquelene/issues/408)) ([7a51118](https://github.com/Jaquelene/jaquelene/commit/7a511184c325ce249bc3c918497a544ad4986138))
+* **chats:** preview thoughts as plain text parsed from their markdown ([#403](https://github.com/Jaquelene/jaquelene/issues/403)) ([af5f020](https://github.com/Jaquelene/jaquelene/commit/af5f020dc3ac6e26694e8b8b9abada1068d88933))
+* **codex:** read tool results when structured content is null ([#401](https://github.com/Jaquelene/jaquelene/issues/401)) ([0d6cc0d](https://github.com/Jaquelene/jaquelene/commit/0d6cc0daea44614991a28ea05bca1abacdfac404))
+* **files:** finish formatting cut off at the end of a document excerpt ([#407](https://github.com/Jaquelene/jaquelene/issues/407)) ([cc2c3e3](https://github.com/Jaquelene/jaquelene/commit/cc2c3e345e7ac83fd874d792e8bf1a93cc77173c))
+* **files:** give the source filter its own icon instead of the AI one ([#397](https://github.com/Jaquelene/jaquelene/issues/397)) ([e91bee7](https://github.com/Jaquelene/jaquelene/commit/e91bee78cab7caf3078d82985946cd9e578c4a27))
+* **markdown:** drop escapes, horizontal rules and table delimiter rows from plain text ([#405](https://github.com/Jaquelene/jaquelene/issues/405)) ([ac04b41](https://github.com/Jaquelene/jaquelene/commit/ac04b4190ba5ea366dffab092485d0a01d66dca1))
+* **markdown:** keep escaped and code brackets intact while completing streamed links ([#410](https://github.com/Jaquelene/jaquelene/issues/410)) ([376a03c](https://github.com/Jaquelene/jaquelene/commit/376a03cd83c87d3312a6857a71adc528f427f936))
+* **markdown:** show a streaming link's label before its target arrives ([#406](https://github.com/Jaquelene/jaquelene/issues/406)) ([eb48088](https://github.com/Jaquelene/jaquelene/commit/eb48088dd41f76ef977cda2bcb3af42f7b05c869))
+* **ui:** run the menu search divider edge to edge ([#398](https://github.com/Jaquelene/jaquelene/issues/398)) ([629fd1c](https://github.com/Jaquelene/jaquelene/commit/629fd1c82e837628e7efdd9b9922c90756bc8c4b))
+
+
+### Performance Improvements
+
+* **scenarios:** draw placeholder art once as a cached bitmap ([#393](https://github.com/Jaquelene/jaquelene/issues/393)) ([a904167](https://github.com/Jaquelene/jaquelene/commit/a904167821ddd2ab7aae32174dc94d3086f58472))
+
 ## [0.9.0](https://github.com/Jaquelene/jaquelene/compare/v0.8.0...v0.9.0) (2026-12-07)
 
 
