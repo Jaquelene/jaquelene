@@ -33,6 +33,11 @@ const files = [
 ];
 
 const memories = [
+  { text: "The Duke rules from the old palace.", yours: false },
+  { text: "Ryn hates the rain.", yours: false },
+  { text: "Your brother wore a silver ring.", yours: false },
+  { text: "A map hides in the old sewers.", yours: false },
+  { text: "The harbourmaster keeps a ledger.", yours: false },
   { text: "Sable was seen at the docks.", yours: false },
   { text: "The bell rings at low tide.", yours: false },
   { text: "Ryn trusts you, for now.", yours: false },
@@ -153,12 +158,12 @@ const windows = [
     </FeatureTile>
 
     <FeatureTile title="Built-in memory" class="lg:col-span-2 lg:row-span-2">
-      <div class:list={[PANEL, CORNER, "max-w-sm overflow-hidden"]}>
+      <div class:list={[PANEL, CORNER, "flex max-w-sm flex-col self-stretch overflow-hidden"]}>
         <div class="flex items-center justify-between border-b border-app-line px-4 py-3">
           <span class="font-medium">Memories</span>
           <span class="rounded-full bg-rose px-3 py-1 text-xs font-medium text-page">+ Add</span>
         </div>
-        <ul class="flex flex-col gap-1 p-2 pb-10">
+        <ul class="flex flex-1 flex-col justify-end gap-1 overflow-hidden p-2 pb-10 mask-t-from-75%">
           {
             memories.map(({ text, yours }) => (
               <li class:list={["flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm", { "bg-rose/10": yours }]}>
