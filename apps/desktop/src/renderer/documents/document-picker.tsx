@@ -6,7 +6,6 @@ import { TooltipButton } from "@jaquelene/ui/tooltip-button";
 import { useRef } from "react";
 import { flushSync } from "react-dom";
 import { type DocumentSummary, getDocumentName } from "#bridge/documents.ts";
-import { createDraftDocument } from "#renderer/documents/documents.ts";
 import { filePicker } from "#renderer/files/file-picker.tsx";
 import { useOpenFile } from "#renderer/viewer/viewer-history.ts";
 
@@ -52,13 +51,9 @@ export function DocumentPicker({ label, selected, onSelect }: Props) {
     </Item.Control>
   ) : (
     <Item.Control key="empty">
-      <Button
-        ref={mainControl}
-        onClick={() => openFile(createDraftDocument(null, ({ id }) => onSelect(id)))}
-      >
-        New
+      <Button ref={mainControl} onClick={choose}>
+        Choose…
       </Button>
-      <Button onClick={choose}>Choose</Button>
     </Item.Control>
   );
 }
