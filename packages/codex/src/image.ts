@@ -9,6 +9,7 @@ export interface ImageRequest {
   readonly model: string;
   readonly prompt: string;
   readonly references?: ReadonlyArray<string>;
+  readonly aspectRatio?: string;
 }
 
 export type ImageEvent =
@@ -66,7 +67,7 @@ function toStep(event: ServerEvent): Effect.Effect<ImageEvent | null, CodexError
 
 export function generateImage(
   connection: Connection,
-  { model, prompt, references }: ImageRequest,
+  { model, prompt, references, aspectRatio }: ImageRequest,
 ): Stream.Stream<ImageEvent, CodexError> {
   return Stream.unwrap(
     Effect.gen(function* () {
@@ -83,7 +84,7 @@ export function generateImage(
 
       turnId = yield* startTurn(connection, threadId, {
         model,
-        text: prompt,
+        text: aspectRatio ? `${prompt}\n\nAspect ratio: ${aspectRatio}.` : prompt,
         images: references,
       });
 

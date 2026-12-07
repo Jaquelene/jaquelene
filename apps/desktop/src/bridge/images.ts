@@ -15,6 +15,9 @@ export const imageModel = defineSetting({
   default: null,
 });
 
+export const AspectRatio = Schema.Literals(["1:1", "4:3", "3:4", "16:9", "9:16", "21:9"]);
+export type AspectRatio = typeof AspectRatio.Type;
+
 export function fitRenditionSize(pixels: number) {
   return renditionSizes.find((size) => size >= pixels) ?? renditionSizes[renditionSizes.length - 1];
 }

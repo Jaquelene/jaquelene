@@ -9,5 +9,7 @@ export interface Attachment {
 }
 
 export function attachmentKey(target: AssistantAttachment) {
-  return `${target._tag}:${target.id}`;
+  return target._tag === "ScenarioArtwork"
+    ? `${target._tag}:${target.scenarioId}:${target.slot}`
+    : `${target._tag}:${target.id}`;
 }

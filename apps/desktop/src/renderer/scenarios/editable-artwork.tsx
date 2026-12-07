@@ -2,7 +2,7 @@ import PencilEdit02Icon from "@hugeicons-pro/core-stroke-rounded/PencilEdit02Ico
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@jaquelene/ui/button";
 import { TooltipButton } from "@jaquelene/ui/tooltip-button";
-import type { ArtworkSlot } from "#bridge/scenarios.ts";
+import { type ArtworkSlot, artworkSpecs } from "#bridge/scenarios.ts";
 import { filePicker } from "#renderer/files/file-picker.tsx";
 import { ScenarioArt } from "#renderer/scenarios/scenario-art.tsx";
 import { updateScenario } from "#renderer/scenarios/scenarios.ts";
@@ -11,16 +11,15 @@ import { useStore } from "#renderer/store.ts";
 
 interface Props {
   slot: ArtworkSlot;
-  label: string;
   className: string;
   compact?: boolean;
 }
 
-export function EditableArtwork({ slot, label, className, compact = false }: Props) {
+export function EditableArtwork({ slot, className, compact = false }: Props) {
   const openScenario = useOpenScenario();
   const scenario = useStore(openScenario);
   const imageId = scenario[slot];
-  const name = label.toLowerCase();
+  const name = artworkSpecs[slot].label.toLowerCase();
 
   function choose() {
     filePicker.openWithPayload({
@@ -30,6 +29,7 @@ export function EditableArtwork({ slot, label, className, compact = false }: Pro
       selectedId: imageId ?? undefined,
       onPick: ({ id }) => updateScenario(openScenario, { [slot]: id }),
       onRemove: imageId ? () => updateScenario(openScenario, { [slot]: null }) : undefined,
+      attachment: { _tag: "ScenarioArtwork", scenarioId: scenario.id, slot },
     });
   }
 

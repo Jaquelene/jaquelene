@@ -10,6 +10,7 @@ export interface ImageRequest extends Account {
   readonly model: string;
   readonly prompt: string;
   readonly references?: ReadonlyArray<string>;
+  readonly aspectRatio?: string;
 }
 
 export function toImagePart(url: string) {
@@ -30,6 +31,7 @@ export const generateImage = Effect.fnUntraced(function* (request: ImageRequest)
         ...(request.references?.length && {
           input_references: request.references.map(toImagePart),
         }),
+        ...(request.aspectRatio && { aspect_ratio: request.aspectRatio }),
         n: 1,
         response_format: "b64_json",
         provider: providerPreferences(request),

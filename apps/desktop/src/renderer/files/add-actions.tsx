@@ -6,6 +6,7 @@ import FolderOpenIcon from "@hugeicons-pro/core-stroke-rounded/FolderOpenIcon";
 import type { IconSvgElement } from "@hugeicons/react";
 import type { Shortcut } from "@jaquelene/ui/keyboard";
 import { toasts } from "@jaquelene/ui/toast";
+import type { AssistantAttachment } from "#bridge/assistant.ts";
 import type { EntryKind } from "#bridge/entries.ts";
 import type { NamedFile } from "#bridge/files.ts";
 import { useStartImageChat } from "#renderer/assistant/new-chat-draft.ts";
@@ -34,6 +35,7 @@ interface AddTarget {
   onCreated?: (file: NamedFile) => void;
   onLeave?: () => void;
   imageIds?: readonly string[];
+  attachment?: AssistantAttachment | undefined;
 }
 
 function newFolder(parentId: string | null, onAdded: AddTarget["onAdded"]) {
@@ -56,6 +58,7 @@ export function useAddActions({
   onCreated,
   onLeave,
   imageIds = [],
+  attachment,
 }: AddTarget): readonly AddAction[] {
   const openFile = useOpenFile();
   const startImageChat = useStartImageChat();
@@ -102,7 +105,7 @@ export function useAddActions({
       label: "Generate image…",
       icon: AiImageIcon,
       adds: "image",
-      run: leaving(() => startImageChat(imageIds)),
+      run: leaving(() => startImageChat(imageIds, attachment)),
     },
   ];
 }

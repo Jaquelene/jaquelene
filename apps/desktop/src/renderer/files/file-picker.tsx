@@ -6,6 +6,7 @@ import { Dialog } from "@jaquelene/ui/dialog";
 import { Kbd } from "@jaquelene/ui/kbd";
 import { Schema } from "effect";
 import { type SubmitEvent, useState } from "react";
+import type { AssistantAttachment } from "#bridge/assistant.ts";
 import type { Entry } from "#bridge/entries.ts";
 import { FileKind } from "#bridge/file-kinds.ts";
 import type { Filter } from "#bridge/file-query.ts";
@@ -33,6 +34,7 @@ export interface FilePickRequest {
   usedIds?: ReadonlySet<string> | undefined;
   onPick: (file: NamedFile) => void;
   onRemove?: (() => void) | undefined;
+  attachment?: AssistantAttachment | undefined;
 }
 
 export const filePicker = Dialog.createHandle<FilePickRequest>();
@@ -79,6 +81,7 @@ function FilePickerForm({
   usedIds = noIds,
   onPick,
   onRemove,
+  attachment,
 }: FilePickRequest) {
   const noun = kindNouns[kind];
   const selectedFile = useListedFile(initialId);
@@ -111,6 +114,7 @@ function FilePickerForm({
     onCreated: onPick,
     onLeave: () => filePicker.close(),
     imageIds: selectedId === undefined ? [] : [selectedId],
+    attachment,
   }).filter(({ adds }) => adds === kind);
   const acceptsFiles = actions.some(({ id }) => id === "paste");
   const { dropProps, overlay } = useImageDrop(revealAdded, {

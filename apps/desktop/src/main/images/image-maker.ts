@@ -5,7 +5,7 @@ import {
   type ImageGenerationErrorReason,
 } from "@jaquelene/image-generation";
 import { Cause, Context, Data, Effect, Exit, Layer, Option, Stream } from "effect";
-import type { UnsupportedImage } from "#bridge/images.ts";
+import type { AspectRatio, UnsupportedImage } from "#bridge/images.ts";
 import type { ModelChoice } from "#bridge/providers.ts";
 import type { FailureReason } from "#bridge/usage.ts";
 import { ImageStore } from "#main/files/image-store.ts";
@@ -24,6 +24,7 @@ export interface ImageOrder {
   readonly name: string;
   readonly prompt: string;
   readonly references: ReadonlyArray<string>;
+  readonly aspectRatio: AspectRatio | undefined;
   readonly origin: Pick<UsageRecord, "chatId" | "messageId">;
 }
 
@@ -109,6 +110,7 @@ export class ImageMaker extends Context.Service<
           name,
           prompt,
           references,
+          aspectRatio,
           origin,
         }: ImageOrder) {
           const images = providers[provider].images;
@@ -121,7 +123,12 @@ export class ImageMaker extends Context.Service<
           const image = yield* recordUsage(
             usageStore,
             { provider, model, ...origin },
-            images.generate({ model, prompt, references: referenceUrls }),
+            images.generate({
+              model,
+              prompt,
+              references: referenceUrls,
+              ...(aspectRatio && { aspectRatio }),
+            }),
           ).pipe(
             Stream.filter((event) => event._tag === "Generated"),
             Stream.runLast,

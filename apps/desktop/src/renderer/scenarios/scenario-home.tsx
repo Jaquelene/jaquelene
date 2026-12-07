@@ -100,7 +100,7 @@ function ShelfPreview() {
       <div className="grid grid-cols-3 gap-4 rounded-xl bg-sunken p-4">
         <GhostTile />
         <div className="grid content-start gap-2">
-          <EditableArtwork slot="coverId" label="Cover" className="aspect-video rounded-xl" />
+          <EditableArtwork slot="coverId" className="aspect-video rounded-xl" />
           <ScenarioTileCaption scenario={scenario} />
         </div>
         <GhostTile />
@@ -120,12 +120,11 @@ export function ScenarioHome() {
       contentClassName="@container pb-16"
       data-scroll-restoration-id={pageScrollId}
     >
-      <EditableArtwork slot="bannerId" label="Banner" className="h-48 w-full" />
+      <EditableArtwork slot="bannerId" className="h-48 w-full" />
       <div className="mx-auto grid max-w-4xl gap-3 px-10">
         <div className="flex items-start justify-between">
           <EditableArtwork
             slot="iconId"
-            label="Icon"
             compact
             className="-mt-10 size-20 rounded-3xl ring-4 ring-surface"
           />

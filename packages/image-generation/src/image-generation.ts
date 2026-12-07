@@ -4,6 +4,7 @@ export interface ImageRequest {
   readonly model: string;
   readonly prompt: string;
   readonly references?: ReadonlyArray<string>;
+  readonly aspectRatio?: string;
 }
 
 export interface ImageUsage {

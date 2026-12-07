@@ -3,12 +3,14 @@ import type { AssistantAttachment } from "#bridge/assistant.ts";
 import { createDocumentLinkReplacer } from "#bridge/documents.ts";
 import { getEntryName } from "#bridge/entries.ts";
 import type { FileKind } from "#bridge/file-kinds.ts";
+import { artworkSpecs, getScenarioTitle } from "#bridge/scenarios.ts";
 import { AssistantStore } from "#main/assistant/assistant-store.ts";
 import { AssistantToolServer } from "#main/assistant/assistant-tool-server.ts";
 import type { ChatBrief, ChatTools } from "#main/chats/chat-briefs.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { DocumentStore } from "#main/files/document-store.ts";
 import { Files } from "#main/files/files.ts";
+import { ScenarioStore } from "#main/scenarios/scenario-store.ts";
 import { Approvals } from "#main/tools/approvals.ts";
 
 const assistantInstructions = `You are the assistant in Jaquelene, an app for roleplaying with AI. You help the user craft the documents their campaigns are built from, like worlds, characters, narrators and openings, combine them into scenarios the user can play again and again, and think through their campaigns.
@@ -25,6 +27,7 @@ export const makeAssistantBriefs = Effect.gen(function* () {
   const chatStore = yield* ChatStore;
   const documentStore = yield* DocumentStore;
   const files = yield* Files;
+  const scenarioStore = yield* ScenarioStore;
   const tools: ChatTools = { server: yield* AssistantToolServer, approvals: yield* Approvals };
 
   return Effect.fnUntraced(function* (chatId: string) {
@@ -44,6 +47,15 @@ export const makeAssistantBriefs = Effect.gen(function* () {
           const campaign = findCampaign(attachment.id);
           return campaign
             ? [`- Campaign ${JSON.stringify(campaign.title)}, id ${attachment.id}`]
+            : [];
+        }
+        case "ScenarioArtwork": {
+          const scenario = yield* scenarioStore.get(attachment.scenarioId);
+          const { label, aspectRatio } = artworkSpecs[attachment.slot];
+          return scenario
+            ? [
+                `- The ${label.toLowerCase()} of scenario ${JSON.stringify(getScenarioTitle(scenario))}, id ${scenario.id}. Images for it use aspectRatio ${aspectRatio}; to use one, propose it as ${attachment.slot} with EditScenario.`,
+              ]
             : [];
         }
       }
