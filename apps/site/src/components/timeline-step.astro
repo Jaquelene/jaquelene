@@ -30,17 +30,3 @@ const { number, title } = Astro.props;
     <slot />
   </div>
 </li>
-
-<script>
-  const observer = new IntersectionObserver(
-    (entries) => {
-      for (const { isIntersecting, target } of entries) {
-        if (!isIntersecting) continue;
-        target.toggleAttribute("data-shown", true);
-        observer.unobserve(target);
-      }
-    },
-    { rootMargin: "0px 0px -25% 0px" },
-  );
-  for (const step of document.querySelectorAll(".reveal")) observer.observe(step);
-</script>
