@@ -1,3 +1,5 @@
+import { useEffect, useSyncExternalStore } from "react";
+
 const palettes = [
   ["#2b1a5e", "#6b3a7d", "#c96f7c", "#efae8a", "#f9dcbf"],
   ["#0b2239", "#1f4e6b", "#3f8aa0", "#9fd3c7", "#eef6e6"],
@@ -29,30 +31,85 @@ function randomFrom(seed: string) {
   };
 }
 
-function draw(seed: string) {
+function design(seed: string) {
   const random = randomFrom(seed);
   const palette = palettes[Math.floor(random() * palettes.length)]!;
   const degrees = (random() < 0.5 ? 35 : 145) + (random() - 0.5) * 60 + (random() < 0.5 ? 180 : 0);
-  const dx = Math.cos((degrees * Math.PI) / 180) / 2;
-  const dy = Math.sin((degrees * Math.PI) / 180) / 2;
-  const stops = palette
-    .map((color, index) => {
-      const offset = (index / (palette.length - 1)) * 0.84 + 0.08 + (random() - 0.5) * 0.06;
-      return `<stop offset="${offset.toFixed(3)}" stop-color="${color}"/>`;
-    })
-    .join("");
+  const stops = palette.map((color, index) => ({
+    color,
+    offset: (index / (palette.length - 1)) * 0.84 + 0.08 + (random() - 0.5) * 0.06,
+  }));
   const frequency = (0.003 + random() * 0.006).toFixed(4);
   const warp = Math.round(70 + random() * 110);
   const noiseSeed = Math.floor(random() * 1000);
+  return { degrees, stops, frequency, warp, noiseSeed };
+}
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><defs><linearGradient id="g" x1="${0.5 - dx}" y1="${0.5 - dy}" x2="${0.5 + dx}" y2="${0.5 + dy}">${stops}</linearGradient><filter id="f" x="-40" y="-40" width="${width + 80}" height="${height + 80}" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency="${frequency}" numOctaves="2" seed="${noiseSeed}" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="${warp}" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="3"/></filter></defs><rect x="${-bleed}" y="${-bleed}" width="${width + bleed * 2}" height="${height + bleed * 2}" fill="url(#g)" filter="url(#f)"/></svg>`;
+function draw(seed: string) {
+  const { degrees, stops, frequency, warp, noiseSeed } = design(seed);
+  const dx = Math.cos((degrees * Math.PI) / 180) / 2;
+  const dy = Math.sin((degrees * Math.PI) / 180) / 2;
+  const svgStops = stops
+    .map(({ color, offset }) => `<stop offset="${offset.toFixed(3)}" stop-color="${color}"/>`)
+    .join("");
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><defs><linearGradient id="g" x1="${0.5 - dx}" y1="${0.5 - dy}" x2="${0.5 + dx}" y2="${0.5 + dy}">${svgStops}</linearGradient><filter id="f" x="-40" y="-40" width="${width + 80}" height="${height + 80}" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency="${frequency}" numOctaves="2" seed="${noiseSeed}" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="${warp}" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="3"/></filter></defs><rect x="${-bleed}" y="${-bleed}" width="${width + bleed * 2}" height="${height + bleed * 2}" fill="url(#g)" filter="url(#f)"/></svg>`;
+}
+
+function svgUrl(seed: string) {
+  return `data:image/svg+xml,${encodeURIComponent(draw(seed))}`;
 }
 
 export function placeholderArt(seed: string) {
   let url = urls.get(seed);
   if (!url) {
-    url = `url("data:image/svg+xml,${encodeURIComponent(draw(seed))}")`;
+    url = `url("${svgUrl(seed)}")`;
     urls.set(seed, url);
   }
   return url;
+}
+
+function placeholderGradient(seed: string) {
+  const { degrees, stops } = design(seed);
+  const colorStops = stops.map(({ color, offset }) => `${color} ${(offset * 100).toFixed(1)}%`);
+  return `linear-gradient(${(degrees + 90).toFixed(1)}deg, ${colorStops.join(", ")})`;
+}
+
+const bitmaps = new Map<string, string>();
+const pending = new Set<string>();
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+async function rasterize(seed: string) {
+  const image = new Image();
+  image.src = svgUrl(seed);
+  await image.decode();
+  const canvas = new OffscreenCanvas(width, height);
+  canvas.getContext("2d")!.drawImage(image, 0, 0);
+  const blob = await canvas.convertToBlob();
+  return `url("${URL.createObjectURL(blob)}")`;
+}
+
+function requestBitmap(seed: string) {
+  if (bitmaps.has(seed) || pending.has(seed)) return;
+  pending.add(seed);
+  void rasterize(seed)
+    .catch(() => placeholderArt(seed))
+    .then((url) => {
+      pending.delete(seed);
+      bitmaps.set(seed, url);
+      for (const listener of listeners) listener();
+    });
+}
+
+export function usePlaceholderArt(seed: string) {
+  const bitmap = useSyncExternalStore(subscribe, () => bitmaps.get(seed));
+  useEffect(() => requestBitmap(seed), [seed]);
+  return bitmap ?? placeholderGradient(seed);
 }
