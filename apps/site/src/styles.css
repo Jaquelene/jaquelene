@@ -22,11 +22,72 @@
   --spacing-frame: max(32rem, min(47vw, 72svh));
 
   --animate-appear: appear 400ms ease-out both;
+  --animate-trace: trace 14s ease-in-out infinite backwards;
+  --animate-label: label 14s ease-in-out infinite backwards;
+  --animate-crawl: crawl 28s linear infinite;
+  --animate-cue: cue 9s ease-in-out infinite;
+  --animate-marquee: marquee 44s linear infinite;
 
   @keyframes appear {
     from {
       opacity: 0;
       filter: blur(3px);
+    }
+  }
+
+  @keyframes trace {
+    0% {
+      stroke-dashoffset: 1.15;
+      opacity: 1;
+    }
+    35%,
+    85% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    100% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+  }
+
+  @keyframes label {
+    0%,
+    30% {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    40%,
+    85% {
+      opacity: 1;
+      transform: none;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes crawl {
+    to {
+      transform: translateY(-33.333%);
+    }
+  }
+
+  @keyframes cue {
+    0%,
+    36%,
+    100% {
+      opacity: 0;
+    }
+    6%,
+    30% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
     }
   }
 }

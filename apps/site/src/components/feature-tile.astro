@@ -1,0 +1,28 @@
+---
+interface Props {
+  title: string;
+  wide?: boolean;
+  class?: string;
+}
+
+const { title, wide = false, class: className } = Astro.props;
+---
+
+<li
+  class:list={[
+    "group relative flex flex-col overflow-hidden rounded-[1.75rem] bg-linear-160 from-white/6 to-white/1 after:pointer-events-none after:absolute after:inset-0 after:z-20 after:rounded-[inherit] after:shadow-[inset_0_1px_0_rgb(255_255_255/0.1),inset_0_0_0_1px_rgb(255_255_255/0.06)]",
+    { "2xl:flex-row": wide },
+    className,
+  ]}
+>
+  <div class:list={["p-7 text-balance lg:p-9", { "2xl:w-80 2xl:shrink-0 2xl:self-center": wide }]}>
+    <h3 class="text-2xl font-semibold tracking-tight text-heading">{title}</h3>
+    <p class="mt-2 text-base/relaxed"><slot name="text" /></p>
+  </div>
+  <div
+    aria-hidden="true"
+    class:list={["flex flex-1 items-center justify-center px-7 pb-7 lg:px-9 lg:pb-9", { "2xl:pt-9 2xl:pl-0": wide }]}
+  >
+    <slot />
+  </div>
+</li>
