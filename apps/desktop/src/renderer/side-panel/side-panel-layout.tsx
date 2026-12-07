@@ -209,6 +209,7 @@ export function SidePanelLayout({
             </div>
             <ResizeHandle
               label="Resize the side pane"
+              controls={paneId}
               edge="left"
               target={page}
               property={paneWidthProperty}

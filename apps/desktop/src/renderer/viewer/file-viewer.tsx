@@ -29,6 +29,7 @@ import { OptionsMenu } from "#renderer/options-menu.tsx";
 import { createPreference, usePreference } from "#renderer/preferences/preference.ts";
 import { PanelCardSurface } from "#renderer/side-panel/panel-card.tsx";
 import { SidePanelToggle } from "#renderer/side-panel/side-panel-toggle.tsx";
+import { useElementWidth } from "#renderer/use-element-width.ts";
 import { FileCards } from "#renderer/viewer/file-cards.tsx";
 import { ImageDetails, ImageView, usePreloadImage } from "#renderer/viewer/image-view.tsx";
 import { ListingNavigation } from "#renderer/viewer/listing-navigation.tsx";
@@ -41,6 +42,7 @@ import {
 } from "#renderer/viewer/pager.tsx";
 import { Unavailable } from "#renderer/viewer/unavailable.tsx";
 import { useViewedFile, type ViewedFile } from "#renderer/viewer/use-viewed-file.ts";
+import { ViewerAside } from "#renderer/viewer/viewer-aside.tsx";
 import { useCloseFile, useShowFile, useViewedFileId } from "#renderer/viewer/viewer-history.ts";
 import { useViewerListing } from "#renderer/viewer/viewer-listing.ts";
 import { rememberVisit } from "#renderer/visits.ts";
@@ -61,6 +63,7 @@ function ownsArrowKeys(target: EventTarget) {
 }
 
 function findPageTurn(event: KeyboardEvent, { onPrevious, onNext }: PagerActions) {
+  if (event.defaultPrevented) return undefined;
   const isOwn = event.target instanceof Node && event.currentTarget.contains(event.target);
   if (!isOwn || event.altKey || event.shiftKey || ownsArrowKeys(event.target)) return undefined;
   if (matchesShortcut(event.nativeEvent, previousShortcut)) return onPrevious;
@@ -118,6 +121,7 @@ function Viewer({ fileId, onClose }: { fileId: string; onClose: () => void }) {
   const [aside, setAside] = usePreference(asidePreference);
   const [focusesAssistant, setFocusesAssistant] = useState(false);
   const composer = useRef<Composer.Handle>(null);
+  const { ref: bodyRef, width: availableWidth } = useElementWidth<HTMLDivElement>();
 
   useEffect(() => rememberVisit(fileId), [fileId]);
   usePreloadImage(pager?.previousId);
@@ -193,7 +197,7 @@ function Viewer({ fileId, onClose }: { fileId: string; onClose: () => void }) {
           </TooltipButton>
         </Theater.End>
       </Theater.Header>
-      <Theater.Body>
+      <Theater.Body ref={bodyRef}>
         <Theater.Stage>
           {viewed === null ? (
             <Unavailable />
@@ -202,7 +206,7 @@ function Viewer({ fileId, onClose }: { fileId: string; onClose: () => void }) {
           )}
         </Theater.Stage>
         {(pager || viewed) && aside === "details" && (
-          <Theater.Aside aria-label="Details" className="w-side-panel overflow-y-auto">
+          <ViewerAside pane="details" availableWidth={availableWidth}>
             <PanelCardSurface value="panel">
               {pager && (
                 <ListingNavigation
@@ -215,19 +219,16 @@ function Viewer({ fileId, onClose }: { fileId: string; onClose: () => void }) {
               )}
               {viewed && <FileDetails key={viewed.id} viewed={viewed} />}
             </PanelCardSurface>
-          </Theater.Aside>
+          </ViewerAside>
         )}
         {attachment && aside === "assistant" && (
-          <Theater.Aside
-            aria-label="Assistant"
-            className="surface-panel w-96 overflow-hidden rounded-xl"
-          >
+          <ViewerAside pane="assistant" availableWidth={availableWidth}>
             <AssistantPane
               composer={composer}
               attachment={attachment}
               autoFocus={focusesAssistant}
             />
-          </Theater.Aside>
+          </ViewerAside>
         )}
       </Theater.Body>
     </Theater.Root>
