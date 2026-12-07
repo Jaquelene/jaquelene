@@ -2,14 +2,14 @@ import { defineSetting } from "@jaquelene/settings";
 import { Schema } from "effect";
 import { byChatKind } from "#bridge/chats.ts";
 
-export const ChatFont = Schema.Literals(["serif", "sans", "mono"]);
+export const ChatFont = Schema.Literals(["sans", "serif", "mono"]);
 export type ChatFont = typeof ChatFont.Type;
 
 export const ChatTextSize = Schema.Literals(["smaller", "small", "default", "large", "larger"]);
 export type ChatTextSize = typeof ChatTextSize.Type;
 
 export const defaultChatText: { readonly font: ChatFont; readonly textSize: ChatTextSize } = {
-  font: "serif",
+  font: "sans",
   textSize: "default",
 };
 

@@ -2,8 +2,8 @@ import { type ComponentProps, createContext, use } from "react";
 import type { ChatFont, ChatTextSize } from "#bridge/display.ts";
 
 export const chatFontLabels: Record<ChatFont, string> = {
-  serif: "Serif",
   sans: "Sans",
+  serif: "Serif",
   mono: "Mono",
 };
 
