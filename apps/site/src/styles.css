@@ -96,17 +96,16 @@
   background:
     radial-gradient(55% 8% at 50% 66%, rgb(255 170 150 / 0.5), transparent 70%),
     radial-gradient(90% 30% at 50% 66%, rgb(214 96 128 / 0.4), transparent 70%),
-    linear-gradient(var(--color-page), transparent 10%),
     linear-gradient(
-      #07050d,
-      #110e26 20%,
-      #261f55 38%,
-      #553f80 52%,
-      #a0598a 60%,
-      #e08a8c 65%,
+      in oklch,
+      var(--color-page),
+      #1a1433 18%,
+      #261f55 36%,
+      #553f80 50%,
+      #a0598a 59%,
+      #e08a8c 64.5%,
       #f6b597 66%,
       #2a0d22 66.2%,
-      #160813 82%,
       var(--color-page)
     );
 }
@@ -127,4 +126,5 @@
   background: url("/grain.svg") 0 0 / 220px;
   mix-blend-mode: overlay;
   opacity: 0.45;
+  mask-image: linear-gradient(transparent, black 20%, black 80%, transparent);
 }
