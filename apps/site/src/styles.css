@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@jaquelene/ui/themes/jaquelene-daylight.css";
 @import "@jaquelene/ui/themes/jaquelene-midnight.css";
 
 @theme {

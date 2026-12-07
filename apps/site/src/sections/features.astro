@@ -44,6 +44,15 @@ const thread = `M ${recalled} 120 C ${recalled} 10, ${current} 10, ${current} 12
 
 const portrait = placeholderArt("The Duke's spymaster");
 const hideout = placeholderArt("Sable of Varo");
+const themes = [
+  { name: "Daylight", theme: "theme-jaquelene-daylight", split: "[&>span:last-child]:left-10" },
+  {
+    name: "Midnight",
+    theme: "theme-jaquelene-midnight",
+    split:
+      "[clip-path:polygon(60%_0,100%_0,100%_100%,40%_100%)] group-hover:[clip-path:polygon(35%_0,100%_0,100%_100%,15%_100%)] [&>span:last-child]:right-10",
+  },
+];
 const shade = "linear-gradient(to top, rgb(0 0 0 / 0.55), transparent 55%)";
 
 const notes = [
@@ -263,15 +272,24 @@ const notes = [
     </FeatureTile>
 
     <FeatureTile title="Made for reading" wide class="md:col-span-2 lg:col-span-6">
-      <div class:list={[PANEL, "max-w-4xl px-8 py-8 text-xl/relaxed sm:px-12"]}>
-        <p class="float-right mb-4 ml-8 rounded-2xl bg-app-bubble px-4 py-2 text-base">I hold the letter to the candle.</p>
-        <p>
-          Heat draws faint brown lines out between the words: a map of the old sewers, ending in a circle marked with
-          the same serpent.
-        </p>
-        <p class="mt-4">Somewhere above you, the bell rings once.</p>
+      <div class="relative h-64 w-full max-w-3xl overflow-hidden rounded-2xl shadow-2xl shadow-black/40 ring-1 ring-white/10">
+        {
+          themes.map(({ name, theme, split }) => (
+            <div
+              class:list={[
+                theme,
+                split,
+                "absolute inset-0 flex flex-col justify-center gap-6 bg-app-canvas px-10 text-app-foreground transition-[clip-path] duration-700 ease-out motion-reduce:transition-none sm:px-14",
+              ]}
+            >
+              <span class="self-end rounded-2xl bg-app-bubble px-4 py-2">I hold the letter to the candle.</span>
+              <span class="text-2xl/snug text-balance sm:text-3xl/snug">Somewhere above you, the bell rings once.</span>
+              <span class="absolute bottom-5 text-xs tracking-[0.2em] text-app-muted uppercase">{name}</span>
+            </div>
+          ))
+        }
       </div>
-      <Fragment slot="text">Calm, beautiful and all about the story.</Fragment>
+      <Fragment slot="text">Calm, beautiful and all about the story, by day or by night.</Fragment>
     </FeatureTile>
   </ul>
 </section>
