@@ -8,6 +8,7 @@ import FileTextIcon from "@hugeicons-pro/core-stroke-rounded/FileTextIcon";
 import Link01Icon from "@hugeicons-pro/core-stroke-rounded/Link01Icon";
 import RectangleHorizontalIcon from "@hugeicons-pro/core-stroke-rounded/RectangleHorizontalIcon";
 import RectangleVerticalIcon from "@hugeicons-pro/core-stroke-rounded/RectangleVerticalIcon";
+import Route01Icon from "@hugeicons-pro/core-stroke-rounded/Route01Icon";
 import SquareIcon from "@hugeicons-pro/core-stroke-rounded/SquareIcon";
 import Unlink02Icon from "@hugeicons-pro/core-stroke-rounded/Unlink02Icon";
 import UserIcon from "@hugeicons-pro/core-stroke-rounded/UserIcon";
@@ -91,7 +92,7 @@ const facets: Record<FacetKey, Facet> = {
   source: {
     label: "Source",
     noun: "sources",
-    icon: AiMagicIcon,
+    icon: Route01Icon,
     multiple: false,
     choices: fileSources.map((value) => ({ value, ...sourceChoices[value] })),
   },
