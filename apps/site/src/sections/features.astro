@@ -110,7 +110,7 @@ const week = [40, 62, 35, 80, 55, 92, 70];
         class:list={[
           PANEL,
           CORNER,
-          "flex max-w-sm flex-col justify-end gap-3 overflow-hidden p-4 pb-10 text-sm/relaxed [contain:size]",
+          "flex max-w-sm flex-col justify-end gap-3 overflow-hidden p-4 text-sm/relaxed [contain:size]",
         ]}
       >
         <div class="flex flex-col gap-3 mask-t-from-50%">
@@ -181,7 +181,7 @@ const week = [40, 62, 35, 80, 55, 92, 70];
           <span class="font-medium">Memories</span>
           <span class="rounded-full bg-rose px-3 py-1 text-xs font-medium text-page">+ Add</span>
         </div>
-        <ul class="flex flex-1 flex-col justify-end gap-1 overflow-hidden p-2 pb-10 mask-t-from-75%">
+        <ul class="flex flex-1 flex-col justify-end gap-1 overflow-hidden p-2 mask-t-from-75%">
           {
             memories.map(({ text, yours }) => (
               <li class:list={["flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm", { "bg-rose/10": yours }]}>
@@ -202,7 +202,7 @@ const week = [40, 62, 35, 80, 55, 92, 70];
         class:list={[
           PANEL,
           CORNER,
-          "flex max-w-sm flex-col justify-end gap-3 overflow-hidden p-4 pb-8 text-sm/relaxed",
+          "flex max-w-sm flex-col justify-end gap-3 overflow-hidden p-4 text-sm/relaxed",
         ]}
       >
         <div class="rounded-xl bg-rose/10 p-3.5 shadow-[0_0_40px] shadow-rose/15 ring-1 ring-rose/40">
