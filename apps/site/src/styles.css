@@ -23,8 +23,6 @@
 
   --animate-appear: appear 400ms ease-out both;
   --animate-crawl: crawl 28s linear infinite;
-  --animate-absorb: absorb 7s ease-out infinite;
-  --animate-tick: tick 28s ease-in-out infinite;
   --animate-cue: cue 9s ease-in-out infinite;
   --animate-marquee: marquee 44s linear infinite;
 
@@ -38,41 +36,6 @@
   @keyframes crawl {
     to {
       transform: translateY(-33.333%);
-    }
-  }
-
-  @keyframes absorb {
-    0%,
-    6% {
-      opacity: 1;
-      transform: scaleX(1.08);
-    }
-    40%,
-    100% {
-      opacity: 0.55;
-      transform: none;
-    }
-  }
-
-  @keyframes tick {
-    0%,
-    22% {
-      transform: none;
-    }
-    25%,
-    47% {
-      transform: translateY(-20%);
-    }
-    50%,
-    72% {
-      transform: translateY(-40%);
-    }
-    75%,
-    97% {
-      transform: translateY(-60%);
-    }
-    100% {
-      transform: translateY(-80%);
     }
   }
 

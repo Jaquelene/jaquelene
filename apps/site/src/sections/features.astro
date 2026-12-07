@@ -61,7 +61,6 @@ const memories = [
 
 const crawl = [92, 70, 84, 58, 96, 76, 64, 88, 72, 54, 90, 68, 80, 60];
 const compacted = [22, 14, 26, 18, 12, 24, 16, 20, 13, 25, 15, 21];
-const plot = ["Kael took the job.", "Found the silver ring.", "Angered the Duke.", "Lost Ryn’s trust."];
 
 const dashes = [18, 30, 12, 26, 20, 34, 16, 24, 28, 14, 22, 32];
 const field = Array.from({ length: 10 }, (_, row) => {
@@ -218,7 +217,7 @@ const week = [40, 62, 35, 80, 55, 92, 70];
 
     <FeatureTile title="Automatic compaction" class="lg:col-span-2">
       <div class="relative -mb-7 min-h-64 w-full max-w-sm self-stretch lg:-mb-9">
-        <div class="absolute inset-x-0 top-0 bottom-[calc(62%+2.75rem)] overflow-hidden mask-t-from-30%">
+        <div class="absolute inset-x-0 top-0 bottom-[calc(62%+0.75rem)] overflow-hidden mask-t-from-30%">
           <div class="flex animate-crawl flex-col items-center gap-1.5 [animation-duration:60s] motion-reduce:animate-none">
             {
               [...compacted, ...compacted, ...compacted].map((width) => (
@@ -227,13 +226,8 @@ const week = [40, 62, 35, 80, 55, 92, 70];
             }
           </div>
         </div>
-        <span class="absolute inset-x-0 bottom-[calc(62%+0.75rem)] h-6 overflow-hidden text-center text-sm text-rose">
-          <span class="flex animate-tick flex-col motion-reduce:animate-none">
-            {[...plot, plot[0]].map((point) => <span class="h-6 leading-6">{point}</span>)}
-          </span>
-        </span>
         <span
-          class="absolute inset-x-10 bottom-[62%] z-10 h-1 animate-absorb rounded-full bg-rose shadow-[0_0_30px_4px] shadow-rose/60 motion-reduce:animate-none"
+          class="absolute inset-x-10 bottom-[62%] z-10 h-1 rounded-full bg-rose shadow-[0_0_30px_4px] shadow-rose/60"
         ></span>
         <div class="absolute inset-x-0 top-[38%] bottom-0 overflow-hidden [perspective:22rem]">
           <div class="absolute inset-x-0 bottom-0 h-[34rem] origin-bottom overflow-hidden [transform:rotateX(52deg)] mask-t-from-40%">
