@@ -22,6 +22,7 @@
   --spacing-frame: max(32rem, min(47vw, 72svh));
 
   --animate-appear: appear 400ms ease-out both;
+  --animate-scan: scan 9s ease-in-out infinite alternate;
   --animate-crawl: crawl 28s linear infinite;
   --animate-cue: cue 9s ease-in-out infinite;
   --animate-marquee: marquee 44s linear infinite;
@@ -30,6 +31,15 @@
     from {
       opacity: 0;
       filter: blur(3px);
+    }
+  }
+
+  @keyframes scan {
+    from {
+      transform: translateX(-180px);
+    }
+    to {
+      transform: translateX(260px);
     }
   }
 
