@@ -3,13 +3,14 @@ import { FileKind } from "#bridge/file-kinds.ts";
 import { AspectRatio } from "#bridge/images.ts";
 import { ScenarioDescriptionText, ScenarioTitleText } from "#bridge/scenario-fields.ts";
 
-const pieceChoice = Schema.optionalKey(Schema.NullOr(Schema.String));
+const idChoice = Schema.optionalKey(Schema.NullOr(Schema.String));
 const scenarioPieceChoices = {
-  worldId: pieceChoice,
-  protagonistId: pieceChoice,
-  narratorId: pieceChoice,
-  openingId: pieceChoice,
+  worldId: idChoice,
+  protagonistId: idChoice,
+  narratorId: idChoice,
+  openingId: idChoice,
 };
+const scenarioArtworkChoices = { coverId: idChoice, bannerId: idChoice, iconId: idChoice };
 
 export const toolInputs = {
   SearchFiles: { query: Schema.String },
@@ -34,9 +35,7 @@ export const toolInputs = {
     title: Schema.optionalKey(ScenarioTitleText),
     description: Schema.optionalKey(ScenarioDescriptionText),
     ...scenarioPieceChoices,
-    coverId: pieceChoice,
-    bannerId: pieceChoice,
-    iconId: pieceChoice,
+    ...scenarioArtworkChoices,
   },
   GenerateImage: {
     name: Schema.String,
