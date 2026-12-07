@@ -62,13 +62,6 @@ export function scenariosUsing(list: readonly Scenario[], documentId: string) {
   return list.filter((scenario) => scenarioPieces.some(({ key }) => scenario[key] === documentId));
 }
 
-export function isSharedPiece(list: readonly Scenario[], scenario: Scenario, piece: ScenarioPiece) {
-  const documentId = scenario[piece.key];
-  return (
-    documentId !== null && scenariosUsing(list, documentId).some(({ id }) => id !== scenario.id)
-  );
-}
-
 const drafts = new Map<string, Scenario>();
 
 export function isBlankScenario(scenario: Scenario) {

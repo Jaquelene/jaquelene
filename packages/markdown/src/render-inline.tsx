@@ -47,15 +47,15 @@ function renderNode(node: SyntaxNode, text: string, insideLink: boolean): ReactN
     case "HardBreak":
       return <br key={node.from} />;
     case "Autolink":
-    case "Image":
     case "URL":
       return renderLink(node, text, insideLink);
+    case "Image":
     case "Link": {
       const link = insideLink ? undefined : readLink(node, (from, to) => text.slice(from, to));
       const content = renderLink(node, text, insideLink);
       if (!link) return content;
       return (
-        <CustomLink key={node.from} link={link}>
+        <CustomLink key={node.from} link={link} isImage={node.name === "Image"}>
           {content}
         </CustomLink>
       );

@@ -81,7 +81,6 @@ export const ToolStep = Schema.Union([
   Schema.TaggedStruct("EditScenario", { id: Schema.String, ...progress }),
   Schema.TaggedStruct("GenerateImage", {
     name: Schema.String,
-    references: toolInputs.GenerateImage.references,
     aspectRatio: toolInputs.GenerateImage.aspectRatio,
     id: Schema.optionalKey(Schema.String),
     ...progress,

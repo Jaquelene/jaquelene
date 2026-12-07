@@ -11,7 +11,7 @@ import { cutText } from "#main/tools/tool-text.ts";
 
 const ReadDocument = Tool.make("ReadDocument", {
   description:
-    "Read a document linked as [Name](file:id) in the documents you were given, when the story needs what it holds. Its text can link to more documents you may read. Very long text is cut, marked by isCut.",
+    "Read a document linked as [Name](file:id) in the documents you were given when the story needs it. It may link to more. Long text is cut, marked by isCut.",
   parameters: Schema.Struct(toolInputs.ReadDocument),
   success: Schema.Struct({ ...Document.fields, isCut: Schema.Boolean }),
   failure: Schema.String,

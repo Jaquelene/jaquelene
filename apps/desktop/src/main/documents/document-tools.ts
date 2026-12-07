@@ -5,18 +5,13 @@ import { toolInputs } from "#bridge/steps.ts";
 import { ChatStore } from "#main/chats/chat-store.ts";
 import { applyEdits } from "#main/documents/apply-edits.ts";
 import { DocumentStore } from "#main/files/document-store.ts";
-import {
-  Approvals,
-  ChangeOutcome,
-  changeOutcomeHelp,
-  settleOutcome,
-} from "#main/tools/approvals.ts";
+import { Approvals, ChangeOutcome, settleOutcome } from "#main/tools/approvals.ts";
 import { ToolCaller } from "#main/tools/tool-caller.ts";
 
 const notFound = "No document has this id.";
 
 const EditDocument = Tool.make("EditDocument", {
-  description: `Propose an edit to a document as exact find-and-replace pairs. Each find must match the current text exactly once, so include enough surrounding text. ${changeOutcomeHelp}`,
+  description: `Propose an edit to a document as exact find-and-replace pairs. Each find must match the current text exactly once, so include enough surrounding text.`,
   parameters: Schema.Struct(toolInputs.EditDocument),
   success: Schema.Struct({ outcome: ChangeOutcome }),
   failure: Schema.String,
@@ -25,7 +20,7 @@ const EditDocument = Tool.make("EditDocument", {
 });
 
 const CreateDocument = Tool.make("CreateDocument", {
-  description: `Propose a new document with a name and Markdown text. ${changeOutcomeHelp} id is the new document's id when it was applied.`,
+  description: "Propose a new document with a name and Markdown text.",
   parameters: Schema.Struct(toolInputs.CreateDocument),
   success: Schema.Struct({ outcome: ChangeOutcome, id: Schema.NullOr(Schema.String) }),
   failure: Schema.String,

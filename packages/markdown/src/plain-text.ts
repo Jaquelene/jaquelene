@@ -1,36 +1,52 @@
 import type { SyntaxNodeRef } from "@lezer/common";
-import { markdownParser } from "./syntax.ts";
+import { type ParsedMarkdown, parseMarkdown } from "./complete-formatting.ts";
+import { createParser } from "./syntax.ts";
 
 const marks = new Set([
   "CodeInfo",
   "CodeMark",
   "EmphasisMark",
   "HeaderMark",
+  "HorizontalRule",
   "LinkMark",
   "LinkTitle",
   "ListMark",
   "QuoteMark",
   "StrikethroughMark",
-  "TableDelimiter",
 ]);
 const linksWithTargets = new Set(["Image", "Link"]);
 
-function isMarkup(ref: SyntaxNodeRef) {
-  if (marks.has(ref.name)) return true;
-  return ref.name === "URL" && linksWithTargets.has(ref.node.parent?.name ?? "");
+interface Cut {
+  to: number;
+  text: string;
 }
 
-export function toPlainText(markdown: string) {
+function cutOf(ref: SyntaxNodeRef): Cut | undefined {
+  if (ref.name === "Escape") return { to: ref.from + 1, text: "" };
+  if (ref.name === "TableDelimiter") {
+    const isDelimiterRow = ref.node.parent?.name === "Table";
+    return isDelimiterRow ? { to: ref.to + 1, text: "" } : { to: ref.to, text: " " };
+  }
+  const isLinkTarget = ref.name === "URL" && linksWithTargets.has(ref.node.parent?.name ?? "");
+  return marks.has(ref.name) || isLinkTarget ? { to: ref.to, text: "" } : undefined;
+}
+
+export function readPlainText({ text: markdown, tree }: ParsedMarkdown) {
   const parts: string[] = [];
   let at = 0;
-  markdownParser.parse(markdown).iterate({
+  tree.iterate({
     enter: (ref) => {
-      if (!isMarkup(ref)) return;
-      parts.push(markdown.slice(at, ref.from));
-      at = ref.to;
+      const cut = cutOf(ref);
+      if (!cut) return;
+      parts.push(markdown.slice(at, ref.from), cut.text);
+      at = cut.to;
       return false;
     },
   });
   parts.push(markdown.slice(at));
-  return parts.join(" ");
+  return parts.join("");
+}
+
+export function toPlainText(markdown: string, { isUnfinished = false } = {}) {
+  return readPlainText(parseMarkdown(markdown, isUnfinished, createParser()));
 }
