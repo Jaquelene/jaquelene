@@ -19,6 +19,8 @@
   --text-lead: clamp(1.25rem, 1.6vw, 1.75rem);
   --text-lead--line-height: 1.4;
 
+  --spacing-frame: max(32rem, min(47vw, 72svh));
+
   --animate-appear: appear 400ms ease-out both;
 
   @keyframes appear {
@@ -92,7 +94,7 @@
     radial-gradient(90% 30% at 50% var(--horizon), rgb(214 96 128 / 0.4), transparent 70%),
     linear-gradient(
       in oklab,
-      oklab(0.1498 0.0282 -0.0103) calc(var(--horizon) * 0),
+      var(--color-page),
       oklab(0.161 0.0266 -0.0178) calc(var(--horizon) * 0.05),
       oklab(0.1721 0.0247 -0.0254) calc(var(--horizon) * 0.1),
       oklab(0.1831 0.0228 -0.033) calc(var(--horizon) * 0.15),
@@ -130,6 +132,4 @@
 
 @utility grain {
   background: url("/grain.svg") 0 0 / 220px;
-  mix-blend-mode: overlay;
-  opacity: 0.4;
 }

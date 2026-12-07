@@ -3,12 +3,12 @@ import AppFrame from "#components/app-frame.astro";
 import { DOWNLOAD_URL } from "#content/site.ts";
 ---
 
-<section class="relative isolate overflow-x-clip pt-[clamp(6.5rem,11vw,8.5rem)] pb-48">
+<section class="relative isolate pt-[clamp(6.5rem,11vw,8.5rem)] pb-(--sea) [--sea:12rem]">
   <div
     aria-hidden="true"
-    class="absolute inset-0 -z-10 dusk [--horizon:calc(100%-12rem-0.3*max(32rem,min(47vw,72svh)))] [mask-image:linear-gradient(to_top,transparent,black_16rem)]"
+    class="absolute inset-0 -z-10 dusk [--horizon:calc(100%-var(--sea)-0.3*var(--spacing-frame))] [mask-image:linear-gradient(to_top,transparent,black_16rem)]"
   >
-    <div class="absolute inset-0 grain"></div>
+    <div class="absolute inset-0 grain opacity-40 mix-blend-overlay"></div>
   </div>
   <div class="mx-auto flex max-w-4xl flex-col items-center gap-7 px-4 text-center">
     <h1 class="text-display font-semibold text-balance text-heading">
