@@ -38,14 +38,13 @@ const memories = [
   { text: "Kael can’t swim.", yours: true },
 ];
 
-const chat = [
-  { width: 52, you: false, height: 8 },
-  { width: 38, you: true, height: 10 },
-  { width: 64, you: false, height: 13 },
-  { width: 44, you: true, height: 16 },
-  { width: 58, you: false, height: 20 },
-  { width: 40, you: true, height: 24 },
-];
+const pleats = [6, 7, 8, 10, 12, 15, 19, 24].reduce<{ x: number; width: number }[]>(
+  (all, width) => [...all, { x: (all.at(-1)?.x ?? 0) + (all.at(-1)?.width ?? 0), width }],
+  [],
+);
+const folded = (pleats.at(-1)?.x ?? 0) + (pleats.at(-1)?.width ?? 0);
+const edge = (index: number) => (index % 2 ? 12 : 0);
+const page = 112;
 
 const lines = [
   [18, 30, 12, 26, 20, 34, 16, 24],
@@ -170,23 +169,37 @@ const windows = [
     </FeatureTile>
 
     <FeatureTile title="Automatic compaction" class="lg:col-span-2">
-      <div class:list={[BLEED_DOWN, "flex w-full max-w-xs flex-col"]}>
-        <span
-          class="relative z-10 h-2.5 rounded-full bg-rose shadow-[0_0_30px] shadow-rose/60 transition-transform duration-700 ease-in-out group-hover:translate-y-18 motion-reduce:transition-none"
-        ></span>
-        <div
-          class="flex origin-bottom flex-col gap-1.5 pt-2 pb-px transition-transform duration-700 ease-in-out group-hover:scale-y-[0.45] motion-reduce:transition-none"
+      <svg viewBox={`0 0 ${folded + page * 2} 160`} class="w-full max-w-sm overflow-visible">
+        <g
+          class="origin-right transition-transform duration-700 ease-in-out [transform-box:fill-box] group-hover:scale-x-50 motion-reduce:transition-none"
         >
           {
-            chat.map(({ width, you, height }) => (
-              <span
-                class:list={["rounded-lg", you ? "self-end bg-app-bubble" : "self-start bg-white/12"]}
-                style={`width: ${width}%; height: ${height}px`}
+            pleats.map(({ x, width }, index) => (
+              <polygon
+                points={`${x},${edge(index)} ${x + width},${edge(index + 1)} ${x + width},${160 - edge(index + 1)} ${x},${160 - edge(index)}`}
+                class={index % 2 ? "fill-rose/15" : "fill-rose/40"}
               />
             ))
           }
-        </div>
-      </div>
+        </g>
+        {
+          [0, 1].map((sheet) => (
+            <g>
+              <rect x={folded + sheet * page} y="0" width={page} height="160" class={sheet ? "fill-white/10" : "fill-white/6"} />
+              {[28, 48, 68, 88, 108, 128].map((y, line) => (
+                <rect
+                  x={folded + sheet * page + 14}
+                  y={y}
+                  width={page - 28 - ((line * 13 + sheet * 7) % 30)}
+                  height="5"
+                  rx="2.5"
+                  class="fill-white/15"
+                />
+              ))}
+            </g>
+          ))
+        }
+      </svg>
       <Fragment slot="text">Long chats are squeezed into summaries on their own, so stories can run for weeks.</Fragment>
     </FeatureTile>
 
