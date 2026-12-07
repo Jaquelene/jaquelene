@@ -19,7 +19,6 @@ const SPARKLE = "M8 1.5c.4 3.4 1.6 4.6 5 5-3.4.4-4.6 1.6-5 5-.4-3.4-1.6-4.6-5-5 
 const PENCIL = "M11.3 1.8a1.6 1.6 0 0 1 2.3 0l.6.6a1.6 1.6 0 0 1 0 2.3L5.6 13.3 2 14l.7-3.6z";
 const CORNER = "-mr-7 -mb-7 ml-auto self-stretch rounded-none rounded-tl-2xl lg:-mr-9 lg:-mb-9";
 const BLEED_DOWN = "-mb-7 self-end lg:-mb-9";
-const WINDOW = "absolute flex h-80 w-[min(30rem,85%)] flex-col rounded-t-2xl bg-app-canvas text-app-foreground shadow-2xl shadow-black/50 ring-1 ring-app-line transition-transform duration-500 motion-reduce:transition-none";
 
 const models = [
   [
@@ -71,10 +70,6 @@ const lines = [
 
 const week = [40, 62, 35, 80, 55, 92, 70];
 
-const windows = [
-  { theme: "theme-jaquelene-daylight", place: "top-0 right-0 group-hover:-translate-y-3" },
-  { theme: "theme-jaquelene-midnight", place: "top-14 left-0 z-10 group-hover:translate-y-1" },
-];
 ---
 
 <section class="px-3 py-32 sm:px-[9%]">
@@ -315,25 +310,23 @@ const windows = [
       <Fragment slot="text">A new version is one click away, whenever it suits you.</Fragment>
     </FeatureTile>
 
-    <FeatureTile title="Made for reading" wide class="md:col-span-2 lg:col-span-4">
-      <div class:list={[BLEED_DOWN, "relative h-72 w-full max-w-3xl"]}>
-        {
-          windows.map(({ theme, place }) => (
-            <div class:list={[WINDOW, theme, place]}>
-              <span class="flex gap-1.5 border-b border-app-line px-4 py-3">
-                <span class="size-2.5 rounded-full bg-app-edge" />
-                <span class="size-2.5 rounded-full bg-app-edge" />
-                <span class="size-2.5 rounded-full bg-app-edge" />
-              </span>
-              <span class="flex flex-col gap-4 px-8 pt-6 pb-12 text-lg/relaxed">
-                <span class="self-end rounded-2xl bg-app-bubble px-4 py-1.5 text-base">I hold the letter to the candle.</span>
-                <span>Somewhere above you, the bell rings once.</span>
-              </span>
-            </div>
-          ))
-        }
+    <FeatureTile title="Crafted with care" wide class="md:col-span-2 lg:col-span-4">
+      <div class:list={[PANEL, CORNER, "max-w-2xl overflow-hidden"]}>
+        <div
+          class="h-36 bg-cover bg-center mask-b-from-30%"
+          style={`background-image: ${placeholderArt("The Ember Guild")}`}
+        >
+        </div>
+        <div class="-mt-10 flex flex-col gap-5 px-10 pb-10">
+          <p class="text-xs tracking-[0.25em] text-app-muted uppercase">The Ember Guild · Chapter 12</p>
+          <p class="text-xl/relaxed text-balance">
+            At low tide the chapel rises out of the sea. Weed hangs from the bell tower, and the doors stand open.
+          </p>
+          <p class="max-w-[80%] self-end rounded-2xl bg-app-bubble px-4 py-2">I wade toward the doors.</p>
+          <p class="text-xl/relaxed text-balance">Somewhere above you, the bell rings once.</p>
+        </div>
       </div>
-      <Fragment slot="text">Calm, beautiful and all about the story, in daylight or at midnight.</Fragment>
+      <Fragment slot="text">Every screen is made to be calm and beautiful, so nothing stands between you and the story.</Fragment>
     </FeatureTile>
   </ul>
 </section>
