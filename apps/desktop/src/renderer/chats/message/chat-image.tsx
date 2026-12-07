@@ -1,15 +1,25 @@
 import Download04Icon from "@hugeicons-pro/core-stroke-rounded/Download04Icon";
 import type { MarkdownLink } from "@jaquelene/markdown";
 import { toasts } from "@jaquelene/ui/toast";
-import type { SyntheticEvent } from "react";
-import { findFileId } from "#bridge/files.ts";
+import { type SyntheticEvent, useState } from "react";
+import { findEmbeddedFileIds, findFileId } from "#bridge/files.ts";
 import { getImageName, type ImageFile } from "#bridge/images.ts";
+import type { ReplyStep, ToolStep } from "#bridge/steps.ts";
 import { callBackend } from "#renderer/backend/client.ts";
 import { ActionButton, CopyButton } from "#renderer/chats/message/action-button.tsx";
+import { BouncingDots, dotTile } from "#renderer/images/bouncing-dots.tsx";
 import { imageFiles, imageUrl } from "#renderer/images/images.ts";
 import { pictureSize } from "#renderer/images/picture.tsx";
 import { useStoreSelection } from "#renderer/store.ts";
 import { useOpenFile } from "#renderer/viewer/viewer-history.ts";
+
+type ImageStep = Extract<ToolStep, { _tag: "GenerateImage" }>;
+
+const placeholderSize = pictureSize({ width: 320, height: 320 });
+
+function isImageStep(step: ReplyStep): step is ImageStep {
+  return step._tag === "GenerateImage";
+}
 
 function reveal({ currentTarget }: SyntheticEvent<HTMLImageElement>) {
   currentTarget.decode().then(
@@ -20,17 +30,51 @@ function reveal({ currentTarget }: SyntheticEvent<HTMLImageElement>) {
   );
 }
 
-export function renderChatImage(link: MarkdownLink) {
-  const id = findFileId(link.url);
-  return id && <ChatImage id={id} label={link.label} />;
+export function findMadeImageIds(steps: readonly ReplyStep[]) {
+  return steps.filter(isImageStep).flatMap(({ id }) => (id ? [id] : []));
 }
 
-function ChatImage({ id, label }: { id: string; label: string }) {
+function isAwaited(step: ImageStep, embedded: readonly string[]) {
+  if (step.status === "running") return true;
+  return step.status === "done" && step.id !== undefined && !embedded.includes(step.id);
+}
+
+export function ImagePlaceholders({ steps, text }: { steps: readonly ReplyStep[]; text: string }) {
+  const embedded = findEmbeddedFileIds(text);
+  return steps
+    .filter(isImageStep)
+    .filter((step) => isAwaited(step, embedded))
+    .map((step) => (
+      <div
+        key={step.callId}
+        role="img"
+        aria-label={`Making “${step.name}”`}
+        className="relative max-w-full overflow-hidden rounded-md"
+        style={placeholderSize}
+      >
+        <BouncingDots className="absolute inset-0 size-full" />
+      </div>
+    ));
+}
+
+export function renderChatImage(link: MarkdownLink, newImageIds: readonly string[]) {
+  const id = findFileId(link.url);
+  return id && <ChatImage id={id} label={link.label} isNew={newImageIds.includes(id)} />;
+}
+
+interface ChatImageProps {
+  id: string;
+  label: string;
+  isNew: boolean;
+}
+
+function ChatImage({ id, label, isNew }: ChatImageProps) {
   const image = useStoreSelection(
     imageFiles,
     (list) => list && (list.find((known) => known.id === id) ?? null),
   );
   const openFile = useOpenFile();
+  const [showsDots, setShowsDots] = useState(isNew);
   if (image === undefined) return null;
   if (image === null) return label;
   const size = pictureSize(image);
@@ -44,13 +88,19 @@ function ChatImage({ id, label }: { id: string; label: string }) {
         className="group/frame relative max-w-full cursor-zoom-in overflow-hidden rounded-md"
         style={size}
       >
-        <span className="absolute inset-0 bg-fill group-has-data-loaded/frame:hidden" />
+        {showsDots ? (
+          <BouncingDots className="absolute inset-0 size-full transition-opacity duration-900 group-has-data-loaded/frame:opacity-0" />
+        ) : (
+          <span className="absolute inset-0 bg-fill group-has-data-loaded/frame:hidden" />
+        )}
         <img
           src={imageUrl(image.id, size.width)}
           alt={label}
           decoding="async"
           onLoad={reveal}
-          className="absolute inset-0 size-full object-contain opacity-0 transition-opacity data-loaded:opacity-100"
+          onAnimationEnd={() => setShowsDots(false)}
+          className={`absolute inset-0 size-full object-contain opacity-0 data-loaded:opacity-100 ${showsDots ? "data-loaded:dot-reveal" : "transition-opacity"}`}
+          style={showsDots ? dotTile : undefined}
         />
       </button>
       <ImageActions image={image} />

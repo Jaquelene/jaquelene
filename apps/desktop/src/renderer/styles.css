@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@jaquelene/ui/styles.css";
 @import "@jaquelene/markdown/styles.css";
+@import "./images/styles.css";
 @import "./chats/styles.css";
 @import "./documents/styles.css";
 @import "./scenarios/styles.css";
