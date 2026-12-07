@@ -22,6 +22,7 @@
   --spacing-frame: max(32rem, min(47vw, 72svh));
 
   --animate-appear: appear 400ms ease-out both;
+  --animate-bob: bob 6s ease-in-out infinite;
   --animate-sway: sway 10s ease-in-out infinite alternate;
   --animate-crawl: crawl 28s linear infinite;
   --animate-cue: cue 9s ease-in-out infinite;
@@ -31,6 +32,12 @@
     from {
       opacity: 0;
       filter: blur(3px);
+    }
+  }
+
+  @keyframes bob {
+    50% {
+      translate: 0 0 0.75rem;
     }
   }
 
