@@ -11,7 +11,7 @@ function definePaneWidth(key: string, min: number, defaultValue: number) {
 const panes = {
   details: {
     label: "Details",
-    className: "overflow-y-auto",
+    className: "overflow-y-auto wrap-anywhere",
     ...definePaneWidth("viewer.detailsWidth", 224, 248),
   },
   assistant: {

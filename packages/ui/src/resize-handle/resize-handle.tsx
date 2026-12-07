@@ -3,6 +3,12 @@ import { type KeyboardEvent, type PointerEvent, type RefObject, useRef } from "r
 
 const keyboardStep = 16;
 
+interface Drag {
+  pointerId: number;
+  x: number;
+  value: number;
+}
+
 interface Props {
   label: string;
   controls: string;
@@ -29,28 +35,29 @@ export function ResizeHandle({
   onChange,
 }: Props) {
   const direction = edge === "right" ? 1 : -1;
-  const start = useRef({ x: 0, value });
-  const dragged = useRef<number>(null);
+  const activeDrag = useRef<Drag>(null);
 
   const clamp = (next: number) => Math.round(Math.min(max, Math.max(min, next)));
+  const widthAt = (drag: Drag, x: number) => clamp(drag.value + direction * (x - drag.x));
 
   function startDrag(event: PointerEvent<HTMLDivElement>) {
-    if (event.button !== 0) return;
-    start.current = { x: event.clientX, value };
+    if (event.button !== 0 || activeDrag.current) return;
+    activeDrag.current = { pointerId: event.pointerId, x: event.clientX, value };
     event.currentTarget.setPointerCapture(event.pointerId);
     target.current?.setAttribute("data-resizing", "");
   }
 
-  function drag(event: PointerEvent<HTMLDivElement>) {
-    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-    const next = clamp(start.current.value + direction * (event.clientX - start.current.x));
-    dragged.current = next;
-    target.current?.style.setProperty(property, `${next}px`);
+  function moveDrag(event: PointerEvent<HTMLDivElement>) {
+    const drag = activeDrag.current;
+    if (drag?.pointerId !== event.pointerId) return;
+    target.current?.style.setProperty(property, `${widthAt(drag, event.clientX)}px`);
   }
 
-  function finishDrag(commit: boolean) {
-    const next = commit && dragged.current !== null ? clamp(dragged.current) : value;
-    dragged.current = null;
+  function finishDrag(event: PointerEvent<HTMLDivElement>, commit: boolean) {
+    const drag = activeDrag.current;
+    if (drag?.pointerId !== event.pointerId) return;
+    activeDrag.current = null;
+    const next = commit && event.clientX !== drag.x ? widthAt(drag, event.clientX) : value;
     target.current?.removeAttribute("data-resizing");
     target.current?.style.setProperty(property, `${next}px`);
     if (next !== value) onChange(next);
@@ -60,6 +67,7 @@ export function ResizeHandle({
     const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
     if (!step) return;
     event.preventDefault();
+    if (activeDrag.current) return;
     const next = clamp(value + step * direction * keyboardStep);
     if (next !== value) onChange(next);
   }
@@ -75,9 +83,10 @@ export function ResizeHandle({
       aria-valuemax={max}
       aria-valuenow={value}
       onPointerDown={startDrag}
-      onPointerMove={drag}
-      onPointerCancel={() => finishDrag(false)}
-      onLostPointerCapture={() => finishDrag(true)}
+      onPointerMove={moveDrag}
+      onPointerUp={(event) => finishDrag(event, true)}
+      onPointerCancel={(event) => finishDrag(event, false)}
+      onLostPointerCapture={(event) => finishDrag(event, false)}
       onDoubleClick={() => onChange(defaultValue)}
       onKeyDown={resizeWithKeyboard}
       className={cn(
