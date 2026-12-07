@@ -36,7 +36,7 @@
 
   @keyframes trace {
     0% {
-      stroke-dashoffset: 1;
+      stroke-dashoffset: 1.05;
       opacity: 1;
     }
     35%,
