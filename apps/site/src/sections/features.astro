@@ -13,17 +13,26 @@ import { placeholderArt } from "@jaquelene/ui/placeholder-art";
 import FeatureTile from "#components/feature-tile.astro";
 
 const PANEL = "w-full rounded-2xl bg-app-canvas text-app-foreground shadow-2xl shadow-black/30 ring-1 ring-app-line";
-const TILE =
-  "M285.4 100H738.6A185.4 185.4 0 0 1 924 285.4V738.6A185.4 185.4 0 0 1 738.6 924H285.4A185.4 185.4 0 0 1 100 738.6V285.4A185.4 185.4 0 0 1 285.4 100Z";
+const circle = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0`;
 const guides = [
-  TILE,
-  "M512 -300V1324",
-  "M-300 512H1324",
-  "M100 100L924 924",
-  "M924 100L100 924",
-  ...[412, 255, 157, 97].map((r) => `M${512 - r} 512a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0`),
-  "M100 285.4a185.4 185.4 0 1 0 370.8 0a185.4 185.4 0 1 0 -370.8 0",
-  "M553.2 738.6a185.4 185.4 0 1 0 370.8 0a185.4 185.4 0 1 0 -370.8 0",
+  "M0 -36V900",
+  "M200 -36V900",
+  "M248 -36V900",
+  "M752 -36V900",
+  "M494 -36V900",
+  "M-48 48H1200",
+  "M-48 420H1200",
+  circle(24, 24, 24),
+  circle(572, 216, 20),
+  circle(724, 456, 28),
+  circle(268, 440, 20),
+];
+const narration = [
+  [120, 440],
+  [140, 400],
+  [160, 460],
+  [268, 430],
+  [288, 300],
 ];
 const MUTED = "font-mono text-app-muted";
 const SPARKLE = "M8 1.5c.4 3.4 1.6 4.6 5 5-3.4.4-4.6 1.6-5 5-.4-3.4-1.6-4.6-5-5 3.4-.4 4.6-1.6 5-5z";
@@ -338,30 +347,42 @@ const week = [40, 62, 35, 80, 55, 92, 70];
       <Fragment slot="text">A new version is one click away, whenever it suits you.</Fragment>
     </FeatureTile>
 
-    <FeatureTile title="Made to be beautiful" class="min-h-96 md:col-span-2 lg:col-span-4">
-      <div class="absolute -right-10 -bottom-24 size-[22rem] sm:right-[4%] 2xl:-bottom-28 2xl:size-[30rem] 2xl:right-[6%]">
-        <img
-          src="/icon.svg"
-          alt=""
-          width="480"
-          height="480"
-          class="size-full drop-shadow-[0_30px_80px_rgb(192_86_127/0.35)]"
-        />
-        <svg viewBox="0 0 1024 1024" class="absolute inset-0 size-full overflow-visible" fill="none">
-          {
-            guides.map((d, index) => (
-              <path
-                d={d}
-                pathLength="1"
-                stroke-dasharray="1"
-                vector-effect="non-scaling-stroke"
-                class="animate-trace stroke-rose/55 transition-colors duration-500 group-hover:stroke-rose motion-reduce:animate-none"
-                style={`animation-delay: ${index * 0.35}s`}
-              />
-            ))
-          }
-        </svg>
-      </div>
+    <FeatureTile title="Made to be beautiful" class="min-h-[28rem] md:col-span-2 lg:col-span-4">
+      <svg
+        viewBox="0 0 800 520"
+        class="absolute top-40 left-[26%] w-[44rem] overflow-visible 2xl:top-38 2xl:left-[30%] 2xl:w-[56rem]"
+      >
+        <rect width="800" height="520" rx="24" class="fill-app-canvas stroke-app-line"></rect>
+        <path d="M0 48V496a24 24 0 0 0 24 24H200V48Z" class="fill-app-sunken"></path>
+        <path d="M0 48H800M200 48V520" class="stroke-app-line"></path>
+        {[28, 48, 68].map((x) => <circle cx={x} cy="24" r="6" class="fill-app-edge" />)}
+        {
+          [0, 1, 2, 3].map((item) => (
+            <rect x="16" y={72 + item * 44} width="168" height="32" rx="10" class={item ? "fill-app-fill" : "fill-app-selected"} />
+          ))
+        }
+        {narration.map(([y, width]) => <rect x="248" y={y} width={width} height="8" rx="4" class="fill-app-muted/40" />)}
+        <rect x="552" y="196" width="200" height="40" rx="20" class="fill-app-bubble"></rect>
+        <rect x="248" y="420" width="504" height="72" rx="20" class="fill-app-raised stroke-app-edge"></rect>
+        <circle cx="724" cy="456" r="16" class="fill-app-accent"></circle>
+        {
+          guides.map((d, index) => (
+            <path
+              d={d}
+              pathLength="1"
+              stroke-dasharray="1"
+              vector-effect="non-scaling-stroke"
+              class="animate-trace fill-none stroke-rose/50 transition-colors duration-500 group-hover:stroke-rose motion-reduce:animate-none"
+              style={`animation-delay: ${index * 0.3}s`}
+            />
+          ))
+        }
+        <g class="fill-rose font-mono text-[15px]">
+          <text x="100" y="-12" text-anchor="middle">200</text>
+          <text x="-12" y="29" text-anchor="end">48</text>
+          <text x="502" y="-12">φ</text>
+        </g>
+      </svg>
       <Fragment slot="text">We’re committed to aesthetics, pixel by pixel.</Fragment>
     </FeatureTile>
   </ul>
