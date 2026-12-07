@@ -1,8 +1,10 @@
-<section class="relative isolate overflow-hidden dusk">
-  <div aria-hidden="true" class="absolute inset-0 -z-10 stars"></div>
-  <div
-    class="mx-auto flex min-h-[54rem] max-w-4xl flex-col items-center gap-7 px-4 pt-[clamp(10rem,19vw,16rem)] text-center"
-  >
+---
+import { Image } from "astro:assets";
+import horizon from "#assets/horizon.png";
+---
+
+<section class="pt-32">
+  <div class="relative z-10 mx-auto flex max-w-4xl flex-col items-center gap-7 px-4 text-center">
     <h2 class="text-display font-semibold text-balance text-heading">
       Not a character.<br /><span class="text-peach">A whole world.</span>
     </h2>
@@ -10,5 +12,11 @@
       Other apps give you someone to talk to. Jaquelene gives you a story to live in.
     </p>
   </div>
-  <div aria-hidden="true" class="pointer-events-none absolute inset-0 grain"></div>
+  <Image
+    src={horizon}
+    alt="A dusk horizon with a drowned chapel, a night train on a viaduct, a diner, a lighthouse and a castle."
+    widths={[800, 1600, horizon.width]}
+    sizes="100vw"
+    class="-mt-[12vw] aspect-4/3 w-full object-cover mask-t-from-55% mask-b-from-80% md:aspect-3/1"
+  />
 </section>
