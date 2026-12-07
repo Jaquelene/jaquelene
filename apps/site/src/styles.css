@@ -19,9 +19,9 @@
   --text-lead: clamp(1.25rem, 1.6vw, 1.75rem);
   --text-lead--line-height: 1.4;
 
-  --animate-word: word 400ms ease-out both;
+  --animate-appear: appear 400ms ease-out both;
 
-  @keyframes word {
+  @keyframes appear {
     from {
       opacity: 0;
       filter: blur(3px);

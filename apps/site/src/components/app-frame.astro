@@ -77,9 +77,9 @@ const PLAYER = "max-w-[85%] self-end rounded-2xl bg-app-bubble px-4 py-2";
           </div>
         </aside>
       </div>
-      <template data-part="player"><p class:list={[PLAYER, "animate-word"]}></p></template>
+      <template data-part="player"><p class:list={[PLAYER, "animate-appear"]}></p></template>
       <template data-part="narrator"><p></p></template>
-      <template data-part="word"><span class="animate-word"></span></template>
+      <template data-part="word"><span class="animate-appear"></span></template>
       <template data-part="thinking">
         <p class="flex gap-1.5 py-2">
           <span class="size-1.5 animate-pulse rounded-full bg-app-muted"></span>
@@ -90,11 +90,11 @@ const PLAYER = "max-w-[85%] self-end rounded-2xl bg-app-bubble px-4 py-2";
       <template data-part="choice">
         <button
           type="button"
-          class="animate-word rounded-full border border-app-edge px-3 py-1.5 text-left transition-colors hover:bg-app-selected focus-visible:outline-2 focus-visible:outline-app-accent"
+          class="animate-appear rounded-full border border-app-edge px-3 py-1.5 text-left transition-colors hover:bg-app-selected focus-visible:outline-2 focus-visible:outline-app-accent"
         ></button>
       </template>
       <template data-part="ending">
-        <div class="flex animate-word flex-wrap items-center gap-3">
+        <div class="flex animate-appear flex-wrap items-center gap-3">
           <a
             href={DOWNLOAD_URL}
             class="rounded-full bg-app-accent px-3 py-1.5 font-medium text-app-on-accent focus-visible:outline-2 focus-visible:outline-app-accent"
