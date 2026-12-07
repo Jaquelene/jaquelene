@@ -1,4 +1,4 @@
-import type { SyntaxNodeRef } from "@lezer/common";
+import type { SyntaxNodeRef, Tree } from "@lezer/common";
 import { markdownParser } from "./syntax.ts";
 
 const marks = new Set([
@@ -20,17 +20,21 @@ function isMarkup(ref: SyntaxNodeRef) {
   return ref.name === "URL" && linksWithTargets.has(ref.node.parent?.name ?? "");
 }
 
-export function toPlainText(markdown: string) {
+export function readPlainText(tree: Tree, markdown: string) {
   const parts: string[] = [];
   let at = 0;
-  markdownParser.parse(markdown).iterate({
+  tree.iterate({
     enter: (ref) => {
       if (!isMarkup(ref)) return;
-      parts.push(markdown.slice(at, ref.from));
+      parts.push(markdown.slice(at, ref.from), ref.name === "TableDelimiter" ? " " : "");
       at = ref.to;
       return false;
     },
   });
   parts.push(markdown.slice(at));
-  return parts.join(" ");
+  return parts.join("");
+}
+
+export function toPlainText(markdown: string) {
+  return readPlainText(markdownParser.parse(markdown), markdown);
 }
