@@ -46,6 +46,8 @@ const files = [
 ];
 
 const memories = [
+  { text: "The guildhall burned last winter.", yours: false },
+  { text: "Sable never sleeps in the same place.", yours: false },
   { text: "The Duke rules from the old palace.", yours: false },
   { text: "Ryn hates the rain.", yours: false },
   { text: "Your brother wore a silver ring.", yours: false },
@@ -60,7 +62,6 @@ const memories = [
 ];
 
 
-const chatLines = [80, 64, 92, 56, 76, 88, 60, 84, 70, 52];
 const lines = [
   [18, 30, 12, 26, 20, 34, 16, 24],
   [26, 14, 32, 22, 18, 28, 12, 30, 20],
@@ -204,25 +205,24 @@ const windows = [
     </FeatureTile>
 
     <FeatureTile title="Automatic compaction" class="lg:col-span-2">
-      <div class:list={[BLEED_DOWN, "flex items-end gap-6"]}>
-        <div class="flex flex-col items-center gap-3">
-          <span class="text-xs tracking-[0.2em] text-default/60 uppercase">Chat</span>
-          <span class="flex h-48 w-24 flex-col gap-2.5 rounded-t-2xl bg-white/6 p-4 ring-1 ring-white/10">
-            {chatLines.map((width) => <span class="h-1.5 rounded-full bg-white/15" style={`width: ${width}%`} />)}
-          </span>
+      <div
+        class:list={[
+          PANEL,
+          CORNER,
+          "flex max-w-sm flex-col justify-end gap-3 overflow-hidden p-4 pb-8 text-sm/relaxed",
+        ]}
+      >
+        <div class="rounded-xl bg-rose/10 p-3.5 shadow-[0_0_40px] shadow-rose/15 ring-1 ring-rose/40">
+          <p class="flex items-center gap-2 text-xs text-rose">
+            <svg viewBox="0 0 16 16" class="size-3.5" fill="currentColor"><path d={SPARKLE} /></svg>
+            Summary of chapters 1–12
+          </p>
+          <p class="mt-1.5 text-app-foreground/80">
+            Kael took Ryn’s job, found a silver ring in the drowned chapel and made an enemy of the Duke.
+          </p>
         </div>
-        <svg viewBox="0 0 24 24" class="mb-14 size-6 text-default/50" fill="none" stroke="currentColor" stroke-width="1.5">
-          <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"></path>
-        </svg>
-        <div class="flex flex-col items-center gap-3">
-          <span class="text-xs tracking-[0.2em] text-rose uppercase">Summary</span>
-          <span
-            class="flex h-16 w-24 flex-col gap-2.5 rounded-t-2xl bg-rose/15 p-4 shadow-[0_0_40px] shadow-rose/25 ring-1 ring-rose/40"
-          >
-            <span class="h-1.5 w-4/5 rounded-full bg-rose/60"></span>
-            <span class="h-1.5 w-3/5 rounded-full bg-rose/60"></span>
-          </span>
-        </div>
+        <p class="max-w-[85%] self-end rounded-2xl bg-app-bubble px-3.5 py-2">I hold the letter to the candle.</p>
+        <p>Heat draws a map out between the words, ending in a serpent.</p>
       </div>
       <Fragment slot="text">Long chats are squeezed into summaries on their own, so stories can run for weeks.</Fragment>
     </FeatureTile>
