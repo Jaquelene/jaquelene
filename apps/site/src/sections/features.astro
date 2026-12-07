@@ -17,7 +17,7 @@ const PANEL = "w-full rounded-2xl bg-app-canvas text-app-foreground shadow-2xl s
 const MUTED = "font-mono text-app-muted";
 const SPARKLE = "M8 1.5c.4 3.4 1.6 4.6 5 5-3.4.4-4.6 1.6-5 5-.4-3.4-1.6-4.6-5-5 3.4-.4 4.6-1.6 5-5z";
 const PENCIL = "M11.3 1.8a1.6 1.6 0 0 1 2.3 0l.6.6a1.6 1.6 0 0 1 0 2.3L5.6 13.3 2 14l.7-3.6z";
-const CORNER = "-mr-7 -mb-7 ml-auto self-end rounded-none rounded-tl-2xl lg:-mr-9 lg:-mb-9";
+const CORNER = "-mr-7 -mb-7 ml-auto self-stretch rounded-none rounded-tl-2xl lg:-mr-9 lg:-mb-9";
 const BLEED_DOWN = "-mb-7 self-end lg:-mb-9";
 const WINDOW = "absolute flex h-80 w-[min(30rem,85%)] flex-col rounded-t-2xl bg-app-canvas text-app-foreground shadow-2xl shadow-black/50 ring-1 ring-app-line transition-transform duration-500 motion-reduce:transition-none";
 
@@ -116,7 +116,7 @@ const windows = [
         class:list={[
           PANEL,
           CORNER,
-          "flex max-w-sm flex-col justify-end gap-3 self-stretch overflow-hidden p-4 pb-10 text-sm/relaxed",
+          "flex max-w-sm flex-col justify-end gap-3 overflow-hidden p-4 pb-10 text-sm/relaxed [contain:size]",
         ]}
       >
         <div class="flex flex-col gap-3 mask-t-from-50%">
@@ -171,6 +171,9 @@ const windows = [
           <p class="mt-1 text-lg font-semibold"><span class={MUTED}>## </span>Districts</p>
           <p><span class={MUTED}>- </span>The Drowned Quarter</p>
           <p><span class={MUTED}>- </span>Guild Row</p>
+          <p class="mt-1 text-lg font-semibold"><span class={MUTED}>## </span>People</p>
+          <p><span class={MUTED}>- </span><b class="font-semibold">Ryn</b>, the guildmaster</p>
+          <p><span class={MUTED}>- </span><b class="font-semibold">The Duke</b>, who owns the rain</p>
         </div>
       </div>
       <Fragment slot="text">
@@ -179,7 +182,7 @@ const windows = [
     </FeatureTile>
 
     <FeatureTile title="Built-in memory" class="lg:col-span-2 lg:row-span-2">
-      <div class:list={[PANEL, CORNER, "flex max-w-sm flex-col self-stretch overflow-hidden"]}>
+      <div class:list={[PANEL, CORNER, "flex max-w-sm flex-col overflow-hidden [contain:size]"]}>
         <div class="flex items-center justify-between border-b border-app-line px-4 py-3">
           <span class="font-medium">Memories</span>
           <span class="rounded-full bg-rose px-3 py-1 text-xs font-medium text-page">+ Add</span>
