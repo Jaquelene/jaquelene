@@ -43,6 +43,13 @@ export function explore(root: HTMLElement) {
     if (place) button.addEventListener("click", () => visit(place, button));
   });
   back.addEventListener("click", leave);
+  new IntersectionObserver(
+    ([entry]) => {
+      root.toggleAttribute("data-visible", entry?.isIntersecting);
+      if (entry?.isIntersecting) root.toggleAttribute("data-lit", true);
+    },
+    { threshold: 0.3 },
+  ).observe(root);
   root.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !card.hidden) leave();
   });

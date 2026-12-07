@@ -22,10 +22,71 @@
 
   --animate-appear: appear 400ms ease-out both;
 
+  --animate-beam: beam 8s linear infinite;
+  --animate-twinkle: twinkle 3s ease-in-out infinite alternate;
+  --animate-glow: glow 4s ease-in-out infinite alternate;
+  --animate-smoke: smoke 6s ease-out infinite;
+  --animate-shimmer: shimmer 24s linear infinite;
+  --animate-drift: drift 40s ease-in-out infinite alternate;
+
   @keyframes appear {
     from {
       opacity: 0;
       filter: blur(3px);
+    }
+  }
+
+  @keyframes beam {
+    0%,
+    100% {
+      transform: scaleX(1);
+      opacity: 0.8;
+    }
+    25%,
+    75% {
+      transform: scaleX(0.04);
+      opacity: 0.1;
+    }
+    50% {
+      transform: scaleX(-1);
+      opacity: 0.8;
+    }
+  }
+
+  @keyframes twinkle {
+    from {
+      opacity: 0.1;
+    }
+  }
+
+  @keyframes glow {
+    from {
+      opacity: 0.35;
+    }
+  }
+
+  @keyframes smoke {
+    from {
+      opacity: 0;
+    }
+    15% {
+      opacity: 0.6;
+    }
+    to {
+      opacity: 0;
+      transform: translate(-260%, -200%) scale(3.5);
+    }
+  }
+
+  @keyframes shimmer {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @keyframes drift {
+    to {
+      transform: scale(1.05) translate(-1%, 0.6%);
     }
   }
 }
@@ -90,4 +151,16 @@
     radial-gradient(70% 50% at 50% 0%, oklch(0.42 0.13 350 / 0.55), transparent),
     radial-gradient(45% 35% at 12% 65%, oklch(0.4 0.15 300 / 0.35), transparent),
     radial-gradient(45% 35% at 90% 55%, oklch(0.5 0.13 20 / 0.25), transparent);
+}
+
+@utility ambient {
+  &:not([data-visible]) [class*="animate-"] {
+    animation-play-state: paused;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    & [class*="animate-"] {
+      animation: none;
+    }
+  }
 }
