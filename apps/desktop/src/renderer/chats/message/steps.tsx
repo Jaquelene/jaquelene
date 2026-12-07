@@ -367,7 +367,7 @@ interface ThoughtProps {
 }
 
 function ThoughtSummary({ step, isThinking }: ThoughtProps) {
-  const text = usePlainText(step.text, isThinking);
+  const plainText = usePlainText(step.text, isThinking);
 
   return (
     <StepLine icon={Brain03Icon}>
@@ -377,7 +377,7 @@ function ThoughtSummary({ step, isThinking }: ThoughtProps) {
         <span className="shrink-0 opacity-70">Thought</span>
       )}
       <span className="truncate group-data-panel-open/collapsible:hidden">
-        {previewOf(text, isThinking ? "end" : "start")}
+        {previewOf(plainText, isThinking ? "end" : "start")}
       </span>
       <StepTime step={step} isRunning={isThinking} />
     </StepLine>
@@ -388,7 +388,7 @@ function ThoughtLine({ id, step, isThinking }: ThoughtProps & { id: string }) {
   return (
     <StepToggle id={id} line={<ThoughtSummary step={step} isThinking={isThinking} />}>
       <div className="mt-1 ml-step-indent chat-text select-text">
-        <Markdown text={step.text} renderLink={renderDocumentLink} />
+        <Markdown text={step.text} isUnfinished={isThinking} renderLink={renderDocumentLink} />
       </div>
     </StepToggle>
   );

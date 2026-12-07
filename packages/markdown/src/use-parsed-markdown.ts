@@ -9,7 +9,7 @@ export function useParsedMarkdown(text: string, isUnfinished: boolean) {
   return { text: shown, tree: parse(shown) };
 }
 
-export function usePlainText(text: string, isUnfinished = false) {
+export function usePlainText(text: string, isUnfinished: boolean) {
   const parsed = useParsedMarkdown(text, isUnfinished);
   return readPlainText(parsed.tree, parsed.text);
 }
