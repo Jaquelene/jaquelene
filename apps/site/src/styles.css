@@ -78,6 +78,12 @@
     0 20px 40px rgb(0 0 0 / 0.35);
 }
 
+@utility accent-text {
+  background-image: linear-gradient(to right, var(--color-rose), var(--color-iris));
+  background-clip: text;
+  color: transparent;
+}
+
 @utility velvet {
   background:
     radial-gradient(70% 50% at 50% 0%, oklch(0.42 0.13 350 / 0.55), transparent),
