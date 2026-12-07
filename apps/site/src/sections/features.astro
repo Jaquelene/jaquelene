@@ -32,9 +32,26 @@ const files = [
 const memories = ["Ryn trusts you, for now.", "The Duke’s letter was burned.", "Kael owes Ryn 200 crowns."];
 const added = "Kael can’t swim";
 
-const folding = [3, 5, 8, 12];
-const recent = ["I wade toward the chapel doors.", "The water is colder than it looks.", "I keep the letter dry."];
-const layers = ["Chapters 31–36", "Chapters 21–30", "Chapters 11–20", "Chapters 1–10"];
+const story = [
+  "Kael takes Ryn’s job.",
+  "The letter bears the Duke’s seal.",
+  "A ring turns up in the drowned chapel.",
+  "Ryn asks for double, and gets it.",
+  "Sable follows you through the rain.",
+  "I hold the letter to the candle.",
+];
+
+const recall = {
+  before: "rain over Varo, a job from Ryn, the drowned chapel where a",
+  phrase: "silver ring",
+  after: "was found, the Duke’s",
+};
+const summaries = [
+  "seal on the letter, Sable in the market, a debt of two hundred crowns, the bell that rang at low",
+  "tide, the guildhall fire, a brother who vanished, the docks at midnight, a map of the old sewers",
+  "drawn in heat, the serpent that swallows its tail, Ryn’s second purse, a door left open, the",
+  "harbourmaster’s ledger, rumours from Guild Row, the night the river froze, a name in the ashes",
+];
 
 const week = [40, 62, 35, 80, 55, 92, 70];
 
@@ -149,50 +166,42 @@ const windows = [
     </FeatureTile>
 
     <FeatureTile title="Automatic compaction" class="lg:col-span-3">
-      <div class:list={[BLEED_DOWN, "flex w-full max-w-md flex-col items-center"]}>
-        <span
-          class="mb-4 rounded-full bg-rose px-4 py-1.5 text-sm text-page shadow-[0_0_40px] shadow-rose/40 transition-transform duration-500 group-hover:-translate-y-1 motion-reduce:transition-none"
-          >Summary of chapters 1–12</span
-        >
+      <div class:list={[BLEED_DOWN, "flex w-full flex-col items-center gap-2 pb-8 text-center"]}>
+        <span class="mb-3 max-w-xs text-sm text-rose [text-shadow:0_0_24px_var(--color-rose)]">
+          Kael took the job, found a ring and angered the Duke.
+        </span>
         {
-          folding.map((height, index) => (
-            <span
-              class="mb-1 origin-bottom rounded-md bg-white/10 transition-transform duration-500 group-hover:scale-y-50 motion-reduce:transition-none"
-              style={`height: ${height}px; width: ${62 + index * 6}%`}
-            />
-          ))
-        }
-        {
-          recent.map((message, index) => (
-            <span
-              class="-mb-px truncate rounded-t-xl border-x border-t border-white/8 px-5 py-3 text-sm text-heading/80"
-              style={`background: rgb(255 255 255 / ${0.04 + index * 0.03}); width: ${86 + index * 7}%`}
-            >
-              {message}
-            </span>
-          ))
+          story.map((line, index) => {
+            const depth = story.length - 1 - index;
+            return (
+              <span
+                class="whitespace-nowrap text-heading transition-[filter,opacity] duration-700 group-hover:opacity-0 group-hover:blur-sm motion-reduce:transition-none"
+                style={`font-size: ${19 - depth * 2.2}px; opacity: ${1 - depth * 0.16}; filter: blur(${depth * 0.35}px); transition-delay: ${depth * 60}ms`}
+              >
+                {line}
+              </span>
+            );
+          })
         }
       </div>
       <Fragment slot="text">Long chats are summed up on their own, so stories can run for weeks.</Fragment>
     </FeatureTile>
 
     <FeatureTile title="Recall" class="lg:col-span-3">
-      <div class:list={[BLEED_DOWN, "flex w-full max-w-md flex-col items-center"]}>
+      <div class:list={[BLEED_DOWN, "flex w-full flex-col items-center"]}>
         <span
-          class="mb-5 rounded-full bg-rose px-4 py-1.5 text-sm text-page shadow-[0_0_40px] shadow-rose/40 transition-transform duration-500 group-hover:-translate-y-2 motion-reduce:transition-none"
-          >The silver ring, chapter 3</span
+          class="rounded-full bg-rose px-4 py-1.5 text-sm text-page shadow-[0_0_50px] shadow-rose/50 transition-transform duration-700 group-hover:-translate-y-3 motion-reduce:transition-none"
+          >the silver ring</span
         >
-        {
-          layers.map((label, index) => (
-            <span
-              class="-mb-px flex items-center justify-between rounded-t-xl border-x border-t border-white/8 px-5 py-3 text-xs tracking-[0.2em] text-default/50 uppercase"
-              style={`background: rgb(255 255 255 / ${0.03 + index * 0.025}); width: ${88 + index * 4}%`}
-            >
-              {label}
-              {index === layers.length - 1 && <span class="size-2 rounded-full bg-rose" />}
-            </span>
-          ))
-        }
+        <span class="h-12 w-px bg-linear-to-b from-rose to-rose/0"></span>
+        <p class="flex flex-col items-center gap-1 text-[0.7rem] whitespace-nowrap text-default/25 mask-b-from-40%">
+          <span class="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-1">
+            <span class="justify-self-end">{recall.before}</span>
+            <span class="text-rose [text-shadow:0_0_14px_var(--color-rose)]">{recall.phrase}</span>
+            <span class="justify-self-start">{recall.after}</span>
+          </span>
+          {summaries.map((line) => <span>{line}</span>)}
+        </p>
       </div>
       <Fragment slot="text">Old details come back from the summaries right when the story needs them.</Fragment>
     </FeatureTile>
