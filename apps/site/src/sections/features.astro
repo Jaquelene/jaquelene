@@ -1,0 +1,245 @@
+---
+import ClaudeCode from "@lobehub/icons-static-svg/icons/claudecode-color.svg";
+import Claude from "@lobehub/icons-static-svg/icons/claude-color.svg";
+import Codex from "@lobehub/icons-static-svg/icons/codex-color.svg";
+import DeepSeek from "@lobehub/icons-static-svg/icons/deepseek-color.svg";
+import Gemini from "@lobehub/icons-static-svg/icons/gemini-color.svg";
+import Grok from "@lobehub/icons-static-svg/icons/grok.svg";
+import Kimi from "@lobehub/icons-static-svg/icons/kimi-color.svg";
+import Meta from "@lobehub/icons-static-svg/icons/meta-color.svg";
+import Mistral from "@lobehub/icons-static-svg/icons/mistral-color.svg";
+import Hermes from "@lobehub/icons-static-svg/icons/nousresearch.svg";
+import OpenAI from "@lobehub/icons-static-svg/icons/openai.svg";
+import OpenRouter from "@lobehub/icons-static-svg/icons/openrouter.svg";
+import Qwen from "@lobehub/icons-static-svg/icons/qwen-color.svg";
+import Glm from "@lobehub/icons-static-svg/icons/zhipu-color.svg";
+import FeatureTile from "#components/feature-tile.astro";
+import { story } from "#content/frame.ts";
+
+const PANEL = "w-full rounded-2xl bg-app-canvas text-app-foreground shadow-2xl shadow-black/30 ring-1 ring-app-line";
+
+const models = [
+  [
+    { name: "Claude plan", Logo: ClaudeCode, plan: true },
+    { name: "ChatGPT plan", Logo: Codex, plan: true },
+    { name: "Gemini", Logo: Gemini },
+    { name: "DeepSeek", Logo: DeepSeek },
+    { name: "Llama", Logo: Meta },
+    { name: "Mistral", Logo: Mistral },
+    { name: "Qwen", Logo: Qwen },
+  ],
+  [
+    { name: "Grok", Logo: Grok },
+    { name: "Kimi", Logo: Kimi },
+    { name: "GLM", Logo: Glm },
+    { name: "Claude", Logo: Claude },
+    { name: "GPT", Logo: OpenAI },
+    { name: "Hermes", Logo: Hermes },
+    { name: "and hundreds more", Logo: OpenRouter },
+  ],
+];
+
+const settings = [
+  { name: "Compact long chats", changed: false },
+  { name: "Recall compacted messages", changed: false },
+  { name: "Narrator reads linked documents", changed: false },
+  { name: "Image generation", changed: true },
+];
+
+const memories = [
+  ["💰", "You haggled Ryn up to double."],
+  ["🔥", "You burned the Duke’s letter."],
+  ["☔️", "You hate the rain.", "added by you"],
+];
+
+const week = [40, 62, 35, 80, 55, 92, 70];
+---
+
+<section class="mx-auto max-w-6xl px-4 py-32 sm:px-8">
+  <div class="mx-auto flex max-w-3xl flex-col items-center gap-6 text-center">
+    <h2 class="text-title font-semibold text-balance text-heading">
+      Everything’s <em class="not-italic accent-text">in the box.</em>
+    </h2>
+    <p class="max-w-[34ch] text-lead text-balance">
+      No plugins to hunt down, no setup to fight with. Open it and start playing.
+    </p>
+  </div>
+  <ul class="theme-jaquelene-midnight mt-16 grid gap-3.5 md:mt-24 md:grid-cols-2 lg:grid-cols-6">
+    <FeatureTile title="Use the AI you already have" class="lg:col-span-4">
+      <div class="flex w-full flex-col gap-2.5 mask-x-from-85%">
+        {
+          models.map((row, index) => (
+            <div
+              class:list={[
+                "flex w-max animate-marquee gap-2.5 motion-reduce:animate-none",
+                { "[animation-direction:reverse] [animation-duration:46s]": index === 1 },
+              ]}
+            >
+              {[...row, ...row].map(({ name, Logo, plan }) => (
+                <span
+                  class:list={[
+                    "flex items-center gap-2 rounded-full px-4 py-2.5 text-sm whitespace-nowrap text-heading ring-1 ring-app-line",
+                    plan ? "bg-linear-to-r from-rose/20 to-iris/20" : "bg-app-raised",
+                  ]}
+                >
+                  <Logo class="size-4" />
+                  {name}
+                </span>
+              ))}
+            </div>
+          ))
+        }
+      </div>
+      <Fragment slot="text">
+        Sign in with your Claude or ChatGPT plan, or pick from hundreds of models on OpenRouter.
+      </Fragment>
+    </FeatureTile>
+
+    <FeatureTile title="Open source, forever" class="lg:col-span-2">
+      <span class="text-[clamp(4rem,8vw,6.5rem)] leading-none font-semibold tracking-[-0.05em] accent-text">Free</span>
+      <Fragment slot="text">No subscription, no paywall. All the code is on GitHub.</Fragment>
+    </FeatureTile>
+
+    <FeatureTile title="Write worlds like notes" class="lg:col-span-2 lg:row-span-2">
+      <div
+        class:list={[
+          PANEL,
+          "max-w-72 -rotate-2 p-5 text-[0.85rem]/relaxed transition-transform duration-500 group-hover:rotate-0",
+        ]}
+      >
+        <p class="text-lg font-semibold text-app-foreground"><span class="font-mono text-app-muted"># </span>Varo</p>
+        <p>A free city of rain, guilds and debts.</p>
+        <p class="mt-3 font-semibold"><span class="font-mono text-app-muted">## </span>Ryn</p>
+        <p>Guildmaster. Never pours a free drink.</p>
+        <span class="mt-3 block h-24 rounded-lg bg-cover bg-center" style={`background-image: ${story.cover}`}></span>
+      </div>
+      <Fragment slot="text">
+        Describe places, people and rules in plain text, and add pictures. The narrator reads all of it.
+      </Fragment>
+    </FeatureTile>
+
+    <FeatureTile title="It never loses the plot" class="md:col-span-2 lg:col-span-4">
+      <div class:list={[PANEL, "px-6 py-5 text-[0.95rem]/relaxed"]}>
+        <p class="flex justify-between pb-2.5 text-xs tracking-[0.14em] text-app-muted uppercase">
+          <span>Chapter 40</span><span>The Ember Guild</span>
+        </p>
+        You turn the ring over in your fingers.{" "}
+        <span class="underline decoration-rose decoration-2 underline-offset-4"
+          >Your brother’s ring, the one you pulled from the drowned chapel</span
+        >
+        <span class="mx-1 rounded-full bg-heading px-2 py-0.5 align-[2px] text-xs text-page">from chapter 3</span>
+        the night all of this began. Ryn goes very still.
+      </div>
+      <Fragment slot="text">
+        Play for weeks. Jaquelene keeps the story straight and brings old details back right when they matter.
+      </Fragment>
+    </FeatureTile>
+
+    <FeatureTile title="The story remembers you" class="lg:col-span-2">
+      <div class:list={[PANEL, "flex flex-col gap-1.5 p-3"]}>
+        <p class="px-2 pt-1 pb-1.5 text-xs text-app-muted">Memories</p>
+        {
+          memories.map(([emoji, text, by], index) => (
+            <p
+              class:list={[
+                "flex items-baseline gap-2.5 rounded-xl bg-app-fill px-3 py-2.5 text-sm transition-transform duration-500",
+                index % 2 ? "group-hover:rotate-[0.6deg]" : "group-hover:-rotate-[0.6deg]",
+              ]}
+            >
+              <span>{emoji}</span>
+              {text}
+              {by && <span class="ml-auto text-xs whitespace-nowrap text-rose">{by}</span>}
+            </p>
+          ))
+        }
+      </div>
+      <Fragment slot="text">Important moments are saved as memories on their own, or by hand any time.</Fragment>
+    </FeatureTile>
+
+    <FeatureTile title="Great defaults, endless options" class="lg:col-span-2">
+      <div class:list={[PANEL, "divide-y divide-app-line px-2 text-sm"]}>
+        {
+          settings.map(({ name, changed }) => (
+            <p class="flex items-center gap-3 px-2 py-3">
+              {name}
+              <span
+                class:list={[
+                  "ml-auto rounded-md px-1.5 py-0.5 text-[0.65rem] tracking-widest uppercase",
+                  changed ? "bg-rose text-page" : "bg-app-fill text-app-muted",
+                ]}
+              >
+                {changed ? "changed" : "default"}
+              </span>
+            </p>
+          ))
+        }
+      </div>
+      <Fragment slot="text">Everything works the moment you open it, and every detail can be changed.</Fragment>
+    </FeatureTile>
+
+    <FeatureTile title="Nothing hidden" class="lg:col-span-3">
+      <div class:list={[PANEL, "grid grid-cols-2 divide-x divide-app-line"]}>
+        <div class="p-5">
+          <p class="text-xs text-app-muted">AI this month</p>
+          <p class="mt-1 text-2xl font-semibold tracking-tight">
+            $1.84 <span class="text-sm font-normal text-app-muted">412k words</span>
+          </p>
+          <div class="mt-4 flex h-14 items-end gap-1.5">
+            {
+              week.map((height) => (
+                <span
+                  class="flex-1 origin-bottom rounded-t bg-linear-to-t from-iris/50 to-rose transition-transform duration-500 group-hover:scale-y-110"
+                  style={`height: ${height}%`}
+                />
+              ))
+            }
+          </div>
+        </div>
+        <div class="p-5">
+          <p class="text-xs text-app-muted">On this Mac</p>
+          <p class="mt-1 text-2xl font-semibold tracking-tight">
+            364 MB <span class="text-sm font-normal text-app-muted">12 stories</span>
+          </p>
+          <div class="mt-6 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-app-fill">
+            <span class="w-[14%] bg-rose"></span><span class="w-[62%] bg-iris"></span>
+          </div>
+          <p class="mt-3 flex justify-between text-xs">
+            <span class="text-rose">Stories 48 MB</span><span class="text-iris">Pictures 312 MB</span>
+          </p>
+        </div>
+      </div>
+      <Fragment slot="text">
+        See exactly how much AI and disk space your stories use. Everything stays on your computer.
+      </Fragment>
+    </FeatureTile>
+
+    <FeatureTile title="Updates in one click" class="lg:col-span-3">
+      <div class:list={[PANEL, "flex max-w-sm items-center gap-3 p-3.5"]}>
+        <img src="/icon.svg" alt="" width="40" height="40" class="rounded-xl" />
+        <span class="flex flex-col">
+          <b class="text-sm font-semibold">Jaquelene 1.8 is ready</b>
+          <span class="text-xs text-app-muted">See what’s new</span>
+        </span>
+        <span
+          class="ml-auto rounded-full bg-heading px-3.5 py-2 text-sm font-semibold text-page transition-transform group-hover:scale-105"
+          >Update</span
+        >
+      </div>
+      <Fragment slot="text">When a new version is out, update whenever it suits you.</Fragment>
+    </FeatureTile>
+
+    <FeatureTile title="Made for reading" class="md:col-span-2 lg:col-span-6">
+      <div class:list={[PANEL, "px-8 py-7 text-lg/relaxed sm:px-12"]}>
+        <p class="float-right mb-3 ml-6 rounded-2xl bg-app-bubble px-4 py-2 text-[0.95rem]">
+          I hold the letter to the candle.
+        </p>
+        <p>
+          Heat draws faint brown lines out between the words: a map of the old sewers, ending in a circle marked with
+          the same serpent.
+        </p>
+        <p class="mt-3">Somewhere above you, the bell rings once.</p>
+      </div>
+      <Fragment slot="text">A calm, beautiful reader that keeps the story front and centre.</Fragment>
+    </FeatureTile>
+  </ul>
+</section>

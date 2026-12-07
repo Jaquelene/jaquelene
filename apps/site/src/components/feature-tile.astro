@@ -1,0 +1,23 @@
+---
+interface Props {
+  title: string;
+  class?: string;
+}
+
+const { title, class: className } = Astro.props;
+---
+
+<li
+  class:list={[
+    "group flex flex-col gap-7 overflow-hidden rounded-[1.75rem] bg-linear-160 from-white/6 to-white/1 p-7 shadow-[inset_0_1px_0_rgb(255_255_255/0.1),inset_0_0_0_1px_rgb(255_255_255/0.06)]",
+    className,
+  ]}
+>
+  <div aria-hidden="true" class="grid min-h-40 flex-1 place-items-center">
+    <slot />
+  </div>
+  <div>
+    <h3 class="text-[1.375rem] font-semibold tracking-tight text-balance text-heading">{title}</h3>
+    <p class="mt-2 max-w-[42ch] text-[0.975rem]/relaxed text-balance"><slot name="text" /></p>
+  </div>
+</li>
