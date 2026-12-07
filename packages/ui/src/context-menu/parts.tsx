@@ -1,8 +1,6 @@
 import { ContextMenu } from "@base-ui/react/context-menu";
-import { cn } from "cn";
-import type { WithClassName } from "#ui/class-name.ts";
-import { Body, type BodyChildren, Filter } from "#ui/menu/filter.tsx";
-import { menuSurface, positionerProps } from "#ui/popup.ts";
+import { Filter, Popup, type PopupProps } from "#ui/menu/filter.tsx";
+import { positionerProps } from "#ui/popup.ts";
 
 export function Root({ onOpenChange, ...props }: ContextMenu.Root.Props) {
   return (
@@ -14,17 +12,11 @@ export function Root({ onOpenChange, ...props }: ContextMenu.Root.Props) {
 
 export const Trigger = ContextMenu.Trigger;
 
-type ContentProps = Omit<WithClassName<ContextMenu.Popup.Props>, "children"> & {
-  children: BodyChildren;
-};
-
-export function Content({ className, children, ...props }: ContentProps) {
+export function Content(props: PopupProps) {
   return (
     <ContextMenu.Portal>
       <ContextMenu.Positioner {...positionerProps}>
-        <ContextMenu.Popup {...props} className={cn(menuSurface, className)}>
-          <Body>{children}</Body>
-        </ContextMenu.Popup>
+        <Popup {...props} />
       </ContextMenu.Positioner>
     </ContextMenu.Portal>
   );

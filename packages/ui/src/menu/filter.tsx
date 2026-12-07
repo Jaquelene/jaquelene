@@ -1,6 +1,8 @@
 import { Menu } from "@base-ui/react/menu";
+import { cn } from "cn";
 import { createContext, type ReactNode, use, useRef, useState } from "react";
-import { popupNote } from "#ui/popup.ts";
+import type { WithClassName } from "#ui/class-name.ts";
+import { menuSurface, popupNote } from "#ui/popup.ts";
 
 export interface Search {
   placeholder: string;
@@ -38,34 +40,40 @@ export function Filter<Details>({ search, onOpenChange, children }: FilterProps<
   );
 }
 
-export type BodyChildren = ReactNode | ((query: string) => ReactNode);
+export type PopupProps = Omit<WithClassName<Menu.Popup.Props>, "children"> & {
+  children: ReactNode | ((query: string) => ReactNode);
+};
 
-const inputLook =
-  "-mx-1 -mt-1 mb-1 block h-9 w-[calc(100%+0.5rem)] min-w-0 border-b border-line bg-transparent px-3.5 outline-none placeholder:text-subtle";
-
-export function Body({ children }: { children: BodyChildren }) {
+export function Popup({ className, children, ...props }: PopupProps) {
   const { search, query } = use(FilterContext);
   const list = useRef<HTMLDivElement>(null);
   const [lockedWidth, setLockedWidth] = useState<number>();
   const placeholder = search?.placeholder ?? "Filter…";
 
   return (
-    <>
+    <Menu.Popup
+      {...props}
+      className={cn(menuSurface, "flex max-h-(--available-height) flex-col", className)}
+    >
       <Menu.Input
         aria-label={placeholder}
         placeholder={placeholder}
-        className={search || lockedWidth ? inputLook : "sr-only"}
+        className={
+          search || lockedWidth
+            ? "h-9 min-w-0 shrink-0 border-b border-line bg-transparent px-3.5 outline-none placeholder:text-subtle"
+            : "sr-only"
+        }
         onChange={() => setLockedWidth((width) => width ?? list.current?.offsetWidth)}
       />
-      {!search && query && <Menu.Empty className={popupNote}>No matches</Menu.Empty>}
+      {!search && query && <Menu.Empty className={cn(popupNote, "m-1")}>No matches</Menu.Empty>}
       <Menu.List
         ref={list}
         style={{ minWidth: lockedWidth }}
         data-filtering={query ? "" : undefined}
-        className="group/list"
+        className="group/list min-h-0 overflow-y-auto p-1"
       >
         {typeof children === "function" ? children(query) : children}
       </Menu.List>
-    </>
+    </Menu.Popup>
   );
 }

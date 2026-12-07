@@ -9,7 +9,7 @@ export function Root({ className, children, ...props }: ComponentProps<"div">) {
       data-popup=""
       role="listbox"
       {...props}
-      className={cn(menuSurface, "w-72", className)}
+      className={cn(menuSurface, "w-72 p-1", className)}
       onMouseDown={(event) => event.preventDefault()}
     >
       <ScrollArea tabIndex={-1} className="max-h-80">

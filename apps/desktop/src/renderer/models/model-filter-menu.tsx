@@ -161,7 +161,7 @@ export function ModelFilterMenu(props: Props) {
               {filterSection.label}
               <HugeiconsIcon icon={ArrowRight01Icon} className="ml-auto" />
             </Menu.SubmenuTrigger>
-            <Menu.Content className="max-h-80 overflow-y-auto">
+            <Menu.Content className="max-h-80">
               <SectionItems {...filterSection} />
             </Menu.Content>
           </Menu.SubmenuRoot>
@@ -184,7 +184,7 @@ export function ModelFilterChips(props: Props) {
           </FilterChip.Label>
           <Menu.Root>
             <Menu.Trigger render={<FilterChip.Button />}>{summaryOf(filterSection)}</Menu.Trigger>
-            <Menu.Content className="max-h-80 overflow-y-auto" finalFocus={props.returnFocus}>
+            <Menu.Content className="max-h-80" finalFocus={props.returnFocus}>
               <SectionItems {...filterSection} />
             </Menu.Content>
           </Menu.Root>

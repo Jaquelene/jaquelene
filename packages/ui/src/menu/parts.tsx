@@ -2,8 +2,8 @@ import { Menu } from "@base-ui/react/menu";
 import { cn } from "cn";
 import type { ComponentProps, ReactNode } from "react";
 import type { WithClassName } from "#ui/class-name.ts";
-import { Body, type BodyChildren, Filter, type Search } from "#ui/menu/filter.tsx";
-import { menuSurface, popupGroupLabel, popupItem, popupNote, positionerProps } from "#ui/popup.ts";
+import { Filter, Popup, type PopupProps, type Search } from "#ui/menu/filter.tsx";
+import { popupGroupLabel, popupItem, popupNote, positionerProps } from "#ui/popup.ts";
 
 export function Root<Payload>({
   search,
@@ -20,16 +20,13 @@ export function Root<Payload>({
 export const Trigger = Menu.Trigger;
 export const createHandle = Menu.createHandle;
 
-type ContentProps = Omit<WithClassName<Menu.Popup.Props>, "children"> &
-  Pick<Menu.Positioner.Props, "side" | "align"> & { children: BodyChildren };
+type ContentProps = PopupProps & Pick<Menu.Positioner.Props, "side" | "align">;
 
-export function Content({ side, align = "start", className, children, ...props }: ContentProps) {
+export function Content({ side, align = "start", ...props }: ContentProps) {
   return (
     <Menu.Portal>
       <Menu.Positioner {...positionerProps} side={side} align={align} sideOffset={4}>
-        <Menu.Popup {...props} className={cn(menuSurface, className)}>
-          <Body>{children}</Body>
-        </Menu.Popup>
+        <Popup {...props} />
       </Menu.Positioner>
     </Menu.Portal>
   );
