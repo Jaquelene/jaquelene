@@ -2,7 +2,7 @@ import type { SyntaxNode } from "@lezer/common";
 import { cn } from "cn";
 import { memo } from "react";
 import { type RenderCodeAction, RenderCodeActionContext } from "./code-block.tsx";
-import { type RenderLink, RenderLinkContext } from "./custom-link.tsx";
+import { RenderImageContext, type RenderLink, RenderLinkContext } from "./custom-link.tsx";
 import { renderBlock } from "./render-block.tsx";
 import { getChildren } from "./syntax.ts";
 import { useParsedMarkdown } from "./use-parsed-markdown.ts";
@@ -32,6 +32,7 @@ interface Props {
   text: string;
   isUnfinished?: boolean;
   renderLink?: RenderLink;
+  renderImage?: RenderLink;
   renderCodeAction?: RenderCodeAction;
 }
 
@@ -40,19 +41,22 @@ export function Markdown({
   text,
   isUnfinished = false,
   renderLink,
+  renderImage,
   renderCodeAction,
 }: Props) {
   const parsed = useParsedMarkdown(text, isUnfinished);
 
   return (
     <RenderLinkContext value={renderLink}>
-      <RenderCodeActionContext value={renderCodeAction}>
-        <div className={cn("markdown", className)}>
-          {getChildren(parsed.tree.topNode).map((node) => (
-            <Block key={node.from} node={node} text={parsed.text} />
-          ))}
-        </div>
-      </RenderCodeActionContext>
+      <RenderImageContext value={renderImage}>
+        <RenderCodeActionContext value={renderCodeAction}>
+          <div className={cn("markdown", className)}>
+            {getChildren(parsed.tree.topNode).map((node) => (
+              <Block key={node.from} node={node} text={parsed.text} />
+            ))}
+          </div>
+        </RenderCodeActionContext>
+      </RenderImageContext>
     </RenderLinkContext>
   );
 }

@@ -1,9 +1,14 @@
-import { Markdown } from "@jaquelene/markdown";
+import { Markdown, type MarkdownLink } from "@jaquelene/markdown";
+import { useMemo } from "react";
 import type { ChatMessage } from "#bridge/chats.ts";
-import { isStepRunning, isThought } from "#bridge/steps.ts";
+import { isStepRunning, isThought, type ReplyStep } from "#bridge/steps.ts";
 import { useChatDisplay } from "#renderer/chats/chat-display.tsx";
 import { renderCopyCodeButton } from "#renderer/chats/message/action-button.tsx";
-import { GeneratedImages } from "#renderer/chats/message/generated-images.tsx";
+import {
+  findMadeImageIds,
+  ImagePlaceholders,
+  renderChatImage,
+} from "#renderer/chats/message/chat-image.tsx";
 import { Steps } from "#renderer/chats/message/steps.tsx";
 import { useIsQuiet } from "#renderer/chats/use-is-quiet.ts";
 import { useRevealedText } from "#renderer/chats/use-revealed-text.ts";
@@ -26,14 +31,13 @@ export function ReplyContent({ message }: { message: ChatMessage }) {
   return (
     <div className="flex flex-col gap-chat-block chat-text">
       {steps.length > 0 && <Steps id={id} steps={steps} isStreaming={isStreaming} />}
-      <GeneratedImages steps={message.steps} isStreaming={isStreaming} />
-      {text && (
-        <RevealedText
-          text={text}
-          isUnfinished={isUnfinished}
-          className="[&>pre]:-mx-chat-gutter [&>pre]:px-chat-gutter"
-        />
-      )}
+      <ReplyText
+        text={text}
+        steps={message.steps}
+        isStreaming={isStreaming}
+        isUnfinished={isUnfinished}
+        className="[&>pre]:-mx-chat-gutter [&>pre]:px-chat-gutter"
+      />
       {isStreaming && !isWorking && <Pause text={text} />}
       {ending && <p className="font-sans text-sm text-muted select-none">{ending}</p>}
       {error && <p className="font-sans text-sm text-danger">{error}</p>}
@@ -50,21 +54,33 @@ function Pause({ text }: { text: string }) {
   return text === "" || isQuiet ? <ThinkingLabel /> : null;
 }
 
-interface RevealedTextProps {
+interface ReplyTextProps {
   text: string;
+  steps: readonly ReplyStep[];
+  isStreaming: boolean;
   isUnfinished: boolean;
   className?: string;
 }
 
-function RevealedText({ text, isUnfinished, className }: RevealedTextProps) {
+function ReplyText({ text, steps, isStreaming, isUnfinished, className }: ReplyTextProps) {
   const revealed = useRevealedText(text);
+  const renderImage = useMemo(() => {
+    const newImageIds = isStreaming ? findMadeImageIds(steps) : [];
+    return (link: MarkdownLink) => renderChatImage(link, newImageIds);
+  }, [isStreaming, steps]);
   return (
-    <Markdown
-      className={className}
-      text={revealed}
-      isUnfinished={isUnfinished || revealed !== text}
-      renderLink={renderDocumentLink}
-      renderCodeAction={renderCopyCodeButton}
-    />
+    <>
+      {revealed && (
+        <Markdown
+          className={className}
+          text={revealed}
+          isUnfinished={isUnfinished || revealed !== text}
+          renderLink={renderDocumentLink}
+          renderImage={renderImage}
+          renderCodeAction={renderCopyCodeButton}
+        />
+      )}
+      {isStreaming && <ImagePlaceholders steps={steps} text={revealed} />}
+    </>
   );
 }

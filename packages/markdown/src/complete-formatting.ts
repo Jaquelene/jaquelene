@@ -1,7 +1,7 @@
 import type { SyntaxNode, Tree } from "@lezer/common";
 import { isHeading, type Parse } from "./syntax.ts";
 
-const linkLabel = String.raw`!?\[([^[\]\n]*(?:\[[^[\]\n]*\][^[\]\n]*)*)`;
+const linkLabel = String.raw`(!?)\[([^[\]\n]*(?:\[[^[\]\n]*\][^[\]\n]*)*)`;
 const unfinishedLink = new RegExp(String.raw`${linkLabel}\]\([^()\s]*$`);
 const unfinishedLabel = new RegExp(String.raw`${linkLabel}\]?$`);
 const unfinishedMark = /(?<![*_`\\])[*_`\\]+$/;
@@ -52,14 +52,23 @@ function closeMarks(text: string, parse: Parse) {
   return isFormatted ? completed : text;
 }
 
+function showLabel(image: string | undefined, label = "") {
+  return image ? "" : label;
+}
+
 function removeUnfinishedLabel(text: string, parse: Parse) {
   const match = unfinishedLabel.exec(text);
   if (!match || isLiteral(parse(text), match.index)) return text;
-  return text.slice(0, match.index) + match[1];
+  const [, image, label] = match;
+  return text.slice(0, match.index) + showLabel(image, label);
 }
 
 function completeFormatting(text: string, parse: Parse) {
-  const shown = text.replace(unfinishedLink, "$1").trimEnd().replace(unfinishedMark, "").trimEnd();
+  const shown = text
+    .replace(unfinishedLink, (_, image, label) => showLabel(image, label))
+    .trimEnd()
+    .replace(unfinishedMark, "")
+    .trimEnd();
   return removeUnfinishedLabel(closeMarks(shown, parse), parse);
 }
 

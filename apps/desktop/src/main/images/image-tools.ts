@@ -47,7 +47,7 @@ const MadeImage = Schema.Struct({
 
 const GenerateImage = Tool.make("GenerateImage", {
   description:
-    "Make one image from a detailed description with the user's image model, and save it to the user's files under name. To edit images or draw on them, pass their ids as references. You and the user see the result. Returns the new image's id; embed it in documents as ![name](file:id).",
+    "Make one image from a detailed description with the user's image model, and save it to the user's files under name. To edit images or draw on them, pass their ids as references. You see the result; the user sees it only where you embed it. Returns the new image's id.",
   parameters: Schema.Struct(toolInputs.GenerateImage),
   success: MadeImage,
   toModelOutput: ({ id, image }) => modelParts({ id }, image),
