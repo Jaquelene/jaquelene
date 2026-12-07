@@ -1,1 +1,1 @@
-export { placeholderArt } from "#ui/placeholder-art/placeholder-art.ts";
+export { placeholderArt, usePlaceholderArt } from "#ui/placeholder-art/placeholder-art.ts";

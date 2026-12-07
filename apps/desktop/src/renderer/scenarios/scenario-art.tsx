@@ -1,4 +1,4 @@
-import { placeholderArt } from "@jaquelene/ui/placeholder-art";
+import { usePlaceholderArt } from "@jaquelene/ui/placeholder-art";
 import type { ArtworkOwner, ArtworkSlot } from "#bridge/scenarios.ts";
 import { imageUrl } from "#renderer/images/images.ts";
 
@@ -21,6 +21,7 @@ interface Props {
 
 export function ScenarioArt({ owner, slot, size }: Props) {
   const { className, pixels } = sizes[size];
+  const placeholder = usePlaceholderArt(owner.id);
   const imageId = fallbacks[slot].map((key) => owner[key]).find(Boolean);
 
   if (imageId) {
@@ -40,7 +41,7 @@ export function ScenarioArt({ owner, slot, size }: Props) {
     <div
       aria-hidden
       className={`art-grain @container grid place-items-center overflow-hidden bg-cover bg-center ${className}`}
-      style={{ backgroundImage: placeholderArt(owner.id) }}
+      style={{ backgroundImage: placeholder }}
     >
       {initial && (
         <span className="text-[55cqi] leading-none font-semibold text-white/90 [text-shadow:0_1px_6px_rgb(0_0_0/0.3)]">
