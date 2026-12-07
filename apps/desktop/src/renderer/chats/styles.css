@@ -51,13 +51,13 @@
   --chat-column: calc(var(--chat-text-size) * var(--chat-measure-ems) + 2 * var(--chat-block));
 }
 
-[data-chat-font="serif"] {
-  --chat-font: var(--font-serif);
+[data-chat-font="sans"] {
+  --chat-font: var(--font-sans);
   --chat-measure-ems: 42;
 }
 
-[data-chat-font="sans"] {
-  --chat-font: var(--font-sans);
+[data-chat-font="serif"] {
+  --chat-font: var(--font-serif);
   --chat-measure-ems: 42;
 }
 
