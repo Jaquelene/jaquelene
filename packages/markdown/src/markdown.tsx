@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { memo, useState } from "react";
 import { type RenderCodeAction, RenderCodeActionContext } from "./code-block.tsx";
 import { completeFormatting } from "./complete-formatting.ts";
-import { type RenderLink, RenderLinkContext } from "./custom-link.tsx";
+import { RenderImageContext, type RenderLink, RenderLinkContext } from "./custom-link.tsx";
 import { renderBlock } from "./render-block.tsx";
 import { createParser, getChildren } from "./syntax.ts";
 
@@ -31,6 +31,7 @@ interface Props {
   text: string;
   isUnfinished?: boolean;
   renderLink?: RenderLink;
+  renderImage?: RenderLink;
   renderCodeAction?: RenderCodeAction;
 }
 
@@ -39,6 +40,7 @@ export function Markdown({
   text,
   isUnfinished = false,
   renderLink,
+  renderImage,
   renderCodeAction,
 }: Props) {
   const [parse] = useState(createParser);
@@ -46,13 +48,15 @@ export function Markdown({
 
   return (
     <RenderLinkContext value={renderLink}>
-      <RenderCodeActionContext value={renderCodeAction}>
-        <div className={cn("markdown", className)}>
-          {getChildren(parse(shown).topNode).map((node) => (
-            <Block key={node.from} node={node} text={shown} />
-          ))}
-        </div>
-      </RenderCodeActionContext>
+      <RenderImageContext value={renderImage}>
+        <RenderCodeActionContext value={renderCodeAction}>
+          <div className={cn("markdown", className)}>
+            {getChildren(parse(shown).topNode).map((node) => (
+              <Block key={node.from} node={node} text={shown} />
+            ))}
+          </div>
+        </RenderCodeActionContext>
+      </RenderImageContext>
     </RenderLinkContext>
   );
 }
