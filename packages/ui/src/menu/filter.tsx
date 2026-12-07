@@ -1,18 +1,12 @@
 import { Menu } from "@base-ui/react/menu";
 import { createContext, type ReactNode, use, useRef, useState } from "react";
+import { popupNote } from "#ui/popup.ts";
 
 export interface Search {
   placeholder: string;
 }
 
-interface FilterState {
-  search?: Search;
-  query: string;
-  width?: number;
-  lockWidth: (width: number) => void;
-}
-
-const FilterContext = createContext<FilterState>({ query: "", lockWidth: () => {} });
+const FilterContext = createContext<{ search?: Search; query: string }>({ query: "" });
 
 type OnOpenChange<Details> = (open: boolean, details: Details) => void;
 
@@ -24,7 +18,6 @@ interface FilterProps<Details> {
 
 export function Filter<Details>({ search, onOpenChange, children }: FilterProps<Details>) {
   const [query, setQuery] = useState("");
-  const [width, setWidth] = useState<number>();
 
   return (
     <Menu.FilterProvider
@@ -35,12 +28,9 @@ export function Filter<Details>({ search, onOpenChange, children }: FilterProps<
         if (reason !== "popup-close") setQuery(value);
       }}
     >
-      <FilterContext value={{ search, query, width, lockWidth: setWidth }}>
+      <FilterContext value={{ search, query }}>
         {children((open, details) => {
-          if (open) {
-            setQuery("");
-            setWidth(undefined);
-          }
+          if (open) setQuery("");
           onOpenChange?.(open, details);
         })}
       </FilterContext>
@@ -54,27 +44,23 @@ const inputLook =
   "-mx-1 -mt-1 mb-1 block h-9 w-[calc(100%+0.5rem)] min-w-0 border-b border-line bg-transparent px-3.5 outline-none placeholder:text-subtle";
 
 export function Body({ children }: { children: BodyChildren }) {
-  const { search, query, width, lockWidth } = use(FilterContext);
+  const { search, query } = use(FilterContext);
   const list = useRef<HTMLDivElement>(null);
+  const [lockedWidth, setLockedWidth] = useState<number>();
   const placeholder = search?.placeholder ?? "Filter…";
-  const shown = search !== undefined || width !== undefined;
 
   return (
     <>
       <Menu.Input
         aria-label={placeholder}
         placeholder={placeholder}
-        className={shown ? inputLook : "sr-only"}
-        onChange={() => {
-          if (width === undefined && list.current) lockWidth(list.current.offsetWidth);
-        }}
+        className={search || lockedWidth ? inputLook : "sr-only"}
+        onChange={() => setLockedWidth((width) => width ?? list.current?.offsetWidth)}
       />
-      {!search && query && (
-        <Menu.Empty className="flex h-8 items-center px-2.5 text-muted">No matches</Menu.Empty>
-      )}
+      {!search && query && <Menu.Empty className={popupNote}>No matches</Menu.Empty>}
       <Menu.List
         ref={list}
-        style={{ minWidth: width }}
+        style={{ minWidth: lockedWidth }}
         data-filtering={query ? "" : undefined}
         className="group/list"
       >

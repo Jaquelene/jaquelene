@@ -3,7 +3,7 @@ import { cn } from "cn";
 import type { ComponentProps, ReactNode } from "react";
 import type { WithClassName } from "#ui/class-name.ts";
 import { Body, type BodyChildren, Filter, type Search } from "#ui/menu/filter.tsx";
-import { menuSurface, popupItem, positionerProps } from "#ui/popup.ts";
+import { menuSurface, popupGroupLabel, popupItem, popupNote, positionerProps } from "#ui/popup.ts";
 
 export function Root<Payload>({
   search,
@@ -82,16 +82,11 @@ export function RadioItem({
 export const Group = Menu.Group;
 
 export function GroupLabel({ className, ...props }: WithClassName<Menu.GroupLabel.Props>) {
-  return (
-    <Menu.GroupLabel
-      {...props}
-      className={cn("flex h-7 items-center px-2.5 text-muted", className)}
-    />
-  );
+  return <Menu.GroupLabel {...props} className={cn(popupGroupLabel, className)} />;
 }
 
 export function Empty({ className, ...props }: ComponentProps<"div">) {
-  return <div {...props} className={cn("flex h-8 items-center px-2.5 text-muted", className)} />;
+  return <div {...props} className={cn(popupNote, className)} />;
 }
 
 export function Separator({ className, ...props }: WithClassName<Menu.Separator.Props>) {

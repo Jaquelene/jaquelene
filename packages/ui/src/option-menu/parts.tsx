@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import type { ComponentProps } from "react";
-import { itemDetail, menuSurface, popupItem } from "#ui/popup.ts";
+import { itemDetail, menuSurface, popupGroupLabel, popupItem } from "#ui/popup.ts";
 import { ScrollArea } from "#ui/scroll-area/scroll-area.tsx";
 
 export function Root({ className, children, ...props }: ComponentProps<"div">) {
@@ -28,7 +28,7 @@ export function Group({
 }) {
   return (
     <div role="group" aria-label={label}>
-      <div aria-hidden className="flex h-7 items-center px-2.5 text-muted">
+      <div aria-hidden className={popupGroupLabel}>
         {label}
       </div>
       {children}
