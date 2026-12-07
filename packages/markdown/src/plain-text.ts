@@ -6,18 +6,28 @@ const marks = new Set([
   "CodeMark",
   "EmphasisMark",
   "HeaderMark",
+  "HorizontalRule",
   "LinkMark",
   "LinkTitle",
   "ListMark",
   "QuoteMark",
   "StrikethroughMark",
-  "TableDelimiter",
 ]);
 const linksWithTargets = new Set(["Image", "Link"]);
 
-function isMarkup(ref: SyntaxNodeRef) {
-  if (marks.has(ref.name)) return true;
-  return ref.name === "URL" && linksWithTargets.has(ref.node.parent?.name ?? "");
+interface Cut {
+  to: number;
+  text: string;
+}
+
+function cutOf(ref: SyntaxNodeRef): Cut | undefined {
+  if (ref.name === "Escape") return { to: ref.from + 1, text: "" };
+  if (ref.name === "TableDelimiter") {
+    const isDelimiterRow = ref.node.parent?.name === "Table";
+    return isDelimiterRow ? { to: ref.to + 1, text: "" } : { to: ref.to, text: " " };
+  }
+  const isLinkTarget = ref.name === "URL" && linksWithTargets.has(ref.node.parent?.name ?? "");
+  return marks.has(ref.name) || isLinkTarget ? { to: ref.to, text: "" } : undefined;
 }
 
 export function readPlainText(tree: Tree, markdown: string) {
@@ -25,9 +35,10 @@ export function readPlainText(tree: Tree, markdown: string) {
   let at = 0;
   tree.iterate({
     enter: (ref) => {
-      if (!isMarkup(ref)) return;
-      parts.push(markdown.slice(at, ref.from), ref.name === "TableDelimiter" ? " " : "");
-      at = ref.to;
+      const cut = cutOf(ref);
+      if (!cut) return;
+      parts.push(markdown.slice(at, ref.from), cut.text);
+      at = cut.to;
       return false;
     },
   });

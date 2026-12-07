@@ -23,7 +23,8 @@ function toToolCall({ id, server, tool, arguments: input }: StartedToolCall): To
 
 function readResult(result: FinishedToolCall["result"]) {
   if (!result) return null;
-  if (result.structuredContent !== undefined) return result.structuredContent;
+  const { structuredContent } = result;
+  if (structuredContent !== undefined && structuredContent !== null) return structuredContent;
   const [first] = result.content;
   const text = typeof first === "object" && first !== null && "text" in first ? first.text : null;
   if (typeof text !== "string") return null;
