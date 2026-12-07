@@ -218,10 +218,10 @@ const week = [40, 62, 35, 80, 55, 92, 70];
     <FeatureTile title="Automatic compaction" class="lg:col-span-2">
       <div class="relative -mb-7 min-h-64 w-full max-w-sm self-stretch lg:-mb-9">
         <div class="absolute inset-x-0 top-0 bottom-[calc(62%+0.25rem)] overflow-hidden mask-t-from-30% mask-b-from-85%">
-          <div class="flex animate-crawl flex-col items-center gap-1.5 [animation-duration:20s] motion-reduce:animate-none">
+          <div class="flex animate-crawl flex-col items-center [animation-duration:20s] motion-reduce:animate-none">
             {
               [...compacted, ...compacted, ...compacted].map((width) => (
-                <span class="h-0.5 shrink-0 rounded-full bg-rose/45" style={`width: ${width}%`} />
+                <span class="mb-1.5 h-0.5 shrink-0 rounded-full bg-rose/45" style={`width: ${width}%`} />
               ))
             }
           </div>
@@ -231,10 +231,10 @@ const week = [40, 62, 35, 80, 55, 92, 70];
         ></span>
         <div class="absolute inset-x-0 top-[38%] bottom-0 overflow-hidden [perspective:22rem]">
           <div class="absolute inset-x-0 bottom-0 h-[34rem] origin-bottom overflow-hidden [transform:rotateX(52deg)] mask-t-from-40%">
-            <div class="flex animate-crawl flex-col items-center gap-3 motion-reduce:animate-none">
+            <div class="flex animate-crawl flex-col items-center motion-reduce:animate-none">
               {
                 [...crawl, ...crawl, ...crawl].map((width) => (
-                  <span class="h-2 shrink-0 rounded-full bg-white/20" style={`width: ${width}%`} />
+                  <span class="mb-3 h-2 shrink-0 rounded-full bg-white/20" style={`width: ${width}%`} />
                 ))
               }
             </div>
